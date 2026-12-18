@@ -200,6 +200,11 @@ the check. The runtime, metadata-policy, installer, and headless real-client
 global-menu checks above pass. Real accounts, live panel/native Wayland
 integration, and clean-package standalone acceptance remain separate gates.
 
+Installer regressions also use unterminated CMake manifests and check exact
+entries across the application, private-runtime, and launcher boundaries. These
+must remain separate paths; concatenating them produces a false missing-file
+error during staging.
+
 ## Gaps and follow-ups
 
 - Standalone acceptance must run without KMail, Kontact, or KOrganizer

@@ -53,7 +53,7 @@ elif [[ "${1:-}" == --install ]]; then
     if [[ "$source_dir" == */packaging/runtime ]]; then
         mkdir -p "$DESTDIR$prefix/share/opus-mc/runtime"
         cp "$source_dir/agents.json" "$DESTDIR$prefix/share/opus-mc/runtime/agents.json"
-        printf '%s\n' "$prefix/share/opus-mc/runtime/agents.json" >"$build_dir/install_manifest_OpusRuntime.txt"
+        printf '%s' "$prefix/share/opus-mc/runtime/agents.json" >"$build_dir/install_manifest_OpusRuntime.txt"
         exit 0
     fi
     mkdir -p "$DESTDIR$prefix/bin"
@@ -99,11 +99,12 @@ APP
     mkdir -p "$DESTDIR$prefix/libexec"
     printf '#!/usr/bin/env bash\nexit "${MOCK_RUNTIME_CHECK_EXIT:-0}"\n' >"$DESTDIR$prefix/libexec/opus-mc-runtime-check"
     chmod +x "$DESTDIR$prefix/libexec/opus-mc-runtime-check"
-    printf '%s\n' "$prefix/bin/opus-mc" "$prefix/libexec/opus-mc-runtime-check" >"$build_dir/install_manifest.txt"
+    # CMake manifests do not end with a newline.
+    printf '%s\n%s' "$prefix/bin/opus-mc" "$prefix/libexec/opus-mc-runtime-check" >"$build_dir/install_manifest.txt"
     if [[ "${MOCK_BAD_INSTALL:-0}" == 1 ]]; then
         mkdir -p "$DESTDIR/etc"
         printf 'must remain staged\n' >"$DESTDIR/etc/opus-mc-test"
-        printf '/etc/opus-mc-test\n' >>"$build_dir/install_manifest.txt"
+        printf '\n/etc/opus-mc-test\n' >>"$build_dir/install_manifest.txt"
     fi
 else
     printf 'unexpected cmake arguments: %s\n' "$*" >&2
@@ -221,6 +222,10 @@ contains "$tmp/build/install-logs/build.log" 'Mock compiler diagnostic'
 output="$(run "$tmp/build" --prefix "$prefix")"
 contains <(printf '%s' "$output") 'files installed'
 [[ -x "$payload/bin/opus-mc" && -x "$prefix/bin/opus-mc" ]]
+for path in "$payload/libexec/opus-mc-runtime-check" \
+    "$payload/share/opus-mc/runtime/agents.json" "$prefix/bin/opus-mc"; do
+    grep -Fxq -- "$path" "$tmp/build/install_manifest.txt"
+done
 contains "$prefix/bin/kmail" 'native kmail'
 contains "$prefix/share/applications/org.kde.kmail2.desktop" 'native desktop'
 contains "$desktop" 'Name=Plasma Opus Mail Client'
