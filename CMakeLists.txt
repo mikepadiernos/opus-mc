@@ -340,7 +340,7 @@ include_directories(
     ${kmail_SOURCE_DIR}
     ${kmail_BINARY_DIR}
 )
-configure_file(kmail-version.h.in ${CMAKE_CURRENT_BINARY_DIR}/kmail-version.h @ONLY)
+configure_file(cmake/kmail-version.h.in ${CMAKE_CURRENT_BINARY_DIR}/kmail-version.h @ONLY)
 if(BUILD_TESTING)
     add_definitions(-DBUILD_TESTING)
 endif()
@@ -420,7 +420,7 @@ if(WARNINGS_AS_ERRORS)
     endif()
 endif()
 
-configure_file(config-kmail.h.in ${CMAKE_CURRENT_BINARY_DIR}/config-kmail.h)
+configure_file(cmake/config-kmail.h.in ${CMAKE_CURRENT_BINARY_DIR}/config-kmail.h)
 
 add_subdirectory(src)
 add_subdirectory(agents)
@@ -439,6 +439,5 @@ endif()
 ki18n_install(po)
 if(KF6DocTools_FOUND)
     kdoctools_install(po)
-    add_subdirectory(doc)
 endif()
 ecm_feature_summary(WHAT ALL FATAL_ON_MISSING_REQUIRED_PACKAGES)
