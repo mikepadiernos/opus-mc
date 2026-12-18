@@ -19,6 +19,18 @@ replacing or duplicating them.
 
 ## Proposed design
 
+### Global Accounts window
+
+Provide a dedicated, app-owned **Accounts** window outside Settings, reachable
+through a global action and feature setup entry points without switching the
+active feature. Use one shared account list with explicit feature/service
+bindings, capability and authorization state, and actionable recovery. Settings
+owns preferences, not another account editor. Preserve drafts and navigation
+while the window is open; do not activate disabled features or request new
+scopes merely by inspecting an account. Follow the
+[Global account contract](../development/feature-services.md#global-account-manager)
+under M00; feature workflows consume it rather than duplicating credentials.
+
 ### Workspace and navigation
 
 - Organize the window around account and folder navigation, a message list, a
@@ -36,37 +48,61 @@ replacing or duplicating them.
 
 #### Primary-column mail accordions
 
-The default Mail primary column uses a **Unified** accordion pinned first,
-followed by one accordion for each account. Unified always remains at the top of
-this hierarchy; account accordions can be reordered below it, never above it.
-Each section expands independently, so several accounts and Unified can remain
-open together.
+The drop-in folder presentation orders existing **Unified Mailboxes** first,
+**Snoozed** second, **Local Folders** third when visible, and account sections
+afterward. The first three sections are pinned; only accounts can be reordered.
+Each section expands independently. Disable **View > Accordion Folder List** to
+return to the classic folder tree; the choice is saved. **View > Show Local
+Folder Section** hides Local only in accordion mode.
 
-Example with Unified and Work expanded:
+The two presentations share the same collection tree, selection model, folder
+delegate, filtering, and folder actions. No accounts, folders, subscriptions, or
+mail are copied or migrated. Counts show `(unread + total)` on a second line,
+`(0)` for a known empty section, or `(unknown)` while statistics are
+unavailable. Account totals include their folder descendants and do not shrink
+when the folder-name filter hides children.
+
+Example with one account expanded:
 
 ```text
-Unified                              v
-  Unified Inbox
-  Unified Drafts
-  Unified Sent
-  Unified Spam / Junk
-  Unified Archived
-  Project follow-up (custom view)
-Personal                             >
-Work                                 v
+Unified Mailboxes                    >
+(0 + 27538)
+--------------------------------------
+Snoozed                              >
+(0)
+--------------------------------------
+Local Folders                        >
+(0)
+--------------------------------------
+work@example.org                     v
+(0 + 27538)
+--------------------------------------
   Inbox
-  Sent
-  Projects
-    Subscribed project folder
+  Drafts
 ```
 
-Select an accordion header and press **Enter** to expand it and reveal its
-folders; Enter on an expanded header collapses it. Keep focus on the header,
-with **Down** reaching its first visible child. Selecting or expanding a header
-does not select a folder, replace the current message list, or open a message or
+Focus an accordion header and press **Enter** or **Space** to expand it and
+reveal its folders; repeat to collapse it. Keep focus on the header, with
+**Down** reaching its first visible child. Selecting or expanding a header does
+not select a folder, replace the current message list, or open a message or
 composer. Selecting a folder chooses the mail scope for the message column. Keep
 these actions distinct from Enter in the message list or preview and preserve
 the existing Left/Right column and feature-selection contract.
+
+For a leaf collection such as Snoozed, expansion reveals a separate **Open**
+button that selects its existing mailbox. A header's context menu also offers
+**Open Folder** and **Folder Actions**, with the latter opening the native
+folder menu. Drag an account header onto another account to place it before that
+account, or use **Alt+Up/Down** and the **Move Account Up/Down** context
+actions. Order and expansion are saved by collection ID within the current
+profile. Switching presentation does not replace the view or its selection model
+and restores the classic column configuration.
+
+This reversible presentation is implemented under
+[#56](https://github.com/mikepadiernos/opus-mc/issues/56). It exposes existing
+collections; disabled or unconfigured agents do not gain synthetic mailboxes.
+The broader unified-role mapping and column-navigation behavior below remain
+planned.
 
 Unified contains the standard folder-role views shown above, followed by any
 user-created filtered or global-rule folders. Aggregate the corresponding roles
@@ -95,8 +131,8 @@ accounts. Persist account order by stable account identifiers and preserve
 expansion, selected folder, and scroll context across refresh and restart.
 Reordering must not change sender identities, subscriptions, rules, or mail.
 
-This is planned behavior. M01 owns unified role mapping, filtered/global-rule
-views, and subscribed-folder scope under
+M01 owns the remaining unified role mapping, filtered/global-rule views, and
+subscribed-folder scope under
 [cross-account mail views](https://github.com/mikepadiernos/opus-mc/issues/24).
 M07 owns accordions, reordering, focus, and restoration under
 [the workspace shell](https://github.com/mikepadiernos/opus-mc/issues/12).
@@ -425,9 +461,10 @@ history.
 
 ## Acceptance and open questions
 
-- Unified remains the first accordion; accounts reorder only below it and
-  restore their order and expansion state. Enter on a selected header reveals or
-  hides folders without changing the active mail scope.
+- Unified, Snoozed, and optional Local remain pinned in that order; accounts
+  reorder only below them and restore their order and expansion state. Enter on
+  a selected header reveals or hides folders without changing the active mail
+  scope.
 - Unified includes Inbox, Drafts, Sent, Spam/Junk, Archived, and configured
   custom filter/global-rule views. Account sections show their subscribed folder
   trees; opening sections never changes subscriptions or runs rules.

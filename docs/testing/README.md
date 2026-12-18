@@ -45,6 +45,16 @@ and right-to-left layout. An opt-in local protocol fixture stack is documented
 in [Local integration services](local-services.md); it does not yet provide
 automated application-level coverage.
 
+`folderaccordiontest` exercises a real Qt tree with synthetic Akonadi collection
+metadata: pinned ordering without localized-name matching, reversible mode and
+native delegate/column restoration, stable selection, pointer and keyboard
+disclosure, leaf-mailbox access, account-only drag/keyboard ordering, Local
+visibility, live and filtered aggregate counts, saved preferences and expansion,
+large fonts, right-to-left rendering, and accessible expanded state. It does not
+connect to a mail server or read a real profile. Live account refresh, a
+screen-reader session, and a manual Plasma light/dark/high-contrast review remain
+unverified.
+
 ## Setup and execution
 
 Configure the development build and run the project test targets through CMake:
@@ -63,6 +73,14 @@ After configuring, run only the message-format widget tests with:
 cmake --build --preset dev --target messageformattabbartest
 QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev \
   -R '^messageformattabbartest$' --output-on-failure
+```
+
+Run the drop-in folder-list checks with:
+
+```sh
+cmake --build build-dev --target folderaccordiontest -j1
+QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev \
+  -R '^folderaccordiontest$' --output-on-failure
 ```
 
 Check the optional test-service configuration independently:
@@ -105,7 +123,9 @@ The menu check requires installed `kwin_wayland`, Xwayland, and Plasma Qt
 integration. It starts a disposable headless compositor and X server, not a
 window in the user's desktop. It verifies actual registrar registration, menu
 layout export, and a visible/enabled toolbar action's changed check state through
-the compiled client. Qt's offscreen platform cannot exercise this exporter, and
+the compiled client. It also switches **Accordion Folder List** off through the
+exported menu and checks the saved classic-view preference. Qt's offscreen
+platform cannot exercise this exporter, and
 Qt 6.12's `GetProperty` is unimplemented; the check uses `GetLayout`.
 The backend is deliberately disabled and the client is terminated after the
 menu assertion, so this is not clean shutdown or real mail acceptance.
