@@ -6,11 +6,12 @@
 
 #include "showmessagejob.h"
 #include "snoozeagent_debug.h"
+#include "src/opusmcdbus.h"
 #include <KLocalizedString>
 
 #include <QDBusConnection>
-#include <QDBusConnectionInterface>
 #include <QDBusInterface>
+#include <QDBusReply>
 
 ShowMessageJob::ShowMessageJob(Akonadi::Item::Id id, QObject *parent)
     : KJob(parent)
@@ -27,21 +28,15 @@ void ShowMessageJob::start()
         return;
     }
 
-    const QString kmailInterface = QStringLiteral("org.kde.kmail");
-    auto startReply = QDBusConnection::sessionBus().interface()->startService(kmailInterface);
-    if (!startReply.isValid()) {
-        qCDebug(SNOOZEAGENT_LOG) << "Can not start kmail";
+    QDBusInterface application(OpusMC::dbusServiceName(qEnvironmentVariable("AKONADI_INSTANCE")),
+                               QStringLiteral("/KMail"),
+                               QStringLiteral("org.kde.kmail.kmail"),
+                               QDBusConnection::sessionBus());
+    const QDBusReply<bool> reply = application.call(QStringLiteral("showMail"), mId);
+    if (!reply.isValid() || !reply.value()) {
+        qCWarning(SNOOZEAGENT_LOG) << "Cannot show the message in the Opus MC profile:" << reply.error().message();
         setError(UserDefinedError);
-        setErrorText(i18n("Unable to start KMail application."));
-        emitResult();
-        return;
-    }
-
-    QDBusInterface kmail(kmailInterface, QStringLiteral("/KMail"), QStringLiteral("org.kde.kmail.kmail"));
-    if (kmail.isValid()) {
-        kmail.call(QStringLiteral("showMail"), mId);
-    } else {
-        qCWarning(SNOOZEAGENT_LOG) << "Impossible to access the DBus interface";
+        setErrorText(i18n("Unable to show the message in Plasma Opus Mail Client."));
     }
 
     emitResult();

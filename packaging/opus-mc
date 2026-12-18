@@ -17,9 +17,13 @@ OPUS_MC_PROFILE_ROOT="$(realpath -m -- "$OPUS_MC_PROFILE_ROOT")"
 for tool in dbus-run-session dbus-send flock akonadictl sha256sum; do
     command -v "$tool" >/dev/null || fail "required runtime tool is missing: $tool"
 done
-[[ -x "$payload/bin/kmail" && -x "$payload/libexec/opus-mc-session" ]] ||
+[[ -x "$payload/bin/opus-mc" && -x "$payload/libexec/opus-mc-session" ]] ||
     fail "private installation is incomplete: $payload"
 
+desktop_config_home="${OPUS_MC_DESKTOP_CONFIG_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}}"
+desktop_data_home="${OPUS_MC_DESKTOP_DATA_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}}"
+export OPUS_MC_DESKTOP_CONFIG_HOME="$desktop_config_home"
+export OPUS_MC_DESKTOP_DATA_HOME="$desktop_data_home"
 export XDG_CONFIG_HOME="$OPUS_MC_PROFILE_ROOT/config"
 export XDG_DATA_HOME="$OPUS_MC_PROFILE_ROOT/data"
 export XDG_CACHE_HOME="$OPUS_MC_PROFILE_ROOT/cache"
@@ -29,6 +33,8 @@ mkdir -p -- "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$XDG_STATE_HO
 
 profile_hash="$(printf '%s' "$OPUS_MC_PROFILE_ROOT" | sha256sum)"
 export AKONADI_INSTANCE="opus-mc-${profile_hash:0:16}"
+service_hash="$(printf '%s' "$AKONADI_INSTANCE" | sha256sum)"
+service_name="io.github.mikepadiernos.opus_mc.p${service_hash:0:16}"
 export PATH="$payload/bin:$PATH"
 export XDG_DATA_DIRS="$payload/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export XDG_CONFIG_DIRS="$payload/etc/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
@@ -48,12 +54,40 @@ else
     export DBUS_SESSION_BUS_ADDRESS
     if ! owner="$(dbus-send --session --dest=org.freedesktop.DBus --type=method_call \
         --print-reply --reply-timeout=2000 /org/freedesktop/DBus \
-        org.freedesktop.DBus.NameHasOwner string:org.kde.kmail 9>&-)"; then
+        org.freedesktop.DBus.NameHasOwner "string:$service_name" 9>&-)"; then
         fail "already running but its private session is unavailable; retry after restarting opus-mc"
     fi
     [[ "$owner" == *"boolean true"* ]] ||
         fail "already running but not ready; retry after the opus-mc window opens"
-    exec "$payload/bin/kmail" "$@" 9>&-
+    exec "$payload/bin/opus-mc" "$@" 9>&-
 fi
+
+appearance_dir="$(mktemp -d "$XDG_STATE_HOME/desktop-appearance.XXXXXXXX")"
+cleanup_appearance() {
+    local status=$?
+    trap - EXIT
+    if ! rm -f -- "$appearance_dir/config/kdeglobals" \
+        "$appearance_dir/config/breezerc" "$appearance_dir/config/starklyrc" \
+        "$appearance_dir/config/oxygenrc" "$appearance_dir/config/klassy" \
+        "$appearance_dir/config/Kvantum" "$appearance_dir/config/qtcurve" \
+        "$appearance_dir/data/icons" "$appearance_dir/data/color-schemes" \
+        "$appearance_dir/data/themes" "$appearance_dir/data/plasma/desktoptheme" ||
+        ! rmdir -- "$appearance_dir/config" "$appearance_dir/data/plasma" "$appearance_dir/data" "$appearance_dir"; then
+        printf 'opus-mc: could not remove temporary appearance settings: %s\n' "$appearance_dir" >&2
+        ((status != 0)) || status=1
+    fi
+    exit "$status"
+}
+trap cleanup_appearance EXIT
+mkdir -p -- "$appearance_dir/config" "$appearance_dir/data/plasma"
+for setting in kdeglobals breezerc starklyrc oxygenrc klassy Kvantum qtcurve; do
+    ln -s -- "$desktop_config_home/$setting" "$appearance_dir/config/$setting"
+done
+for resource in icons color-schemes themes; do
+    ln -s -- "$desktop_data_home/$resource" "$appearance_dir/data/$resource"
+done
+ln -s -- "$desktop_data_home/plasma/desktoptheme" "$appearance_dir/data/plasma/desktoptheme"
+export XDG_CONFIG_DIRS="$appearance_dir/config:$XDG_CONFIG_DIRS"
+export XDG_DATA_DIRS="$appearance_dir/data:$XDG_DATA_DIRS"
 
 dbus-run-session -- "$payload/libexec/opus-mc-session" "$@"

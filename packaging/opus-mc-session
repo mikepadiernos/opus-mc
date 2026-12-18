@@ -45,4 +45,4 @@ printf '%s\n' "$DBUS_SESSION_BUS_ADDRESS" >"$session_file"
 mv -f -- "$session_file" "$XDG_STATE_HOME/session-bus"
 
 # Helpers must not retain the profile lock after the session has stopped.
-"$payload/bin/kmail" "$@" 9>&-
+"$payload/bin/opus-mc" "$@" 9>&-

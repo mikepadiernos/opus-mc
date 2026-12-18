@@ -206,7 +206,7 @@ readonly ARCH_PACKAGES=(
     kio kcmutils knotifications knotifyconfig kparts kservice sonnet kwidgetsaddons
     kwindowsystem kxmlgui kiconthemes kcontacts kcalendarcore kstatusnotifieritem
     akonadi akonadi-contacts akonadi-mime akonadi-search kidentitymanagement kldap
-    kmailtransport kpimtextedit kontactinterface kmime libgravatar libkdepim libkleo
+    kmailtransport kpimtextedit kmime libgravatar libkdepim libkleo
     libksieve mailcommon messagelib pimcommon ktnef ktextaddons gpgmepp qgpgme-qt6
     libgpg-error plasma-activities kdoctools
 )
@@ -377,7 +377,7 @@ configure() {
 }
 
 build_project() {
-    local log="$LOG_DIR/build.log" jobs cores available by_memory
+    local log="$LOG_DIR/build.log" jobs cores available by_memory memory_limited=0
     jobs="$JOBS"
     if [[ -z "$jobs" ]]; then
         cores="$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)"
@@ -386,14 +386,20 @@ build_project() {
         if [[ "$available" =~ ^[0-9]+$ ]]; then
             by_memory=$((available / JOB_MEMORY_KIB))
             ((by_memory >= 1)) || by_memory=1
-            ((by_memory >= jobs)) || jobs="$by_memory"
+            if ((by_memory < jobs)); then
+                jobs="$by_memory"
+                memory_limited=1
+            fi
         fi
     fi
     [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || jobs=1
     say "Building with $jobs parallel job(s)"
-    if ! cmake --build "$BUILD_DIR" --parallel "$jobs" >"$log" 2>&1; then
-        show_log_tail "$log"
-        die "build failed"
+    note "Build output is also saved to $log; individual steps can take several minutes."
+    if ((memory_limited)) && [[ "$jobs" == 1 ]]; then
+        note "Automatic parallelism is memory-limited; use --jobs N to override if enough memory is available."
+    fi
+    if ! cmake --build "$BUILD_DIR" --parallel "$jobs" 2>&1 | tee "$log"; then
+        die "build failed; full log: $log"
     fi
     note "Build succeeded; log: $log"
 }
@@ -452,6 +458,25 @@ cleanup_stage() {
     fi
 }
 
+remove_obsolete_payloads() {
+    local path parent
+    [[ -f "$STAGE_DIR/previous-manifest" ]] || return 0
+    while IFS= read -r path || [[ -n "$path" ]]; do
+        case "$path" in
+            "$PAYLOAD_DIR"/*)
+                if ! grep -Fxq -- "$path" "$STAGE_DIR/current-manifest"; then
+                    as_owner "$(dirname -- "$path")" rm -f -- "$path"
+                    parent="$(dirname -- "$path")"
+                    while [[ "$parent" != "$PAYLOAD_DIR" ]]; do
+                        as_owner "$parent" rmdir -- "$parent" 2>/dev/null || break
+                        parent="$(dirname -- "$parent")"
+                    done
+                fi
+                ;;
+        esac
+    done <"$STAGE_DIR/previous-manifest"
+}
+
 install_project() {
     local log="$LOG_DIR/install.log" path
     for path in "$PAYLOAD_DIR" "$PREFIX/bin/opus-mc" "$PREFIX/share/applications/$DESKTOP_ID"; do
@@ -476,6 +501,7 @@ install_project() {
     validate_manifest "$BUILD_DIR/install_manifest.txt" 1
     stage_launchers
     validate_manifest "$BUILD_DIR/install_manifest.txt"
+    cp -- "$BUILD_DIR/install_manifest.txt" "$STAGE_DIR/current-manifest"
     if ((DEFAULT_MAIL)); then
         python3 "$SRC_DIR/packaging/default-mail.py" prepare "$PREFIX" \
             "$STAGE_DIR$PREFIX/share/applications/$DESKTOP_ID" "$STAGE_DIR/default-mail.json"
@@ -488,6 +514,8 @@ install_project() {
     INSTALL_COPY_STARTED=1
     as_owner "$PREFIX" mkdir -p -- "$PREFIX"
     as_owner "$PREFIX" cp -R --remove-destination --preserve=mode,timestamps -- "$STAGE_DIR$PREFIX/." "$PREFIX/"
+    remove_obsolete_payloads
+    cp -- "$STAGE_DIR/current-manifest" "$BUILD_DIR/install_manifest.txt"
     note "$(grep -c . "$BUILD_DIR/install_manifest.txt") files installed or already current"
     if ((DEFAULT_MAIL)); then
         python3 "$SRC_DIR/packaging/default-mail.py" apply "$STAGE_DIR/default-mail.json"
