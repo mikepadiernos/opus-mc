@@ -1,0 +1,69 @@
+# Plasma Opus Mail Client documentation
+
+This documentation describes `opus-mc`, the intended independent mail/PIM member
+of the Plasma Opus suite alongside `opus-fm`, its inherited KMail baseline, and
+its development priorities.
+
+> [!NOTE]
+>
+> Rebranding and fork-specific behavior are work in progress; upstream behavior
+> should be verified before it is documented as current `opus-mc` behavior.
+
+[Start here](#start-here) | [Planning](#planning-and-tracking) |
+[Development](#development-and-verification) |
+[Reference](#reference-and-presentation)
+
+## Start here
+
+Start with the [project README](../README.md). The upstream inventory is in
+[the parity reference](parity/reference.md).
+
+## Organization
+
+The documentation is organized by purpose:
+
+```text
+docs/
+  development/    Contributor setup, architecture, and performance
+  integrations/   Proposed desktop and companion-app contracts
+  parity/         Upstream and behavior references
+  philosophy/     Product scope, inspirations, and proposed interface design
+  testing/        Test guidance, results, and local integration services
+  user-guide.md   Source-verified user guidance
+  CAVEATS.md      Verified limitations
+  ROADMAP.md      Verified direction and milestones
+  TODO.md         Pending work and handoffs
+  BRANDING.md     Project identity and assets
+```
+
+## Planning and tracking
+
+[Roadmap](ROADMAP.md) | [Pending tasks](TODO.md) | [Caveats](CAVEATS.md) |
+[Branding](BRANDING.md) | [Product scope](philosophy/scope.md) |
+[Inspirations](philosophy/inspirations.md) |
+[Interface design](philosophy/design.md)
+
+## Development and verification
+
+[Development guide](development/README.md) |
+[Architecture](development/architecture.md) |
+[Qt models and feature services](development/feature-services.md) |
+[Workspace layout](development/layout.md) |
+[Build performance](development/performance.md) | [Testing](testing/README.md) |
+[Local integration services](testing/local-services.md)
+
+## Integration plans
+
+[Workspace and Plasma Activities](integrations/workspace-activities.md) defines
+the proposed companion workspace context and file handoffs, including ownership,
+consent, recovery, and staged verification.
+
+## User guidance
+
+[Current user guidance](user-guide.md) records behavior verified in the current
+source. It is intentionally not a complete account or feature manual; do not use
+archived material in `.old/` as current product documentation.
+
+## Reference and presentation
+
+[Upstream reference](parity/reference.md)

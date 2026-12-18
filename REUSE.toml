@@ -6,7 +6,7 @@ SPDX-PackageSupplier = "Montel Laurent <montel@kde.org>"
 SPDX-PackageDownloadLocation = "https://invent.kde.org/pim/pim-sieve-editor"
 
 [[annotations]]
-path = ["src/autotests/data/autocrypt/**", "src/autotests/**.mbox", "src/autotests/unittestenv/**", "agents/unifiedmailboxagent/autotests/**", "agents/sendlateragent/TODO", "ktnef/MAINTAINERS", "ktnef/src/AUTHORS", "src/HACKING", "MAINTAINERS", "readme-build-ftime.txt", "REUSE.toml"]
+path = ["src/autotests/data/autocrypt/**", "src/autotests/**.mbox", "src/autotests/unittestenv/**", "agents/unifiedmailboxagent/autotests/**", "agents/sendlateragent/TODO", "ktnef/MAINTAINERS", "ktnef/src/AUTHORS", "src/HACKING", "MAINTAINERS", "REUSE.toml", "README.md", "docs/BRANDING.md", "docs/CAVEATS.md", "docs/README.md", "docs/ROADMAP.md", "docs/TODO.md", "docs/development/architecture.md", "docs/development/performance.md", "docs/parity/reference.md", "docs/philosophy/scope.md", "docs/philosophy/design.md", "docs/testing/README.md"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "none"
 SPDX-License-Identifier = "CC0-1.0"

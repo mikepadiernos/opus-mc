@@ -1,0 +1,128 @@
+# Pending tasks and handoffs
+
+Pending work is recorded from repository state. The
+[project board](https://github.com/users/mikepadiernos/projects/5) and
+[issue tracker](https://github.com/mikepadiernos/opus-mc/issues) are
+authoritative for fork issue status.
+
+> [!IMPORTANT]
+>
+> A handoff is not a completion marker. Check the current tracker before acting.
+
+## Pending work
+
+### Extract typed feature services over existing models and jobs
+
+- **Tracking:** [#48](https://github.com/mikepadiernos/opus-mc/issues/48).
+- **Remaining work:** Implement the
+  [Qt model and typed-service plan](development/feature-services.md)
+  incrementally. The feature-service APIs and non-mail workspaces remain
+  proposed, not implemented.
+- **Prerequisites:** Verify the build/backend baseline and standalone ownership;
+  audit existing models, jobs, payload formats, and collection permissions.
+- **Resume:** Begin with one Mail draft-save command using the existing storage
+  job, then wire model updates and shell actions before optional feature slices.
+- **Verify:** Explicit errors, late results, concurrent edits, preserved drafts,
+  resource isolation, single model updates, and persistence in a disposable
+  Akonadi profile. Distinguish local writes from provider synchronization.
+
+### Implement keyboard feature selection
+
+- **Tracking:** [#12](https://github.com/mikepadiernos/opus-mc/issues/12) owns
+  the workspace shell and feature entry points.
+- **Remaining work:** Implement the
+  [keyboard feature-selection contract](philosophy/design.md#keyboard-feature-selection):
+  Left from the primary column opens the feature selector; Up/Down chooses;
+  Enter activates; Escape or Right returns without switching. The selector and
+  optional feature workspaces are not implemented.
+- **Prerequisites:** A real feature-selector control, verified available feature
+  destinations, and scoped focus/shortcut routing.
+- **Verify:** Current-feature focus on entry, choice versus activation,
+  unavailable features, restoration of primary-column focus and selection,
+  preserved unsaved work, and no interference with text editing or message
+  navigation.
+
+### Implement primary-column mail accordions
+
+- **Tracking:** [#23](https://github.com/mikepadiernos/opus-mc/issues/23) owns
+  unified mail views and folder scope;
+  [#12](https://github.com/mikepadiernos/opus-mc/issues/12) owns shell behavior.
+- **Remaining work:** Implement the planned
+  [Unified/account accordion contract](philosophy/design.md#primary-column-mail-accordions):
+  Unified pinned first, reorderable accounts below it, Enter to expand or
+  collapse selected headers, unified standard-role and custom
+  filtered/global-rule views, and subscribed folders under their accounts.
+- **Verify:** Account order and expansion survive refresh/restart; header
+  activation does not change the active folder or trigger a message action.
+  Check keyboard-only reordering, missing/offline folder roles, source-account
+  visibility, preserved subscriptions, and no implicit rule execution.
+
+### Implement Activity-linked workspace integration
+
+- **Tracking:** [#14](https://github.com/mikepadiernos/opus-mc/issues/14) owns
+  local restoration; [#38](https://github.com/mikepadiernos/opus-mc/issues/38)
+  owns the adapter and handoffs. Check the board for current status.
+- **Remaining work:** Implement the
+  [workspace/Activities plan](integrations/workspace-activities.md) in M07/M08
+  slices. The integration, its feature gate, and two-app acceptance are not
+  implemented or verified.
+- **Prerequisites:** Local workspace restoration over verified KMail settings,
+  supported KDE Activities APIs, and a disposable Plasma/Akonadi test session.
+- **Resume:** Begin with local context and pure restore-planner tests, then
+  opt-in Activity associations; audit desktop file interfaces before handoffs.
+- **Verify:** Apply/Dismiss, preserved drafts and identities, absent services,
+  independent windows, and explicit attach/save/reveal without private-state
+  access, automatic sharing, or mail-history disclosure.
+
+### Establish the modernization baseline
+
+- **Tracking and status:** No issue is linked for the full baseline.
+- **Remaining work:** Inventory inherited account, mail, search, privacy, and
+  desktop behavior; distinguish verified capabilities from proposed changes.
+  Review legacy handbook topics in `docs/.old/` only as leads, then verify and
+  migrate useful account setup, mail workflow, agent, and troubleshooting
+  guidance into active docs.
+- **Prerequisites:** A build environment with the required KDE PIM versions.
+- **Resume:** Create scoped issues and capture reproducible build, test, and
+  real-session results before implementing each roadmap area.
+- **Verify:** The inventory identifies existing functionality, data and
+  compatibility boundaries, test coverage, and any unverified behavior.
+
+### Establish native standalone identity and suite runtime
+
+- **Tracking:** [#46](https://github.com/mikepadiernos/opus-mc/issues/46); check
+  the board for status.
+- **Remaining work:** Deliver the
+  [standalone suite target](development/architecture.md#standalone-suite-target):
+  independent startup, app/service/package identities, owned profiles and
+  agents, and optional rather than default host-app integration.
+- **Prerequisites:** Inventory application versus shared-library dependencies
+  and verify KDE PIM versions, activation, data ownership, and migration rules.
+- **Resume:** Replace inherited application coupling in bounded slices, then
+  retire the private-bus workaround only after ordinary Plasma-session
+  coexistence is safe. Branding assets remain separately unfinished.
+- **Verify:** Build and run without KMail, Kontact, or KOrganizer installed,
+  allowing independently packaged KDE libraries/backends. Exercise enabled PIM
+  features in Opus MC, then verify coexistence, native desktop services, and
+  `opus-fm` Activity/file handoffs without sharing private profiles.
+
+### Verify full-client default-handler activation
+
+- **Tracking:** [#47](https://github.com/mikepadiernos/opus-mc/issues/47).
+- **Current implementation:** The installer has opt-in `--default-mail`,
+  discoverable desktop registration, scoped preference restoration, and
+  active-private-session forwarding. Isolated installer and default-selection
+  tests use synthetic application payloads.
+- **Remaining work:** Verify full-client compose delivery and the Plasma
+  default-applications UI in a disposable desktop session. The released PIM
+  build-version mismatch is resolved; this does not establish runtime mail or
+  desktop integration acceptance. Calendar, contact, and other default-client
+  choices remain deferred until their feature handlers are implemented and
+  verified.
+- **Verify:** New and already-running activation, preserved URL arguments, KMail
+  present and absent, per-user selection with a system/custom prefix, failed
+  setup, and uninstall without overriding later user preferences.
+
+## Related documentation
+
+[Roadmap](ROADMAP.md) | [Caveats](CAVEATS.md) | [Branding](BRANDING.md)
