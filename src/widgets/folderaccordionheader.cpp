@@ -1,0 +1,189 @@
+/*
+    SPDX-FileCopyrightText: 2026 Mike Padiernos <mike@padiernos.me>
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#include "folderaccordionheader_p.h"
+
+#include <QAccessibleWidget>
+#include <QApplication>
+#include <QDrag>
+#include <QDragEnterEvent>
+#include <QKeyEvent>
+#include <QMimeData>
+#include <QPainter>
+#include <QStyleOptionFocusRect>
+
+using namespace KMail;
+using namespace Qt::Literals::StringLiterals;
+
+namespace
+{
+constexpr auto accountMimeType = "application/x-opus-mc-account-section";
+
+class AccessibleSectionButton final : public QAccessibleWidget
+{
+public:
+    explicit AccessibleSectionButton(FolderAccordionButton *button)
+        : QAccessibleWidget(button, QAccessible::Button)
+    {
+    }
+
+    QAccessible::State state() const override
+    {
+        auto result = QAccessibleWidget::state();
+        const auto button = static_cast<FolderAccordionButton *>(widget());
+        result.expandable = true;
+        result.expanded = button->isChecked();
+        result.collapsed = !button->isChecked();
+        return result;
+    }
+
+    QStringList actionNames() const override
+    {
+        return {QAccessibleActionInterface::pressAction(), QAccessibleActionInterface::setFocusAction()};
+    }
+
+    void doAction(const QString &action) override
+    {
+        if (action == QAccessibleActionInterface::pressAction()) {
+            static_cast<FolderAccordionButton *>(widget())->click();
+        } else {
+            QAccessibleWidget::doAction(action);
+        }
+    }
+
+    QStringList keyBindingsForAction(const QString &action) const override
+    {
+        return action == QAccessibleActionInterface::pressAction() ? QStringList{u"Space"_s, u"Enter"_s} : QAccessibleWidget::keyBindingsForAction(action);
+    }
+};
+
+QAccessibleInterface *sectionAccessibility(const QString &, QObject *object)
+{
+    if (auto button = qobject_cast<FolderAccordionButton *>(object)) {
+        return new AccessibleSectionButton(button);
+    }
+    return nullptr;
+}
+}
+
+void FolderAccordionButton::installAccessibility()
+{
+    static const bool installed = []() {
+        QAccessible::installFactory(sectionAccessibility);
+        return true;
+    }();
+    Q_UNUSED(installed)
+}
+
+FolderAccordionButton::FolderAccordionButton(QWidget *parent)
+    : QToolButton(parent)
+{
+    setObjectName(u"folderAccordionToggle"_s);
+    setCheckable(true);
+    setAutoRaise(true);
+    setFocusPolicy(Qt::StrongFocus);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    setContextMenuPolicy(Qt::CustomContextMenu);
+    setAcceptDrops(true);
+}
+
+QSize FolderAccordionButton::sizeHint() const
+{
+    return QSize(120, fontMetrics().height() * 2 + 12);
+}
+
+void FolderAccordionButton::paintEvent(QPaintEvent *)
+{
+    QPainter painter(this);
+    painter.fillRect(rect(), palette().base());
+    const int padding = qMax(6, style()->pixelMetric(QStyle::PM_LayoutHorizontalSpacing, nullptr, this));
+    const int arrowSize = style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, this);
+    QRect textRect = rect().adjusted(padding, 4, -padding - arrowSize - padding, -4);
+    textRect = QStyle::visualRect(layoutDirection(), rect(), textRect);
+    const auto alignment = (isRightToLeft() ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignVCenter;
+    painter.setPen(palette().color(QPalette::Text));
+    QRect titleRect = textRect;
+    titleRect.setHeight(fontMetrics().height());
+    painter.drawText(titleRect, alignment, fontMetrics().elidedText(text(), Qt::ElideRight, titleRect.width()));
+    titleRect.translate(0, fontMetrics().height());
+    painter.setPen(palette().color(QPalette::PlaceholderText));
+    painter.drawText(titleRect, alignment, fontMetrics().elidedText(counts, Qt::ElideRight, titleRect.width()));
+
+    QStyleOption arrow;
+    arrow.initFrom(this);
+    arrow.rect = QStyle::visualRect(layoutDirection(), rect(), QRect(width() - padding - arrowSize, (height() - arrowSize) / 2, arrowSize, arrowSize));
+    const auto primitive = isChecked() ? QStyle::PE_IndicatorArrowDown : (isRightToLeft() ? QStyle::PE_IndicatorArrowLeft : QStyle::PE_IndicatorArrowRight);
+    style()->drawPrimitive(primitive, &arrow, &painter, this);
+    painter.setPen(palette().color(QPalette::Mid));
+    painter.drawLine(0, height() - 1, width(), height() - 1);
+    if (hasFocus()) {
+        QStyleOptionFocusRect focus;
+        focus.initFrom(this);
+        focus.rect = rect().adjusted(1, 1, -1, -2);
+        focus.backgroundColor = palette().color(QPalette::Base);
+        style()->drawPrimitive(QStyle::PE_FrameFocusRect, &focus, &painter, this);
+    }
+}
+
+void FolderAccordionButton::keyPressEvent(QKeyEvent *event)
+{
+    if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
+        click();
+    } else if (event->key() == Qt::Key_Up || event->key() == Qt::Key_Down) {
+        const int direction = event->key() == Qt::Key_Up ? -1 : 1;
+        if (event->modifiers() == Qt::AltModifier && reorderable) {
+            Q_EMIT moveAccount(direction);
+        } else if (event->modifiers() == Qt::NoModifier) {
+            Q_EMIT navigate(direction);
+        } else {
+            QToolButton::keyPressEvent(event);
+        }
+    } else {
+        QToolButton::keyPressEvent(event);
+    }
+}
+
+void FolderAccordionButton::mousePressEvent(QMouseEvent *event)
+{
+    mDragStart = event->position().toPoint();
+    QToolButton::mousePressEvent(event);
+}
+
+void FolderAccordionButton::mouseMoveEvent(QMouseEvent *event)
+{
+    if (reorderable && event->buttons().testFlag(Qt::LeftButton)
+        && (event->position().toPoint() - mDragStart).manhattanLength() >= QApplication::startDragDistance()) {
+        QDrag drag(this);
+        auto mime = new QMimeData;
+        mime->setData(QLatin1StringView(accountMimeType), key.toUtf8());
+        drag.setMimeData(mime);
+        setDown(false);
+        drag.exec(Qt::MoveAction);
+        return;
+    }
+    QToolButton::mouseMoveEvent(event);
+}
+
+void FolderAccordionButton::dragEnterEvent(QDragEnterEvent *event)
+{
+    if (reorderable && event->mimeData()->hasFormat(QLatin1StringView(accountMimeType))) {
+        event->acceptProposedAction();
+    }
+}
+
+void FolderAccordionButton::dragMoveEvent(QDragMoveEvent *event)
+{
+    if (reorderable && event->mimeData()->hasFormat(QLatin1StringView(accountMimeType))) {
+        event->acceptProposedAction();
+    }
+}
+
+void FolderAccordionButton::dropEvent(QDropEvent *event)
+{
+    if (reorderable && event->mimeData()->hasFormat(QLatin1StringView(accountMimeType))) {
+        Q_EMIT accountDropped(QString::fromUtf8(event->mimeData()->data(QLatin1StringView(accountMimeType))));
+        event->acceptProposedAction();
+    }
+}

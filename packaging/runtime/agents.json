@@ -1,4 +1,14 @@
 {
+  "migrationagent.desktop": {
+    "id": "akonadi_migration_agent",
+    "private": false,
+    "disabled": true
+  },
+  "newmailnotifieragent.desktop": {
+    "id": "akonadi_newmailnotifier_agent",
+    "private": false,
+    "disabled": true
+  },
   "archivemailagent.desktop": {
     "id": "akonadi_archivemail_agent",
     "private": true
