@@ -118,6 +118,14 @@ private Q_SLOTS:
         QVERIFY(controller.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
         auto environment = QProcessEnvironment::systemEnvironment();
         const auto instance = QByteArray("opus-mc-menu-smoke");
+        const auto agentDirectory = qEnvironmentVariable("XDG_CONFIG_HOME") + QStringLiteral("/akonadi/instance/") + QString::fromLatin1(instance);
+        QVERIFY(QDir().mkpath(agentDirectory));
+        QFile agents(agentDirectory + QStringLiteral("/agentsrc"));
+        QVERIFY(agents.open(QIODevice::WriteOnly));
+        agents.write(
+            "[Instances]\nakonadi_migration_agent\\AgentType=akonadi_migration_agent\n"
+            "akonadi_newmailnotifier_agent\\AgentType=akonadi_newmailnotifier_agent\n");
+        agents.close();
         environment.insert(QStringLiteral("AKONADI_INSTANCE"), QString::fromLatin1(instance));
         environment.insert(QStringLiteral("OPUS_MC_SESSION_MODE"), QStringLiteral("desktop"));
         environment.insert(QStringLiteral("OPUS_MC_PROFILE_NAMESPACE"),
