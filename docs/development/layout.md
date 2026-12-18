@@ -319,13 +319,21 @@ Work account  >  Projects    >  Client A     >  Message    >  Thread
 Deeper path: Work > Projects > Client A > 2026 > December > Messages
 ```
 
-Keep Unified pinned above the account accordions in the primary column, as
-defined in the
+The current folder list offers a saved **View > Accordion Folder List** toggle
+back to the classic tree. It retains the existing view, selection-model object,
+native folder delegate, and source proxy chain; a permanent presentation proxy
+only orders section roots and supplies header heights. Local visibility hides a
+view row, not a collection, so its active mailbox is not removed from selection.
+Account reordering never calls a backend collection-move operation.
+
+Keep Unified first, Snoozed second, and optional Local third above account
+accordions in the primary column, as defined in the
 [accordion contract](../philosophy/design.md#primary-column-mail-accordions).
-Expanding an account reveals its subscribed folder hierarchy. Selecting a folder
-exposes its children in the next folder column and its own messages in the
-message column; selecting a child repeats this pattern at any backend-supported
-depth without a fixed one- or two-level UI limit.
+Expanding an account reveals its existing folder hierarchy. The remaining
+column-navigation design is planned: selecting a folder exposes its children in
+the next folder column and its own messages in the message column; selecting a
+child repeats this pattern at any backend-supported depth without a fixed one-
+or two-level UI limit.
 
 **Up/Down** chooses entries in the focused folder column. **Right** descends
 into the selected folder's child column when children exist; at a leaf it
