@@ -8,9 +8,10 @@ Enabled feature workspaces belong inside Opus MC, not in external PIM apps.
 
 ## Main toolbar and columns
 
-Place the main toolbar vertically at the left of the primary column. Keep it
-outside the Miller-style navigation columns so it remains reachable as their
-content changes.
+By default, place the main toolbar vertically at the left of the primary column.
+This is the initial placement, not a fixed sidebar: users can dock it at the
+top, bottom, left, or right of the application. Keep it outside the Miller-style
+navigation columns so it remains reachable as their content changes.
 
 ```text
 Main toolbar       Primary column           Messages       Preview
@@ -32,7 +33,7 @@ Application (menu)
 - Logs (if debugging is enabled)
 ```
 
-The toolbar order, from top to bottom, is:
+The default toolbar order, from top to bottom when docked on the left, is:
 
 1. Hamburger menu
 2. Mail
@@ -51,6 +52,61 @@ short windows and with large fonts; do not let the spacer clip actions.
 The Application menu contains **Network**, **Activities** with a heartbeat
 status, **History**, and **Logs** only when debugging is enabled, in that order.
 These are menu entries, not additional permanent toolbar buttons.
+
+### Movable, editable toolbar
+
+Support both the horizontal action-bar and vertical side-toolbar arrangements
+shown in the reference screenshots:
+
+- **Placement:** allow docking above, below, left, or right of the workspace.
+  Use horizontal orientation at the top/bottom and vertical orientation at the
+  left/right. Provide drag-to-dock and keyboard-accessible placement commands;
+  repositioning must not require precise dragging.
+- **Buttons:** provide a toolbar editor to add available action buttons, remove
+  buttons, reorder them, and insert/remove separators and expanding spacers.
+  Feature buttons and supported mail commands must not be restricted to the
+  initial default list.
+- **Action catalog:** expose existing registered actions with recognizable names
+  and themed icons, including supported commands such as New Message, Check
+  Mail, Print, Reply, Reply All, Forward, previous/next message, Archive, and
+  Move to Trash. List only actions implemented for the relevant window or
+  feature; screenshots are layout references, not proof of new capabilities.
+- **Presentation:** preserve supported icon size and icon/text choices when
+  docking changes. Rotate the layout, not the icons or text. The expanding
+  spacer follows the toolbar's orientation: it pushes trailing utilities down in
+  a vertical toolbar or toward the trailing edge in a horizontal toolbar. Keep
+  overflow and essential controls reachable in narrow/short windows.
+- **Editing and locking:** make configuration explicit and reversible, with
+  accessible move-up/move-down controls as alternatives to drag reordering.
+  Provide lock/unlock behavior for placement so routine clicks do not move the
+  toolbar. Editing a button or moving the toolbar must not trigger its command.
+- **Persistence:** save placement, button order, separators/spacers, supported
+  presentation choices, and lock state in the app-owned profile/window
+  configuration. Retain them across restart and toolbar rebuilds. Existing saved
+  choices take precedence over the new left-side default.
+- **Recovery:** provide Restore Default Toolbar without resetting accounts,
+  message state, shortcuts, or unrelated layout preferences. Keep a
+  keyboard-accessible route to application commands and toolbar configuration
+  even if users remove menu buttons or hide the toolbar.
+
+Reuse the existing registered actions and their enabled/check states, shortcuts,
+selection context, confirmations, and permission checks. A toolbar button and
+its menu/keyboard counterpart must invoke the same command; customization must
+not create an independent action implementation or bypass safeguards.
+
+The inherited [`KMMainWin`](../../src/kmmainwin.cpp) already exposes
+`KStandardActions::configureToolbars`, `KEditToolBar`, and window-state
+save/restore. Toolbar editing calls `slotUpdateGui()` to rebuild XMLGUI and
+restore window settings. Build the planned toolbar on the existing
+`KToolBar`/XMLGUI action system, verifying all four allowed docking areas,
+orientation-aware spacers, dynamic action restoration, and stable action
+identifiers. The separate reader has its own toolbar configuration in
+[`KMReaderMainWin`](../../src/kmreadermainwin.cpp); do not overwrite it when
+customizing the main window.
+
+These are requirements for the planned Opus MC toolbar. The existing editor is a
+reuse point, not evidence that the full feature-toolbar layout and every
+customization above are already implemented.
 
 ## Control roles
 
@@ -310,6 +366,14 @@ offline and failed operations, late results, debug-only Logs visibility, and
 heartbeat text/reduced-motion behavior. Preserve inherited settings and
 configurable shortcuts; do not claim remote sync from a local save or network
 status alone.
+
+For toolbar customization, verify all four docking edges, both orientations,
+keyboard-only placement/editing, adding/removing/reordering action buttons,
+orientation-aware spacers, overflow, locking, restore defaults, and persistence
+across restart and XMLGUI rebuilds. Check that menu/shortcut/button actions
+retain the same enabled state and behavior, separate-reader settings stay
+independent, and removing menu buttons never strands the user outside
+configuration.
 
 Verify complete keyboard-only workflows with both arrow and h/j/k/l bindings,
 including feature choice, nested folders, thread opening, reply/new composition,
