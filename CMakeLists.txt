@@ -2,8 +2,40 @@
 # SPDX-License-Identifier: BSD-3-Clause
 cmake_minimum_required(VERSION 3.30)
 set(PIM_VERSION "6.9.40")
+# Keep dependency minima independent of the application's development version.
+set(PIM_REQUIRED_VERSION "6.9.0")
 
 project(kmail VERSION ${PIM_VERSION})
+
+option(OPUS_MC_ENABLE_CROSS_PLATFORM_SUPPORT "Allow building on platforms outside Linux/Arch, CachyOS, and XrayOS" OFF)
+if(NOT OPUS_MC_ENABLE_CROSS_PLATFORM_SUPPORT)
+    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        message(FATAL_ERROR "opus-mc supports Linux targets only by default.")
+    endif()
+
+    if(CMAKE_SYSROOT)
+        set(_opus_mc_os_release "${CMAKE_SYSROOT}/etc/os-release")
+    else()
+        set(_opus_mc_os_release "/etc/os-release")
+    endif()
+    if(NOT EXISTS "${_opus_mc_os_release}")
+        message(FATAL_ERROR "Cannot determine the target distribution: ${_opus_mc_os_release} is missing.")
+    endif()
+
+    file(STRINGS "${_opus_mc_os_release}" _opus_mc_os_release_id REGEX "^ID=")
+    string(
+        REGEX REPLACE "^ID=\"?([^\" ]+)\"?$"
+        "\\1"
+        _opus_mc_os_id
+        "${_opus_mc_os_release_id}"
+    )
+    if(NOT _opus_mc_os_id MATCHES "^(arch|cachyos|xrayos)$")
+        message(
+            FATAL_ERROR
+            "Unsupported Linux distribution '${_opus_mc_os_id}'. Supported: Arch Linux, CachyOS, and XrayOS."
+        )
+    endif()
+endif()
 
 option(USE_MOLD_LINKER "Use the mold linker when available (much faster link times)" ON)
 if(USE_MOLD_LINKER AND NOT DEFINED CMAKE_LINKER_TYPE)
@@ -116,15 +148,15 @@ endif()
 
 set(KDEPIM_VERSION "${PIM_VERSION}${KDEPIM_DEV_VERSION} (${RELEASE_SERVICE_VERSION})")
 
-set(AKONADI_MIMELIB_VERSION "6.9.40")
-set(AKONADI_CONTACT_VERSION "6.9.40")
-set(IDENTITYMANAGEMENT_LIB_VERSION "6.9.40")
-set(KLDAP_LIB_VERSION "6.9.40")
-set(KMAILTRANSPORT_LIB_VERSION "6.9.40")
-set(KONTACTINTERFACE_LIB_VERSION "6.9.40")
-set(KPIMTEXTEDIT_LIB_VERSION "6.9.40")
-set(AKONADI_VERSION "6.9.40")
-set(KTNEF_LIB_VERSION "6.9.40")
+set(AKONADI_MIMELIB_VERSION "${PIM_REQUIRED_VERSION}")
+set(AKONADI_CONTACT_VERSION "${PIM_REQUIRED_VERSION}")
+set(IDENTITYMANAGEMENT_LIB_VERSION "${PIM_REQUIRED_VERSION}")
+set(KLDAP_LIB_VERSION "${PIM_REQUIRED_VERSION}")
+set(KMAILTRANSPORT_LIB_VERSION "${PIM_REQUIRED_VERSION}")
+set(KONTACTINTERFACE_LIB_VERSION "${PIM_REQUIRED_VERSION}")
+set(KPIMTEXTEDIT_LIB_VERSION "${PIM_REQUIRED_VERSION}")
+set(AKONADI_VERSION "${PIM_REQUIRED_VERSION}")
+set(KTNEF_LIB_VERSION "${PIM_REQUIRED_VERSION}")
 set(GPG_ERROR_REQUIRED_VERSION "1.47")
 
 set(KDEPIM_LIB_VERSION "${PIM_VERSION}")
@@ -143,14 +175,14 @@ find_package(
         Widgets
         WebEngineWidgets
 )
-set(LIBGRAVATAR_VERSION "6.9.40")
-set(MAILCOMMON_LIB_VERSION "6.9.40")
-set(MESSAGELIB_LIB_VERSION "6.9.40")
-set(LIBKLEO_LIB_VERSION "6.9.40")
-set(PIMCOMMON_LIB_VERSION "6.9.40")
-set(LIBKDEPIM_LIB_VERSION "6.9.40")
-set(LIBKSIEVE_LIB_VERSION "6.9.40")
-set(AKONADI_SEARCH_VERSION "6.9.40")
+set(LIBGRAVATAR_VERSION "${PIM_REQUIRED_VERSION}")
+set(MAILCOMMON_LIB_VERSION "${PIM_REQUIRED_VERSION}")
+set(MESSAGELIB_LIB_VERSION "${PIM_REQUIRED_VERSION}")
+set(LIBKLEO_LIB_VERSION "${PIM_REQUIRED_VERSION}")
+set(PIMCOMMON_LIB_VERSION "${PIM_REQUIRED_VERSION}")
+set(LIBKDEPIM_LIB_VERSION "${PIM_REQUIRED_VERSION}")
+set(LIBKSIEVE_LIB_VERSION "${PIM_REQUIRED_VERSION}")
+set(AKONADI_SEARCH_VERSION "${PIM_REQUIRED_VERSION}")
 set(QT6KEYCHAIN_LIB_VERSION "0.15.0")
 
 find_package(KPim6WebEngineViewer ${MESSAGELIB_LIB_VERSION} CONFIG REQUIRED)
@@ -345,7 +377,8 @@ if(BUILD_TESTING)
     add_definitions(-DBUILD_TESTING)
 endif()
 if(ECM_VERSION VERSION_GREATER_EQUAL "6.33.0")
-    add_compile_definitions(QT_ENABLE_STRICT_MODE_UP_TO=0x060C00)
+    # Released PIM headers still expose QPair, hidden by Qt 6.12 strict mode.
+    add_compile_definitions(QT_ENABLE_STRICT_MODE_UP_TO=0x060B00)
 else()
     add_definitions(-DQT_NO_JAVA_STYLE_ITERATORS)
     add_definitions(-DQT_NO_CONTEXTLESS_CONNECT)
