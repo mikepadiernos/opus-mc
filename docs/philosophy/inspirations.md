@@ -1,13 +1,13 @@
 # Inspirations
 
 [![Docs index](https://img.shields.io/badge/docs-index-3daee9?style=flat-square)](../README.md)
-[![Roadmap](https://img.shields.io/badge/roadmap-M01%E2%80%93M09-8957e5?style=flat-square)](../ROADMAP.md)
+[![Roadmap](https://img.shields.io/badge/roadmap-M00%E2%80%93M09-8957e5?style=flat-square)](../ROADMAP.md)
 [![Interface design](https://img.shields.io/badge/design-interface-3daee9?style=flat-square)](design.md)
 
-Initial sources reviewed 2026-12-17; Claws Mail reviewed 2026-12-18 against its
-linked feature page. These sources inform design proposals for Plasma Opus Mail
-Client; they are not feature-parity requirements or claims about this fork's
-current behavior.
+Initial sources reviewed 2026-12-17; Claws Mail and the expanded mail/milestone
+review below were reviewed 2026-12-18. These sources inform design proposals for
+Plasma Opus Mail Client; they are not feature-parity requirements or claims
+about this fork's current behavior.
 
 > [!NOTE]
 >
@@ -48,8 +48,9 @@ current behavior.
   M06. Notes, attachments, task reminders, and agenda.
 - [Kontact](#kontact--integrated-kde-pim): R07 and R08 for M01–M04 and M06–M08.
   KDE PIM workspaces, calendar, and mail handoffs.
-- [Plasma Impresario](#plasma-impresario-refinements): R11 for M09.
-  Cross-feature acceptance, recoverability, and integration quality.
+- [Plasma Impresario](#plasma-impresario-refinements): R15–R17 for M01 and M08,
+  plus R11 for M09. Recoverable mail operations, scoped search and message
+  links, mailing-list tools, preview-bound automation, and quiet notifications.
 - [Plasma Opus File Manager](#plasma-opus-file-manager--suite-integration): R09,
   R10, R12, and R13 for M05 and M07–M09. Customization, Plasma colors,
   Activity-linked project context, KDE integration, and evidence-led refinement.
@@ -279,6 +280,61 @@ and
 
 ### Plasma Impresario recommendations
 
+The mail carryover review uses the
+[feature catalog](https://github.com/mikepadiernos/plasma-impresario/blob/7c69d639e56e539fb687a0dbe0f1d08faef70af4/docs/FEATURES.md)
+and
+[roadmap](https://github.com/mikepadiernos/plasma-impresario/blob/7c69d639e56e539fb687a0dbe0f1d08faef70af4/docs/ROADMAP.md)
+at the reviewed revision. These add workflow detail missing from M01, not a
+claim that the inherited KMail implementation lacks equivalent capabilities.
+Audit and reuse existing Qt/KDE/Akonadi paths before creating new services.
+
+#### R15: Inspectable mail operations and delivery recovery
+
+- Offer an account-scoped operations center for sync, downloads, sending, and
+  failed background jobs, with progress and appropriate Retry, Sign In, or
+  Review Rule actions. Keep it distinct from Plasma Activities/workspaces;
+  cancellation is not a promise to roll back completed server changes.
+- Preserve queued messages and attachments across interruption. Distinguish
+  waiting, submitting, accepted, rejected, and unknown submission outcomes;
+  require review before resending an interrupted submission whose acceptance
+  cannot be determined. Do not promise exactly-once SMTP delivery.
+- Mark the original answered/forwarded and update Sent only after confirmed
+  submission acceptance, reporting a failed follow-up update separately rather
+  than sending again. Reconcile against stable backend identifiers after
+  reconnect.
+
+#### R16: Explainable search and reusable message context
+
+- Combine a scoped query builder, facets, snippets, and saved searches with
+  explicit per-source progress, cancellation, partial results, and retry.
+  Separate local/index coverage from optional server expansion; reuse existing
+  search services rather than adding another index or sync engine.
+- Make mail-content indexing, decrypted text, attachment extraction, and search
+  history separately controlled where supported. Explain exclusions and stale
+  results; do not download missing bodies merely by opening a search view.
+- Detect mailing lists from message headers, pin them as saved views, and
+  preview destinations before opening list links or composing an unsubscribe
+  request. Do not infer consent to contact a list from receiving its mail.
+- Provide account-aware Message-ID lookup, related-message navigation, and Show
+  in Folder. Ask before widening a lookup to remote folders; handle ambiguous,
+  missing, moved, or offline messages without exposing other accounts.
+  Coordinate external `mid:` activation with M08.
+
+#### R17: Preview-bound automation and quiet mail notifications
+
+- Extend [R03](#r03-reviewable-rules-reusable-templates-and-optional-feeds) with
+  rules derived from searches, explicit order/scope, and previews bound to the
+  current rule version before enabling new or changed destructive automation.
+  Identify client versus server execution so a message is not processed twice;
+  preserve previously approved rules and require review for semantic changes.
+- Coalesce mail notifications per account with optional folder overrides.
+  Suppress duplicate announcements for already-read mail, old mail moved into
+  the inbox, and the conversation being read. Respect quiet/active-window
+  settings and sender/subject privacy.
+- Keep actions bound to the advertised messages even after selection changes.
+  Dismissing an alert must not mark mail read; quiet settings must not hide
+  unresolved failures in the operations center.
+
 #### R11: Cross-workflow quality review and acceptance
 
 - Review complete user workflows across feature areas, identify friction at
@@ -291,11 +347,72 @@ and
 - Evaluate usability, accessibility, reliability, and resource use with
   representative workloads and reproducible acceptance evidence.
 
+### Milestone carryover assessment
+
+Source milestone numbers below belong to the reviewed reference roadmap;
+destinations are Opus MC's existing milestones. **Carry** means adapt useful
+workflow requirements, not copy code, completion badges, or entire milestones.
+Keep M01–M09 in order after the project's M00 Global foundation. M00 groups
+shared prerequisites; it does not import the source's milestone hierarchy.
+
+| Source | Scope             | Decision     | Destination      |
+| ------ | ----------------- | ------------ | ---------------- |
+| M01    | Qt/KDE baseline   | Adapt gates  | M00, per feature |
+| M02    | Shell/accounts    | Split        | M00, M01, M07    |
+| M03    | Mail triage       | Carry        | M01              |
+| M04    | Read/compose      | Carry        | M01              |
+| M05    | Search/index      | Carry        | M01              |
+| M06    | Desktop/providers | Split        | M00, M01, M08    |
+| M07    | Rules/alerts      | Carry        | M01, M08         |
+| M08    | Settings/layouts  | Merge        | M00, M07         |
+| M09    | Themes/branding   | Merge        | M07, M09         |
+| M10    | Reliability       | Carry gates  | M00, M01, M09    |
+| M11    | Release gates     | Carry gates  | M00, M09         |
+| M12    | Cloud files       | Adapt subset | M08; M01 handoff |
+| M13    | Refinements       | Merge        | M09              |
+| M14    | Live Plasma       | Gate claims  | M00, M09         |
+| M15    | Microsoft/PIM     | Defer scope  | Provider slices  |
+
+- Prioritize R15 recovery, then R16 search/context, then R17 automation and
+  notifications under M01. Existing navigation, layout, themes, and workspace
+  plans already cover much of source M02/M08/M09; refine them rather than
+  duplicating their feature lists.
+- Carry M12's authorized browse/attach/link/save, permission preview, and
+  cancellable transfer flows into optional file-provider handoffs. Do not create
+  a second file manager, digital-asset catalog, or synchronization engine; keep
+  file browsing/sharing complementary to `opus-fm`.
+- Put shared Qt/KDE, account/credential, feature-flag, and test foundations in
+  Opus MC's M00. The global Accounts window is separate from Settings and serves
+  all enabled feature areas; keep their adapters gated and lazy.
+- Apply source M01/M10/M11 quality gates as each feature is delivered, using
+  M00's baseline contracts and tooling. Adapt M14's real-session checks into the
+  relevant release criteria, not a late milestone that allows unverified desktop
+  support claims. Unrelated development may proceed while a capability remains
+  explicitly unverified.
+- Defer M15's dedicated Microsoft/Exchange/Graph and whole-PIM bundle until
+  provider demand, supported KDE backends, application registration, consent,
+  and real-account verification justify separate slices. Account discovery,
+  capability reporting, and actionable authorization failures are useful now as
+  M01 setup requirements. Reuse authorized provider/broker flows; do not copy
+  source-app registration IDs without authorization or bypass provider
+  restrictions.
+- Keep Notes, Tasks, and Workspace in M05, M06, and M07. Source M13's optional
+  notes/journal proposals do not establish implemented capabilities or justify
+  moving new features into M09.
+- Do not transplant Trojitá-specific storage/protocol layers, a parallel search
+  index, source-specific theme/backend APIs, or broader platform/dependency
+  baselines. Preserve this project's KDE Plasma/Arch-family policy and reuse its
+  existing Qt/KDE PIM architecture.
+
 ### Plasma Impresario boundary
 
-Use the review method, not assumed feature parity. Findings and acceptance
-criteria must reflect this project's implemented behavior, supported KDE
-environment, and documented limitations.
+The source distinguishes headless/disposable-server results from pending real
+Plasma/provider verification and records draft-attachment, sending, and rule
+limitations. Those are warnings to avoid, not behavior to inherit. No source
+completion badge proves Opus MC support. Findings and acceptance criteria must
+reflect this project's implemented behavior, supported KDE environment, and
+documented limitations; consider code reuse only after a separate license and
+architecture review.
 
 ## Plasma Opus File Manager — suite integration
 

@@ -27,6 +27,7 @@ def project_data(destination, data_home, payload, policy_file, sources):
             not isinstance(agent, dict)
             or not isinstance(agent.get("id"), str)
             or not isinstance(agent.get("private"), bool)
+            or not isinstance(agent.get("disabled", False), bool)
         ):
             raise ValueError(f"invalid desktop runtime agent policy entry: {name}")
     views = []
@@ -51,7 +52,7 @@ def project_data(destination, data_home, payload, policy_file, sources):
             agents.mkdir()
             for descriptor in (entry / "agents").glob("*.desktop"):
                 allowed = policy.get(descriptor.name)
-                if allowed is None:
+                if allowed is None or allowed.get("disabled", False):
                     continue
                 if allowed["private"] and descriptor.parent != (
                     payload / "share/akonadi/agents"

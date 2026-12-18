@@ -3,12 +3,107 @@ SPDX-FileCopyrightText: none
 SPDX-License-Identifier: CC0-1.0
 -->
 
-# Qt models and typed feature services
+# Global foundations and Qt feature services
 
-This is the implementation plan for Mail, Calendar, Contacts, Tasks, and Notes.
-The existing mail code already uses Qt models and asynchronous Akonadi jobs; the
-feature-service boundaries below are proposed, not implemented APIs. Track this
-plan under [#49].
+This plan starts with [M00: Global](../ROADMAP.md#m00-global), then defines
+service boundaries for Mail, Calendar, Contacts, Tasks, and Notes. The existing
+mail code already uses Qt models and asynchronous Akonadi jobs; the Global
+account/activation contracts and feature-service boundaries below are proposed,
+not implemented APIs. Track shared service boundaries under [#49], feature
+activation under [#59], and Accounts under [#57].
+
+## Global foundations: M00
+
+Deliver the smallest reusable foundation needed by the first real workflow.
+Global owns native identity/lifecycle, shared account and capability contracts,
+common asynchronous status/error patterns, accessibility/localization rules,
+baseline measurement, and isolated test tooling. Feature milestones own actual
+records, commands, protocol support, and domain-specific recovery; M09 refines
+delivered behavior. Do not build every future provider or a generic service
+framework before Mail.
+
+### Feature flags and activation
+
+The following is the **planned** domain feature policy, not a list of existing
+CMake switches:
+
+| Area                      | Default  | Scope                       |
+| ------------------------- | -------- | --------------------------- |
+| Core Global and Mail      | Baseline | Essential shared services   |
+| Optional PIM workspaces   | Off      | Feature-only UI/adapters    |
+| Saved-workspace additions | Off      | New project/layout behavior |
+| External integrations     | Off      | Optional handoffs           |
+
+Optional PIM workspaces include new Calendar, Contacts, News, Notes, and Tasks.
+Core mail panes, shipped customization, and native Plasma appearance/activation
+remain baseline behavior rather than optional integrations.
+
+Use explicit build availability plus runtime enablement and backend/provider
+capability checks. A runtime toggle cannot enable compiled-out code or grant
+authorization. Keep disabled features out of activation, handler registration,
+startup jobs, and scope requests; hide entries or explain why unavailable. Load
+feature-only adapters lazily. Do not remove shared dependencies or mail helpers
+still required by the baseline, including recipient completion.
+
+The current platform opt-in, `OPUS_MC_ENABLE_CROSS_PLATFORM_SUPPORT`, remains
+separate: domain flags do not expand the supported Plasma/Arch-family policy. Do
+not advertise proposed flag names as working build commands.
+
+Retain account bindings and saved data when disabling a feature. Resolve dirty
+editors and pending writes explicitly before disabling, deferring until restart
+when safe live shutdown is unavailable. Do not silently drop queued mail, revoke
+shared credentials, or stop independently owned KDE services. Enabling one
+feature must not activate another without consent.
+
+### Global account manager
+
+Provide one app-owned **Accounts** window, separate from Settings and reachable
+from the global application action, initial setup, and each feature's setup
+flow. It is not a second executable. Feature entry points may supply an explicit
+filter, but reuse the same account model, authorization, and recovery flow. Keep
+the manager usable across feature switches without changing the current view or
+draft identity; provide keyboard access and clear focus return.
+
+The shared model holds stable profile/resource/account references, display
+identity, supported services, credential references, authorization state, and
+per-feature bindings. Domain services retain their own models, mail sender
+identities/transports, collections, sync semantics, and permissions. Do not
+duplicate PIM storage or invent a provider synchronization engine.
+
+Allow explicit manual setup and optional KDE Online Accounts linking through
+supported KAccounts/Accounts-SSO/SignOn flows. Show which services are
+available, authorized, enabled, or unavailable; a calendar grant or desktop
+login does not authorize Mail. Request additional scopes only for an explicit
+feature/service selection. Preserve authorized provider/broker reuse, manual
+fallback, and the credential namespace boundaries under [#47].
+
+Configured accounts remain inspectable when a bound feature is disabled; opening
+Accounts must not initialize its adapters, request scopes, or start feature-only
+network jobs. Local Notes/Tasks remain usable without a cloud account. Disabling
+an Opus binding is distinct from deleting a shared desktop account or remote
+data: preview affected features, sources, and pending work, and never implicitly
+alter other applications' credentials or account settings.
+
+Use supported credential APIs; persist references, not secrets, in settings,
+logs, workspaces, or suite exports. Handle locked credentials, denied scopes,
+refresh/revocation, missing providers, removed accounts, and partial service
+authorization with explicit recovery. Preserve pending drafts/jobs and unrelated
+feature access rather than treating one failed service as a global account
+deletion.
+
+### Foundation acceptance
+
+Verify Mail-only and representative enabled combinations, compiled-out and
+missing-backend cases, and disable/re-enable around dirty state and pending
+jobs. Assert that disabled features do not register handlers or start
+feature-only resources merely because the app or Accounts window opens.
+Independently running backend activity is not proof that Opus started it.
+
+Test a shared Mail/Calendar account, a single-feature account, partial grants,
+locked credentials, provider removal, and reauthentication during pending work.
+Check stable account binding and correct action targets across feature/window
+changes. Use synthetic profiles and approved broker mocks before relevant real
+Plasma/provider verification; never inspect personal wallets or accounts.
 
 ## Architecture and ownership
 
@@ -46,6 +141,9 @@ GraphQL server, or another persistence system:
   not proof that the provider has synchronized it.
 - **The shell** owns feature selection, column focus, workspace preferences, and
   presentation of progress/errors. It does not own every feature's data.
+- **Global account/activation contracts** supply shared account references,
+  explicit service authorization, and feature availability. Widgets and domain
+  services consume them rather than maintaining separate credential forms.
 
 Qt models may retain their normal in-memory state. App settings may store view
 preferences and references to existing collections/items; neither is a second
@@ -84,10 +182,11 @@ capabilities before adding a feature's dependencies.
 
 ### Mail: M01
 
-Keep account/folder models and the existing message-list, reader, composer, and
-sending paths. Introduce a small `MailService` only where it removes command
-coordination from widgets: for example, save a draft or archive selected items
-using verified existing jobs. Do not rewrite transport or outbox handling.
+Consume Global account bindings; keep mail-specific account/folder projections
+and the existing message-list, reader, composer, and sending paths. Introduce a
+small `MailService` only where it removes command coordination from widgets: for
+example, save a draft or archive selected items using verified existing jobs. Do
+not rewrite transport or outbox handling.
 
 Requests carry explicit account, destination collection, item IDs, and sender
 identity where relevant. Opening a composer and sending mail are different
@@ -217,14 +316,17 @@ Do not move the existing code wholesale or create empty feature directories.
 Keep current model/job implementations in place while extracting one complete
 workflow at a time:
 
-1. Establish the build/backend baseline and the standalone ownership rules.
-   Inventory each candidate model/job and record known limitations.
+1. Under M00, establish the build/backend baseline, standalone ownership,
+   feature gating, shared account model, and minimal service contracts.
+   Inventory each candidate model/job and record known limitations; keep future
+   feature adapters gated instead of implementing empty services.
 2. Under M01, cover draft save success, error, and concurrent editing with
    focused tests; extract the Mail command boundary while preserving current
    behavior. Add proposed Mail service/request files under `src/mail/` only when
    that slice is implemented.
-3. Under M07, wire the shell and Miller-style columns to existing models and
-   Mail commands. Preserve selection, identity, keyboard scope, and draft state.
+3. Under M07, extend M00's shell/action and capability contracts with workspace
+   customization and Miller-style columns wired to existing models and Mail
+   commands. Preserve selection, identity, keyboard scope, and draft state.
 4. Deliver Contacts, Calendar, Tasks, and Notes slices under their owning
    milestones as their backends are verified, without making them prerequisites
    of one another or core mail. Add cohesive feature code under corresponding
@@ -264,3 +366,5 @@ bypassed by claiming a fake-only test validates the full application.
 
 [#49]: https://github.com/mikepadiernos/opus-mc/issues/49
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47
+[#57]: https://github.com/mikepadiernos/opus-mc/issues/57
+[#59]: https://github.com/mikepadiernos/opus-mc/issues/59
