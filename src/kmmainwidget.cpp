@@ -35,6 +35,7 @@
 #include "sieveimapinterface/kmsieveimappasswordprovider.h"
 #include "tag/tagactionmanager.h"
 #include "widgets/collectionpane.h"
+#include "widgets/folderaccordion.h"
 #include "widgets/kactionmenuaccount.h"
 #include "widgets/kactionmenutransport.h"
 #include <KActionCollection>
@@ -368,6 +369,7 @@ void KMMainWidget::restoreCollectionFolderViewConfig()
     saver->setView(mFolderTreeWidget->folderTreeView());
     const KConfigGroup cfg(KMKernel::self()->config(), u"CollectionFolderView"_s);
     mFolderTreeWidget->restoreHeaderState(cfg.readEntry("HeaderState", QByteArray()));
+    mFolderAccordion->refresh();
     saver->restoreState(cfg);
     // Restore startup folder
 
@@ -897,6 +899,7 @@ void KMMainWidget::readConfig()
         }
         mMessagePane->reloadGlobalConfiguration();
         mFolderTreeWidget->readConfig();
+        mFolderAccordion->refresh();
         if (mFavoriteCollectionsView) {
             mFavoriteCollectionsView->readConfig();
         }
@@ -1034,6 +1037,7 @@ void KMMainWidget::deleteWidgets()
         mFavoriteCollectionsView = nullptr;
     }
     mFolderTreeWidget = nullptr;
+    mFolderAccordion = nullptr;
     mSplitter1 = nullptr;
     mSplitter2 = nullptr;
     mFavoritesModel = nullptr;
@@ -1054,6 +1058,17 @@ void KMMainWidget::createWidgets()
     opt |= FolderTreeWidget::ShowCollectionStatisticAnimation;
     opt |= FolderTreeWidget::DontKeyFilter;
     mFolderTreeWidget = new FolderTreeWidget(this, mGUIClient, opt);
+    mFolderAccordion = new KMail::FolderAccordion(mFolderTreeWidget->folderTreeView(), KConfigGroup(mConfig, u"FolderAccordion"_s));
+    connect(mFolderAccordion, &KMail::FolderAccordion::enabledChanged, this, [this](bool enabled) {
+        if (auto action = actionCollection()->action(u"view_folder_accordion"_s)) {
+            action->setChecked(enabled);
+        }
+    });
+    connect(mFolderAccordion, &KMail::FolderAccordion::localFoldersVisibleChanged, this, [this](bool visible) {
+        if (auto action = actionCollection()->action(u"view_local_folder_section"_s)) {
+            action->setChecked(visible);
+        }
+    });
 #if KMAIL_HAVE_ACTIVITY_SUPPORT
     mFolderTreeWidget->setAccountActivities(ActivitiesManager::self()->accountActivities());
 #endif
@@ -2946,6 +2961,23 @@ void KMMainWidget::setZoomChanged(qreal zoomFactor)
 
 void KMMainWidget::setupActions()
 {
+    auto accordionAction = new QAction(i18nc("@action:inmenu", "Accordion Folder List"), this);
+    accordionAction->setCheckable(true);
+    accordionAction->setChecked(mFolderAccordion->isEnabled());
+    actionCollection()->addAction(u"view_folder_accordion"_s, accordionAction);
+    connect(accordionAction, &QAction::toggled, this, [this](bool enabled) {
+        mFolderAccordion->setEnabled(enabled);
+    });
+    auto localSectionAction = new QAction(i18nc("@action:inmenu", "Show Local Folder Section"), this);
+    localSectionAction->setCheckable(true);
+    localSectionAction->setChecked(mFolderAccordion->localFoldersVisible());
+    localSectionAction->setEnabled(mFolderAccordion->isEnabled());
+    actionCollection()->addAction(u"view_local_folder_section"_s, localSectionAction);
+    connect(accordionAction, &QAction::toggled, localSectionAction, &QAction::setEnabled);
+    connect(localSectionAction, &QAction::toggled, this, [this](bool visible) {
+        mFolderAccordion->setLocalFoldersVisible(visible);
+    });
+
     KMailPluginInterface::self()->setParentWidget(this);
     KMailPluginInterface::self()->createPluginInterface();
     mMsgActions = new KMail::MessageActions(actionCollection(), this);
