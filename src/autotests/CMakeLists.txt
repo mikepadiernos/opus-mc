@@ -8,6 +8,21 @@ include_directories(
     ${kmail_BINARY_DIR}
 )
 
+add_executable(
+    messageformattabbartest
+    messageformattabbartest.cpp
+    ../widgets/messageformattabbar.cpp
+    ../widgets/messageformattabbar.h
+)
+add_test(NAME messageformattabbartest COMMAND messageformattabbartest)
+ecm_mark_as_test(messageformattabbartest)
+target_link_libraries(
+    messageformattabbartest
+    Qt::Test
+    Qt::Widgets
+    KF6::I18n
+)
+
 ########### dbus test ###############
 add_executable(
     displaymessageformatactionmenutest

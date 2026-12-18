@@ -187,6 +187,7 @@ target_sources(
         widgets/collectionpane.cpp
         widgets/vacationscriptindicatorwidget.cpp
         widgets/displaymessageformatactionmenu.cpp
+        widgets/messageformattabbar.cpp
         widgets/kactionmenutransport.cpp
         widgets/kactionmenuaccount.cpp
         widgets/zoomlabelwidget.cpp
@@ -316,6 +317,7 @@ target_sources(
         widgets/collectionpane.h
         widgets/vacationscriptindicatorwidget.h
         widgets/displaymessageformatactionmenu.h
+        widgets/messageformattabbar.h
         widgets/kactionmenutransport.h
         widgets/kactionmenuaccount.h
         widgets/zoomlabelwidget.h
