@@ -26,8 +26,10 @@ the redesigned workflows already exist. See the
 [product scope](docs/philosophy/scope.md),
 [inspiration guide](docs/philosophy/inspirations.md),
 [interface design](docs/philosophy/design.md), and [roadmap](docs/ROADMAP.md).
-The roadmap tracks nine milestones: Mail, Calendar, Contacts, News, Notes,
-Tasks, Workspace, Integrations, and Refinements.
+The roadmap starts with **M00: Global** foundations, followed by Mail, Calendar,
+Contacts, News, Notes, Tasks, Workspace, Integrations, and Refinements. Global
+includes feature flags and a planned shared Accounts window separate from
+Settings; domain workflows remain in their feature milestones.
 
 > [!NOTE]
 >
