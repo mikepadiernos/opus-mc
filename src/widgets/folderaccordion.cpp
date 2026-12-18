@@ -19,6 +19,7 @@
 #include <QKeyEvent>
 #include <QMenu>
 #include <QPointer>
+#include <QScopedValueRollback>
 #include <QSignalBlocker>
 #include <QTimer>
 #include <QToolButton>
@@ -40,6 +41,7 @@ public:
     {
         setAutoFillBackground(true);
         setBackgroundRole(QPalette::Base);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         auto layout = new QVBoxLayout(this);
         layout->setContentsMargins({});
         layout->setSpacing(0);
@@ -54,7 +56,6 @@ public:
 
     FolderAccordionButton *const toggle;
     QToolButton *const open;
-    bool hadChildren = false;
 };
 }
 
@@ -73,7 +74,29 @@ public:
         , classicDecorated(view->rootIsDecorated())
         , classicUniformRows(view->uniformRowHeights())
         , classicHeaderHidden(view->header()->isHidden())
+        , classicFrame(view->frameShape())
+        , activeKey(config.readEntry("ActiveSection", QString()))
+        , activeInitialized(config.hasKey("ActiveSection"))
+        , layout(new QVBoxLayout)
     {
+        auto parent = view->parentWidget() ? qobject_cast<QBoxLayout *>(view->parentWidget()->layout()) : nullptr;
+        if (!parent || parent->indexOf(view) < 0) {
+            qFatal("FolderAccordion requires a tree in a box layout");
+        }
+        const int position = parent->indexOf(view);
+        const int stretch = parent->stretch(position);
+        delete parent->takeAt(position);
+        parent->insertLayout(position, layout, stretch);
+        layout->setContentsMargins({});
+        layout->setSpacing(0);
+        layout->addWidget(view, 1);
+    }
+
+    ~Private()
+    {
+        for (auto it = headers.cbegin(); it != headers.cend(); ++it) {
+            delete it.value().data();
+        }
     }
 
     void syncConfig()
@@ -143,15 +166,14 @@ public:
     void focusSection(const QModelIndex &index)
     {
         if (const auto section = headers.value(sectionKey(index))) {
-            view->scrollTo(index);
             section->toggle->setFocus(Qt::TabFocusReason);
         }
     }
 
-    void navigate(const QString &key, int direction)
+    void navigate(const QString &key, int direction, bool enterContents = true)
     {
         const auto index = indexForKey(key);
-        if (direction > 0 && view->isExpanded(index) && model->rowCount(index) > 0) {
+        if (enterContents && direction > 0 && key == displayedKey && model->rowCount(index) > 0) {
             view->setCurrentIndex(model->index(0, 0, index));
             view->setFocus(Qt::TabFocusReason);
             return;
@@ -193,26 +215,25 @@ public:
 
     void toggleSection(const QString &key, bool expanded)
     {
-        config.writeEntry(u"Expanded_"_s + key, expanded);
+        activeKey = expanded ? key : QString();
+        activeInitialized = true;
+        config.writeEntry("ActiveSection", activeKey);
         syncConfig();
-        view->setExpanded(indexForKey(key), expanded);
-        QAccessible::State state;
-        state.expanded = true;
-        state.collapsed = true;
-        if (auto section = headers.value(key)) {
-            QAccessibleStateChangeEvent event(section->toggle, state);
-            QAccessible::updateAccessibility(&event);
+        if (applied) {
+            q->refresh();
+        } else {
+            // Session restoration can select a folder before the main widget is fully constructed.
+            scheduleRefresh();
         }
-        q->refresh();
     }
 
     SectionWidget *createSection(const QModelIndex &index)
     {
         const QString key = sectionKey(index);
-        auto section = new SectionWidget(view->viewport());
+        auto section = new SectionWidget(view->parentWidget());
+        section->setObjectName(u"folderAccordionSection_"_s + key);
         section->toggle->key = key;
         section->toggle->reorderable = sectionKind(index) == SectionKind::Account;
-        view->setIndexWidget(index, section);
         QObject::connect(section->toggle, &QToolButton::toggled, q, [this, key](bool expanded) {
             toggleSection(key, expanded);
         });
@@ -242,12 +263,14 @@ public:
     void installModel()
     {
         auto selection = view->selectionModel();
+        const auto root = view->rootIndex();
         const auto current = selection->currentIndex();
         const auto selected = selection->selection();
         const QSignalBlocker viewBlocker(view);
         const QSignalBlocker selectionBlocker(selection);
         model->setSourceModel(view->model());
         view->setModel(model);
+        classicRoot = model->mapFromSource(root);
         auto generatedSelection = view->selectionModel();
         selection->setModel(model);
         view->setSelectionModel(selection);
@@ -258,15 +281,9 @@ public:
 
     void applyViewPresentation()
     {
-        if (enabled && !applied && classicHeader.isEmpty()) {
-            classicHeader = view->header()->saveState();
-            config.writeEntry("ClassicHeader", classicHeader);
-            syncConfig();
-        }
-        model->updatePresentation(enabled, accountOrder);
         if (enabled) {
-            view->setRootIsDecorated(false);
-            view->setUniformRowHeights(false);
+            view->setRootIsDecorated(true);
+            view->setFrameShape(QFrame::NoFrame);
             view->header()->hide();
             for (int column = 1; column < model->columnCount(); ++column) {
                 view->setColumnHidden(column, true);
@@ -274,53 +291,160 @@ public:
         } else if (applied) {
             view->setRootIsDecorated(classicDecorated);
             view->setUniformRowHeights(classicUniformRows);
+            view->setFrameShape(classicFrame);
             view->header()->restoreState(classicHeader);
             view->header()->setHidden(classicHeaderHidden);
         }
         if (auto delegate = qobject_cast<Akonadi::CollectionStatisticsDelegate *>(view->itemDelegate())) {
-            delegate->setUnreadCountShown(view->header()->isSectionHidden(1));
+            delegate->setUnreadCountShown(enabled || view->header()->isSectionHidden(1));
         }
     }
 
-    QWidget *updateSection(const QModelIndex &index, QWidget *previousButton)
+    void initializeActiveSection()
+    {
+        if (activeInitialized || model->rowCount() == 0) {
+            return;
+        }
+        QString first;
+        bool legacy = false;
+        for (int row = 0; row < model->rowCount(); ++row) {
+            const auto index = model->index(row, 0);
+            if (!showLocal && sectionKind(index) == SectionKind::Local) {
+                continue;
+            }
+            const auto key = sectionKey(index);
+            if (first.isEmpty()) {
+                first = key;
+            }
+            const auto entry = u"Expanded_"_s + key;
+            legacy |= config.hasKey(entry);
+            if (config.readEntry(entry, false)) {
+                activeKey = key;
+                break;
+            }
+        }
+        if (activeKey.isEmpty() && !legacy) {
+            activeKey = first;
+        }
+        activeInitialized = true;
+        config.writeEntry("ActiveSection", activeKey);
+        syncConfig();
+    }
+
+    QModelIndex displayedRoot() const
+    {
+        if (activeKey.isEmpty()) {
+            return {};
+        }
+        const auto preferred = indexForKey(activeKey);
+        if (preferred.isValid() && (showLocal || sectionKind(preferred) != SectionKind::Local)) {
+            return preferred;
+        }
+        for (int row = 0; row < model->rowCount(); ++row) {
+            const auto index = model->index(row, 0);
+            if (showLocal || sectionKind(index) != SectionKind::Local) {
+                return index;
+            }
+        }
+        return {};
+    }
+
+    SectionWidget *updateSection(const QModelIndex &index)
     {
         const QString key = sectionKey(index);
         auto section = headers.value(key).data();
-        const bool created = !section || view->indexWidget(index) != section;
-        if (created) {
+        if (!section) {
             section = createSection(index);
             headers.insert(key, section);
         }
         const bool children = model->hasChildren(index);
-        if (children && (created || !section->hadChildren)) {
-            view->setExpanded(index, config.readEntry(u"Expanded_"_s + key, sectionKind(index) == SectionKind::Account));
-        }
-        const bool expanded = children ? view->isExpanded(index) : config.readEntry(u"Expanded_"_s + key, false);
-        section->hadChildren = children;
+        const bool expanded = key == displayedKey;
+        const bool changed = expanded != section->toggle->isChecked();
         {
             const QSignalBlocker blocker(section->toggle);
             section->toggle->setChecked(expanded);
         }
+        if (changed) {
+            QAccessible::State state;
+            state.expanded = true;
+            state.collapsed = true;
+            QAccessibleStateChangeEvent event(section->toggle, state);
+            QAccessible::updateAccessibility(&event);
+        }
+        section->setFont(view->font());
+        section->setPalette(view->palette());
+        section->setLayoutDirection(view->layoutDirection());
         const QString title = index.data(Qt::DisplayRole).toString();
         section->toggle->setText(title);
         section->toggle->setShortcut({});
-        section->toggle->setIcon(model->sourceModel()->data(model->mapToSource(index), Qt::DecorationRole).value<QIcon>());
+        section->toggle->setIcon(index.data(Qt::DecorationRole).value<QIcon>());
         section->toggle->counts = model->countsText(index);
         section->toggle->setAccessibleName(title + u' ' + section->toggle->counts);
         section->toggle->setToolTip(title + u'\n' + section->toggle->counts);
         section->toggle->update();
         section->open->setText(i18nc("@action:button open the section's mailbox", "Open %1", title));
         section->open->setVisible(!children && expanded);
-        model->setSectionHeight(index, section->toggle->sizeHint().height() + (!children && expanded ? section->open->sizeHint().height() : 0));
-        if (view->isRowHidden(index.row(), {})) {
-            return previousButton;
+        return section;
+    }
+
+    QWidget *placeSection(const QModelIndex &index, const QModelIndex &root, QWidget *previous)
+    {
+        auto section = updateSection(index);
+        const bool visible = !view->isRowHidden(index.row(), {});
+        section->setVisible(visible);
+        if (!visible) {
+            return previous;
         }
-        QWidget::setTabOrder(previousButton, section->toggle);
-        if (!children && expanded) {
-            QWidget::setTabOrder(section->toggle, section->open);
-            return section->open;
+        layout->addWidget(section);
+        if (previous) {
+            QWidget::setTabOrder(previous, section->toggle);
         }
-        return section->toggle;
+        previous = section->toggle;
+        if (index == root) {
+            if (!model->hasChildren(index)) {
+                QWidget::setTabOrder(previous, section->open);
+                previous = section->open;
+            }
+            layout->addWidget(view, 1);
+            QWidget::setTabOrder(previous, view);
+            previous = view;
+        }
+        return previous;
+    }
+
+    void arrangeSections(const QModelIndex &root)
+    {
+        while (auto item = layout->takeAt(0)) {
+            delete item;
+        }
+        QSet<QString> available;
+        QWidget *previous = nullptr;
+        for (int row = 0; row < model->rowCount(); ++row) {
+            const auto index = model->index(row, 0);
+            const auto key = sectionKey(index);
+            available.insert(key);
+            view->setRowHidden(row, {}, enabled && !showLocal && sectionKind(index) == SectionKind::Local);
+            if (enabled) {
+                previous = placeSection(index, root, previous);
+            } else if (auto section = headers.value(key)) {
+                section->hide();
+            }
+        }
+        for (auto it = headers.begin(); it != headers.end();) {
+            if (!available.contains(it.key())) {
+                delete it.value().data();
+                it = headers.erase(it);
+            } else {
+                ++it;
+            }
+        }
+        view->setVisible(!enabled || root.isValid());
+        if (!enabled) {
+            layout->addWidget(view, 1);
+        } else if (!root.isValid()) {
+            layout->addStretch(1);
+        }
+        layout->activate();
     }
 
     FolderAccordion *const q;
@@ -334,6 +458,13 @@ public:
     const bool classicDecorated;
     const bool classicUniformRows;
     const bool classicHeaderHidden;
+    const QFrame::Shape classicFrame;
+    QPersistentModelIndex classicRoot;
+    QString activeKey;
+    QString displayedKey;
+    bool activeInitialized;
+    QVBoxLayout *const layout;
+    bool refreshing = false;
     bool applied = false;
     bool refreshPending = false;
     QHash<QString, QPointer<SectionWidget>> headers;
@@ -361,15 +492,16 @@ FolderAccordion::FolderAccordion(QTreeView *view, const KConfigGroup &config)
     connect(source, &QAbstractItemModel::dataChanged, this, schedule);
     connect(source, &QAbstractItemModel::rowsInserted, this, schedule);
     connect(source, &QAbstractItemModel::rowsRemoved, this, schedule);
-    const auto expansionChanged = [this](const QModelIndex &index) {
-        if (!index.parent().isValid()) {
-            d->config.writeEntry(u"Expanded_"_s + sectionKey(index), d->view->isExpanded(index));
-            d->syncConfig();
-            d->scheduleRefresh();
+    connect(view->selectionModel(), &QItemSelectionModel::currentChanged, this, [this](QModelIndex index) {
+        if (d->enabled && !d->refreshing && index.isValid()) {
+            while (index.parent().isValid()) {
+                index = index.parent();
+            }
+            if (sectionKey(index) != d->displayedKey && (d->showLocal || sectionKind(index) != SectionKind::Local)) {
+                d->toggleSection(sectionKey(index), true);
+            }
         }
-    };
-    connect(view, &QTreeView::expanded, this, expansionChanged);
-    connect(view, &QTreeView::collapsed, this, expansionChanged);
+    });
     view->installEventFilter(this);
     d->scheduleRefresh();
 }
@@ -388,30 +520,26 @@ bool FolderAccordion::localFoldersVisible() const
 
 void FolderAccordion::refresh()
 {
+    if (d->refreshing) {
+        return;
+    }
+    const QScopedValueRollback refreshing(d->refreshing, true);
+    if (d->enabled && !d->applied && d->classicHeader.isEmpty()) {
+        d->classicHeader = d->view->header()->saveState();
+        d->config.writeEntry("ClassicHeader", d->classicHeader);
+        d->syncConfig();
+    }
+    d->model->updatePresentation(d->enabled, d->accountOrder);
+    if (d->enabled) {
+        d->initializeActiveSection();
+    }
+    const auto root = d->enabled ? d->displayedRoot() : QModelIndex(d->classicRoot);
+    d->displayedKey = root.isValid() ? sectionKey(root) : QString();
+    if (d->view->rootIndex() != root) {
+        d->view->setRootIndex(root);
+    }
     d->applyViewPresentation();
-    QSet<QString> active;
-    QWidget *previousButton = d->view;
-    for (int row = 0; row < d->model->rowCount(); ++row) {
-        const auto index = d->model->index(row, 0);
-        const QString key = sectionKey(index);
-        active.insert(key);
-        d->view->setRowHidden(row, {}, d->enabled && !d->showLocal && sectionKind(index) == SectionKind::Local);
-        d->view->setFirstColumnSpanned(row, {}, d->enabled);
-        if (!d->enabled) {
-            if (d->view->indexWidget(index)) {
-                d->view->setIndexWidget(index, nullptr);
-            }
-            continue;
-        }
-        previousButton = d->updateSection(index, previousButton);
-    }
-    for (auto it = d->headers.begin(); it != d->headers.end();) {
-        if (!d->enabled || !active.contains(it.key())) {
-            it = d->headers.erase(it);
-        } else {
-            ++it;
-        }
-    }
+    d->arrangeSections(root);
     d->applied = d->enabled;
 }
 
@@ -421,6 +549,7 @@ void FolderAccordion::setEnabled(bool enabled)
         return;
     }
     if (enabled) {
+        d->classicRoot = d->view->rootIndex();
         d->classicHeader = d->view->header()->saveState();
         d->config.writeEntry("ClassicHeader", d->classicHeader);
     }
@@ -475,14 +604,21 @@ bool FolderAccordion::eventFilter(QObject *watched, QEvent *event)
     const int parentKey = d->view->isRightToLeft() ? Qt::Key_Right : Qt::Key_Left;
     if (key->key() == Qt::Key_Up) {
         target = d->view->indexAbove(current);
+        if (!target.isValid() && current.parent() == d->view->rootIndex()) {
+            target = d->view->rootIndex();
+        }
     } else if (key->key() == Qt::Key_Down) {
         target = d->view->indexBelow(current);
+        if (!target.isValid()) {
+            d->navigate(d->displayedKey, 1, false);
+            return true;
+        }
     } else if (key->key() == parentKey && !d->view->isExpanded(current)) {
         target = current.parent();
     } else if (key->key() == Qt::Key_Home) {
         target = d->model->index(0, 0);
     }
-    if (target.isValid() && !target.parent().isValid()) {
+    if (target.isValid() && (target == d->view->rootIndex() || !target.parent().isValid())) {
         d->focusSection(target);
         return true;
     }
