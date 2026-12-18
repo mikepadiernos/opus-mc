@@ -89,38 +89,64 @@ not yet at that boundary:
   of application packages.
 - Snooze and follow-up message callbacks target the same profile's Opus service,
   report unavailable/rejected calls, and do not activate KMail.
-- The private-payload installer and private bus remain compatibility
-  scaffolding. Upgrades remove only obsolete, previously recorded payload files;
-  untracked files and the native KMail installation are preserved.
+- The private-payload installer now provides guarded desktop-session operation.
+  The private bus is an explicit rollback mode, not the default. Upgrades remove
+  only obsolete, previously recorded payload files; untracked files and the
+  native KMail installation are preserved.
 
 ### Remaining normal-session gate
 
-The external KDE mail-transport library still registers the fixed
-`org.kde.pim.TransportManager` service, listens globally for transport changes,
-and uses the shared `mailtransports` keychain namespace. Separate XDG profiles
-and renamed application services do not fix that dependency.
+`packaging/runtime/` builds three hash-pinned private dependencies, without
+modifying system libraries or interposing runtime functions:
 
-Before removing the private bus, complete the following work under [#47]:
+- KMailTransport 26.12.0 uses an Opus-specific D-Bus interface and per-profile
+  service/object path. Both emission and subscriptions change: native KMail's
+  wildcard subscription must not receive Opus transport changes.
+- QtKeychain 0.18.0 scopes every job's service before backend selection, covering
+  read/write/delete and internal job cloning, including SMTP and POP3.
+- LibKGAPI 26.12.0 scopes its wallet folder, covering Google OAuth account maps.
 
-1. Provide a maintained dependency-level transport namespace for D-Bus service
-   ownership, signal subscriptions, and keychain read/write/delete operations.
-   Apply it consistently to the client and every enabled helper/agent. Pin
-   compatible dependency versions; never modify system libraries or use runtime
-   interposition.
-2. Audit and isolate backend secrets as well: POP3 resource keys and Gmail OAuth
-   storage require explicit per-profile handling. Define a non-destructive
-   migration for existing Opus credentials, with no automatic fallback to or
-   deletion of KMail's entries. Verify downstream packages as well as upstream
-   release code.
-3. Check all enabled cross-process signals, including completion-order
-   notifications, and retained activation paths for profile filtering.
-4. Exercise two real named Akonadi instances and disposable wallets/accounts,
+`OPUS_MC_PROFILE_NAMESPACE` must match the native activation service derived
+from `AKONADI_INSTANCE`. Unset preserves legacy private-bus credential behavior;
+an invalid value fails immediately. The client and installer preflight identify
+the actually loaded libraries from their public metaobjects, then verify their
+exported namespace contracts. Loading a separate patched copy cannot certify an
+already loaded unpatched library. All agents/helpers inherit the private loader
+path and namespace from the named controller.
+
+The shared `agents.json` policy gates metadata discovery through a curated
+`XDG_DATA_DIRS` view while preserving theme and other desktop resources.
+Profile-local agent metadata, unscoped `akonadi/agentsrc` overrides, and
+persisted unsupported agent types are refused. EWS/InTune can use the shared
+Microsoft Identity Broker, so EWS and unverified Graph/DAV/custom providers are
+not enabled. Migration and native new-mail notification agents are also
+excluded. Opus-owned agent descriptors use absolute payload executable paths:
+Akonadi otherwise searches its own executable directory before `PATH`.
+
+An existing profile requires `--adopt-desktop-session`; old credentials are not
+copied, read as fallback, or deleted. Reauthentication creates new namespaced
+entries. Explicit private-session mode remains reversible. The launcher refuses
+an independently running backend and only stops the named backend it started.
+
+Dependency patch contents participate in FetchContent directory identity, so a
+patch update extracts a fresh source baseline. Upstream licenses, pinned source
+URLs/hashes, build recipe, shared header, and applied patches accompany the
+private libraries under `share/opus-mc/runtime`. Rebuild that installed recipe
+with `-DOPUS_MC_RUNTIME_TESTING=OFF`; development tests additionally require the
+source checkout.
+
+Complete the remaining acceptance work under [#47]:
+
+1. Exercise two real named Akonadi instances and disposable wallets/accounts,
    including identical resource/transport IDs, credential replacement/deletion,
    token refresh, both application startup orders, and backend shutdown.
-5. Only then enable the normal desktop bus and verify global-menu export and
-   activation, the active Plasma theme, notifications, wallet behavior, and
-   independent clean-package operation. Finish explicit import, default-mail
-   replacement, and rollback acceptance separately.
+2. Verify native Wayland menu association and the real Plasma Global Menu
+   widget, theme, notifications, wallet prompts, and independent clean-package
+   operation. Xwayland menu export/registration and an actual toolbar-toggle
+   action are verified with the compiled client and synthetic registrar.
+3. Check retained cross-process protocols, including completion-order
+   notifications, before expanding supported providers and helpers. Finish
+   explicit import, default-mail replacement, and rollback acceptance separately.
 
 Uninstalling KMail does not fix a shared dependency's identity or credential
 contract. No personal account, wallet, or installed application needs changing
@@ -131,9 +157,12 @@ KMailTransport, kdepim-runtime, PimCommon, and LibKGAPI) and QtKeychain 0.18.0.
 The [POP3 read/write/delete keys][pop3-secrets] and [Gmail account
 lookup][gmail-secrets] in the matching upstream release use the shared
 namespaces; [LibKGAPI wallet storage][kgapi-secrets] adds no Akonadi instance
-namespace. Downstream package patches and live credential behavior have not been
-verified. Completion-order cross-profile effects are unconfirmed, not an
-established additional bug.
+namespace. Synthetic wallet tests now exercise actual patched reads, writes,
+and deletes; the same tests fail with unpatched system libraries. This does not
+verify downstream patches or real credentials/token refresh. No direct
+MailCommon 26.12.0 credential operation was found in the bounded source audit.
+Completion-order cross-profile effects are unconfirmed, not an established
+additional bug.
 
 ### Overall migration sequence
 
@@ -154,11 +183,11 @@ Deliver the migration in these bounded slices under [#47]:
    those PIM applications, then coexistence with them installed and running.
    Libraries and independently packaged backend services remain allowed.
 
-Do not remove the current isolation before the native migration is safe, or
+Do not bypass the runtime's dependency/provider gates or
 declare independence merely because the wrapper can open a separate window. The
 [workspace/Activities contract](../integrations/workspace-activities.md)
 requires real desktop-session access; its two-app acceptance cannot be claimed
-through the current private-bus workaround.
+through private-session rollback mode.
 
 ## Operations and verification
 
@@ -201,9 +230,6 @@ remain private. This adapter and its optional feature gate are planned, not
 implemented architecture.
 
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47
-[pop3-secrets]:
-  https://github.com/KDE/kdepim-runtime/blob/v26.12.0/resources/pop3/pop3resource.cpp#L236-L242
-[gmail-secrets]:
-  https://github.com/KDE/kdepim-runtime/blob/v26.12.0/resources/imap/gmailpasswordrequester.cpp#L26-L49
-[kgapi-secrets]:
-  https://github.com/KDE/libkgapi/blob/v26.12.0/src/core/accountstorage_kwallet.cpp#L111-L138
+[pop3-secrets]: https://github.com/KDE/kdepim-runtime/blob/v26.12.0/resources/pop3/pop3resource.cpp#L236-L242
+[gmail-secrets]: https://github.com/KDE/kdepim-runtime/blob/v26.12.0/resources/imap/gmailpasswordrequester.cpp#L26-L49
+[kgapi-secrets]: https://github.com/KDE/libkgapi/blob/v26.12.0/src/core/accountstorage_kwallet.cpp#L111-L138

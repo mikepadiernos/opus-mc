@@ -100,17 +100,18 @@ authoritative for fork issue status.
   implemented; this is not full standalone acceptance.
 - **Prerequisites:** Inventory application versus shared-library dependencies
   and verify KDE PIM versions, activation, data ownership, and migration rules.
-- **Confirmed blocker:** The KDE mail-transport library uses the fixed
-  `org.kde.pim.TransportManager` D-Bus service and a shared wallet namespace.
-  Renaming application services alone does not isolate transport change signals
-  or credentials. Keep the private bus until dependency-level isolation and
-  non-destructive handling of existing credentials are verified. Matching
-  upstream release sources also use unscoped POP3 password keys and shared Gmail
-  OAuth storage; downstream package patches still need verification.
-- **Resume:** Implement the
-  [normal-session dependency gate](development/architecture.md#remaining-normal-session-gate),
-  then retire the private-bus workaround only after ordinary Plasma-session
-  coexistence is safe. Branding assets remain separately unfinished.
+- **Implemented dependency boundary:** Pinned private KMailTransport,
+  QtKeychain, and LibKGAPI patches isolate transport synchronization and
+  credential operations. Loaded-library preflight, approved-agent discovery,
+  private agent executable selection, explicit profile adoption, and backend
+  ownership checks gate desktop-session startup. Actual client menu export,
+  registrar registration, and toolbar action activation pass under disposable
+  KWin/Xwayland. The private-bus mode remains an explicit rollback option.
+- **Resume:** Complete the
+  [normal-session acceptance gates](development/architecture.md#remaining-normal-session-gate):
+  real named backends/accounts, native Wayland and Plasma-panel integration,
+  notifications, token refresh, and safe expansion beyond approved providers.
+  Branding assets remain separately unfinished.
 - **Verify:** Build and run without KMail, Kontact, or KOrganizer installed,
   allowing independently packaged KDE libraries/backends. Exercise enabled PIM
   features in Opus MC, then verify coexistence, native desktop services, and
@@ -125,7 +126,7 @@ authoritative for fork issue status.
 - **Tracking:** [#48](https://github.com/mikepadiernos/opus-mc/issues/48).
 - **Current implementation:** The installer has opt-in `--default-mail`,
   discoverable desktop registration, scoped preference restoration, and
-  active-private-session forwarding. Isolated installer and default-selection
+  active-profile forwarding in either session mode. Isolated installer and default-selection
   tests use synthetic application payloads.
 - **Remaining work:** Verify full-client compose delivery and the Plasma
   default-applications UI in a disposable desktop session. The released PIM
