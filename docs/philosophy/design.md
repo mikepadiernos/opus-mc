@@ -62,21 +62,24 @@ mail are copied or migrated. Counts show `(unread + total)` on a second line,
 unavailable. Account totals include their folder descendants and do not shrink
 when the folder-name filter hides children.
 
+Headers have no divider lines. Collection icons and disclosure chevrons align
+with the title line, above the counts. Titles preserve literal ampersands in
+folder and account names without displaying injected shortcut markers.
+
 Example with one account expanded:
 
 ```text
 Unified Mailboxes                    >
 (0 + 27538)
---------------------------------------
+
 Snoozed                              >
 (0)
---------------------------------------
+
 Local Folders                        >
 (0)
---------------------------------------
+
 work@example.org                     v
 (0 + 27538)
---------------------------------------
   Inbox
   Drafts
 ```
