@@ -13,7 +13,7 @@ authoritative for fork issue status.
 
 ### Extract typed feature services over existing models and jobs
 
-- **Tracking:** [#48](https://github.com/mikepadiernos/opus-mc/issues/48).
+- **Tracking:** [#49](https://github.com/mikepadiernos/opus-mc/issues/49).
 - **Remaining work:** Implement the
   [Qt model and typed-service plan](development/feature-services.md)
   incrementally. The feature-service APIs and non-mail workspaces remain
@@ -44,7 +44,7 @@ authoritative for fork issue status.
 
 ### Implement primary-column mail accordions
 
-- **Tracking:** [#23](https://github.com/mikepadiernos/opus-mc/issues/23) owns
+- **Tracking:** [#24](https://github.com/mikepadiernos/opus-mc/issues/24) owns
   unified mail views and folder scope;
   [#12](https://github.com/mikepadiernos/opus-mc/issues/12) owns shell behavior.
 - **Remaining work:** Implement the planned
@@ -60,7 +60,7 @@ authoritative for fork issue status.
 ### Implement Activity-linked workspace integration
 
 - **Tracking:** [#14](https://github.com/mikepadiernos/opus-mc/issues/14) owns
-  local restoration; [#38](https://github.com/mikepadiernos/opus-mc/issues/38)
+  local restoration; [#39](https://github.com/mikepadiernos/opus-mc/issues/39)
   owns the adapter and handoffs. Check the board for current status.
 - **Remaining work:** Implement the
   [workspace/Activities plan](integrations/workspace-activities.md) in M07/M08
@@ -90,7 +90,7 @@ authoritative for fork issue status.
 
 ### Establish native standalone identity and suite runtime
 
-- **Tracking:** [#46](https://github.com/mikepadiernos/opus-mc/issues/46); check
+- **Tracking:** [#47](https://github.com/mikepadiernos/opus-mc/issues/47); check
   the board for status.
 - **Remaining work:** Deliver the
   [standalone suite target](development/architecture.md#standalone-suite-target):
@@ -108,7 +108,7 @@ authoritative for fork issue status.
 
 ### Verify full-client default-handler activation
 
-- **Tracking:** [#47](https://github.com/mikepadiernos/opus-mc/issues/47).
+- **Tracking:** [#48](https://github.com/mikepadiernos/opus-mc/issues/48).
 - **Current implementation:** The installer has opt-in `--default-mail`,
   discoverable desktop registration, scoped preference restoration, and
   active-private-session forwarding. Isolated installer and default-selection

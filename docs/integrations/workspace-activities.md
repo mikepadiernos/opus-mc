@@ -9,7 +9,7 @@ useful on the supported Plasma/Arch-family platform.
 > This is a proposed integration, not implemented application behavior.
 > [M07](../ROADMAP.md#m07-workspace) owns local workspace context;
 > [M08](../ROADMAP.md#m08-integrations) owns desktop and file handoffs. [#14]
-> and [#38] track the work.
+> and [#39] track the work.
 
 ## Verified companion baseline
 
@@ -35,7 +35,7 @@ The mail-client behavior below remains planned.
 ## Requirements and boundaries
 
 - Target native Opus MC operation on the normal Plasma session bus, with
-  app-owned identities and lifecycle under [#46]. The current isolated
+  app-owned identities and lifecycle under [#47]. The current isolated
   KMail-derived launcher is transitional and cannot establish live access to the
   desktop's Activities or suite services. Do not remove isolation until
   identity/storage coexistence is safe; fake-event tests may proceed separately.
@@ -179,13 +179,13 @@ file-reporting behavior into mail automatically.
 1. **M07 / [#14]: local context.** Define versioned local workspace state and
    selective restoration over inherited settings; verify restart, reset,
    cancellation, dirty editors, missing collections, and independent windows.
-2. **M08 / [#38]: Activity adapter.** Add opt-in discovery and associations,
+2. **M08 / [#39]: Activity adapter.** Add opt-in discovery and associations,
    preview/apply/dismiss, availability reporting, and stale-event handling.
    Verify mappings without a companion installed before testing both apps.
-3. **M08 / [#38]: project handoffs.** Audit existing public desktop interfaces,
+3. **M08 / [#39]: project handoffs.** Audit existing public desktop interfaces,
    then deliver attach/save/reveal using synthetic files and explicit
-   destinations. Provider-specific sharing also follows [#40].
-4. **M09 / [#36]: suite acceptance.** Exercise Work and Personal Activities,
+   destinations. Provider-specific sharing also follows [#41].
+4. **M09 / [#37]: suite acceptance.** Exercise Work and Personal Activities,
    distinct app workspace names, startup/manual apply, rapid changes, renames,
    removals, service restart, offline data, and missing companions. Check
    keyboard/focus, screen readers, themes, scaling, and long translations.
@@ -213,7 +213,7 @@ runtime integration or two-app acceptance has been verified by this document.
 [companion integration plan]:
   https://github.com/mikepadiernos/plasma-opus/blob/7ffc3d351f64933be60617967cb900ca1e833897/docs/integrations/plasma-impresario.md#workspaces-and-plasma-activities
 [#14]: https://github.com/mikepadiernos/opus-mc/issues/14
-[#38]: https://github.com/mikepadiernos/opus-mc/issues/38
-[#40]: https://github.com/mikepadiernos/opus-mc/issues/40
-[#36]: https://github.com/mikepadiernos/opus-mc/issues/36
-[#46]: https://github.com/mikepadiernos/opus-mc/issues/46
+[#39]: https://github.com/mikepadiernos/opus-mc/issues/39
+[#41]: https://github.com/mikepadiernos/opus-mc/issues/41
+[#37]: https://github.com/mikepadiernos/opus-mc/issues/37
+[#47]: https://github.com/mikepadiernos/opus-mc/issues/47

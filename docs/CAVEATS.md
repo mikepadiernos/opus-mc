@@ -21,7 +21,7 @@ the repository as currently cloned.
   identifier is intentionally migrated. This is a transition toward a standalone
   Plasma Opus suite app, not a permanent dependency on KMail, Kontact, or
   KOrganizer applications.
-- **Tracking:** [#46](https://github.com/mikepadiernos/opus-mc/issues/46).
+- **Tracking:** [#47](https://github.com/mikepadiernos/opus-mc/issues/47).
 
 > [!WARNING]
 >
@@ -60,7 +60,7 @@ the repository as currently cloned.
   Release build and staged installation also pass against the released PIM 6.9.0
   stack. Live side-by-side mail, Akonadi, wallet, and Plasma behavior remains
   unverified; a successful build is not functional desktop acceptance.
-- **Tracking:** [#44](https://github.com/mikepadiernos/opus-mc/issues/44).
+- **Tracking:** [#45](https://github.com/mikepadiernos/opus-mc/issues/45).
 
 ## Default application registration
 
@@ -83,7 +83,7 @@ the repository as currently cloned.
   activation, KDE configuration utilities, restoration, and a synthetic service
   on a real private bus. Full-client compose delivery and Plasma's
   default-applications UI still require live desktop verification.
-- **Tracking:** [#47](https://github.com/mikepadiernos/opus-mc/issues/47).
+- **Tracking:** [#48](https://github.com/mikepadiernos/opus-mc/issues/48).
 
 ## Upstream synchronization
 

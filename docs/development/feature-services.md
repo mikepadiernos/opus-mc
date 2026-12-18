@@ -8,7 +8,7 @@ SPDX-License-Identifier: CC0-1.0
 This is the implementation plan for Mail, Calendar, Contacts, Tasks, and Notes.
 The existing mail code already uses Qt models and asynchronous Akonadi jobs; the
 feature-service boundaries below are proposed, not implemented APIs. Track this
-plan under [#48].
+plan under [#49].
 
 ## Architecture and ownership
 
@@ -252,7 +252,7 @@ separately from local persistence.
 
 Exercise the real shell with delayed reads, deleted collections, resource
 failure, rapid column/feature changes, multiple windows, and unsaved editors.
-Verify both without other PIM applications and alongside them, per [#46].
+Verify both without other PIM applications and alongside them, per [#47].
 Document checks that cannot run; the current dependency mismatch must not be
 bypassed by claiming a fake-only test validates the full application.
 
@@ -262,5 +262,5 @@ bypassed by claiming a fake-only test validates the full application.
 [Mail interaction](../philosophy/design.md#milleryazi-style-mail-columns) |
 [Roadmap](../ROADMAP.md) | [Testing](../testing/README.md)
 
-[#48]: https://github.com/mikepadiernos/opus-mc/issues/48
-[#46]: https://github.com/mikepadiernos/opus-mc/issues/46
+[#49]: https://github.com/mikepadiernos/opus-mc/issues/49
+[#47]: https://github.com/mikepadiernos/opus-mc/issues/47

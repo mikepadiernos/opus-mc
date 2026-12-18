@@ -97,7 +97,7 @@ Reordering must not change sender identities, subscriptions, rules, or mail.
 
 This is planned behavior. M01 owns unified role mapping, filtered/global-rule
 views, and subscribed-folder scope under
-[cross-account mail views](https://github.com/mikepadiernos/opus-mc/issues/23).
+[cross-account mail views](https://github.com/mikepadiernos/opus-mc/issues/24).
 M07 owns accordions, reordering, focus, and restoration under
 [the workspace shell](https://github.com/mikepadiernos/opus-mc/issues/12).
 
@@ -253,7 +253,7 @@ duplicate subjects across unrelated conversations, overlapping rules, missing
 headers, date boundaries, and source-account routing before claiming support.
 
 This is planned M01 behavior under
-[mail views](https://github.com/mikepadiernos/opus-mc/issues/23), coordinated
+[mail views](https://github.com/mikepadiernos/opus-mc/issues/24), coordinated
 with M07 for keyboard controls and saved view state. Audit inherited
 message-list capabilities before implementing new grouping models.
 
