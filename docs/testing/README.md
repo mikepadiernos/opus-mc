@@ -1,0 +1,150 @@
+# Testing plan and results
+
+This document records the project's testing scope and verified results. It does
+not replace upstream test coverage. This fork does not use GitLab or KDE CI, and
+no GitHub Actions workflow is configured yet; the checks below run locally.
+
+> [!NOTE]
+>
+> Tests reduce risk; they do not prove the absence of defects. Record skipped,
+> failed, and untested checks explicitly.
+
+## Coverage
+
+The repository inherits KDE KMail unit, integration, and application tests.
+Fork-specific documentation changes can be checked with repository Markdown and
+link checks. The checkout installer has isolated tests using mock builds plus a
+real CMake fixture and temporary install paths. They verify private payloads,
+native KMail sentinels, upgrade/uninstall, legacy-layout refusal, symlinks,
+quoted desktop arguments, isolated XDG profiles, a real private D-Bus session,
+profile locking, and application exit status. Cleanup checks distinguish an
+absent backend from a failed shutdown and stop only the profile's named
+instance. A synthetic application and Akonadi-control stub stand in for a live
+mail client and server; no system packages are modified. These tests need CMake,
+Ninja, Bash, ShellCheck for lint, `dbus-run-session`, `dbus-send`,
+`dbus-test-tool`, `flock`, `gio`, Python 3, `xdg-mime`,
+`update-desktop-database`, and `desktop-file-validate`. The default-selection
+tests additionally exercise `kreadconfig6` and `kwriteconfig6`. All
+default-changing tests isolate HOME and XDG config, data, cache, state, runtime,
+and search directories. They cover opt-in-only selection, custom-prefix
+discovery, absent and previous handlers, repeated installation, restoration,
+later user changes, registration ownership, and failure rollback. A synthetic
+application owning the inherited mail service name verifies forwarding into the
+existing private session without host-session activation.
+`messageformattabbartest` covers default-first ordering, pointer and keyboard
+selection, silent programmatic updates, calendar tabs, dark-accent rendering,
+and right-to-left layout. An opt-in local protocol fixture stack is documented
+in [Local integration services](local-services.md); it does not yet provide
+automated application-level coverage.
+
+## Setup and execution
+
+Configure the development build and run the project test targets through CMake:
+
+```sh
+cmake --preset dev
+cmake --build --preset dev
+ctest --test-dir build-dev --output-on-failure
+bash tests/install-test.sh
+python3 -m unittest discover -s tests -p test_default_mail.py
+```
+
+After configuring, run only the message-format widget tests with:
+
+```sh
+cmake --build --preset dev --target messageformattabbartest
+QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev \
+  -R '^messageformattabbartest$' --output-on-failure
+```
+
+Check the optional test-service configuration independently:
+
+```sh
+python3 -m unittest tests/dev/test_local_services.py
+```
+
+Run repository checks before submitting documentation or source changes:
+
+```sh
+pre-commit run --all
+```
+
+> [!WARNING]
+>
+> Use disposable resources and synthetic data when tests can modify mail or
+> account state.
+
+## Results
+
+Initial configure checks on 2026-12-17 failed because the installed
+KPim6WebEngineViewer was 6.9.0 while the inherited development snapshot
+requested 6.9.40. At that point, the application build and test suite had not
+run.
+
+The released-stack compatibility fix separates the PIM 6.9.0 dependency minimum
+from application development metadata. Qt strict mode stops at 6.11 so that
+released PIM headers can still use `QPair`. A full Release build and real
+installer staging/copy pass against the installed KDE Gear 26.12.0 PIM packages,
+Qt 6.12.1, and Frameworks 6.33.0, using two build jobs and an isolated prefix.
+An offscreen `--version` launch exits successfully without starting Akonadi, and
+real uninstall removes the recorded payload while preserving the separate
+profile. The build uses the installer's `BUILD_TESTING=OFF` default, not an
+upstream test-suite pass; full desktop/mail workflows remain separate acceptance
+work.
+
+The side-by-side installer suite passes with temporary prefixes, native KMail
+sentinels, a real CMake fixture, private D-Bus sessions, and a GIO-launched
+desktop entry. A subsequent real-source installer configure check selected the
+private `~/.local/lib/opus-mc` payload prefix but hit the same
+dependency-version blocker before the compatibility fix. These checks do not
+verify a live KMail/opus-mc pair or real Akonadi startup and shutdown; see
+[coexistence limitations](../CAVEATS.md#side-by-side-installation).
+
+The original `build-install` directory now also passes `./install.sh --check`
+with the installed released libraries, without cleaning the build tree or
+modifying the normal installation.
+
+Opt-in default-mail regressions also pass, including KDE email-profile key
+restoration and a GIO `mailto:` launch from the published user desktop entry
+with a quoted custom prefix. Active-session forwarding preserves literal compose
+arguments and the private bus address. These use synthetic payloads, not a live
+full-client compose window; Plasma default-applications UI and actual mail
+delivery still need live desktop verification.
+
+The message-format widget's focused tests pass through the project's
+`messageformattabbartest` CMake/CTest target with the offscreen Qt platform, Qt
+6.12.1, and KF6 I18n. The modified reader is included in the full Release build
+above. These checks do not verify a running application's reader or a live
+KDE/Akonadi session. All active project Markdown passes formatting, lint, and
+local link/anchor checks; the archived handbook remains unchanged.
+
+The root-file organization change preserved all six relocated build/tool files
+and the logo byte for byte, as well as all 123 archived handbook files. Isolated
+CMake checks produced identical version/configuration headers with feature flags
+enabled and disabled; installer tests, the isolated reader compile, and focused
+tab tests passed after relocation. The full application configure was blocked at
+that time; the released-stack fix above removes that blocker. The inherited Snap
+recipe was syntax-checked, not built or modernized.
+
+## Gaps and follow-ups
+
+- Standalone acceptance must run without KMail, Kontact, or KOrganizer
+  applications installed or running, allowing independently packaged Qt/KDE
+  libraries and backend services. Verify enabled PIM workflows inside Opus MC,
+  then repeat with those applications present to check identities, profiles,
+  agents, and uninstall safety. The wrapper and synthetic installer tests do not
+  establish this independence.
+- After [native identity migration][standalone], verify `opus-fm` Activity/file
+  workflows, wallet, and notifications on the normal Plasma session bus; the
+  temporary private bus is not suite acceptance.
+- Verify `--default-mail` selection, compose activation while open, and
+  uninstall restoration with the full client in a disposable Plasma session.
+  Exercise KMail present and absent. Register calendar/contact defaults only
+  after their feature slices expose verified handlers.
+- User-facing rebranding needs compatibility tests.
+- KDE desktop, D-Bus, and Akonadi integration needs isolated verification after
+  any identifier changes.
+- Add application-level tests against the local Dovecot, Stalwart, Radicale, and
+  Mailpit fixtures where the inherited client exposes a stable boundary.
+
+[standalone]: ../development/architecture.md#standalone-suite-target

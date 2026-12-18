@@ -1,0 +1,94 @@
+# Development guide
+
+This guide covers setup and contribution work for the `opus-mc` repository. Its
+verified build requirements are those declared by the CMake project.
+
+> [!NOTE]
+>
+> The repository is a KDE/PIM application fork and requires KDE and Qt
+> development dependencies not listed as package names here.
+
+## Requirements
+
+- CMake 3.30 or newer
+- Ninja
+- A C++ toolchain
+- Qt 6.10 or newer
+- KDE Frameworks 6.31 or newer
+- PIM dependencies declared by `CMakeLists.txt`, including KPim6WebEngineViewer
+  6.9.0 or newer
+- Pre-commit for repository-wide source checks
+
+`PIM_REQUIRED_VERSION` defines the released dependency baseline independently of
+the application's inherited `PIM_VERSION` development metadata. Use a coherent
+KDE PIM stack; do not edit installed package version files or upgrade one
+library in isolation to bypass CMake checks. Qt strict mode retains the `QPair`
+compatibility alias required by the released PIM public headers.
+
+## Setup and build
+
+Set `KF6` to the intended installation prefix, then configure and build the
+debug development preset:
+
+```sh
+cmake --preset dev
+cmake --build --preset dev
+```
+
+The configure preset uses `KF6` as its install directory and creates
+`build-dev`. If `KF6` is unset, CMake may use the source directory as the
+install prefix; do not install there. Other presets are listed in
+`CMakePresets.json`, including release, ASan, coverage, Clang, mold, unity, and
+build-time tracing configurations.
+
+## Install from a checkout
+
+The root `install.sh` configures, builds, and installs the application from the
+current checkout. It defaults to `~/.local`; use `--system` for `/usr/local` or
+`--prefix DIR` for another destination. Run `./install.sh --check` first to
+configure without building or installing. The installer uses CMake's install
+manifest for `--uninstall`, leaving user settings and mail data untouched.
+
+The default platform policy is Linux on Arch Linux, CachyOS, or XrayOS.
+`--install-deps` explicitly installs the listed packages with pacman; CMake
+still checks that the installed Qt, Frameworks, and PIM versions meet project
+requirements. See `./install.sh --help` for all options.
+
+## Pre-commit
+
+Install the hooks and run all configured checks. The `-f` option replaces an
+existing pre-commit hook:
+
+```sh
+pre-commit install -f
+pre-commit run --all
+```
+
+The hooks cover whitespace, XML, YAML, JSON, C++, Python, Markdown, CMake, shell
+formatting, and spelling. openSUSE users can install `pre-commit` with
+`python313-pre-commit` through Zypper.
+
+## Workflow
+
+This fork does not use GitLab or KDE CI. GitHub is the intended CI direction;
+there is currently no GitHub Actions workflow. Run the local build, tests, and
+pre-commit checks explicitly rather than assuming a hosted pipeline covers them.
+Use the verified released PIM baseline when adding an application-build
+workflow.
+
+Analysis configuration lives under `tools/analysis/`. When running cppcheck,
+pass `--suppress-xml=tools/analysis/cppcheck-suppressions.xml`. For
+LeakSanitizer, explicitly configure `LSAN_OPTIONS` to use the absolute path to
+`tools/analysis/sanitizers.supp`; it is not automatically loaded by a CI
+service.
+
+Use project-specific instructions and shared project rules for issue, branch,
+review, commit, and pull request conventions. Do not modify generated source or
+configuration files manually.
+
+## Related documentation
+
+[Architecture](architecture.md) | [Workspace layout](layout.md) |
+[Qt models and feature services](feature-services.md) |
+[Language and UI options](language-and-ui-options.md) |
+[Build performance](performance.md) | [Testing](../testing/README.md)

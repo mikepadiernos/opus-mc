@@ -1,0 +1,141 @@
+# Product scope and objectives
+
+Plasma Opus Mail Client is intended to be an independent application in the
+Plasma Opus app suite with `opus-fm`. Its inherited KMail source is a starting
+point, not a requirement to use KMail, Kontact, or KOrganizer. It is for people
+who need fast triage, connected personal-information workflows, dependable
+synchronization, and control over their information.
+
+> [!NOTE]
+>
+> This page describes product direction. The [roadmap](../ROADMAP.md) and issue
+> tracker govern work, not a claim that the proposed experience exists.
+
+## Audience and workflows
+
+- Set up multiple accounts and identities, understand their connection state,
+  and recover from authentication or synchronization problems.
+- Navigate accounts and folders separately or triage a unified inbox with the
+  originating account visible.
+- Read threads, search across appropriate folders and accounts, and organize
+  messages with clear, reversible actions where possible.
+- Compose, reply, manage attachments, and recover drafts or failed sends without
+  losing account context.
+- Work with KDE desktop services while retaining control over notifications,
+  appearance, privacy, and external connections.
+
+## Standalone application contract
+
+- Install and run without KMail, Kontact, or KOrganizer applications or their
+  running processes. Do not route the app's primary workflows into those
+  applications or present Opus MC as a Kontact component.
+- Own the application shell, executable, package, desktop and D-Bus identities,
+  configuration, profile, and lifecycle. Source-code provenance and licensing
+  remain intact; independence is not cosmetic renaming or a launcher wrapper.
+- Implement enabled Mail, Calendar, Contacts, News, Notes, and Tasks workflows
+  within Opus MC. Shared backend services are acceptable; a calendar or task
+  feature cannot be considered delivered merely by opening another PIM app.
+- Reuse independently packaged Qt/KDE libraries and, where suitable, Akonadi.
+  Application independence does not require replacing those libraries, storage,
+  or synchronization merely because they are also used by other KDE apps.
+- Keep any import from an existing PIM profile explicit, optional, and
+  non-destructive. A clean Opus MC installation must not need an existing KMail
+  profile, and coexistence must not retarget another application's services.
+
+These are target requirements. The current inherited startup and identifiers
+still need the
+[standalone migration](../development/architecture.md#standalone-suite-target)
+tracked in [#46](https://github.com/mikepadiernos/opus-mc/issues/46).
+
+## In scope
+
+The roadmap is organized into nine feature and quality areas, each tracked by
+its own [roadmap milestone](../ROADMAP.md#feature-milestones):
+
+- **Mail:** Modernize inherited KMail account, sync, reading, composing, search,
+  organization, and privacy workflows. Preserve supported provider and protocol
+  behavior; evaluate IMAP, SMTP, POP3, JMAP, OAuth, and Microsoft/Exchange
+  support against the actual stack and real providers.
+- **Calendar:** Plan an optional calendar workspace and agenda panel for events,
+  reminders, and mail invitations, using verified KDE PIM services. Coordinate
+  task presentation with the Tasks area; do not make calendar a dependency of
+  core mail or independent task use.
+- **Contacts:** Plan a KDE PIM address-book experience for browsing, searching,
+  editing, and mail completion, with explicit sources, access, and writes.
+- **News:** Preserve and improve inherited news-account workflows, including
+  NNTP where supported. Verify current capabilities before expanding to other
+  news sources.
+- **Notes:** Plan optional note capture, editing, organization, and retrieval.
+  Keep local or provider-backed storage, synchronization, attachments, and
+  cross-links explicit and verifiable; do not require a cloud service.
+- **Tasks:** Plan optional task capture, lifecycle, reminders, list and optional
+  Kanban views, and calendar/agenda or mail handoffs using verified KDE PIM
+  capabilities. Keep tasks useful when mail or calendar integrations are
+  unavailable.
+- **Workspace:** Provide a Plasma-native shell with adaptable panes, compact and
+  comfortable density, keyboard-first/Vim-like navigation, and accessible
+  customization. Keep standard keys, pointer access, and normal text editing.
+  Surface optional feature entry points, a daily overview, and saved workspaces
+  without making them dependencies of mail.
+- **Integrations:** Plan optional KDE desktop, provider, file, and documented
+  companion-app handoffs. Make ownership, destination, permissions, consent, and
+  failure behavior explicit; do not require a cloud account or duplicate
+  synchronization service.
+- **Refinements:** Improve verified features through measurable accessibility,
+  localization, performance, reliability, consistency, and regression work.
+  Review end-to-end handoffs, document reproducible evidence and limitations,
+  and keep code-health work behavior-preserving. Keep this track focused on
+  quality and release readiness rather than unscoped new functionality.
+
+Across all nine areas, favor reliable synchronization and offline state, visible
+local storage behavior, durable drafts and outgoing mail, inspectable search and
+automation, privacy-conscious credential and remote-content handling, and clear
+recovery when an optional service is unavailable.
+
+## Plasma Opus app suite
+
+Opus MC is intended as a sibling application to
+[Plasma Opus File Manager](https://github.com/mikepadiernos/plasma-opus)
+(`opus-fm`), not as an extension of the KDE PIM application suite. Suite
+membership is a product decision; its integration mechanisms remain planned.
+
+Align customization, appearance, keyboard conventions, workspace/Activity
+context, and explicit file-to-mail workflows through documented contracts. Keep
+both apps independently useful and separately owned; neither the file manager
+nor Nextcloud becomes a prerequisite for core mail. The
+[workspace integration plan](../integrations/workspace-activities.md) defines
+the first suite boundary.
+
+## Out of scope
+
+- Replacing Akonadi or KMail's backend merely to implement the new interface.
+- Requiring or embedding another PIM application as Opus MC's host, or treating
+  a private-bus KMail wrapper as the completed standalone product.
+- Claiming a provider, protocol, platform, or integration is supported without
+  implementation and verification in this fork.
+- Requiring a cloud service or companion application for core mail workflows.
+- Silently overwriting existing mail, user settings, or credentials during a
+  migration.
+
+The default platform target is Linux with KDE Plasma on Arch Linux, CachyOS, or
+XrayOS. Cross-platform builds require the explicit CMake opt-in described in the
+[README](../../README.md); opting in does not establish support or testing.
+
+## Principles and constraints
+
+- **Native and accessible:** Follow Plasma conventions, the active theme,
+  assistive technology, localization, and keyboard and motion preferences.
+- **Reliable and transparent:** Identify the affected account and operation,
+  expose sync and failure state, and never present failed work as successful.
+- **User-controlled:** Make destructive actions, external links, remote content,
+  data sharing, and appearance changes explicit and reversible where possible.
+- **Compatible by design:** Inventory existing settings, services, and data
+  before changes; preserve user choices and plan migrations.
+- **Incremental:** Prefer existing KDE PIM facilities and upstream fixes when
+  appropriate, adding fork-specific behavior only where it serves the product.
+
+## Related decisions
+
+[Inspirations](inspirations.md) | [Interface design](design.md) |
+[Roadmap](../ROADMAP.md) | [Upstream reference](../parity/reference.md) |
+[Caveats](../CAVEATS.md)

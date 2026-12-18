@@ -1,0 +1,450 @@
+# Mail workspace design
+
+This proposed design describes how the KMail-based client can become a clear,
+efficient Plasma workspace for managing accounts and mail. It is intended for
+both mouse and keyboard users, from focused reading to high-volume triage.
+
+> [!IMPORTANT]
+>
+> These are design goals and acceptance criteria, not evidence that the
+> corresponding behaviors have been implemented in this fork.
+
+## Principles and current baseline
+
+Use the shared project design system and KDE conventions: follow the system
+theme, keep content primary, make customization reversible, and support
+assistive technology and localization. The existing KMail and Akonadi code is
+the starting point; review its current layouts and configuration before
+replacing or duplicating them.
+
+## Proposed design
+
+### Workspace and navigation
+
+- Organize the window around account and folder navigation, a message list, a
+  reader, and optional contextual panels. A header or footer may provide common
+  actions and status without forcing every region to be visible.
+- Offer compact, wide, and focused arrangements as appropriate. Users can resize
+  or hide supported panes and restore their chosen layout and selection.
+- Consider optional mail tabs and saved workspaces, with contextual panels for
+  message details, related messages, contacts, and attachments. A daily overview
+  and Notes or Tasks context are optional additions, not mail prerequisites.
+- Keep the active account, folder, and selected message clear. A unified inbox
+  identifies each message's originating account and routes actions accordingly.
+- Make compose, search, and connection status discoverable; toolbars and menus
+  reflect the current account, folder, selection, and available capability.
+
+#### Primary-column mail accordions
+
+The default Mail primary column uses a **Unified** accordion pinned first,
+followed by one accordion for each account. Unified always remains at the top of
+this hierarchy; account accordions can be reordered below it, never above it.
+Each section expands independently, so several accounts and Unified can remain
+open together.
+
+Example with Unified and Work expanded:
+
+```text
+Unified                              v
+  Unified Inbox
+  Unified Drafts
+  Unified Sent
+  Unified Spam / Junk
+  Unified Archived
+  Project follow-up (custom view)
+Personal                             >
+Work                                 v
+  Inbox
+  Sent
+  Projects
+    Subscribed project folder
+```
+
+Select an accordion header and press **Enter** to expand it and reveal its
+folders; Enter on an expanded header collapses it. Keep focus on the header,
+with **Down** reaching its first visible child. Selecting or expanding a header
+does not select a folder, replace the current message list, or open a message or
+composer. Selecting a folder chooses the mail scope for the message column. Keep
+these actions distinct from Enter in the message list or preview and preserve
+the existing Left/Right column and feature-selection contract.
+
+Unified contains the standard folder-role views shown above, followed by any
+user-created filtered or global-rule folders. Aggregate the corresponding roles
+across configured accounts rather than matching localized folder names; map Spam
+and Junk into one unified category. Keep source accounts and actual folder
+targets visible for messages and actions. Explain missing roles, offline
+accounts, and partial results rather than presenting unavailable mail as an
+empty, fully synchronized view.
+
+Custom unified folders expose explicitly scoped filtered items or global-rule
+results as views over source mail. Creating or opening a view must not
+implicitly copy or move mail between accounts or execute destructive rules. Rule
+execution remains separately inspectable and explicit. Do not populate
+placeholder custom folders when none have been configured.
+
+An account accordion contains that account's subscribed folders and their
+hierarchy, not another copy of the unified views. Preserve provider folder names
+and subscription state; expanding the account must not subscribe to additional
+folders. Provide keyboard-accessible folder disclosure controls without stealing
+Left/Right from column and feature navigation.
+
+Use the shared accordion style: flat full-width headers, leading titles,
+trailing chevrons, visible focus, and accessible expanded/collapsed state. Offer
+pointer reordering and keyboard-accessible move-up/move-down actions for
+accounts. Persist account order by stable account identifiers and preserve
+expansion, selected folder, and scroll context across refresh and restart.
+Reordering must not change sender identities, subscriptions, rules, or mail.
+
+This is planned behavior. M01 owns unified role mapping, filtered/global-rule
+views, and subscribed-folder scope under
+[cross-account mail views](https://github.com/mikepadiernos/opus-mc/issues/23).
+M07 owns accordions, reordering, focus, and restoration under
+[the workspace shell](https://github.com/mikepadiernos/opus-mc/issues/12).
+
+#### Keyboard feature selection
+
+The primary column is the active feature's navigation pane, such as account and
+folder navigation in Mail. Follow the shared feature-selection pattern: **Left**
+from primary-column navigation opens the feature selector with the current
+feature focused. **Up/Down** moves the choice among Mail, Calendar, Contacts,
+News, Notes, Tasks, and other supported areas. **Enter** activates the chosen
+available feature and focuses its primary column. **Escape** or **Right**
+returns to the original primary-column focus without switching.
+
+Moving the choice must not activate a feature or discard unsaved work. Preserve
+each feature's navigation context, distinguish focused choice from the active
+feature, and explain unavailable areas without allowing activation. Keep these
+keys local to navigation; do not intercept text editing or existing shortcuts in
+the message list and reader. Provide a visible, accessible selector control as
+an alternative entry point.
+
+This is a navigation contract, not implemented behavior: the current KMail shell
+does not yet provide an in-app feature selector or Calendar/Notes workspaces.
+Implement the selector and focus routing as a scoped workspace change rather
+than adding placeholder views or implicitly launching external applications.
+Track implementation under
+[the workspace shell issue](https://github.com/mikepadiernos/opus-mc/issues/12).
+
+### Mail flow
+
+#### Miller/Yazi-style mail columns
+
+Plan a progressive column workflow inspired by Miller columns and Yazi:
+
+```text
+Unified / account folders > Messages > Thread / message preview
+         Space                 Enter             Enter
+      New composer          Open thread       Reply composer
+```
+
+Folder paths can add successive columns before Messages:
+
+```text
+Account > Folder > Subfolder > Deeper subfolder > Messages > Preview
+```
+
+Support nested subfolders to the depth exposed by the backend, without a fixed
+one- or two-level navigation limit. Right descends into a child-folder column
+when available and advances to messages at a leaf; Left returns one column
+toward the parent. Up/Down chooses within the focused column. Preserve each
+level's selection and scroll state, show the full account/folder path, and slide
+the visible columns on narrow windows rather than flattening the hierarchy. Keep
+a selected folder's own messages reachable by Tab even when it also contains
+subfolders. See the
+[nested-folder layout](../development/layout.md#nested-mail-folders).
+
+The primary column uses the
+[Unified and account accordions](#primary-column-mail-accordions), retaining
+folder navigation and clear account scope. Choosing a folder populates its
+messages; Enter on a section header only expands or collapses that section.
+**Right/Left** follow the folder/column path described above; only Left from the
+primary column enters the [feature selector](#keyboard-feature-selection), where
+Up/Down chooses a feature. Enter on accordion headers remains disclosure, not
+column advancement or message activation.
+
+**Enter** on a message opens that message's thread in the preview and moves
+focus there. Enter from preview navigation opens a reply composer for the
+selected message. **Space** from unified mailbox/accounts navigation opens a
+new-mail composer. These actions open composers only: sending remains a
+separate, explicit action, with existing validation and warnings intact.
+
+Reply uses the selected message's account and identity. New composition from an
+account uses that account's configured identity; from the unified mailbox, show
+the configured default identity clearly and allow changing it before sending. Do
+not silently borrow an unrelated message's sender or retarget existing drafts
+when navigation changes.
+
+Scope these keys to navigation focus. Preserve normal Enter/Space behavior in
+search fields, editors, links, buttons, and other embedded message controls.
+Keep existing configurable shortcuts and pointer-accessible actions available.
+Opening or dismissing a composer must preserve the originating navigation
+context; verify empty/loading mailboxes, unavailable messages, and long threads.
+
+This workflow is planned, not implemented. M01 owns thread, reply, composition,
+and identity behavior; M07 owns column layout, focus, backtracking, and feature
+selection. Track the slices under
+[mail triage](https://github.com/mikepadiernos/opus-mc/issues/20) and
+[workspace shell](https://github.com/mikepadiernos/opus-mc/issues/12).
+
+#### Attachments and message contacts
+
+With a message selected, **Right/l** from message navigation enters its
+attachments list when present; selecting an attachment previews it in the pane
+to the right. Keep the selected message as the attachment scope, preserve Left/h
+backtracking, and do not open an empty list when there are no attachments. Reuse
+supported safe previews without executing files or implicitly launching external
+applications. See the
+[attachment layout](../development/layout.md#message-attachments-and-preview).
+
+**Space** from message-view navigation opens its contacts, including sender and
+Cc addresses. **Enter** opens a composer for the focused contact; alternatively,
+**Ctrl+Space** marks/unmarks contacts, and Enter opens one composer for all
+marked recipients. Keep focus distinct from marked selection, show actual
+addresses and header roles, and preserve the source account context. This is new
+composition, not an automatic send or an address-book write; users review
+recipients and explicitly send. Escape or Left/h returns without creating a
+draft. See the
+[contact-selection contract](../development/layout.md#message-contacts-and-recipient-selection).
+
+These are planned context-specific bindings. Enter in a message preview remains
+reply; Enter in the contact selector addresses new composition. Preserve normal
+Space/Enter/Ctrl+Space behavior in editors and embedded controls and expose
+shortcut conflicts rather than overriding user choices.
+
+#### Composable threading and grouping
+
+Plan message threading/grouping by any of these criteria, individually or in any
+combination:
+
+- **Email address:** group by explicitly selected sender, recipient, or
+  participant addresses; keep the chosen address role visible.
+- **Topic / subject:** group by topic or normalized subject while retaining
+  original subjects and making the matching policy understandable.
+- **Conversation:** retain actual reply relationships using verified message
+  identifiers and reply references; equal subjects alone do not prove a shared
+  conversation.
+- **Date:** group by a chosen message-date field and interval, with the time
+  zone and ascending/descending order clear.
+- **Keywords:** group by explicitly configured keywords and matching fields.
+- **Rule(s):** use one or more inspectable grouping rules, with explicit
+  match-all/match-any behavior and precedence when matches overlap.
+- **Alphanumeric:** group/order by a chosen text field using a documented,
+  consistent comparison policy.
+
+Allow users to combine and reorder criteria rather than selecting only one fixed
+mode. For example, address > subject > conversation can organize each
+correspondent's topics and reply trees; rule > keyword > date > alphanumeric can
+organize matching messages into dated, ordered groups. Expose grouping levels,
+sorting within levels, and rule match logic separately so the effective
+combination is predictable. Provide deterministic tie-breaking and an explicit
+unmatched/missing-value group rather than silently dropping messages.
+
+These are views over existing messages, not new copies or rewritten threading
+headers. Distinguish true conversation trees from subject/address/date/rule
+groups, preserve original message and source-account identities, and keep the
+reply target tied to the selected message rather than the group label.
+Cross-account grouping applies only within the user's explicit view scope.
+Opening or regrouping a view must not move mail or execute destructive rules.
+
+Keep the current policy visible and keyboard-configurable, with reversible saved
+view preferences. Preserve selection and expansion where targets still exist
+when the policy changes or late messages arrive. Verify combined modes,
+duplicate subjects across unrelated conversations, overlapping rules, missing
+headers, date boundaries, and source-account routing before claiming support.
+
+This is planned M01 behavior under
+[mail views](https://github.com/mikepadiernos/opus-mc/issues/23), coordinated
+with M07 for keyboard controls and saved view state. Audit inherited
+message-list capabilities before implementing new grouping models.
+
+#### Reading, triage, and recovery
+
+- Provide dense but readable message rows, stable sorting and threading, quick
+  filters, and bulk actions with clear progress and partial failures. Preserve
+  navigation context on refresh and offer undo where an operation can safely
+  support it.
+- Support readable conversations, keyboard-accessible reader actions, clear
+  attachment loading and errors, and account-aware reply and forward flows.
+- Preserve drafts and attachment state through supported interruptions. Expose
+  queued, failed, and sent states without encouraging duplicate retries.
+- Make search scope and active filters visible. Saved searches and any optional
+  local index must explain which accounts, folders, and downloaded mail they
+  cover. Rules should be inspectable and testable before destructive actions.
+
+### Calendar workspace
+
+The proposed optional calendar combines a full workspace with a compact agenda
+panel, adapting interaction ideas from
+[Vivaldi Calendar](https://vivaldi.com/features/calendar/) to Plasma and the
+existing KDE PIM stack rather than copying its interface.
+[Merkuro Calendar](https://apps.kde.org/merkuro.calendar/) also informs
+Plasma-native calendar, task, and attendee workflows;
+[Merkuro Mail](https://apps.kde.org/merkuro.mail/) informs message threading,
+queued sending, and invitation handling. These are references, not claims of
+implemented behavior or instructions to copy source code.
+
+- Provide day, week, multiweek, month, year, and agenda views, with clear date
+  navigation and configurable event detail. The grid should accommodate
+  overlapping or detailed events without hiding information.
+- Offer inline event creation and editing alongside a keyboard-accessible
+  dialog. Show the target calendar, time zone, recurrence, reminders, and save
+  errors.
+- Present tasks and upcoming events in the panel. Keep calendar accounts and
+  local versus online storage visible; ask before sharing or sending
+  invitations, and support mail invitation responses when available.
+- Respect theme, keyboard focus, screen readers, scaling, and localization.
+  Preserve unsaved edits and explain permission, offline, conflict, and sync
+  failures. Calendar failures must not block mail.
+
+### Notes
+
+The optional Notes area draws on
+[eM Client's documented notes workflows](https://www.emclient.com/features-notes)
+and must first verify what the inherited KDE PIM stack provides.
+
+- Support clear note capture and editing, with search and optional tags; expose
+  formatting, images, and attachments only where the chosen backend supports
+  them accessibly.
+- Show whether a note is local or provider-backed and whether changes are
+  synchronized. Make conflicts and storage failures visible and recoverable.
+- Keep links to messages, contacts, and tasks explicit. Do not infer note
+  support from Kontact's suite overview or make cloud synchronization mandatory.
+
+### Tasks
+
+The optional Tasks area draws on
+[eM Client's task workflows](https://www.emclient.com/features-calendar) and
+[KOrganizer's to-do and agenda behavior](https://kontact.kde.org/components/korganizer/),
+subject to verification against the inherited KDE PIM stack.
+
+- Provide quick task capture, clear completion and due-date state, and
+  discoverable lists and reminders. Evaluate tags and an agenda view without
+  assuming provider support or copying a reference product's interface.
+- Keep the list view available and offer Kanban as an optional, user-selectable
+  view with clear status columns; do not make a board the sole way to manage
+  tasks.
+- Allow an explicit handoff from a message to a task while retaining source
+  context. Identify the owning to-do list and the status of any save or sync.
+- Keep standalone task use available when the mail or calendar workspace is
+  unavailable; coordinate agenda presentation with the Calendar area.
+
+### Contacts and address books
+
+The proposed optional contacts experience takes workflow inspiration from
+[Merkuro Contact](https://apps.kde.org/merkuro.contact/) and Kontact's
+[configurable PIM integration](https://kontact.kde.org/components/kontact/), and
+builds on verified KDE PIM address-book services.
+
+- Provide an accessible address-book selector, searchable contact list, and
+  contact details and editor. Search should cover names, nicknames,
+  organizations, email addresses, and phone numbers where available.
+- Identify each contact's source and permissions. Make edits, deletion, moves
+  between address books, and vCard import/export explicit, and surface conflicts
+  or failed writes without silently changing another collection.
+- Offer actions such as composing mail, copying an address or phone number, and
+  viewing related messages or events when available and authorized.
+- Preserve recipient completion and mail composition when an optional address
+  book is unavailable. Verify keyboard, screen-reader, and privacy behavior
+  before claiming support.
+
+### Status, safety, and integration
+
+- Show per-account synchronization and offline state near the affected work,
+  with last-successful sync, understandable errors, and retry where appropriate.
+  Account setup should explain authentication, certificate, and provider
+  capability failures without discarding existing credentials.
+- Keep credential handling, remote-content decisions, external link targets,
+  attachment actions, and sharing permissions visible and user-controlled.
+  Distinguish an unavailable or unperformed scan from a successful scan.
+- Respect Plasma notification, file, session, and theme conventions. Optional
+  services such as cloud file sharing or calendar, contact, note, and task
+  handoffs should remain useful and understandable when unavailable. Consider
+  grouped notifications, an activity view, Plasma Search, and desktop widgets
+  after the core workflow is reliable.
+
+### Appearance and interaction
+
+- Make the application keyboard-first with scoped Vim-like h/j/k/l navigation
+  alongside arrow keys, not instead of standard keyboard or pointer access.
+  Follow the [keyboard contract](../development/layout.md#keyboard-workflow);
+  preserve text entry, remappable bindings, visible focus, and existing saved
+  shortcuts. This is planned navigation support, not a full Vim editor.
+- Follow system colors, icons, fonts, high-contrast settings, and reduced motion
+  by default; offer explicit, reversible overrides where supported.
+- Preserve user-chosen toolbars, shortcuts, density, and layouts when defaults
+  change. Avoid intercepting shortcuts in text editors.
+- Support narrow windows, scaling, long translations, and right-to-left layouts.
+  Every essential action needs keyboard access, visible focus, and an accessible
+  name and state; color must not be the only status cue.
+
+### Plasma Opus suite
+
+[Plasma Opus File Manager](https://github.com/mikepadiernos/plasma-opus) is a
+suite sibling and design/integration reference, not a required dependency. Opus
+MC owns its shell and enabled PIM workflows; KMail, Kontact, and KOrganizer are
+not runtime hosts. Shared KDE libraries are still reusable. See the
+[inspiration review](inspirations.md#plasma-opus-file-manager--suite-integration)
+for sources and boundaries.
+
+- **Customization:** Preserve user choices in panes, toolbars, shortcuts and
+  named workspaces. Make changes reversible; do not silently replace KMail
+  preferences.
+- **Layout:** Adapt configurable regions and contextual panels to mail
+  workflows. Do not copy the file manager's dual-pane layout.
+- **Colors:** Follow Plasma by default; allow explicit, previewable overrides.
+  Protect contrast and retain non-color status cues.
+- **KDE integration:** Prefer supported KDE services, Plasma Activities and
+  standard file/`mailto:` handoffs. Optional integrations must degrade clearly;
+  keep app data separately owned.
+- **Nextcloud:** Evaluate explicit file and share-link workflows. No hidden
+  upload, mandatory account or second synchronization engine.
+- **App suite:** Consider opt-in theme/keymap exchange and file-to-mail
+  handoffs. Use documented contracts; never access a companion app's private
+  config or store.
+
+Any shared profiles should be validated, versioned data rather than executable
+configuration. Import and export must be explicit, reversible, and safe when the
+other application is absent. Calendar, contacts, notes, tasks, Nextcloud, and
+companion-app integrations must not block core mail.
+
+The
+[workspace and Activities integration plan](../integrations/workspace-activities.md)
+extends this into project-oriented workflows: a Plasma Activity links each app's
+independently owned workspace, optional PIM scopes, and explicit file handoffs.
+Show the desktop Activity and local workspace separately; offer Apply/Dismiss
+with selective restoration rather than automatically changing context. Preserve
+drafts, sender identity, and manual workspace selection. Activity changes must
+not switch the desktop, send mail, share files, or expose mail in recent
+history.
+
+## Acceptance and open questions
+
+- Unified remains the first accordion; accounts reorder only below it and
+  restore their order and expansion state. Enter on a selected header reveals or
+  hides folders without changing the active mail scope.
+- Unified includes Inbox, Drafts, Sent, Spam/Junk, Archived, and configured
+  custom filter/global-rule views. Account sections show their subscribed folder
+  trees; opening sections never changes subscriptions or runs rules.
+- Keyboard users can move between regions, identify focus and context, and
+  return to the correct place after a dialog or refresh.
+- Layout and account context survive restart and reconnect without overwriting
+  existing customization.
+- Failed or partially completed actions explain what happened and how to
+  recover; existing mail and pending work are not silently lost.
+- Planned layouts and integrations are checked with automated tests and a real
+  Plasma session, including accessibility, theme, scale, and localization cases.
+- Before implementation, decide which existing KMail controls can be adapted,
+  which optional panels or integrations are justified, and how existing settings
+  migrate.
+
+## Tracking
+
+[Roadmap](../ROADMAP.md) | [Product scope](scope.md) |
+[Inspirations](inspirations.md) | [Architecture](../development/architecture.md)
+| [Testing](../testing/README.md) |
+[Calendar interface planning](https://github.com/mikepadiernos/opus-mc/issues/7)
+| [Workspace milestone](../ROADMAP.md#m07-workspace) |
+[Notes milestone](../ROADMAP.md#m05-notes) |
+[Tasks milestone](../ROADMAP.md#m06-tasks) |
+[Integrations milestone](../ROADMAP.md#m08-integrations) |
+[Refinements milestone](../ROADMAP.md#m09-refinements)

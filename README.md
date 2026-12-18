@@ -1,0 +1,169 @@
+# Plasma Opus Mail Client
+
+Plasma Opus Mail Client (`opus-mc`) is being developed as an independent mail
+and personal-information application in the Plasma Opus app suite, alongside
+`opus-fm`. KDE KMail is its source-code heritage, not the intended runtime host:
+Opus MC must not require KMail, Kontact, or KOrganizer to be installed or
+running. Reusable Qt, KDE Frameworks, KDE PIM libraries, and Akonadi may remain
+part of the implementation without depending on those applications.
+
+The default platform target is Linux running KDE Plasma on Arch Linux, CachyOS,
+or XrayOS. Other platforms can be enabled explicitly with
+`-DOPUS_MC_ENABLE_CROSS_PLATFORM_SUPPORT=ON`.
+
+[Getting started](#getting-started) | [Development](#development) |
+[Documentation](#documentation)
+
+## Overview
+
+The project aims to combine reliable multi-account mail with a clear,
+customizable Plasma-native interface. Its direction includes efficient triage,
+readable conversations, recoverable composing and sending, transparent sync,
+privacy controls, and useful desktop integration.
+
+The current source is based on KMail; modernization plans are not claims that
+the redesigned workflows already exist. See the
+[product scope](docs/philosophy/scope.md),
+[inspiration guide](docs/philosophy/inspirations.md),
+[interface design](docs/philosophy/design.md), and [roadmap](docs/ROADMAP.md).
+The roadmap tracks nine milestones: Mail, Calendar, Contacts, News, Notes,
+Tasks, Workspace, Integrations, and Refinements.
+
+> [!NOTE]
+>
+> Product rebranding is not yet complete. `CMakeLists.txt`, desktop metadata,
+> service names, and internal targets still use KMail terminology. Native
+> standalone identity and lifecycle migration are tracked in
+> [#46](https://github.com/mikepadiernos/opus-mc/issues/46); the current
+> installer isolation does not establish that migration as complete.
+
+## Getting started
+
+### Requirements
+
+- CMake 3.30 or newer
+- A C++ toolchain with the dependencies required by KDE Frameworks 6
+- KDE Plasma on Arch Linux, CachyOS, or XrayOS
+- Qt 6.10 or newer
+- KDE Frameworks 6.31 or newer
+- KDE PIM dependencies, including KPim6WebEngineViewer 6.9.0 or newer
+- Ninja
+
+The PIM dependency baseline is the released 6.9.0 stack, packaged as KDE Gear
+26.12.0. The application's inherited `6.9.40` development version is separate
+from this minimum; nightly PIM libraries are not required.
+
+### Setup
+
+Set `KF6` to the intended installation prefix, then configure and build the
+development preset:
+
+```sh
+cmake --preset dev
+cmake --build --preset dev
+```
+
+The generated build directory is `build-dev`. See
+[testing](docs/testing/README.md) for the latest recorded configure check.
+
+### Install from source
+
+With the required Qt, KDE Frameworks, and KDE PIM development packages
+installed, run:
+
+```sh
+./install.sh --check
+./install.sh
+```
+
+The installer defaults to a per-user install under `~/.local`, alongside KMail:
+the private payload is in `~/.local/lib/opus-mc`, the command is
+`~/.local/bin/opus-mc`, and the application menu has a separate **Plasma Opus
+Mail Client** entry. If `~/.local/bin` is on your `PATH`, launch it with
+`opus-mc`; otherwise use the full command path.
+
+Use `./install.sh --install-deps` to install the listed Arch-family packages,
+`./install.sh --system` for `/usr/local`, or `./install.sh --uninstall` to
+remove the recorded payload and launcher files. `--prefix DIR` changes the
+installation root; the payload remains private under `DIR/lib/opus-mc`. Keep the
+build directory for upgrades and uninstall, and close the app first. The
+installer stages and validates files before copying them into place; it does not
+replace KMail's binary or desktop entry. Mail defaults stay unchanged unless
+explicitly selected.
+
+To make Opus MC the default email client for `mailto:` links, opt in:
+
+```sh
+./install.sh --default-mail
+```
+
+This also works with `--prefix DIR` or `--system`; run as your desktop user, not
+with `sudo`. Only file installation is elevated when necessary. Default
+selection requires Python 3, `xdg-mime`, and `update-desktop-database`, plus
+`kreadconfig6` and `kwriteconfig6` on Plasma. Custom prefixes receive a
+discoverable user desktop entry. The installer preserves the previous handler
+and KDE email preferences in `$XDG_STATE_HOME/opus-mc/default-mail.json`
+(default `~/.local/state/opus-mc/default-mail.json`). Uninstall as the same
+desktop user with the same XDG locations to restore preferences still owned by
+this installation; later user choices are preserved.
+
+Calendar, contact, and other default-client options are deferred until their
+features and activation handlers are implemented and verified. The installer
+does not claim `.ics`, contact files, or unsupported URL schemes.
+
+The launcher uses a separate profile at `$XDG_DATA_HOME/opus-mc` (default
+`~/.local/share/opus-mc`), a named Akonadi instance, and a private D-Bus session
+to avoid the inherited KMail runtime IDs. It requires `dbus-run-session`,
+`dbus-send`, `flock`, and `akonadictl`. Existing KMail accounts and mail are not
+imported or changed; configure accounts separately. Uninstall preserves this
+profile. Set `OPUS_MC_PROFILE_ROOT` to an absolute path to relocate it. A second
+launch forwards compose arguments and mail links only to the running profile's
+private session, never to the host KMail instance. If that session is still
+starting or unavailable, the launcher reports a retryable error instead of
+opening a competing session.
+
+This is process/profile separation, not a security sandbox. Some desktop
+services, wallet access, and cross-app handoffs may be unavailable on the
+private bus. Internal window names may still say KMail; use only the `opus-mc`
+launcher, not the private payload's `kmail` binary. See
+[coexistence limitations](docs/CAVEATS.md#side-by-side-installation). This
+wrapper is transitional: the target is an independently identified Opus MC
+running on the normal Plasma session bus for native desktop and suite
+integration.
+
+Legacy installer layouts are not migrated or automatically removed. If an old
+build tree installed directly into a shared prefix, choose a new `--build-dir`
+and review the old installation separately; the new installer refuses to
+uninstall legacy KMail paths. See `./install.sh --help` for build options.
+
+## Development
+
+Run pre-commit checks from the repository root:
+
+```sh
+pre-commit install -f
+pre-commit run --all
+```
+
+Use the CMake presets in `CMakePresets.json` for alternate build types and
+toolchains. Development guidance is collected in
+[the documentation index](docs/README.md).
+
+## Documentation
+
+- [Documentation index](docs/README.md)
+- [Development guide](docs/development/README.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Pending tasks](docs/TODO.md)
+- [Caveats](docs/CAVEATS.md)
+- [Product scope](docs/philosophy/scope.md)
+- [Inspirations](docs/philosophy/inspirations.md)
+- [Interface design](docs/philosophy/design.md)
+- [Current user guidance](docs/user-guide.md)
+- [Upstream reference](docs/parity/reference.md)
+
+## License
+
+The upstream project license is GPL-2.0-or-later. SPDX license records and
+additional license texts are included in source files and
+[`LICENSES/`](LICENSES/).
