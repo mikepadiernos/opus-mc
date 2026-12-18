@@ -5,6 +5,7 @@
 
 #include "folderaccordionheader_p.h"
 
+#include <KAcceleratorManager>
 #include <QAccessibleWidget>
 #include <QApplication>
 #include <QDrag>
@@ -87,6 +88,7 @@ FolderAccordionButton::FolderAccordionButton(QWidget *parent)
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     setContextMenuPolicy(Qt::CustomContextMenu);
     setAcceptDrops(true);
+    KAcceleratorManager::setNoAccel(this);
 }
 
 QSize FolderAccordionButton::sizeHint() const
@@ -100,7 +102,13 @@ void FolderAccordionButton::paintEvent(QPaintEvent *)
     painter.fillRect(rect(), palette().base());
     const int padding = qMax(6, style()->pixelMetric(QStyle::PM_LayoutHorizontalSpacing, nullptr, this));
     const int arrowSize = style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, this);
-    QRect textRect = rect().adjusted(padding, 4, -padding - arrowSize - padding, -4);
+    const int iconTop = 4 + qMax(0, (fontMetrics().height() - arrowSize) / 2);
+    const int titlePadding = padding + (icon().isNull() ? 0 : arrowSize + padding);
+    if (!icon().isNull()) {
+        const auto iconRect = QStyle::visualRect(layoutDirection(), rect(), QRect(padding, iconTop, arrowSize, arrowSize));
+        icon().paint(&painter, iconRect, Qt::AlignCenter, isEnabled() ? QIcon::Normal : QIcon::Disabled, isChecked() ? QIcon::On : QIcon::Off);
+    }
+    QRect textRect = rect().adjusted(titlePadding, 4, -padding - arrowSize - padding, -4);
     textRect = QStyle::visualRect(layoutDirection(), rect(), textRect);
     const auto alignment = (isRightToLeft() ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignVCenter;
     painter.setPen(palette().color(QPalette::Text));
@@ -113,11 +121,9 @@ void FolderAccordionButton::paintEvent(QPaintEvent *)
 
     QStyleOption arrow;
     arrow.initFrom(this);
-    arrow.rect = QStyle::visualRect(layoutDirection(), rect(), QRect(width() - padding - arrowSize, (height() - arrowSize) / 2, arrowSize, arrowSize));
+    arrow.rect = QStyle::visualRect(layoutDirection(), rect(), QRect(width() - padding - arrowSize, iconTop, arrowSize, arrowSize));
     const auto primitive = isChecked() ? QStyle::PE_IndicatorArrowDown : (isRightToLeft() ? QStyle::PE_IndicatorArrowLeft : QStyle::PE_IndicatorArrowRight);
     style()->drawPrimitive(primitive, &arrow, &painter, this);
-    painter.setPen(palette().color(QPalette::Mid));
-    painter.drawLine(0, height() - 1, width(), height() - 1);
     if (hasFocus()) {
         QStyleOptionFocusRect focus;
         focus.initFrom(this);
