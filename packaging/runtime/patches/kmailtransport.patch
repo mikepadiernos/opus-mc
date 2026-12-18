@@ -1,0 +1,57 @@
+--- a/src/mailtransport_defs.h
++++ b/src/mailtransport_defs.h
+@@ -7,6 +7,7 @@
+ #pragma once
+ 
+ #include <QString>
++#include "profile_namespace.h"
+ 
+ /**
+   @file mailtransport_defs.h
+@@ -16,9 +17,9 @@
+ #define WALLET_FOLDER u"mailtransports"_s
+ #define KMAIL_WALLET_FOLDER u"kmail"_s
+ 
+-#define DBUS_SERVICE_NAME u"org.kde.pim.TransportManager"_s
+-#define DBUS_INTERFACE_NAME u"org.kde.pim.TransportManager"_s
+-#define DBUS_OBJECT_PATH u"/TransportManager"_s
++#define DBUS_SERVICE_NAME OpusMCRuntime::transportService()
++#define DBUS_INTERFACE_NAME u"io.github.mikepadiernos.opus_mc.TransportManager"_s
++#define DBUS_OBJECT_PATH OpusMCRuntime::transportPath()
+ #define DBUS_CHANGE_SIGNAL u"changesCommitted"_s
+ 
+ #define SMTP_PROTOCOL u"smtp"_s
+--- a/src/transportmanager.h
++++ b/src/transportmanager.h
+@@ -38,7 +38,7 @@
+ class MAILTRANSPORT_EXPORT TransportManager : public QObject
+ {
+     Q_OBJECT
+-    Q_CLASSINFO("D-Bus Interface", "org.kde.pim.TransportManager")
++    Q_CLASSINFO("D-Bus Interface", "io.github.mikepadiernos.opus_mc.TransportManager")
+ 
+     friend class Transport;
+     friend class TransportManagerPrivate;
+--- a/src/transportmanager.cpp
++++ b/src/transportmanager.cpp
+@@ -7,6 +7,11 @@
+ #include "transportmanager.h"
+ 
+ #include "mailtransport_defs.h"
++
++extern "C" Q_DECL_EXPORT const char *opusmc_transport_profile_namespace()
++{
++    return OpusMCRuntime::contract();
++}
+ #include "plugins/transportabstractplugin.h"
+ #include "plugins/transportpluginmanager.h"
+ #include "transport.h"
+@@ -113,7 +118,7 @@
+         d->dbusServiceUnregistered();
+     });
+ 
+-    QDBusConnection::sessionBus().connect(QString(), QString(), DBUS_INTERFACE_NAME, DBUS_CHANGE_SIGNAL, this, SLOT(slotTransportsChanged()));
++    QDBusConnection::sessionBus().connect(QString(), DBUS_OBJECT_PATH, DBUS_INTERFACE_NAME, DBUS_CHANGE_SIGNAL, this, SLOT(slotTransportsChanged()));
+ 
+     d->isMainInstance = QDBusConnection::sessionBus().registerService(DBUS_SERVICE_NAME);
+ 

@@ -373,6 +373,12 @@ builds on verified KDE PIM address-book services.
   by default; offer explicit, reversible overrides where supported.
 - Preserve user-chosen toolbars, shortcuts, density, and layouts when defaults
   change. Avoid intercepting shortcuts in text editors.
+- Make the main toolbar movable to the top, bottom, left, or right; the initial
+  left-side layout is a default, not a fixed sidebar. Allow users to add/remove
+  action buttons, reorder them, configure separators/spacers, and restore
+  defaults. Preserve saved choices and provide keyboard-accessible customization
+  through the
+  [toolbar contract](../development/layout.md#movable-editable-toolbar).
 - Support narrow windows, scaling, long translations, and right-to-left layouts.
   Every essential action needs keyboard access, visible focus, and an accessible
   name and state; color must not be the only status cue.

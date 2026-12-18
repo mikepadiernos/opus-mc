@@ -4,19 +4,22 @@
 set -euo pipefail
 
 payload="$(dirname -- "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")")"
-[[ "${AKONADI_INSTANCE:-}" == opus-mc-* && -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] || {
+[[ "${AKONADI_INSTANCE:-}" == opus-mc-* && -n "${DBUS_SESSION_BUS_ADDRESS:-}" &&
+    ("${OPUS_MC_SESSION_MODE:-}" == desktop || "${OPUS_MC_SESSION_MODE:-}" == private) ]] || {
     printf 'opus-mc: start the application with the opus-mc launcher\n' >&2
     exit 1
 }
 
-# Return 0 when running, 1 when absent, or 2 when the private bus cannot be queried.
-private_backend_running() {
+session_owns_backend=0
+
+# Return 0 when running, 1 when absent, or 2 when the bus cannot be queried.
+backend_running() {
     local service owner
     for service in org.freedesktop.Akonadi.Control org.freedesktop.Akonadi org.freedesktop.Akonadi.Control.lock; do
         if ! owner="$(dbus-send --session --dest=org.freedesktop.DBus --type=method_call \
             --print-reply --reply-timeout=2000 /org/freedesktop/DBus \
             org.freedesktop.DBus.NameHasOwner "string:$service.$AKONADI_INSTANCE" 9>&-)"; then
-            printf 'opus-mc: could not inspect the private Akonadi instance\n' >&2
+            printf 'opus-mc: could not inspect the named Akonadi instance\n' >&2
             return 2
         fi
         [[ "$owner" != *"boolean true"* ]] || return 0
@@ -27,8 +30,11 @@ private_backend_running() {
 cleanup() {
     local status=$?
     trap - EXIT
-    rm -f -- "$XDG_STATE_HOME/session-bus"
-    if private_backend_running; then
+    rm -f -- "$XDG_STATE_HOME/session-bus" "$XDG_STATE_HOME/session-mode"
+    if ((session_owns_backend == 0)); then
+        exit "$status"
+    fi
+    if backend_running; then
         if ! akonadictl --instance "$AKONADI_INSTANCE" stop --wait 9>&-; then
             printf 'opus-mc: could not stop the private Akonadi instance cleanly\n' >&2
             ((status != 0)) || status=1
@@ -40,9 +46,31 @@ cleanup() {
 }
 trap cleanup EXIT
 
+if [[ "$OPUS_MC_SESSION_MODE" == desktop ]]; then
+    if backend_running; then
+        printf 'opus-mc: the named backend is already running outside this launcher; stop only instance %s before retrying\n' "$AKONADI_INSTANCE" >&2
+        exit 1
+    elif [[ "$?" != 1 ]]; then
+        exit 1
+    fi
+    session_owns_backend=1
+    if ! akonadictl --instance "$AKONADI_INSTANCE" start --wait 9>&-; then
+        printf 'opus-mc: could not start the isolated desktop backend\n' >&2
+        exit 1
+    fi
+    if ! backend_running; then
+        printf 'opus-mc: the isolated desktop backend did not become available\n' >&2
+        exit 1
+    fi
+    printf '%s\n' "$OPUS_MC_PROFILE_NAMESPACE" >"$XDG_STATE_HOME/desktop-session-v1"
+else
+    session_owns_backend=1
+fi
+
 session_file="$(mktemp "$XDG_STATE_HOME/session-bus.XXXXXX")"
 printf '%s\n' "$DBUS_SESSION_BUS_ADDRESS" >"$session_file"
+printf '%s\n' "$OPUS_MC_SESSION_MODE" >"$XDG_STATE_HOME/session-mode"
 mv -f -- "$session_file" "$XDG_STATE_HOME/session-bus"
 
 # Helpers must not retain the profile lock after the session has stopped.
-"$payload/bin/kmail" "$@" 9>&-
+"$payload/bin/opus-mc" "$@" 9>&-
