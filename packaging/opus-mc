@@ -10,11 +10,22 @@ fail() {
 
 prefix="$(dirname -- "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")")"
 payload="$prefix/lib/opus-mc"
+export OPUS_MC_SESSION_MODE="${OPUS_MC_SESSION_MODE:-desktop}"
+adopt_desktop=0
+if [[ "${1:-}" == --adopt-desktop-session ]]; then
+    export OPUS_MC_SESSION_MODE=desktop
+    adopt_desktop=1
+    shift
+fi
+case "$OPUS_MC_SESSION_MODE" in
+    desktop | private) ;;
+    *) fail "OPUS_MC_SESSION_MODE must be desktop or private" ;;
+esac
 export OPUS_MC_PROFILE_ROOT="${OPUS_MC_PROFILE_ROOT:-${XDG_DATA_HOME:-$HOME/.local/share}/opus-mc}"
 [[ "$OPUS_MC_PROFILE_ROOT" == /* ]] || fail "OPUS_MC_PROFILE_ROOT must be an absolute path"
 OPUS_MC_PROFILE_ROOT="$(realpath -m -- "$OPUS_MC_PROFILE_ROOT")"
 
-for tool in dbus-run-session dbus-send flock akonadictl sha256sum; do
+for tool in dbus-run-session dbus-send flock akonadictl sha256sum python3; do
     command -v "$tool" >/dev/null || fail "required runtime tool is missing: $tool"
 done
 [[ -x "$payload/bin/opus-mc" && -x "$payload/libexec/opus-mc-session" ]] ||
@@ -35,10 +46,22 @@ profile_hash="$(printf '%s' "$OPUS_MC_PROFILE_ROOT" | sha256sum)"
 export AKONADI_INSTANCE="opus-mc-${profile_hash:0:16}"
 service_hash="$(printf '%s' "$AKONADI_INSTANCE" | sha256sum)"
 service_name="io.github.mikepadiernos.opus_mc.p${service_hash:0:16}"
+if [[ "$OPUS_MC_SESSION_MODE" == desktop ]]; then
+    export OPUS_MC_PROFILE_NAMESPACE="$service_name"
+    export OPUS_MC_RUNTIME_POLICY="$payload/share/opus-mc/runtime/agents.json"
+    [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] || fail "the desktop session bus is unavailable"
+    [[ -x "$payload/libexec/opus-mc-runtime-check" && -f "$payload/libexec/opus-mc-runtime-data" ]] ||
+        fail "the isolated desktop runtime is missing; reinstall opus-mc"
+else
+    unset OPUS_MC_PROFILE_NAMESPACE OPUS_MC_RUNTIME_POLICY
+fi
 export PATH="$payload/bin:$PATH"
 export XDG_DATA_DIRS="$payload/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export XDG_CONFIG_DIRS="$payload/etc/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
-export QT_PLUGIN_PATH="$payload/lib/qt6/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
+export QT_PLUGIN_PATH="$payload/lib/qt6/plugins:/usr/lib/qt6/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
+if [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* || "${KDE_FULL_SESSION:-}" == true ]]; then
+    export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-kde}"
+fi
 export LD_LIBRARY_PATH="$payload/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 unset SESSION_MANAGER DBUS_STARTER_ADDRESS DBUS_STARTER_BUS_TYPE
 
@@ -50,22 +73,46 @@ else
     ((status == 73)) || fail "could not lock the profile"
     [[ -s "$XDG_STATE_HOME/session-bus" ]] ||
         fail "already running but not ready; retry after the opus-mc window opens"
+    running_mode=private
+    if [[ -f "$XDG_STATE_HOME/session-mode" ]]; then
+        IFS= read -r running_mode <"$XDG_STATE_HOME/session-mode"
+    fi
+    [[ "$running_mode" == "$OPUS_MC_SESSION_MODE" ]] ||
+        fail "already running in $running_mode session mode; close it before changing modes"
     IFS= read -r DBUS_SESSION_BUS_ADDRESS <"$XDG_STATE_HOME/session-bus"
     export DBUS_SESSION_BUS_ADDRESS
     if ! owner="$(dbus-send --session --dest=org.freedesktop.DBus --type=method_call \
         --print-reply --reply-timeout=2000 /org/freedesktop/DBus \
         org.freedesktop.DBus.NameHasOwner "string:$service_name" 9>&-)"; then
-        fail "already running but its private session is unavailable; retry after restarting opus-mc"
+        fail "already running but its session is unavailable; retry after restarting opus-mc"
     fi
     [[ "$owner" == *"boolean true"* ]] ||
         fail "already running but not ready; retry after the opus-mc window opens"
     exec "$payload/bin/opus-mc" "$@" 9>&-
 fi
 
+if [[ "$OPUS_MC_SESSION_MODE" == desktop ]]; then
+    "$payload/libexec/opus-mc-runtime-check" 9>&-
+    if [[ ! -f "$XDG_STATE_HOME/desktop-session-v1" ]] ||
+        [[ "$(cat -- "$XDG_STATE_HOME/desktop-session-v1")" != "$service_name" ]]; then
+        if [[ -f "$XDG_CONFIG_HOME/kmail2rc" || -d "$XDG_CONFIG_HOME/akonadi" ]] && ((adopt_desktop == 0)); then
+            fail "this existing profile needs explicit desktop adoption: run opus-mc --adopt-desktop-session; accounts must reauthenticate, old credentials remain untouched. OPUS_MC_SESSION_MODE=private opus-mc keeps the old session"
+        fi
+        if ((adopt_desktop)); then
+            printf 'opus-mc: adopting the desktop session; reauthenticate accounts in their new private credential namespace. Old credentials are not copied or deleted.\n' >&2
+        fi
+    fi
+fi
+
 appearance_dir="$(mktemp -d "$XDG_STATE_HOME/desktop-appearance.XXXXXXXX")"
+runtime_data=""
 cleanup_appearance() {
     local status=$?
     trap - EXIT
+    if [[ -n "$runtime_data" ]] && ! rm -rf -- "$runtime_data"; then
+        printf 'opus-mc: could not remove temporary runtime data: %s\n' "$runtime_data" >&2
+        ((status != 0)) || status=1
+    fi
     if ! rm -f -- "$appearance_dir/config/kdeglobals" \
         "$appearance_dir/config/breezerc" "$appearance_dir/config/starklyrc" \
         "$appearance_dir/config/oxygenrc" "$appearance_dir/config/klassy" \
@@ -90,4 +137,13 @@ ln -s -- "$desktop_data_home/plasma/desktoptheme" "$appearance_dir/data/plasma/d
 export XDG_CONFIG_DIRS="$appearance_dir/config:$XDG_CONFIG_DIRS"
 export XDG_DATA_DIRS="$appearance_dir/data:$XDG_DATA_DIRS"
 
-dbus-run-session -- "$payload/libexec/opus-mc-session" "$@"
+if [[ "$OPUS_MC_SESSION_MODE" == desktop ]]; then
+    runtime_data="$(mktemp -d "$XDG_STATE_HOME/desktop-data.XXXXXXXX")"
+    IFS=: read -r -a data_dirs <<<"$XDG_DATA_DIRS"
+    XDG_DATA_DIRS="$(python3 "$payload/libexec/opus-mc-runtime-data" \
+        "$runtime_data" "$XDG_DATA_HOME" "$payload" "$OPUS_MC_RUNTIME_POLICY" "${data_dirs[@]}" 9>&-)"
+    export XDG_DATA_DIRS
+    "$payload/libexec/opus-mc-session" "$@"
+else
+    dbus-run-session -- "$payload/libexec/opus-mc-session" "$@"
+fi

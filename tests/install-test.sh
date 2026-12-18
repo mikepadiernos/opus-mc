@@ -35,6 +35,9 @@ elif [[ "${1:-}" == -S ]]; then
 elif [[ "${1:-}" == --build ]]; then
     printf '[1/2] Mock compilation started\n'
     printf 'Mock compiler diagnostic\n' >&2
+    if [[ "$2" == */runtime ]]; then
+        exit "${MOCK_RUNTIME_BUILD_EXIT:-0}"
+    fi
     if [[ -n "${MOCK_BUILD_WAIT_FILE:-}" ]]; then
         for ((attempt = 0; attempt < 200; attempt++)); do
             [[ ! -e "$MOCK_BUILD_WAIT_FILE" ]] || break
@@ -46,6 +49,13 @@ elif [[ "${1:-}" == --build ]]; then
 elif [[ "${1:-}" == --install ]]; then
     build_dir="$2"
     prefix="$(sed -n 's/^CMAKE_INSTALL_PREFIX:PATH=//p' "$build_dir/CMakeCache.txt")"
+    source_dir="$(sed -n 's/^CMAKE_HOME_DIRECTORY:INTERNAL=//p' "$build_dir/CMakeCache.txt")"
+    if [[ "$source_dir" == */packaging/runtime ]]; then
+        mkdir -p "$DESTDIR$prefix/share/opus-mc/runtime"
+        cp "$source_dir/agents.json" "$DESTDIR$prefix/share/opus-mc/runtime/agents.json"
+        printf '%s\n' "$prefix/share/opus-mc/runtime/agents.json" >"$build_dir/install_manifest_OpusRuntime.txt"
+        exit 0
+    fi
     mkdir -p "$DESTDIR$prefix/bin"
     cat >"$DESTDIR$prefix/bin/opus-mc" <<'APP'
 #!/usr/bin/env bash
@@ -53,7 +63,8 @@ set -euo pipefail
 printf '%s\n' "config=$XDG_CONFIG_HOME" "data=$XDG_DATA_HOME" \
     "cache=$XDG_CACHE_HOME" "state=$XDG_STATE_HOME" \
     "instance=$AKONADI_INSTANCE" "bus=$DBUS_SESSION_BUS_ADDRESS" \
-    "argc=$#" >"$MOCK_RUNTIME_LOG"
+    "argc=$#" "mode=$OPUS_MC_SESSION_MODE" \
+    "namespace=${OPUS_MC_PROFILE_NAMESPACE:-legacy}" >"$MOCK_RUNTIME_LOG"
 printf 'arg=%s\n' "$@" >>"$MOCK_RUNTIME_LOG"
 dbus-send --session --dest=org.freedesktop.DBus --type=method_call --print-reply \
     /org/freedesktop/DBus org.freedesktop.DBus.GetId >>"$MOCK_RUNTIME_LOG"
@@ -85,7 +96,10 @@ fi
 exit "${MOCK_KMAIL_EXIT:-0}"
 APP
     chmod +x "$DESTDIR$prefix/bin/opus-mc"
-    printf '%s\n' "$prefix/bin/opus-mc" >"$build_dir/install_manifest.txt"
+    mkdir -p "$DESTDIR$prefix/libexec"
+    printf '#!/usr/bin/env bash\nexit "${MOCK_RUNTIME_CHECK_EXIT:-0}"\n' >"$DESTDIR$prefix/libexec/opus-mc-runtime-check"
+    chmod +x "$DESTDIR$prefix/libexec/opus-mc-runtime-check"
+    printf '%s\n' "$prefix/bin/opus-mc" "$prefix/libexec/opus-mc-runtime-check" >"$build_dir/install_manifest.txt"
     if [[ "${MOCK_BAD_INSTALL:-0}" == 1 ]]; then
         mkdir -p "$DESTDIR/etc"
         printf 'must remain staged\n' >"$DESTDIR/etc/opus-mc-test"
@@ -104,6 +118,18 @@ cat >"$tmp/bin/akonadictl" <<'MOCK'
 #!/usr/bin/env bash
 set -euo pipefail
 printf '%s\n' "$*" >>"$MOCK_AKONADI_LOG"
+if [[ "$*" == *" start --wait" ]]; then
+    service="org.freedesktop.Akonadi.Control.$AKONADI_INSTANCE"
+    dbus-test-tool echo --session --name="$service" &
+    printf '%s\n' "$!" >"$XDG_STATE_HOME/mock-control-pid"
+    for ((attempt = 0; attempt < 100; attempt++)); do
+        owner="$(dbus-send --session --dest=org.freedesktop.DBus --type=method_call \
+            --print-reply /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner "string:$service")"
+        [[ "$owner" != *"boolean true"* ]] || exit 0
+        sleep 0.05
+    done
+    exit 1
+fi
 if [[ -f "$XDG_STATE_HOME/mock-control-pid" ]]; then
     IFS= read -r controller_pid <"$XDG_STATE_HOME/mock-control-pid"
     kill "$controller_pid"
@@ -119,6 +145,7 @@ desktop_env() {
         XDG_STATE_HOME="$tmp/home/.local/state" XDG_CURRENT_DESKTOP=X-Generic \
         XDG_CACHE_HOME="$tmp/home/.cache" XDG_RUNTIME_DIR="$tmp/runtime" KDE_FULL_SESSION="" \
         XDG_CONFIG_DIRS="$tmp/empty" XDG_DATA_DIRS="$tmp/empty" KDE_SESSION_VERSION="" \
+        OPUS_MC_SESSION_MODE=private \
         DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent-test-desktop-bus "$@"
 }
 
@@ -224,6 +251,7 @@ akonadi_log="$tmp/akonadi-log"
 launch() {
     env HOME="$tmp/home" PATH="$tmp/bin:$PATH" \
         OPUS_MC_PROFILE_ROOT="$profile" MOCK_RUNTIME_LOG="$runtime_log" \
+        OPUS_MC_SESSION_MODE="${OPUS_MC_TEST_SESSION_MODE:-private}" \
         MOCK_AKONADI_LOG="$akonadi_log" \
         DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent-native-kmail-bus \
         "$prefix/bin/opus-mc" "$@"
@@ -287,6 +315,44 @@ fi
 contains <(printf '%s' "$output") 'already running'
 flock -u "$lock_fd"
 exec {lock_fd}>&-
+
+desktop_env env PATH="$tmp/bin:$PATH" OPUS_MC_SESSION_MODE=desktop \
+    OPUS_MC_PROFILE_ROOT="$tmp/desktop-profile-test" MOCK_RUNTIME_LOG="$tmp/desktop-runtime-log" \
+    MOCK_AKONADI_LOG="$tmp/desktop-akonadi-log" \
+    dbus-run-session -- bash -s -- "$prefix/bin/opus-mc" "$tmp/desktop-runtime-log" "$tmp/desktop-profile-test" <<'DESKTOP'
+set -euo pipefail
+launcher="$1" log="$2" profile="$3"
+"$launcher" --subject 'Literal desktop subject'
+grep -Fq "bus=$DBUS_SESSION_BUS_ADDRESS" "$log"
+grep -Fq 'mode=desktop' "$log"
+grep -Fq 'namespace=io.github.mikepadiernos.opus_mc.p' "$log"
+[[ -f "$profile/state/desktop-session-v1" && ! -e "$profile/state/session-bus" ]]
+rm "$profile/state/desktop-session-v1"
+if "$launcher" >"$profile/adopt.log" 2>&1; then
+    printf 'existing profile was adopted without consent\n' >&2
+    exit 1
+fi
+grep -Fq -- '--adopt-desktop-session' "$profile/adopt.log"
+"$launcher" --adopt-desktop-session
+instance="$(sed -n 's/^instance=//p' "$log")"
+service="org.freedesktop.Akonadi.Control.$instance"
+dbus-test-tool echo --session --name="$service" &
+owner_pid=$!
+trap 'kill "$owner_pid"; wait "$owner_pid" || true' EXIT
+for ((attempt = 0; attempt < 100; attempt++)); do
+    owner="$(dbus-send --session --dest=org.freedesktop.DBus --type=method_call \
+        --print-reply /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner "string:$service")"
+    [[ "$owner" != *"boolean true"* ]] || break
+    sleep 0.05
+done
+[[ "$owner" == *"boolean true"* ]]
+if "$launcher" >"$profile/external.log" 2>&1; then
+    printf 'launcher reused an independently started backend\n' >&2
+    exit 1
+fi
+grep -Fq 'already running outside this launcher' "$profile/external.log"
+kill -0 "$owner_pid"
+DESKTOP
 
 # A synthetic owner on the real private bus receives a second mailto launch.
 cp "$payload/bin/opus-mc" "$tmp/original-payload"
@@ -373,6 +439,13 @@ fi
 unset MOCK_BAD_INSTALL
 contains <(printf '%s' "$output") 'outside the private payload'
 contains "$prefix/bin/kmail" 'native kmail'
+[[ -x "$prefix/bin/opus-mc" ]]
+
+if output="$(MOCK_RUNTIME_CHECK_EXIT=8 run "$tmp/build" --prefix "$prefix" 2>&1)"; then
+    printf 'installer unexpectedly copied a runtime that failed preflight\n' >&2
+    exit 1
+fi
+contains <(printf '%s' "$output") 'staged desktop runtime preflight failed'
 [[ -x "$prefix/bin/opus-mc" ]]
 
 if output="$(run "$tmp/build" --prefix "$tmp/other-prefix" 2>&1)"; then
@@ -462,10 +535,21 @@ contains <(printf '%s' "$output") 'legacy install layout'
 contains "$prefix/bin/kmail" 'native kmail'
 
 # Exercise real CMake DESTDIR manifests, including shared-library symlinks.
-mkdir -p "$tmp/source/packaging"
+mkdir -p "$tmp/source/packaging/runtime"
 cp "$SRC_DIR/install.sh" "$tmp/source/install.sh"
 cp "$SRC_DIR/packaging/opus-mc" "$SRC_DIR/packaging/opus-mc-session" "$tmp/source/packaging/"
 cp "$SRC_DIR/packaging/default-mail.py" "$tmp/source/packaging/"
+cp "$SRC_DIR/packaging/runtime-data.py" "$tmp/source/packaging/"
+cp "$SRC_DIR/packaging/runtime/agents.json" "$tmp/source/packaging/runtime/"
+printf '#!/bin/sh\nexit 0\n' >"$tmp/source/runtime-check"
+cat >"$tmp/source/packaging/runtime/CMakeLists.txt" <<'CMAKE'
+cmake_minimum_required(VERSION 3.30)
+project(runtime_fixture NONE)
+add_custom_target(qt6keychain)
+add_custom_target(KPim6GAPICore)
+add_custom_target(KPim6MailTransport)
+install(FILES agents.json DESTINATION share/opus-mc/runtime COMPONENT OpusRuntime)
+CMAKE
 cat >"$tmp/source/app" <<'APP'
 #!/usr/bin/env bash
 printf 'desktop launched\n' >"$MOCK_DESKTOP_LOG"
@@ -476,6 +560,7 @@ cat >"$tmp/source/CMakeLists.txt" <<'CMAKE'
 cmake_minimum_required(VERSION 3.30)
 project(installer_fixture NONE)
 install(PROGRAMS app DESTINATION bin RENAME opus-mc)
+install(PROGRAMS runtime-check DESTINATION libexec RENAME opus-mc-runtime-check)
 install(FILES native.desktop DESTINATION share/applications RENAME org.kde.kmail2.desktop)
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/libfixture.so.1" "fixture library\n")
 file(CREATE_LINK libfixture.so.1 "${CMAKE_CURRENT_BINARY_DIR}/libfixture.so" SYMBOLIC)
