@@ -9,8 +9,8 @@ described here.
 The product target is an independent Plasma Opus suite application, with its own
 shell, feature workflows, identities, and profile. Reusable KDE libraries and
 backend services are allowed; another PIM application is not the host. Native
-identity/lifecycle migration is cross-cutting work tracked in [#47], not a new
-feature milestone or a completed result of installer isolation. See the
+identity/lifecycle migration is foundation work in M00, tracked in [#47], not a
+completed result of installer isolation. See the
 [standalone contract](philosophy/scope.md#standalone-application-contract).
 
 > [!IMPORTANT]
@@ -24,11 +24,13 @@ feature milestone or a completed result of installer isolation. See the
 ## At a glance
 
 The status below follows each parent issue on the project board as of
-2026-12-17. All nine are in Backlog; a board status does not establish feature
-verification or release availability.
+2026-12-18. M00 precedes the existing M01–M09; all ten parent issues are in
+Backlog. A board status does not establish feature verification or release
+availability.
 
 | Milestone                | Focus        | Board status        | Parent |
 | ------------------------ | ------------ | ------------------- | ------ |
+| [M00](#m00-global)       | Global       | ![Backlog][backlog] | [#58]  |
 | [M01](#m01-mail)         | Mail         | ![Backlog][backlog] | [#4]   |
 | [M02](#m02-calendar)     | Calendar     | ![Backlog][backlog] | [#2]   |
 | [M03](#m03-contacts)     | Contacts     | ![Backlog][backlog] | [#6]   |
@@ -70,6 +72,83 @@ models, asynchronous jobs, and Akonadi storage/synchronization; deliver one
 verified feature workflow at a time rather than introducing a second PIM data
 layer.
 
+### M00: Global
+
+**Project:** [M00 parent issue][#58] |
+[GitHub milestone](https://github.com/mikepadiernos/opus-mc/milestone/10)
+
+- **Goal:** Establish reusable application foundations before Mail and the other
+  feature workflows without renumbering M01–M09.
+- **Scope:** Own independent runtime/installation, core shell/action and
+  feature-activation contracts, shared accounts and authorization, typed service
+  boundaries, common asynchronous status/error patterns, accessibility and
+  localization rules, reproducible baselines, and isolated test tooling.
+- **Implementation candidate features:**
+  - **Native application foundation:** own executable, package, desktop,
+    activation, D-Bus, profile, and agent identities. Resolve shared transport
+    and credential namespace collisions; verify normal-session theme, global
+    menu, notifications, and wallet before retiring private-session rollback.
+    Preserve safe KMail coexistence and independently packaged KDE PIM backends.
+  - **Shared shell and feature flags:** define the feature registry, action and
+    focus contracts, build/runtime availability, and capability checks. Keep
+    Mail and essential Global services available; new optional Calendar,
+    Contacts workspace, News, Notes, Tasks, saved-workspace extensions, and
+    external integrations default off. Gate their feature-only dependencies,
+    adapters, UI, handlers, and startup jobs, not just their visible controls.
+    Preserve shipped mail views, recipient completion, and core shell behavior.
+  - **Global Accounts window:** provide a dedicated app-owned manager outside
+    Settings, reachable through a global Accounts action and feature setup.
+    Reuse one stable account model across features, with explicit service
+    bindings, capabilities, authorization, state, and recovery; retain
+    feature-specific identities, collections, and sync semantics.
+  - **Shared credential access:** support explicit manual setup and optional KDE
+    Online Accounts/KAccounts linking using authorized provider/broker APIs.
+    Require service-specific consent; do not infer mail access from a calendar
+    grant. Store credential references, not secrets, in settings/workspaces;
+    preserve namespaced wallet access, manual fallback, and other apps'
+    accounts.
+  - **Shared service and operation contracts:** reuse Qt/KDE/Akonadi models,
+    asynchronous jobs, stable account/item IDs, capability checks, and typed
+    failure/cancellation semantics. Feature adapters remain gated and lazy; each
+    milestone implements its domain behavior rather than adding another queue,
+    index, database, or synchronization engine.
+  - **Installation and activation plumbing:** retain safe install/upgrade/
+    uninstall and opt-in per-user default-handler selection/restoration.
+    Register only enabled, implemented handlers; future format support belongs
+    to its feature milestone, not a default-handler checkbox.
+  - **Baseline design and verification:** establish shared accessibility,
+    localization, failure/status conventions, reproducible performance and
+    reliability measurements, and opt-in synthetic protocol fixtures. Feature
+    acceptance and M09 refinements consume these foundations.
+- **Implementation path:** verify the inherited baseline; establish native
+  ownership and minimal shared contracts; deliver flags and Accounts with the
+  first real Mail integration. Extend only as another enabled feature needs it;
+  M00 does not require implementing every future provider before Mail.
+- **Tracked planning and delivery work:**
+  - [ ] Establish native identity and suite runtime [#47]
+  - [ ] Preserve safe source installation and KMail coexistence [#45]
+  - [ ] Maintain opt-in default-handler selection/restoration [#48]
+  - [ ] Define shared feature flags and capability-gated foundations [#59]
+  - [ ] Add the global Accounts manager separate from Settings [#57]
+  - [ ] Define Qt model and typed-service boundaries [#49]
+  - [ ] Define shared accessibility/localization criteria [#40]
+  - [ ] Establish performance/reliability baselines [#36]
+  - [ ] Provide opt-in local integration test infrastructure [#43]
+- **Dependencies:** Reuse the supported Plasma/Arch-family baseline and the
+  existing explicit cross-platform opt-in; domain feature flags do not expand
+  platform support. Optional KAccounts/providers must not block manual setup.
+- **Acceptance:** Verify Mail-only and representative enabled combinations,
+  compiled-out features, unavailable services, and dirty-state
+  disable/re-enable. Disabled features must not register handlers, request
+  scopes, or start feature-only jobs when the app or Accounts window opens.
+  Preserve bindings, pending writes, drafts, and other clients'
+  data/credentials. Verify partial service authorization and recovery without
+  disabling unrelated features. Cover clean installation and KMail
+  absent/closed/concurrent startup orders, upgrade/uninstall, real-Plasma
+  integration, and explicit default restoration; existing delivered slices do
+  not establish unfinished acceptance. See the
+  [Global foundation and account contracts](development/feature-services.md#global-foundations-m00).
+
 ### M01: Mail
 
 **Project:** [M01 parent issue][#4] |
@@ -100,36 +179,41 @@ layer.
     and
     [R07](philosophy/inspirations.md#r07-configurable-independent-kde-pim-workspaces)
     only for optional contextual links and KDE-native handoffs.
+  - Apply
+    [R15](philosophy/inspirations.md#r15-inspectable-mail-operations-and-delivery-recovery),
+    [R16](philosophy/inspirations.md#r16-explainable-search-and-reusable-message-context),
+    and
+    [R17](philosophy/inspirations.md#r17-preview-bound-automation-and-quiet-mail-notifications)
+    for actionable mail operations, explainable search/context, and safe
+    automation without duplicating existing backend services.
 - **Implementation candidate features:**
-  - **Independent mail runtime:** use distinct Opus MC executable, desktop,
-    activation, service, profile, and agent identities. Resolve shared
-    mail-transport D-Bus synchronization and wallet namespace collisions before
-    retiring private-bus isolation. Restore Plasma theme, global menu,
-    notifications, and wallet integration on the normal desktop session bus.
-    Coordinate the cross-cutting runtime migration with [#47].
+  - **Independent Mail operation:** consume M00's native runtime and verify
+    account-aware mail workflows under clean and KMail-coexistence conditions.
+    Runtime identity, packaging, and shared credential infrastructure are owned
+    by M00, not duplicated in this milestone.
   - **Optional KMail replacement:** support explicit, non-destructive account
     and settings import and opt-in default-mail selection. Preserve KMail's
     profile, credentials, drafts, and mail; retain rollback and do not require
     removal of independently packaged KDE PIM libraries or Akonadi backends.
-  - **Account setup and state:** configure supported accounts and identities;
-    show per-account authentication, connection, sync, and offline status.
-  - **KDE Online Accounts credentials (optional):** let users explicitly link
-    accounts configured in System Settings' Online Accounts KCM through
-    [KAccounts](https://invent.kde.org/network/kaccounts-integration) and its
-    supported Accounts-SSO/SignOn authentication flows. Reuse authorized
-    credentials or OAuth tokens only for verified mail services and scopes; an
-    existing desktop login or calendar-only grant is not mail authorization.
-    Keep Opus MC identities, mail configuration, and synchronization separately
-    owned. Use supported credential APIs rather than copying secrets into
-    settings, logs, or workspace exports, and retain manual account setup when
-    the integration or provider's mail support is unavailable.
+  - **Mail account setup and state:** use the Global Accounts manager for
+    account selection and authorization; own mail sender identities, folders,
+    transports, authentication requirements, sync, and offline status. Explain
+    discovered provider capabilities, supported authentication, and
+    administrative restrictions. Clearly identify unavailable operations; never
+    silently downgrade authentication or copy another app's registration without
+    authorization. Supported provider/broker flows remain reusable.
+  - **Mail authorization:** consume M00's optional KDE Online Accounts linking
+    only for verified mail services/scopes. A desktop login or calendar grant is
+    not mail authorization. Keep mail configuration and synchronization
+    domain-owned and preserve manual setup through the shared manager.
   - **Triage and navigation:** use the default
     [Unified/account accordion hierarchy](philosophy/design.md#primary-column-mail-accordions)
-    with Unified pinned first and reorderable accounts below it. Provide unified
-    standard-folder roles and custom filtered/global-rule views, with subscribed
-    folder trees under each account. Keep account context clear while filtering,
-    sorting, marking, moving, and archiving messages with recoverable bulk
-    actions.
+    with Unified pinned first, Snoozed second, optional Local third, and
+    reorderable accounts afterward. Keep the saved switch back to the classic
+    tree. Provide unified standard-folder roles and custom filtered/global-rule
+    views, with subscribed folder trees under each account. Keep account context
+    clear while filtering, sorting, marking, moving, and archiving messages with
+    recoverable bulk actions.
   - **Miller/Yazi-style mail workflow:** start in the primary unified
     mailbox/accounts column, advance to messages, and press Enter on a message
     to open its thread in the preview. Enter from preview navigation starts a
@@ -138,6 +222,15 @@ layer.
     context. Coordinate column focus and backtracking with M07.
   - **Reading and composition:** render conversations safely; preserve drafts
     and attachments; expose queued, sent, and failed send states and recovery.
+    Persist queue state through restart and distinguish rejected submissions
+    from unknown submission outcomes. Require review before an ambiguous resend;
+    do not create a Sent copy or answered/forwarded state before acceptance. A
+    failed Sent/flag update after acceptance must not resend the message.
+  - **Mail operations center:** expose account-scoped sync, download, send, and
+    rule jobs with progress, partial results, and actionable Retry, Sign In, or
+    Review Rule states. Preserve unresolved failures across view changes and
+    distinguish cancellation from rollback. This is operation history, not a
+    Plasma Activity or workspace selector.
   - **Attachment/contact navigation:** Right/l from a selected message opens
     available attachments; attachment selection previews in the right pane.
     Space in message-view navigation opens sender/Cc contacts; Enter starts
@@ -149,30 +242,49 @@ layer.
     Make criterion order, match logic, and within-group sorting explicit while
     preserving true reply relationships and source identities. Follow the
     [grouping contract](philosophy/design.md#composable-threading-and-grouping).
-  - **Search and rules:** make query scope visible; support verified search
-    behavior and inspectable, testable organization rules.
+  - **Search and saved views:** make query scope visible; use verified backend
+    queries with a query builder, facets, snippets, and saved searches with
+    per-source progress and retry. Show local/index coverage versus server
+    expansion; make history, decrypted text, and attachment indexing explicit
+    opt-ins where available, and never fetch uncached bodies solely because a
+    search view opens.
+  - **Mailing-list and message context:** derive list views from verified
+    headers, save their scoped queries, and preview destinations before
+    user-approved list actions. Offer account-aware Message-ID lookup, related
+    messages, and Show in Folder; ask before remote scope expansion and explain
+    missing, ambiguous, or offline targets. M08 owns external handler exposure.
+  - **Preview-bound automation:** derive rules from searches, expose order and
+    account/folder scope, and bind previews to the current rule version before
+    enabling new or changed destructive automation. Explain local versus server
+    execution, preserve approved rules, and report partial results.
+  - **Quiet, actionable notifications:** coalesce per-account announcements with
+    optional folder overrides, focus/quiet settings, and sender/subject privacy.
+    Avoid announcing already-read mail, old mail moved into the inbox, or the
+    open conversation. Bind actions to the announced messages; dismissal must
+    not mark them read or conceal failures in the operations center.
   - **Personalization:** expose supported message density, preview placement,
     sorting, shortcuts, and composition preferences without replacing existing
     user settings.
 - **Implementation path:** verify existing behavior and storage first; deliver
   account-aware reading, composition, triage, and recovery on the inherited
-  stack; then refine search/rules and reversible view preferences. Keep RSS,
-  provider expansion, and cross-feature handoffs separately verified.
+  stack; establish operations visibility and durable send recovery before
+  expanding search/context, then preview-bound automation and notifications.
+  Refine reversible view preferences alongside their owning workflows. Keep RSS,
+  provider-specific protocol expansion, and cross-feature handoffs separately
+  verified; do not add another queue, index, or sync engine.
 - **Tracked planning work:**
-  - [ ] Establish safe independent Mail operation and KMail coexistence through
-        the shared standalone-runtime work [#47]
+  - [x] Deliver the reversible accordion folder presentation [#56]
   - [ ] Inventory inherited KMail account and mail workflows [#9]
-  - [ ] Define safe account setup, optional KDE Online Accounts credential
-        reuse, synchronization, and outbox recovery [#15]
-  - [ ] Define fast triage and recoverable bulk actions [#20]
-  - [ ] Evaluate cross-account search and optional mail views [#24]
-- **Dependencies:** Establish a reproducible build and compatibility baseline
-  before changing data, settings, or identifiers. Native desktop integration
-  depends on [#47], including dependency-level transport and credential
-  isolation; renaming only Opus MC's application service is insufficient. Online
-  Accounts reuse additionally requires available KAccounts providers, verified
-  mail authentication support, and accessible desktop account services; ordinary
-  mail setup must not require this optional integration.
+  - [ ] Define mail-specific setup via Global Accounts, operations visibility,
+        and durable outbox recovery [#15]
+  - [ ] Define recoverable triage, preview-bound automation, and account-aware
+        notification actions [#20]
+  - [ ] Evaluate scoped/faceted search, mailing-list views, and reusable message
+        context [#24]
+- **Dependencies:** M00 owns runtime identity [#47], flags [#59], the account
+  manager [#57], and service contracts [#49]. Verify mail-specific providers,
+  authentication scopes, and backend capabilities independently; ordinary setup
+  must not require optional Online Accounts support.
 - **Acceptance:** Existing data and settings remain safe; account and operation
   context is clear; interrupted work recovers; failures and partial results are
   visible; automated and real-environment checks cover supported workflows. The
@@ -180,20 +292,19 @@ layer.
   supports thread opening, reply, and new composition with the correct account
   context, without sending on Enter or Space or intercepting text entry. Unified
   views retain source-account and folder targets; opening sections or views
-  never changes subscriptions or executes rules. Verify installation, mail
-  workflows, repeat launches, upgrade, and uninstall with KMail absent,
-  installed but closed, and running concurrently, testing both application
-  startup orders. Neither client may activate, reconfigure, stop, or overwrite
-  the other's services, agents, profiles, or credentials. Verify the global
-  menu, active Plasma appearance, notifications, and wallet behavior in a real
-  desktop session. Replacement and default-handler choices must be explicit and
-  reversible. For Online Accounts, verify consent, correct account/service
-  mapping, token refresh, expired/revoked access, removed or disabled accounts,
-  locked credential storage, and unavailable providers/services. Preserve drafts
-  and queued mail while reauthentication or manual setup is required;
-  disconnecting Opus MC must not delete the shared KDE account or alter other
-  applications' credentials. These are planned requirements, not current runtime
-  guarantees.
+  never changes subscriptions or executes rules. Use M00's clean/coexistence,
+  installation, and real-desktop gates; verify Mail on that foundation without
+  cross-client data, identity, or credential changes. Mail import and
+  default-handler choices remain explicit and reversible. Verify Mail-specific
+  consent, account/service mapping, token refresh/revocation, unavailable
+  providers, and reauthentication while preserving drafts and queued mail.
+  Shared account removal/credential safety belongs to M00. These are planned
+  requirements, not current runtime guarantees. Exercise restart during
+  submission, accepted submission followed by a failed Sent/flag update, changed
+  rules after preview, stale notification targets, partial/offline search
+  coverage, and ambiguous Message-IDs. Scope result and action identifiers to
+  the correct account; no search, rule preview, or notification dismissal may
+  silently mutate mail or contact a mailing list.
 - **Tracker:**
   [Mail milestone](https://github.com/mikepadiernos/opus-mc/milestone/1)
 
@@ -249,8 +360,8 @@ layer.
   - [ ] Plan the calendar workspace and agenda [#7]
   - [ ] Define agenda and My Day scope alongside the full calendar [#17]
   - [ ] Specify event, time-zone, reminder, and fallback behavior [#23]
-- **Dependencies:** Verified account identity and a usable workspace; calendar
-  service availability must be handled explicitly.
+- **Dependencies:** M00 feature gating, shared account/authorization contracts,
+  and a usable shell; calendar service availability must be handled explicitly.
 - **Acceptance:** Users can navigate the calendar and create or edit an event
   with keyboard or pointer, choose an appropriate calendar and detail level, and
   understand where items are stored and shared. Automated and real-Plasma checks
@@ -303,8 +414,9 @@ layer.
   - [ ] Plan the address-book experience [#25]
   - [ ] Define contextual contact-panel actions [#16]
   - [ ] Specify duplicate handling, privacy, and contact-write permissions [#22]
-- **Dependencies:** Mail composition and identity context must remain reliable;
-  contact integration is optional.
+- **Dependencies:** M00 feature gating and shared account/source authorization;
+  mail composition and identity context remain reliable without the optional
+  Contacts workspace.
 - **Acceptance:** Users can browse and search contacts, identify the source
   address book, and explicitly authorize supported edits and transfers. Lookup
   and completion behave predictably; unavailable address books do not block
@@ -355,7 +467,8 @@ layer.
   - [ ] Inventory inherited KMail NNTP and news-account behavior [#10]
   - [ ] Define news subscriptions, article state, and offline expectations [#13]
   - [ ] Research news-reader references after the baseline audit [#18]
-- **Dependencies:** Compatibility baseline and reliable account state.
+- **Dependencies:** M00 compatibility, feature gating, and shared account state;
+  NNTP configuration/subscriptions remain News-owned.
 - **Acceptance:** Existing supported news behavior is documented and tested;
   subscription, article, and synchronization state is understandable; no
   unsupported source is advertised as working.
@@ -396,8 +509,9 @@ layer.
   - [ ] Define note capture, editing, and attachments [#29]
   - [ ] Specify note organization, search, tags, and cross-links [#30]
   - [ ] Evaluate note storage, sync providers, and privacy boundaries [#32]
-- **Dependencies:** None for independent note use. Mail, contact, and task links
-  are optional and must preserve source permissions and context.
+- **Dependencies:** M00 gating and service contracts, plus account bindings only
+  for provider-backed notes. Local notes require no cloud account. Mail,
+  contact, and task links remain optional and preserve source permissions.
 - **Acceptance:** Users can create, edit, organize, and find notes; understand
   where each note is stored and whether it is synchronized; and recover from
   storage or sync errors without losing work. Any provider and attachment
@@ -450,9 +564,9 @@ layer.
   - [ ] Audit inherited KDE PIM task capabilities [#31]
   - [ ] Define task capture, lifecycle, reminders, and agenda views [#28]
   - [ ] Specify mail-to-task handoffs and task storage/synchronization [#33]
-- **Dependencies:** No mandatory dependency on M01 or M02. Mail linking and
-  calendar/agenda presentation are optional integrations and must fail
-  independently.
+- **Dependencies:** M00 gating and service contracts, plus account bindings only
+  for provider-backed tasks; no mandatory dependency on M01 or M02. Mail linking
+  and calendar/agenda presentation remain optional and fail independently.
 - **Acceptance:** Users can create, update, complete, organize, and find tasks
   in the list view and, if implemented, the optional Kanban view; understand
   their list, source, due date, and reminder state; and see explicit errors for
@@ -468,11 +582,11 @@ layer.
 
 - **Goal:** Deliver a clear, customizable Plasma-native shell for mail and
   optional feature integrations.
-- **Scope:** Improve account and folder navigation, visible account context,
-  message-list and reader layouts, keyboard flow, themes, accessibility, and
-  persistent settings. Evaluate optional tabs, contextual panels, saved
-  workspaces, feature entry points, and a daily overview without coupling them
-  to core mail.
+- **Scope:** Extend M00's core shell/action and capability contracts with
+  account and folder navigation, visible account context, message-list and
+  reader layouts, keyboard flow, themes, accessibility, and persistent settings.
+  Evaluate optional tabs, contextual panels, saved workspaces, feature entry
+  points, and a daily overview without coupling them to core mail.
 - **Recommended feature cues:**
   - Apply
     [R02](philosophy/inspirations.md#r02-configurable-mail-layout-and-keyboard-workflow)
@@ -519,7 +633,8 @@ layer.
     overriding saved bindings; follow the
     [keyboard contract](development/layout.md#keyboard-workflow).
   - **Feature entry points:** expose optional calendar, contacts, news, notes,
-    and tasks without coupling their availability to mail.
+    and tasks through M00's feature registry without coupling availability to
+    mail. Do not duplicate flags or the Global Accounts window in Settings.
   - **Integration boundaries:** use documented desktop handoffs; require review
     for file sharing and never access another application's private data.
   - **Customization and restoration:** keep pane visibility, sizing, density,
@@ -540,9 +655,9 @@ layer.
   - [ ] Specify saved workspaces, selective project-context restoration, and
         optional tabs/panels [#14]
   - [ ] Specify workspace accessibility, theme, and restoration checks [#19]
-- **Dependencies:** Start from the inherited KMail interface and preserve
-  existing settings; integrate Calendar, Contacts, News, Notes, and Tasks only
-  when their corresponding capabilities are verified.
+- **Dependencies:** M00 core shell/activation contracts and the inherited
+  interface; preserve settings and consume shared feature/account availability.
+  Add feature entry points only when their capabilities are verified.
 - **Acceptance:** Users can identify context and navigate essential workflows
   accessibly; chosen layouts persist across restart; optional integrations
   remain understandable when unavailable. Column navigation preserves context,
@@ -580,19 +695,18 @@ layer.
   - **KDE handoffs:** discover and use verified desktop services, file/URL
     handlers, notifications, and account context.
   - **Default application selection:** provide opt-in, per-user email-handler
-    registration with previous-choice restoration and safe repeated activation.
-    Add calendar, contact, and other default choices only when the corresponding
-    feature handlers are implemented and verified; never claim unsupported
-    formats or change preferences during ordinary installs.
+    and future format handoffs through M00's registration/restoration plumbing
+    [#48]. Add choices only for enabled, implemented, verified handlers; never
+    claim unsupported formats or change preferences during ordinary installs.
   - **Optional file access and sharing:** select files or destinations, show
-    permissions, and require review before upload or link creation.
+    permissions, and require review before upload or link creation. Support
+    provider-backed attach/link and attachment save with explicit destinations,
+    access/expiry review, transfer progress, cancellation, and retry. Warn when
+    a link's permissions or expiry prevent intended access before sending; never
+    silently upload, widen sharing, or create a separate asset catalog.
   - **Companion interoperability:** define versioned, validated data contracts
     for any shared profiles or file-to-mail actions; do not access private
     stores or configuration.
-  - **Native suite runtime:** establish an app-owned startup path, public
-    identity, profile, agents, and package boundaries. Retire temporary
-    private-bus isolation only after normal desktop-session operation and
-    coexistence are safe; shared libraries do not imply a shared app host.
   - **Activity-linked projects:** use optional, app-owned Activity-to-workspace
     mappings with Apply/Dismiss, manual apply, selective restoration, and
     preserved unavailable targets. Add explicit project attach/save/reveal
@@ -608,12 +722,11 @@ layer.
   - [ ] Specify optional file-provider access and sharing boundaries [#41]
   - [ ] Define Activity-linked workspace integration and companion file handoff
         contracts [#39]
-  - [ ] Establish native standalone identity and suite runtime [#47]
-  - [ ] Deliver opt-in default-handler selection and restoration [#48]
-- **Dependencies:** Integrations may depend on the relevant feature area but
-  must not block core mail or degrade unrelated features. Live desktop/suite
-  acceptance requires native session access and verified identity isolation;
-  planner tests alone cannot establish that boundary.
+- **Dependencies:** Consume M00's runtime, credentials, capability flags, and
+  default-handler framework. Integrations may depend on the relevant feature
+  area but must not block core mail or degrade unrelated features. Live
+  desktop/suite acceptance requires native session access and verified identity
+  isolation; planner tests alone cannot establish that boundary.
 - **Acceptance:** Every integration identifies its source, destination,
   permissions, and availability. User consent precedes data transfer; failures
   are explicit and a useful fallback remains available. Activity changes never
@@ -664,26 +777,30 @@ layer.
   - **Test and evidence coverage:** map implemented workflows to automated or
     repeatable manual checks for success, cancellation, partial failure,
     recovery, persistence, and cross-feature interaction using isolated fixtures
-    and synthetic data. Provide opt-in local protocol servers for repeatable
-    IMAP/SMTP and future KDE PIM integration checks [#43].
+    and synthetic data. Consume M00's opt-in local protocol fixtures [#43] for
+    IMAP/SMTP and future KDE PIM integration checks. Add repeatable full-client
+    connect/read/triage/reply scenarios with synthetic mail, observable
+    delivery, and diagnostic evidence.
   - **Behavior-preserving code health:** consider bounded maintenance slices
     only when tied to verified reliability or testability risks; use focused
     regression tests, keep edge cases traceable, and scope broader refactors
     separately from feature work.
   - **Release readiness:** document verified limitations and require relevant
     automated and real-Plasma checks before support claims; report unavailable
-    tools and untested environments rather than implying full coverage.
+    tools and untested environments rather than implying full coverage. Separate
+    headless, disposable-server, real-Plasma, and live-provider evidence per
+    capability. Missing required desktop/provider checks block that capability's
+    release claim, not unrelated development.
 - **Implementation path:** map the existing workflows and environments; record
   baseline evidence; prioritize measurable accessibility, reliability, and
   performance gaps; then close regressions and document remaining limitations.
 - **Tracked planning work:**
-  - [ ] Define accessibility and localization acceptance criteria [#40]
-  - [ ] Establish performance and reliability baselines [#36]
   - [ ] Specify cross-feature polish, regression, and release gates [#37]
   - [ ] Plan behavior-preserving code-health refinements [#42]
-  - [ ] Add local container-backed integration test services [#43]
-- **Dependencies:** Refine a feature only after its behavior and baseline are
-  understood; target thresholds follow measurement.
+- **Dependencies:** M00 owns shared accessibility/localization criteria [#40],
+  performance/reliability baselines [#36], and isolated test infrastructure
+  [#43]. Refine features only after their behavior is understood; target
+  thresholds follow measurement rather than creating duplicate foundations.
 - **Acceptance:** Criteria are measurable, regression checks cover prior
   behavior, and no refinement degrades supported workflows. Thresholds and
   release gates are recorded before claiming completion. The release matrix
@@ -757,5 +874,13 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#39]: https://github.com/mikepadiernos/opus-mc/issues/39
 [#40]: https://github.com/mikepadiernos/opus-mc/issues/40
 [#41]: https://github.com/mikepadiernos/opus-mc/issues/41
+[#42]: https://github.com/mikepadiernos/opus-mc/issues/42
+[#43]: https://github.com/mikepadiernos/opus-mc/issues/43
+[#45]: https://github.com/mikepadiernos/opus-mc/issues/45
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47
 [#48]: https://github.com/mikepadiernos/opus-mc/issues/48
+[#49]: https://github.com/mikepadiernos/opus-mc/issues/49
+[#56]: https://github.com/mikepadiernos/opus-mc/issues/56
+[#57]: https://github.com/mikepadiernos/opus-mc/issues/57
+[#58]: https://github.com/mikepadiernos/opus-mc/issues/58
+[#59]: https://github.com/mikepadiernos/opus-mc/issues/59
