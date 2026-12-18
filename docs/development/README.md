@@ -47,7 +47,11 @@ The root `install.sh` configures, builds, and installs the application from the
 current checkout. It defaults to `~/.local`; use `--system` for `/usr/local` or
 `--prefix DIR` for another destination. Run `./install.sh --check` first to
 configure without building or installing. The installer uses CMake's install
-manifest for `--uninstall`, leaving user settings and mail data untouched.
+manifest for `--uninstall`, leaving user settings and mail data untouched. Build
+progress is displayed and saved in `build-install/install-logs/build.log` (or
+the selected build directory). Automatic parallelism is limited by available
+memory; use `--jobs N` to override it when sufficient memory is free. Individual
+compilation steps may take several minutes.
 
 The default platform policy is Linux on Arch Linux, CachyOS, or XrayOS.
 `--install-deps` explicitly installs the listed packages with pacman; CMake

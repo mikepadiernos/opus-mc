@@ -192,14 +192,15 @@ static const about_data credits[] = {
 
 AboutData::AboutData()
     : KAboutData(u"kmail2"_s,
-                 i18n("KMail"),
+                 i18n("Plasma Opus Mail Client"),
                  QStringLiteral(KDEPIM_VERSION),
-                 i18n("KDE Email Client"),
+                 i18n("Plasma-native mail client"),
                  KAboutLicense::GPL,
                  i18n("Copyright © %1, KMail authors", u"2026"_s),
                  QString(),
-                 u"https://apps.kde.org/kmail2/"_s)
+                 u"https://github.com/mikepadiernos/opus-mc"_s)
 {
+    setDesktopFileName(u"io.github.mikepadiernos.opus-mc"_s);
     using KMail::authors;
     using KMail::credits;
     const unsigned int numberAuthors(sizeof authors / sizeof *authors);

@@ -9,16 +9,17 @@
 #include "config-kmail.h"
 #include "kmail_options.h"
 #include "kmkernel.h" //control center
-#include <kontactinterface/pimuniqueapplication.h>
 
 #include "kmail_debug.h"
 #undef Status // stupid X headers
 
 #include "aboutdata.h"
+#include "applicationactivation.h"
 
 #include <KCrash>
 #if defined(Q_OS_LINUX)
 #include <KStartupInfo>
+#include <KWaylandExtras>
 #endif
 #include <KWindowSystem>
 #include <QApplication>
@@ -38,98 +39,47 @@
 
 #include <KStyleManager>
 
+#include "runtimeisolation.h"
+
 using namespace Qt::Literals::StringLiterals;
 
 //-----------------------------------------------------------------------------
 
-class KMailApplication : public KontactInterface::PimUniqueApplication
+class OpusMCApplication : public QApplication
 {
 public:
-    KMailApplication(int &argc, char **argv[])
-        : KontactInterface::PimUniqueApplication(argc, argv)
-    {
-    }
-
-    int activate(const QStringList &args, const QString &workingDir) override;
-    void commitData(QSessionManager &sm);
-    void setEventLoopReached();
-    void delayedInstanceCreation(const QStringList &args, const QString &workingDir);
-
-public Q_SLOTS:
-    int newInstance(const QByteArray &startupId, const QStringList &arguments, const QString &workingDirectory) override;
-
-protected:
-    bool mDelayedInstanceCreation = false;
-    bool mEventLoopReached = false;
+    using QApplication::QApplication;
+    void activate(const QStringList &args, const QString &workingDir, const QString &activationToken);
 };
 
-void KMailApplication::commitData(QSessionManager &)
+void OpusMCApplication::activate(const QStringList &args, const QString &workingDir, const QString &activationToken)
 {
-    kmkernel->dumpDeadLetters();
-    kmkernel->setShuttingDown(true); // Prevent further dumpDeadLetters calls
-}
-
-void KMailApplication::setEventLoopReached()
-{
-    mEventLoopReached = true;
-}
-
-int KMailApplication::newInstance(const QByteArray &startupId, const QStringList &arguments, const QString &workingDirectory)
-{
+    if (kmkernel->shuttingDown()) {
+        qCWarning(KMAIL_LOG) << "Cannot activate Opus MC while it is shutting down";
+        return;
+    }
 #if defined(Q_OS_LINUX)
     if (KWindowSystem::isPlatformX11()) {
-        KStartupInfo::setNewStartupId(kmkernel->mainWin()->windowHandle(), startupId);
+        KStartupInfo::setStartupId(activationToken.toUtf8());
     } else if (KWindowSystem::isPlatformWayland()) {
-        KWindowSystem::setCurrentXdgActivationToken(QString::fromUtf8(startupId));
+        KWindowSystem::setCurrentXdgActivationToken(activationToken);
     }
 #endif
-    if (!kmkernel->firstInstance() && !arguments.isEmpty()) {
-        // if we're going to create a new window (viewer or composer),
-        // don't bring the mainwindow onto the current desktop
-        return activate(arguments, workingDirectory);
-    } else {
-        return PimUniqueApplication::newInstance(startupId, arguments, workingDirectory);
-    }
-}
-
-int KMailApplication::activate(const QStringList &args, const QString &workingDir)
-{
-    // If the event loop hasn't been reached yet, the kernel is probably not
-    // fully initialized. Creating an instance would therefore fail, this is why
-    // that is delayed until delayedInstanceCreation() is called.
-    if (!mEventLoopReached) {
-        qCDebug(KMAIL_LOG) << "Delaying instance creation.";
-        mDelayedInstanceCreation = true;
-        return 0;
-    }
-
-    if (!kmkernel) {
-        return 0;
-    }
-    if (kmkernel->shuttingDown()) {
-        qCDebug(KMAIL_LOG) << "KMail is in a shutdown mode.";
-        return 0;
-    }
-
     if (!kmkernel->firstInstance() || !qApp->isSessionRestored()) {
         kmkernel->handleCommandLine(true, args, workingDir);
     }
     kmkernel->setFirstInstance(false);
 
     KWindowSystem::activateWindow(kmkernel->mainWin()->windowHandle());
-
-    return 0;
-}
-
-void KMailApplication::delayedInstanceCreation(const QStringList &args, const QString &workingDir)
-{
-    if (mDelayedInstanceCreation) {
-        activate(args, workingDir);
-    }
 }
 
 int main(int argc, char *argv[])
 {
+    const auto runtimeError = OpusMC::verifyRuntimeIsolation();
+    if (!runtimeError.isEmpty()) {
+        qCritical().noquote() << runtimeError;
+        return 1;
+    }
     KIconTheme::initTheme();
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts, true);
     // Necessary for "cid" support in kmail.
@@ -139,18 +89,19 @@ int main(int argc, char *argv[])
     cidScheme.setSyntax(QWebEngineUrlScheme::Syntax::Path);
     QWebEngineUrlScheme::registerScheme(cidScheme);
 
-    KMailApplication app(argc, &argv);
+    OpusMCApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("kmail"_ba);
     app.setWindowIcon(QIcon::fromTheme(u"kmail"_s));
-    app.setDesktopFileName(u"org.kde.kmail2"_s);
 
     KStyleManager::initStyle();
 
     KMail::AboutData about;
-    app.setAboutData(about);
+    KAboutData::setApplicationData(about);
     KCrash::initialize();
 
-    QCommandLineParser *cmdArgs = app.cmdArgs();
+    QCommandLineParser parser;
+    QCommandLineParser *cmdArgs = &parser;
+    about.setupCommandLine(cmdArgs);
     kmail_options(cmdArgs);
 
     const QStringList args = QApplication::arguments();
@@ -169,10 +120,31 @@ int main(int argc, char *argv[])
         enableDebug = true;
     }
 
-    if (!KMailApplication::start(args)) {
-        qCDebug(KMAIL_LOG) << "Another instance of KMail already running";
+    OpusMC::ApplicationActivation activation(qEnvironmentVariable("AKONADI_INSTANCE"), QDBusConnection::sessionBus());
+    const auto token = KWindowSystem::isPlatformWayland() ? qEnvironmentVariable("XDG_ACTIVATION_TOKEN") : qEnvironmentVariable("DESKTOP_STARTUP_ID");
+    const auto result = activation.start(args, QDir::currentPath(), token);
+    if (result == OpusMC::ApplicationActivation::StartResult::Failed) {
+        qCCritical(KMAIL_LOG).noquote() << activation.errorString();
+        return 1;
+    }
+    if (result == OpusMC::ApplicationActivation::StartResult::Forwarded) {
         return 0;
     }
+    auto flags = qgetenv("QTWEBENGINE_CHROMIUM_FLAGS");
+    if (!flags.contains("--disable-in-process-stack-traces")) {
+        flags.append(" --disable-in-process-stack-traces");
+        qputenv("QTWEBENGINE_CHROMIUM_FLAGS", flags);
+    }
+    QObject::connect(&activation, &OpusMC::ApplicationActivation::activationRequested, &app, &OpusMCApplication::activate);
+#if defined(Q_OS_LINUX)
+    QObject::connect(&app, &QGuiApplication::focusWindowChanged, &app, [](QWindow *window) {
+        if (window && KWindowSystem::isPlatformWayland()) {
+            KWaylandExtras::exportToplevel(window).then([](const QString &handle) {
+                qputenv("PINENTRY_GEOM_HINT", QUrl::toPercentEncoding(handle));
+            });
+        }
+    });
+#endif
     // local, do the init
     KMKernel kmailKernel;
     kmailKernel.init();
@@ -182,13 +154,15 @@ int main(int argc, char *argv[])
 
     // any dead letters?
     kmailKernel.recoverDeadLetters();
+    QObject::connect(&app, &QGuiApplication::commitDataRequest, &app, [&kmailKernel](QSessionManager &) {
+        kmailKernel.dumpDeadLetters();
+        kmailKernel.setShuttingDown(true);
+    });
 
     kmkernel->setupDBus(); // Ok. We are ready for D-Bus requests.
 
     kmkernel->setAllowToDebug(enableDebug);
-    // If the instance hasn't been created yet, do that now
-    app.setEventLoopReached();
-    app.delayedInstanceCreation(args, QDir::currentPath());
+    activation.setReady();
 
     // Go!
     const int ret = qApp->exec();

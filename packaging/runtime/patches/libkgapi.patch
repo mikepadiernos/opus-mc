@@ -1,0 +1,52 @@
+--- a/src/core/accountstorage_kwallet.cpp
++++ b/src/core/accountstorage_kwallet.cpp
+@@ -7,6 +7,12 @@
+ #include "account.h"
+ #include "accountstorage_kwallet_p.h"
+ #include "debug.h"
++#include "profile_namespace.h"
++
++extern "C" Q_DECL_EXPORT const char *opusmc_kgapi_profile_namespace()
++{
++    return OpusMCRuntime::contract();
++}
+ 
+ #include <KWallet>
+ 
+@@ -20,7 +26,10 @@
+ namespace
+ {
+ 
+-const QString FolderName = QStringLiteral("LibKGAPI");
++QString folderName()
++{
++    return OpusMCRuntime::scopedName(QStringLiteral("LibKGAPI"));
++}
+ const QString AccountNameKey = QStringLiteral("name");
+ const QString ScopesKey = QStringLiteral("scopes");
+ const QString AccessTokenKey = QStringLiteral("accessToken");
+@@ -55,19 +64,20 @@
+             return;
+         }
+ 
+-        if (mWallet->currentFolder() == FolderName) {
++        const auto folder = folderName();
++        if (mWallet->currentFolder() == folder) {
+             callback(true);
+             return;
+         }
+ 
+-        if (!mWallet->hasFolder(FolderName)) {
+-            if (!mWallet->createFolder(FolderName)) {
++        if (!mWallet->hasFolder(folder)) {
++            if (!mWallet->createFolder(folder)) {
+                 qCWarning(KGAPIDebug, "KWallet: failed to create a new folder");
+                 callback(false);
+                 return;
+             }
+         }
+-        if (!mWallet->setFolder(FolderName)) {
++        if (!mWallet->setFolder(folder)) {
+             qCWarning(KGAPIDebug, "KWallet: failed to change folder");
+             callback(false);
+             return;

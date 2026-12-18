@@ -33,33 +33,55 @@ the repository as currently cloned.
 - **Current behavior:** `install.sh` stages the KMail-based payload privately
   under `<prefix>/lib/opus-mc` and exports only a distinct `opus-mc` launcher
   and desktop entry. The launcher separates XDG configuration, data, cache,
-  state, a profile-specific Akonadi instance, and the session bus. It does not
-  replace KMail's launcher. Mail defaults change only with `--default-mail`.
+  state, and a profile-specific Akonadi instance on the desktop session bus. It
+  does not replace KMail's launcher. Mail defaults change only with `--default-mail`.
 - **Conditions:** Coexistence applies to the installer and its launcher. Direct
-  `cmake --install` and running the payload's `bin/kmail` bypass this
-  arrangement. Legacy installer layouts are refused, not migrated; retain the
+  `cmake --install` and running the payload's `bin/opus-mc` bypass this
+  arrangement; the payload refuses startup without a launcher session mode.
+  Legacy installer layouts are refused, not migrated; retain the
   original build directory for upgrades and uninstall.
-- **Target boundary:** This isolation is transitional, not the final standalone
-  architecture. Native application and service identities must allow normal
-  Plasma-session operation before full desktop and `opus-fm` integration is
-  claimed. The wrapper does not prove independence from inherited application
-  activation or plugin coupling.
-- **Impact:** Accounts must be configured separately. Internal window names and
-  IDs remain inherited. Desktop services, theme preferences, wallet access,
-  notifications, and cross-app handoffs on the private bus are not verified;
-  desktop helpers launched there inherit the private XDG environment. This is
-  not a security sandbox, and separately configured clients still affect the
-  same remote mail if pointed at the same account.
-- **Recovery:** Close the app before upgrading or uninstalling. A second launch
-  forwards arguments only to the active profile's private session after checking
-  for its application service. Startup or unavailable-session conflicts report a
-  retryable error instead of opening another session. Uninstall removes only
-  recorded installation files, preserving both app profiles and mail.
+- **Dependency boundary:** The payload now includes maintained private patches
+  for KMailTransport, QtKeychain, and LibKGAPI. Transport service, interface, and
+  signal paths are Opus/profile scoped; credential read/write/delete services
+  and OAuth wallet folders are profile scoped. The launcher and client reject
+  loaded libraries without the required namespace contract. A curated data view
+  exposes only approved agents and gives Opus-owned agents absolute private
+  executable paths, preventing the system controller from choosing KMail's copy.
+- **Native activation slice:** The executable, desktop identity, and
+  profile-specific activation service now belong to Opus MC. Default Kontact
+  startup/plugin coupling is removed, and agent message callbacks no longer
+  activate KMail. Existing internal configuration filenames remain compatible.
+  The
+  [remaining acceptance gates](development/architecture.md#remaining-normal-session-gate)
+  still prevent claiming full standalone acceptance.
+- **Impact:** Accounts must be configured separately. Some internal IDs remain
+  inherited. The launcher reads the desktop's `kdeglobals` and user theme
+  resources without exposing the KMail profile. Normal-session mode makes the
+  Plasma global menu reachable. EWS/InTune, Graph, DAV, migration, custom agents,
+  and the inherited new-mail notifier are disabled in that mode. An existing
+  unsupported agent or unscoped Akonadi configuration fails preflight explicitly.
+  This is not a security sandbox, and separately
+  configured clients still affect the same remote mail if pointed at the same
+  account.
+- **Recovery:** Close the app before upgrading or uninstalling. Existing profiles
+  must opt in with `opus-mc --adopt-desktop-session` and reauthenticate; no old
+  wallet entries are read, copied, or deleted by the transition. Explicit
+  `OPUS_MC_SESSION_MODE=private opus-mc` restores the previous bus/credential
+  arrangement. A second launch forwards arguments only to the active profile
+  after checking for its application service. Startup or unavailable-session
+  conflicts report a retryable error instead of opening another session.
+  Uninstall removes only
+  recorded installation files, preserving both app profiles and mail. An
+  independently started named backend is refused and left running.
 - **Verification:** Installer tests exercise a synthetic payload with real CMake
   staging, D-Bus sessions, desktop launching, and temporary profiles. A real
   Release build and staged installation also pass against the released PIM 6.9.0
-  stack. Live side-by-side mail, Akonadi, wallet, and Plasma behavior remains
-  unverified; a successful build is not functional desktop acceptance.
+  stack. Actual patched-library tests use a synthetic wallet and two profiles;
+  the compiled client registers a real exported menu and activates a toolbar
+  visibility action under a disposable headless KWin/Xwayland session. This is
+  not a live Plasma panel or real-account test. Native Wayland menu association,
+  both real-client startup orders, token refresh, notifications, and full
+  mail/backend lifecycle acceptance remain unverified.
 - **Tracking:** [#45](https://github.com/mikepadiernos/opus-mc/issues/45).
 
 ## Default application registration
