@@ -53,9 +53,11 @@ using namespace MessageViewer;
 #include <QAction>
 #include <QApplication>
 #include <QDesktopServices>
+#include <QEvent>
 #include <QMenu>
 #include <QPointer>
 #include <QUrl>
+#include <QWebEngineView>
 
 #include <QClipboard>
 
@@ -79,7 +81,9 @@ KMReaderWin::KMReaderWin(QWidget *aParent, QWidget *mainWindow, KActionCollectio
     createActions();
     auto vlay = new QVBoxLayout(this);
     vlay->setContentsMargins({});
+    vlay->setSpacing(0);
     mViewer = new Viewer(this, mainWindow, mActionCollection);
+    createMessageFormatTabs(vlay);
     mViewer->setIdentityManager(kmkernel->identityManager());
     connect(mViewer, qOverload<const Akonadi::Item &, const QUrl &>(&Viewer::urlClicked), this, &KMReaderWin::slotUrlClicked);
     connect(mViewer,
@@ -104,6 +108,27 @@ KMReaderWin::KMReaderWin(QWidget *aParent, QWidget *mainWindow, KActionCollectio
 
     vlay->addWidget(mViewer);
     readConfig();
+}
+
+void KMReaderWin::createMessageFormatTabs(QVBoxLayout *layout)
+{
+    mMessageFormatTabs = new MessageFormatTabBar(this);
+    mMessageFormatTabs->hide();
+    layout->addWidget(mMessageFormatTabs);
+    connect(mMessageFormatTabs, &MessageFormatTabBar::formatRequested, this, &KMReaderWin::slotMessageFormatRequested);
+    // MessageViewer has no public API for hiding its legacy format indicator.
+    mFormatIndicator = mViewer->findChild<QWidget *>(u"mColorBar"_s);
+    if (mFormatIndicator) {
+        mFormatIndicator->installEventFilter(this);
+        mFormatIndicator->hide();
+    } else {
+        qCWarning(KMAIL_LOG) << "MessageViewer format indicator not found";
+    }
+    if (auto webView = mViewer->findChild<QWebEngineView *>()) {
+        connect(webView, &QWebEngineView::loadFinished, this, &KMReaderWin::updateMessageFormatTabs);
+    } else {
+        qCWarning(KMAIL_LOG) << "MessageViewer web view not found";
+    }
 }
 
 void KMReaderWin::createActions()
@@ -224,6 +249,75 @@ KMReaderWin::~KMReaderWin() = default;
 void KMReaderWin::readConfig()
 {
     mViewer->readConfig();
+    mPreferHtml =
+        mDefaultDisplayFormat == Viewer::UseGlobalSetting ? MessageViewer::MessageViewerSettings::self()->htmlMail() : mDefaultDisplayFormat == Viewer::Html;
+    updateMessageFormatTabs();
+}
+
+bool KMReaderWin::eventFilter(QObject *object, QEvent *event)
+{
+    if (object == mFormatIndicator && event->type() == QEvent::Show) {
+        mFormatIndicator->hide();
+        return true;
+    }
+    return QWidget::eventFilter(object, event);
+}
+
+void KMReaderWin::prepareMessageFormatTabs()
+{
+    mViewer->setDisplayFormatMessageOverwrite(mDefaultDisplayFormat);
+    mMessageFormatInitialized = false;
+    mPreferHtml = mViewer->htmlMail();
+    mMessagePart = nullptr;
+    mMessageDisplayActive = true;
+    mMessageFormatTabs->hide();
+}
+
+namespace
+{
+bool hasCalendarPart(KMime::Content *content)
+{
+    if (!content) {
+        return false;
+    }
+    if (const auto type = content->contentType(KMime::CreatePolicy::DontCreate); type && type->isMimeType("text/calendar")) {
+        return true;
+    }
+    for (auto part : content->contents()) {
+        if (hasCalendarPart(part)) {
+            return true;
+        }
+    }
+    return false;
+}
+}
+
+void KMReaderWin::updateMessageFormatTabs()
+{
+    const auto message = mViewer->message();
+    if (!mMessageDisplayActive || (!message && !mMessagePart)) {
+        mMessageFormatTabs->hide();
+        return;
+    }
+    const auto displayFormat = mViewer->displayFormatMessageOverwrite();
+    const auto format = displayFormat == Viewer::ICal ? MessageFormatTabBar::Calendar
+        : mViewer->htmlMail()                         ? MessageFormatTabBar::Html
+                                                      : MessageFormatTabBar::PlainText;
+    if (!mMessageFormatInitialized) {
+        mPreferHtml = mViewer->htmlMail();
+        mMessageFormatInitialized = true;
+    }
+    mMessageFormatTabs->setFormats(mPreferHtml,
+                                   format,
+                                   format == MessageFormatTabBar::Calendar || hasCalendarPart(mMessagePart ? mMessagePart : message.get()));
+    mMessageFormatTabs->setVisible(!mViewer->printingMode());
+}
+
+void KMReaderWin::slotMessageFormatRequested(MessageFormatTabBar::Format format)
+{
+    const auto displayFormat = format == MessageFormatTabBar::Html ? Viewer::Html : format == MessageFormatTabBar::Calendar ? Viewer::ICal : Viewer::Text;
+    mMessageFormatInitialized = true;
+    mViewer->slotChangeDisplayMail(displayFormat, mViewer->htmlLoadExtOverride());
 }
 
 void KMReaderWin::setAttachmentStrategy(const MessageViewer::AttachmentStrategy *strategy)
@@ -253,6 +347,9 @@ void KMReaderWin::hasMultiMessages(bool multi)
 
 void KMReaderWin::displaySplashPage(const QString &templateName, const QVariantHash &_data)
 {
+    mMessageDisplayActive = false;
+    mMessageFormatTabs->hide();
+    mMessagePart = nullptr;
     QVariantHash data = _data;
     if (!data.contains(u"icon"_s)) {
         data.insert(u"icon"_s, u"kmail"_s);
@@ -304,7 +401,10 @@ void KMReaderWin::slotCopySelectedText()
 
 void KMReaderWin::setMsgPart(KMime::Content *aMsgPart)
 {
+    prepareMessageFormatTabs();
+    mMessagePart = aMsgPart;
     mViewer->setMessagePart(aMsgPart);
+    updateMessageFormatTabs();
 }
 
 QString KMReaderWin::copyText() const
@@ -324,7 +424,11 @@ void KMReaderWin::setPrintElementBackground(bool printElementBackground)
 
 void KMReaderWin::setDisplayFormatMessageOverwrite(MessageViewer::Viewer::DisplayFormatMessage format)
 {
+    mDefaultDisplayFormat = format;
+    mMessageFormatInitialized = false;
     mViewer->setDisplayFormatMessageOverwrite(format);
+    mPreferHtml = mViewer->htmlMail();
+    updateMessageFormatTabs();
 }
 
 void KMReaderWin::setHtmlLoadExtDefault(bool loadExtDefault)
@@ -598,6 +702,7 @@ QAction *KMReaderWin::addUrlToBookmarkAction() const
 void KMReaderWin::setPrinting(bool enable)
 {
     mViewer->setPrinting(enable);
+    updateMessageFormatTabs();
 }
 
 QAction *KMReaderWin::speakTextAction() const
@@ -622,11 +727,15 @@ QAction *KMReaderWin::openImageAction() const
 
 void KMReaderWin::clear(bool force)
 {
+    mMessageDisplayActive = false;
+    mMessageFormatTabs->hide();
+    mMessagePart = nullptr;
     mViewer->clear(force ? MimeTreeParser::Force : MimeTreeParser::Delayed);
 }
 
 void KMReaderWin::setMessage(const Akonadi::Item &item, MimeTreeParser::UpdateMode updateMode)
 {
+    prepareMessageFormatTabs();
     mViewer->setFolderIdentity(MailCommon::Util::folderIdentity(item));
     mViewer->setMessageItem(item, updateMode);
     if (!item.hasAttribute<Akonadi::MDNStateAttribute>()
@@ -640,6 +749,7 @@ void KMReaderWin::setMessage(const Akonadi::Item &item, MimeTreeParser::UpdateMo
 
 void KMReaderWin::setMessage(const std::shared_ptr<KMime::Message> &message)
 {
+    prepareMessageFormatTabs();
     mViewer->setFolderIdentity(0);
     mViewer->setMessage(message);
 }

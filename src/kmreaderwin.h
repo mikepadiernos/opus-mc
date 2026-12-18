@@ -9,6 +9,7 @@
 #pragma once
 
 #include "kmail_export.h"
+#include "widgets/messageformattabbar.h"
 
 #include <Akonadi/Item>
 #include <KContacts/Addressee>
@@ -22,6 +23,7 @@ class QAction;
 class KToggleAction;
 class QMenu;
 class QUrl;
+class QVBoxLayout;
 namespace MessageViewer
 {
 class CSSHelper;
@@ -205,10 +207,15 @@ public Q_SLOTS:
     void slotPrintingFinished();
 
 protected:
+    bool eventFilter(QObject *object, QEvent *event) override;
     [[nodiscard]] QUrl urlClicked() const;
     [[nodiscard]] QUrl imageUrlClicked() const;
 
 private:
+    KMAIL_NO_EXPORT void createMessageFormatTabs(QVBoxLayout *layout);
+    KMAIL_NO_EXPORT void prepareMessageFormatTabs();
+    KMAIL_NO_EXPORT void updateMessageFormatTabs();
+    KMAIL_NO_EXPORT void slotMessageFormatRequested(MessageFormatTabBar::Format format);
     KMAIL_NO_EXPORT void createActions();
     KMAIL_NO_EXPORT void updateHtmlActions();
     KMAIL_NO_EXPORT void slotContactHtmlPreferencesUpdated(const Akonadi::Item &contact, Akonadi::Item::Id id, bool showAsHTML, bool remoteContent);
@@ -241,4 +248,11 @@ private:
     QMenu *mViewHtmlOptions = nullptr;
 
     MessageViewer::Viewer *mViewer = nullptr;
+    MessageFormatTabBar *mMessageFormatTabs = nullptr;
+    QWidget *mFormatIndicator = nullptr;
+    KMime::Content *mMessagePart = nullptr;
+    MessageViewer::Viewer::DisplayFormatMessage mDefaultDisplayFormat = MessageViewer::Viewer::UseGlobalSetting;
+    bool mPreferHtml = false;
+    bool mMessageFormatInitialized = false;
+    bool mMessageDisplayActive = false;
 };
