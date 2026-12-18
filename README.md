@@ -122,10 +122,19 @@ private session, never to the host KMail instance. If that session is still
 starting or unavailable, the launcher reports a retryable error instead of
 opening a competing session.
 
+The launcher reads desktop appearance settings and user-installed theme
+resources without sharing the KMail profile.
+
+Application activation now uses a native, per-profile Opus MC service rather
+than KMail or Kontact. The private payload executable is also named `opus-mc`;
+the inherited CMake build target remains `kmail`. Existing profile filenames
+such as `kmail2rc` are retained inside the isolated Opus MC profile for
+compatibility. This does not yet make desktop-session coexistence safe.
+
 This is process/profile separation, not a security sandbox. Some desktop
 services, wallet access, and cross-app handoffs may be unavailable on the
 private bus. Internal window names may still say KMail; use only the `opus-mc`
-launcher, not the private payload's `kmail` binary. See
+launcher, not the private payload's `bin/opus-mc` binary. See
 [coexistence limitations](docs/CAVEATS.md#side-by-side-installation). This
 wrapper is transitional: the target is an independently identified Opus MC
 running on the normal Plasma session bus for native desktop and suite

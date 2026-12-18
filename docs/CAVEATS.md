@@ -36,20 +36,31 @@ the repository as currently cloned.
   state, a profile-specific Akonadi instance, and the session bus. It does not
   replace KMail's launcher. Mail defaults change only with `--default-mail`.
 - **Conditions:** Coexistence applies to the installer and its launcher. Direct
-  `cmake --install` and running the payload's `bin/kmail` bypass this
+  `cmake --install` and running the payload's `bin/opus-mc` bypass this
   arrangement. Legacy installer layouts are refused, not migrated; retain the
   original build directory for upgrades and uninstall.
 - **Target boundary:** This isolation is transitional, not the final standalone
   architecture. Native application and service identities must allow normal
   Plasma-session operation before full desktop and `opus-fm` integration is
   claimed. The wrapper does not prove independence from inherited application
-  activation or plugin coupling.
-- **Impact:** Accounts must be configured separately. Internal window names and
-  IDs remain inherited. Desktop services, theme preferences, wallet access,
-  notifications, and cross-app handoffs on the private bus are not verified;
-  desktop helpers launched there inherit the private XDG environment. This is
-  not a security sandbox, and separately configured clients still affect the
-  same remote mail if pointed at the same account.
+  activation or plugin coupling. The shared KDE mail-transport library also uses
+  a fixed D-Bus service and wallet namespace, so renaming Opus MC's own services
+  alone is insufficient to safely share the desktop session bus.
+- **Native activation slice:** The executable, desktop identity, and
+  profile-specific activation service now belong to Opus MC. Default Kontact
+  startup/plugin coupling is removed, and agent message callbacks no longer
+  activate KMail. Existing internal configuration filenames remain compatible.
+  The
+  [remaining dependency gate](development/architecture.md#remaining-normal-session-gate)
+  still prevents normal-session acceptance.
+- **Impact:** Accounts must be configured separately. Some internal IDs remain
+  inherited. The launcher reads the desktop's `kdeglobals` and user theme
+  resources without exposing the KMail profile. The private bus prevents access
+  to Plasma's global menu registrar; wallet access, notifications, and cross-app
+  handoffs also require verification. Desktop helpers launched there inherit the
+  private XDG environment. This is not a security sandbox, and separately
+  configured clients still affect the same remote mail if pointed at the same
+  account.
 - **Recovery:** Close the app before upgrading or uninstalling. A second launch
   forwards arguments only to the active profile's private session after checking
   for its application service. Startup or unavailable-session conflicts report a

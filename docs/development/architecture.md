@@ -68,18 +68,74 @@ executable, desktop identity, D-Bus services, settings, and profile. Calendar,
 Contacts, Notes, and Tasks can reuse KDE libraries or backend services but must
 not require another PIM application to provide their UI or lifecycle.
 
-The current source is not yet at that boundary:
+The first native-activation slice is implemented, but the complete runtime is
+not yet at that boundary:
 
-- `src/main.cpp` derives the application from
-  `KontactInterface::PimUniqueApplication`; application activation and startup
-  need auditing rather than assuming this is a standalone lifecycle.
-- `CMakeLists.txt` requires `KPim6KontactInterface`; `src/CMakeLists.txt` links
-  that library and builds `kontactplugin`. A named shared library is not itself
-  the Kontact application, but these application-integration paths must be
-  removed, replaced, or made explicitly optional for the standalone target.
-- The inherited KMail application/service/configuration identities and the
-  private-payload installer are current compatibility scaffolding, not the final
-  Opus MC product identity.
+- `src/main.cpp` now uses `QApplication` and the app-owned
+  `ApplicationActivation` service. Each `AKONADI_INSTANCE` gets a service named
+  `io.github.mikepadiernos.opus_mc.p<16 hex SHA-256 characters>`, exporting
+  `/OpusMC` with the `io.github.mikepadiernos.opus_mc.Application` interface.
+  Complete invocations, working directories, and activation tokens queue until
+  the kernel is ready; another profile or KMail is never the activation target.
+- The executable is `opus-mc`, with the native Opus desktop identity and display
+  name. The inherited CMake target stays `kmail`. Existing `kmail2`
+  configuration filenames and inherited mail-interface paths remain private
+  compatibility contracts, not reasons to share the KMail profile.
+- Kontact application startup, tray activation, plugins, and the KMailPart host
+  module are no longer in the default application/build path. The direct
+  `KPim6KontactInterface` dependency and inherited KMail desktop, AppStream, and
+  activation-service installation are removed. Retained plugin sources are not
+  built. This does not prove that all transitive package dependencies are free
+  of application packages.
+- Snooze and follow-up message callbacks target the same profile's Opus service,
+  report unavailable/rejected calls, and do not activate KMail.
+- The private-payload installer and private bus remain compatibility
+  scaffolding. Upgrades remove only obsolete, previously recorded payload files;
+  untracked files and the native KMail installation are preserved.
+
+### Remaining normal-session gate
+
+The external KDE mail-transport library still registers the fixed
+`org.kde.pim.TransportManager` service, listens globally for transport changes,
+and uses the shared `mailtransports` keychain namespace. Separate XDG profiles
+and renamed application services do not fix that dependency.
+
+Before removing the private bus, complete the following work under [#47]:
+
+1. Provide a maintained dependency-level transport namespace for D-Bus service
+   ownership, signal subscriptions, and keychain read/write/delete operations.
+   Apply it consistently to the client and every enabled helper/agent. Pin
+   compatible dependency versions; never modify system libraries or use runtime
+   interposition.
+2. Audit and isolate backend secrets as well: POP3 resource keys and Gmail OAuth
+   storage require explicit per-profile handling. Define a non-destructive
+   migration for existing Opus credentials, with no automatic fallback to or
+   deletion of KMail's entries. Verify downstream packages as well as upstream
+   release code.
+3. Check all enabled cross-process signals, including completion-order
+   notifications, and retained activation paths for profile filtering.
+4. Exercise two real named Akonadi instances and disposable wallets/accounts,
+   including identical resource/transport IDs, credential replacement/deletion,
+   token refresh, both application startup orders, and backend shutdown.
+5. Only then enable the normal desktop bus and verify global-menu export and
+   activation, the active Plasma theme, notifications, wallet behavior, and
+   independent clean-package operation. Finish explicit import, default-mail
+   replacement, and rollback acceptance separately.
+
+Uninstalling KMail does not fix a shared dependency's identity or credential
+contract. No personal account, wallet, or installed application needs changing
+to continue this work.
+
+The installed packages inspected were KDE Gear 26.12.0 (including Akonadi,
+KMailTransport, kdepim-runtime, PimCommon, and LibKGAPI) and QtKeychain 0.18.0.
+The [POP3 read/write/delete keys][pop3-secrets] and [Gmail account
+lookup][gmail-secrets] in the matching upstream release use the shared
+namespaces; [LibKGAPI wallet storage][kgapi-secrets] adds no Akonadi instance
+namespace. Downstream package patches and live credential behavior have not been
+verified. Completion-order cross-profile effects are unconfirmed, not an
+established additional bug.
+
+### Overall migration sequence
 
 Deliver the migration in these bounded slices under [#47]:
 
@@ -145,3 +201,9 @@ remain private. This adapter and its optional feature gate are planned, not
 implemented architecture.
 
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47
+[pop3-secrets]:
+  https://github.com/KDE/kdepim-runtime/blob/v26.12.0/resources/pop3/pop3resource.cpp#L236-L242
+[gmail-secrets]:
+  https://github.com/KDE/kdepim-runtime/blob/v26.12.0/resources/imap/gmailpasswordrequester.cpp#L26-L49
+[kgapi-secrets]:
+  https://github.com/KDE/libkgapi/blob/v26.12.0/src/core/accountstorage_kwallet.cpp#L111-L138
