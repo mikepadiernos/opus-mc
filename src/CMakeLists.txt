@@ -12,12 +12,11 @@ add_custom_target(
         ${kmail_BINARY_DIR}/src/org.kde.kmail.kmail.xml
     DEPENDS
         ${kmail_BINARY_DIR}/src/org.kde.kmail.mailcomposer.xml
-    COMMENT "Helper target for XML stuff. The Kontact plugin, KOrganizer and others depend on it."
+    COMMENT "Generate the inherited mail interfaces used within the private runtime."
 )
 
 add_subdirectory(pics)
 add_subdirectory(icons)
-add_subdirectory(kontactplugin)
 
 ########### kmailprivate ###############
 
@@ -648,55 +647,27 @@ if(HAVE_TEXT_TO_SPEECH_SUPPORT OR HAVE_SPEECH_TO_TEXT)
     )
 endif()
 
-########### kmailpart ###############
-
-set(kmailpart_PART_SRCS
-    kmail_part.cpp
-    kmail_part.h
-    ${kmail_debugcategory_SRCS}
-)
-qt_generate_dbus_interface(kmail_part.h org.kde.kmail.kmailpart.xml OPTIONS -a)
-qt_add_dbus_adaptor(kmailpart_PART_SRCS
-    ${kmail_BINARY_DIR}/src/org.kde.kmail.kmailpart.xml kmail_part.h KMailPart
-)
-qt_add_dbus_interfaces(kmailpart_PART_SRCS ${kmail_BINARY_DIR}/src/org.kde.kmail.kmailpart.xml)
-add_library(kmailpart MODULE ${kmailpart_PART_SRCS})
-
-# precompiled headers support
-if(ENABLE_PCH)
-    target_precompile_headers(
-        kmailpart
-        PRIVATE
-            <QObject>
-            <QString>
-            <QWidget>
-            <QAction>
-            <KLocalizedString>
-            <memory>
-    )
-endif()
-
-target_link_libraries(
-    kmailpart
-    kmailprivate
-    KPim6::AkonadiCore
-    KF6::I18n
-    KPim6::PimCommon
-    KF6::KCMUtils
-    KF6::Parts
-    KF6::IconThemes
-    KPim6::TemplateParser
-)
-
 ########### KMail executable ###############
+
+add_library(opusmcruntimeisolation STATIC runtimeisolation.cpp runtimeisolation.h)
+target_include_directories(opusmcruntimeisolation PRIVATE "${PROJECT_SOURCE_DIR}/packaging/runtime")
+target_link_libraries(opusmcruntimeisolation PUBLIC Qt6::Core PRIVATE KPim6::MailTransport KPim6::GAPICore qt6keychain ${CMAKE_DL_LIBS})
+
+add_executable(opus-mc-runtime-check "${PROJECT_SOURCE_DIR}/packaging/runtime/check.cpp")
+target_include_directories(opus-mc-runtime-check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(opus-mc-runtime-check PRIVATE opusmcruntimeisolation)
+install(TARGETS opus-mc-runtime-check DESTINATION ${KDE_INSTALL_LIBEXECDIR})
 
 set(kmail_SRCS
     main.cpp
+    applicationactivation.cpp
+    applicationactivation.h
     ${kmail_debugcategory_SRCS}
 )
 file(GLOB ICONS_SRCS "${CMAKE_CURRENT_SOURCE_DIR}/icons/*-apps-kmail.png")
 ecm_add_app_icon(kmail_SRCS ICONS ${ICONS_SRCS})
 add_executable(kmail ${kmail_SRCS})
+set_target_properties(kmail PROPERTIES OUTPUT_NAME opus-mc)
 
 # precompiled headers support
 if(ENABLE_PCH)
@@ -712,7 +683,9 @@ if(ENABLE_PCH)
 endif()
 target_link_libraries(
     kmail
-    KPim6::KontactInterface
+    opusmcruntimeisolation
+    Qt::Widgets
+    Qt::DBus
     kmailprivate
     KPim6::AkonadiCore
     KPim6::PimCommon
@@ -724,6 +697,7 @@ target_link_libraries(
     ${kmail_userfeedback_LIB}
     KF6::WindowSystem
     KF6::IconThemes
+    KF6::XmlGui
 )
 
 if(BUILD_TESTING)
@@ -753,24 +727,11 @@ install(
         ${KDE_INSTALL_TARGETS_DEFAULT_ARGS}
 )
 
-install(
-    PROGRAMS
-        data/org.kde.kmail2.desktop
-        data/kmail_view.desktop
-    DESTINATION ${KDE_INSTALL_APPDIR}
-)
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/settings/kmail.kcfg DESTINATION ${KDE_INSTALL_KCFGDIR})
-install(FILES data/org.kde.kmail2.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
 
 install(FILES data/kmail2.notifyrc DESTINATION ${KDE_INSTALL_KNOTIFYRCDIR})
-install(FILES data/kmail2.notifyrc DESTINATION ${KDE_INSTALL_KNOTIFYRCDIR} RENAME kontact.notifyrc)
-install(TARGETS kmailpart DESTINATION ${KDE_INSTALL_PLUGINDIR})
 install(
     FILES
-        ${kmail_BINARY_DIR}/src/org.kde.kmail.kmailpart.xml
         ${kmail_BINARY_DIR}/src/org.kde.kmail.kmail.xml
     DESTINATION ${KDE_INSTALL_DBUSINTERFACEDIR}
 )
-
-configure_file(data/org.kde.kmail.service.in org.kde.kmail.service)
-install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.kde.kmail.service DESTINATION ${KDE_INSTALL_DBUSSERVICEDIR})
