@@ -89,6 +89,40 @@ bus, supplies KMail service sentinels and a failing backend stub, and checks the
 compiled client's native service and repeat launch. It cannot reach the desktop
 wallet or start the real Akonadi server. It is not a real mail/coexistence test.
 
+Run the private dependency and menu regressions with:
+
+```sh
+cmake -S packaging/runtime -B build-runtime -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release
+cmake --build build-runtime --target runtimeisolationtest globalmenutest -j1
+ctest --test-dir build-runtime --output-on-failure
+python3 -m unittest discover -s tests -p test_runtime_data.py
+timeout 90 bash tests/global-menu-smoke.sh \
+  "$PWD/build-runtime/globalmenutest" "$PWD/build-install/bin/opus-mc"
+```
+
+The menu check requires installed `kwin_wayland`, Xwayland, and Plasma Qt
+integration. It starts a disposable headless compositor and X server, not a
+window in the user's desktop. It verifies actual registrar registration, menu
+layout export, and a visible/enabled toolbar action's changed check state through
+the compiled client. Qt's offscreen platform cannot exercise this exporter, and
+Qt 6.12's `GetProperty` is unimplemented; the check uses `GetLayout`.
+The backend is deliberately disabled and the client is terminated after the
+menu assertion, so this is not clean shutdown or real mail acceptance.
+
+The runtime tests run actual library jobs against a synthetic in-memory wallet
+on an activation-disabled bus. They cover profile/native read/write/delete
+isolation, cloned jobs, Google OAuth folder operations, same-profile transport
+signals, exclusion of native/other-profile signals, loaded-library contracts,
+and unsupported/unscoped agent configuration. This negative control must fail:
+
+```sh
+OPUS_MC_TEST_LIBRARY_PATH=/usr/lib \
+  bash tests/runtime-isolation.sh "$PWD/build-runtime/runtimeisolationtest"
+```
+
+No live wallet, account, installed KMail files, or host-session service is used.
+
 Run repository checks before submitting documentation or source changes:
 
 ```sh
@@ -156,6 +190,15 @@ The native-activation tests, compiled-client smoke check, and targeted client
 and agent builds pass after removing the direct KontactInterface dependency.
 This verifies the bounded activation slice, not normal-session global menus,
 real backend lifecycles, external credential isolation, or clean packaging.
+
+The subsequent desktop-runtime work fixes a configure error caused by mixing
+plain and keyword `target_link_libraries` signatures. The original installer
+tree passes configuration and a full Release build, including pinned private
+dependencies. Actual staged artifacts pass the namespace preflight and reject
+unpatched libraries; the original real installer manifest is restored after
+the check. The runtime, metadata-policy, installer, and headless real-client
+global-menu checks above pass. Real accounts, live panel/native Wayland
+integration, and clean-package standalone acceptance remain separate gates.
 
 ## Gaps and follow-ups
 
