@@ -4,9 +4,10 @@
 [![Roadmap](https://img.shields.io/badge/roadmap-M01%E2%80%93M09-8957e5?style=flat-square)](../ROADMAP.md)
 [![Interface design](https://img.shields.io/badge/design-interface-3daee9?style=flat-square)](design.md)
 
-Reviewed 2026-12-17 against the linked project documentation and product pages.
-These sources inform design proposals for Plasma Opus Mail Client; they are not
-feature-parity requirements or claims about this fork's current behavior.
+Initial sources reviewed 2026-12-17; Claws Mail reviewed 2026-12-18 against its
+linked feature page. These sources inform design proposals for Plasma Opus Mail
+Client; they are not feature-parity requirements or claims about this fork's
+current behavior.
 
 > [!NOTE]
 >
@@ -21,6 +22,7 @@ feature-parity requirements or claims about this fork's current behavior.
 - [Korrespond](#korrespond--plasma-native-mail-basics)
 - [Mailove](#mailove--configurable-mail-workflows)
 - [The Bat!](#the-bat--power-user-mail-and-news-workflows)
+- [Claws Mail](#claws-mail--folder-aware-mail-workflows)
 - [ePim](#epim--connected-personal-information)
 - [eM Client](#em-client--notes-and-task-workflows)
 - [Kontact](#kontact--integrated-kde-pim)
@@ -37,6 +39,9 @@ feature-parity requirements or claims about this fork's current behavior.
   Layout, density, shortcuts, and keyboard access.
 - [The Bat!](#the-bat--power-user-mail-and-news-workflows): R03 for M01 and M04.
   Rules, templates, toolbars, and optional RSS.
+- [Claws Mail](#claws-mail--folder-aware-mail-workflows): R14 for M01 and M04;
+  reinforces R02, R03, and R12 for M01, M07, and M09. Folder defaults, thread
+  triage, recoverable composition, customization, and diagnostics.
 - [ePim](#epim--connected-personal-information): R04 for M01, M02, M03, and
   M05–M08. Cross-links, daily overview, and optional sync.
 - [eM Client](#em-client--notes-and-task-workflows): R05 and R06 for M05 and
@@ -54,10 +59,10 @@ roadmap refers to the source-neutral recommendation IDs below rather than to
 products. Each recommendation is a candidate to verify against the inherited
 KMail and KDE PIM baseline.
 
-The milestone column makes inspiration coverage explicit; it does not mean every
-cue must be implemented. Use each milestone's scope and acceptance criteria to
-select only the workflows and customization that fit its verified backend
-capabilities.
+The milestone mapping makes inspiration coverage explicit; it does not mean
+every cue must be implemented. Use each milestone's scope and acceptance
+criteria to select only the workflows and customization that fit its verified
+backend capabilities.
 
 ## Korrespond — Plasma-native mail basics
 
@@ -125,6 +130,52 @@ message templates, attachment handling, and RSS subscriptions.
 The Bat! is a Windows product and its full feature set is not a target. Keep
 automation reviewable and reversible; do not infer RSS, NNTP, or other protocol
 support without implementation and tests in this project.
+
+## Claws Mail — folder-aware mail workflows
+
+The [Claws Mail feature list](https://www.claws-mail.org/features.php) describes
+multiple accounts, threaded messages, folder-specific settings and processing,
+labels and scoring, templates, composition autosave, queued mail, configurable
+toolbars, a message cache, and a log window. It also lists NNTP workflows,
+external-editor support, and optional plugins.
+
+### Claws Mail recommendations
+
+#### R14: Folder-aware defaults and recoverable mail triage
+
+- Evaluate per-folder account, recipient, dictionary, and offline-sync defaults.
+  Show inherited versus overridden settings, support reset, and preserve the
+  sender identity of an existing draft when navigation changes.
+- Keep folder processing inspectable and scoped, with preview and explicit
+  execution for bulk or destructive actions. Expanding an account accordion or
+  selecting a folder must not implicitly run processing rules.
+- Consider watched/ignored threads, hiding read messages, labels, scoring, and
+  finding replies as optional triage tools. Make hidden or ignored content easy
+  to reveal again, and pair colors with accessible text or icons.
+- Review draft autosave and visible queued-send states against the inherited
+  composer before adding parallel mechanisms. Preserve recipients, sender
+  identity, attachments, and unsent content through cancellation or recovery.
+- Evaluate NNTP thread and cross-post state only after the M04 baseline audit.
+  Keep news-account scope explicit; this reference does not establish news
+  support in Opus MC or make NNTP interchangeable with RSS.
+
+Reinforce [R02](#r02-configurable-mail-layout-and-keyboard-workflow) with
+configurable toolbars, fonts, shortcuts, and theme-aware labels; retain Plasma
+defaults rather than importing a separate theme system. Extend the review of
+[R03](#r03-reviewable-rules-reusable-templates-and-optional-feeds) with explicit
+templates, user-defined headers, and opt-in external-editor handoffs that
+protect temporary message files. Use
+[R12](#r12-evidence-led-behavior-preserving-refinement) for measured cache
+responsiveness and discoverable, redactable diagnostics, not unverified speed
+claims.
+
+### Claws Mail boundary
+
+Treat these as workflow candidates, not a storage migration, plugin API, or
+feature-parity target. Reuse existing Qt/KDE and backend contracts before
+duplicating caching, filtering, composition, or synchronization. Do not adopt
+listed legacy authentication mechanisms or debugger-based crash collection by
+default; preserve current privacy, credential, and sender-selection safeguards.
 
 ## ePim — connected personal information
 

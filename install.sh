@@ -76,7 +76,8 @@ Environment:
   OPUS_MC_PROFILE_ROOT  absolute runtime profile location (launcher only)
 
 Launch with opus-mc or the Plasma Opus Mail Client application-menu entry.
-The launcher uses a separate profile, Akonadi instance, and D-Bus session.
+The launcher uses a separate profile and Akonadi instance on the desktop bus.
+Existing private-session profiles require opus-mc --adopt-desktop-session.
 The default build target is Linux on Arch Linux, CachyOS, or XrayOS.
 EOF
 }
@@ -199,16 +200,16 @@ LOG_DIR="$BUILD_DIR/install-logs"
 PAYLOAD_DIR="$PREFIX/lib/opus-mc"
 
 readonly ARCH_PACKAGES=(
-    base-devel cmake ninja extra-cmake-modules gettext pkgconf dbus util-linux
+    base-devel cmake ninja extra-cmake-modules gettext pkgconf dbus util-linux patch
     python xdg-utils desktop-file-utils
     qt6-base qt6-webengine qt6-svg qt6-tools qtkeychain-qt6
     kbookmarks kconfig kcrash kdbusaddons kguiaddons ki18n kitemviews kjobwidgets
     kio kcmutils knotifications knotifyconfig kparts kservice sonnet kwidgetsaddons
     kwindowsystem kxmlgui kiconthemes kcontacts kcalendarcore kstatusnotifieritem
     akonadi akonadi-contacts akonadi-mime akonadi-search kidentitymanagement kldap
-    kmailtransport kpimtextedit kontactinterface kmime libgravatar libkdepim libkleo
+    kmailtransport kpimtextedit kmime libgravatar libkdepim libkleo
     libksieve mailcommon messagelib pimcommon ktnef ktextaddons gpgmepp qgpgme-qt6
-    libgpg-error plasma-activities kdoctools
+    libgpg-error plasma-activities plasma-integration kdoctools libsecret libkgapi kwallet ksmtp
 )
 
 print_deps() {
@@ -257,6 +258,7 @@ check_tools() {
     local missing=() cmake_version minimum_version tool
     command -v cmake >/dev/null || missing+=(cmake)
     command -v ninja >/dev/null || missing+=(ninja)
+    command -v patch >/dev/null || missing+=(patch)
     if [[ -z "${CXX:-}" ]] && ! command -v c++ >/dev/null &&
         ! command -v g++ >/dev/null && ! command -v clang++ >/dev/null; then
         missing+=("C++ compiler")
@@ -374,10 +376,19 @@ configure() {
         die "CMake configuration failed"
     fi
     note "Configuration succeeded; log: $log"
+    log="$LOG_DIR/runtime-configure.log"
+    say "Configuring pinned, profile-isolated mail and credential libraries"
+    if ! cmake -S "$SRC_DIR/packaging/runtime" -B "$BUILD_DIR/runtime" -G Ninja \
+        "-DCMAKE_BUILD_TYPE=$BUILD_TYPE" "${EXTRA_CMAKE_ARGS[@]}" \
+        "-DCMAKE_INSTALL_PREFIX=$PAYLOAD_DIR" -DOPUS_MC_RUNTIME_TESTING=OFF >"$log" 2>&1; then
+        show_log_tail "$log"
+        die "private runtime configuration failed"
+    fi
+    note "Private runtime configuration succeeded; log: $log"
 }
 
 build_project() {
-    local log="$LOG_DIR/build.log" jobs cores available by_memory
+    local log="$LOG_DIR/build.log" jobs cores available by_memory memory_limited=0
     jobs="$JOBS"
     if [[ -z "$jobs" ]]; then
         cores="$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)"
@@ -386,14 +397,24 @@ build_project() {
         if [[ "$available" =~ ^[0-9]+$ ]]; then
             by_memory=$((available / JOB_MEMORY_KIB))
             ((by_memory >= 1)) || by_memory=1
-            ((by_memory >= jobs)) || jobs="$by_memory"
+            if ((by_memory < jobs)); then
+                jobs="$by_memory"
+                memory_limited=1
+            fi
         fi
     fi
     [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || jobs=1
     say "Building with $jobs parallel job(s)"
-    if ! cmake --build "$BUILD_DIR" --parallel "$jobs" >"$log" 2>&1; then
-        show_log_tail "$log"
-        die "build failed"
+    note "Build output is also saved to $log; individual steps can take several minutes."
+    if ((memory_limited)) && [[ "$jobs" == 1 ]]; then
+        note "Automatic parallelism is memory-limited; use --jobs N to override if enough memory is available."
+    fi
+    if ! cmake --build "$BUILD_DIR/runtime" --target qt6keychain KPim6GAPICore KPim6MailTransport \
+        --parallel "$jobs" 2>&1 | tee "$LOG_DIR/runtime-build.log"; then
+        die "private runtime build failed; full log: $LOG_DIR/runtime-build.log"
+    fi
+    if ! cmake --build "$BUILD_DIR" --parallel "$jobs" 2>&1 | tee "$log"; then
+        die "build failed; full log: $log"
     fi
     note "Build succeeded; log: $log"
 }
@@ -424,6 +445,7 @@ stage_launchers() {
     mkdir -p "$staged_prefix/bin" "$staged_prefix/share/applications" "$STAGE_DIR$PAYLOAD_DIR/libexec"
     install -m 755 "$SRC_DIR/packaging/opus-mc" "$staged_prefix/bin/opus-mc"
     install -m 755 "$SRC_DIR/packaging/opus-mc-session" "$STAGE_DIR$PAYLOAD_DIR/libexec/opus-mc-session"
+    install -m 755 "$SRC_DIR/packaging/runtime-data.py" "$STAGE_DIR$PAYLOAD_DIR/libexec/opus-mc-runtime-data"
     exec_path="$PREFIX/bin/opus-mc"
     exec_path="${exec_path//\`/\\\\\`}"
     exec_path="${exec_path//%/%%}"
@@ -434,7 +456,7 @@ stage_launchers() {
         >"$staged_prefix/share/applications/$DESKTOP_ID"
     printf 'opus-mc\n' >"$STAGE_DIR$PAYLOAD_DIR/.opus-mc-installer"
     printf '\n%s\n' "$PREFIX/bin/opus-mc" "$PREFIX/share/applications/$DESKTOP_ID" \
-        "$PAYLOAD_DIR/libexec/opus-mc-session" "$PAYLOAD_DIR/.opus-mc-installer" \
+        "$PAYLOAD_DIR/libexec/opus-mc-session" "$PAYLOAD_DIR/libexec/opus-mc-runtime-data" "$PAYLOAD_DIR/.opus-mc-installer" \
         >>"$BUILD_DIR/install_manifest.txt"
 }
 
@@ -450,6 +472,25 @@ cleanup_stage() {
         fi
         rm -rf -- "$STAGE_DIR"
     fi
+}
+
+remove_obsolete_payloads() {
+    local path parent
+    [[ -f "$STAGE_DIR/previous-manifest" ]] || return 0
+    while IFS= read -r path || [[ -n "$path" ]]; do
+        case "$path" in
+            "$PAYLOAD_DIR"/*)
+                if ! grep -Fxq -- "$path" "$STAGE_DIR/current-manifest"; then
+                    as_owner "$(dirname -- "$path")" rm -f -- "$path"
+                    parent="$(dirname -- "$path")"
+                    while [[ "$parent" != "$PAYLOAD_DIR" ]]; do
+                        as_owner "$parent" rmdir -- "$parent" 2>/dev/null || break
+                        parent="$(dirname -- "$parent")"
+                    done
+                fi
+                ;;
+        esac
+    done <"$STAGE_DIR/previous-manifest"
 }
 
 install_project() {
@@ -473,9 +514,29 @@ install_project() {
         show_log_tail "$log"
         die "installation staging failed"
     fi
+    if ! DESTDIR="$STAGE_DIR" cmake --install "$BUILD_DIR/runtime" --component OpusRuntime >>"$log" 2>&1; then
+        show_log_tail "$log"
+        die "private runtime staging failed"
+    fi
+    [[ -f "$BUILD_DIR/runtime/install_manifest_OpusRuntime.txt" ]] || die "private runtime install manifest is missing"
+    # CMake manifests may lack a final newline; keep the two path lists separate.
+    printf '\n' >>"$BUILD_DIR/install_manifest.txt"
+    cat "$BUILD_DIR/runtime/install_manifest_OpusRuntime.txt" >>"$BUILD_DIR/install_manifest.txt"
     validate_manifest "$BUILD_DIR/install_manifest.txt" 1
     stage_launchers
     validate_manifest "$BUILD_DIR/install_manifest.txt"
+    local check_instance=opus-mc-installcheck check_hash
+    check_hash="$(printf '%s' "$check_instance" | sha256sum)"
+    if ! env AKONADI_INSTANCE="$check_instance" OPUS_MC_SESSION_MODE=desktop \
+        OPUS_MC_PROFILE_NAMESPACE="io.github.mikepadiernos.opus_mc.p${check_hash:0:16}" \
+        OPUS_MC_RUNTIME_POLICY="$STAGE_DIR$PAYLOAD_DIR/share/opus-mc/runtime/agents.json" \
+        XDG_CONFIG_HOME="$STAGE_DIR/preflight/config" XDG_CONFIG_DIRS="$STAGE_DIR/preflight/empty" \
+        LD_LIBRARY_PATH="$STAGE_DIR$PAYLOAD_DIR/lib" \
+        "$STAGE_DIR$PAYLOAD_DIR/libexec/opus-mc-runtime-check" >>"$log" 2>&1; then
+        show_log_tail "$log"
+        die "staged desktop runtime preflight failed"
+    fi
+    cp -- "$BUILD_DIR/install_manifest.txt" "$STAGE_DIR/current-manifest"
     if ((DEFAULT_MAIL)); then
         python3 "$SRC_DIR/packaging/default-mail.py" prepare "$PREFIX" \
             "$STAGE_DIR$PREFIX/share/applications/$DESKTOP_ID" "$STAGE_DIR/default-mail.json"
@@ -488,6 +549,8 @@ install_project() {
     INSTALL_COPY_STARTED=1
     as_owner "$PREFIX" mkdir -p -- "$PREFIX"
     as_owner "$PREFIX" cp -R --remove-destination --preserve=mode,timestamps -- "$STAGE_DIR$PREFIX/." "$PREFIX/"
+    remove_obsolete_payloads
+    cp -- "$STAGE_DIR/current-manifest" "$BUILD_DIR/install_manifest.txt"
     note "$(grep -c . "$BUILD_DIR/install_manifest.txt") files installed or already current"
     if ((DEFAULT_MAIL)); then
         python3 "$SRC_DIR/packaging/default-mail.py" apply "$STAGE_DIR/default-mail.json"

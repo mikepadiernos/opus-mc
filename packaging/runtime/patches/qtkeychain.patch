@@ -1,0 +1,24 @@
+--- a/qtkeychain/keychain.cpp
++++ b/qtkeychain/keychain.cpp
+@@ -8,6 +8,12 @@
+  *****************************************************************************/
+ #include "keychain.h"
+ #include "keychain_p.h"
++#include "profile_namespace.h"
++
++extern "C" Q_DECL_EXPORT const char *opusmc_keychain_profile_namespace()
++{
++    return OpusMCRuntime::contract();
++}
+ 
+ using namespace QKeychain;
+ 
+@@ -231,7 +237,7 @@
+     : q(qq),
+       mode(Text),
+       error(NoError),
+-      service(service_),
++      service(OpusMCRuntime::scopedName(service_)),
+       autoDelete(true),
+       insecureFallback(false),
+       macOSKeychainPreference(MacOSKeychainPreference::DataProtectionKeychainWithLegacyFallback)

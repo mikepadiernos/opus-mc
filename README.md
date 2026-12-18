@@ -112,24 +112,51 @@ features and activation handlers are implemented and verified. The installer
 does not claim `.ics`, contact files, or unsupported URL schemes.
 
 The launcher uses a separate profile at `$XDG_DATA_HOME/opus-mc` (default
-`~/.local/share/opus-mc`), a named Akonadi instance, and a private D-Bus session
-to avoid the inherited KMail runtime IDs. It requires `dbus-run-session`,
-`dbus-send`, `flock`, and `akonadictl`. Existing KMail accounts and mail are not
-imported or changed; configure accounts separately. Uninstall preserves this
-profile. Set `OPUS_MC_PROFILE_ROOT` to an absolute path to relocate it. A second
+`~/.local/share/opus-mc`) and a named Akonadi instance on the desktop D-Bus session.
+The installer builds hash-pinned, project-private transport and credential
+libraries; system libraries are not replaced. It requires `dbus-run-session`,
+`dbus-send`, `flock`, Python 3, and `akonadictl`. Existing KMail accounts and mail
+are not imported or changed; configure accounts separately. Uninstall preserves
+this profile. Set `OPUS_MC_PROFILE_ROOT` to an absolute path to relocate it. A second
 launch forwards compose arguments and mail links only to the running profile's
-private session, never to the host KMail instance. If that session is still
+Opus service, never to the host KMail instance. If that session is still
 starting or unavailable, the launcher reports a retryable error instead of
 opening a competing session.
 
-This is process/profile separation, not a security sandbox. Some desktop
-services, wallet access, and cross-app handoffs may be unavailable on the
-private bus. Internal window names may still say KMail; use only the `opus-mc`
-launcher, not the private payload's `kmail` binary. See
-[coexistence limitations](docs/CAVEATS.md#side-by-side-installation). This
-wrapper is transitional: the target is an independently identified Opus MC
-running on the normal Plasma session bus for native desktop and suite
-integration.
+Existing private-session profiles require an explicit transition:
+
+```sh
+opus-mc --adopt-desktop-session
+```
+
+Reauthenticate accounts afterward: old wallet entries are neither copied nor
+deleted. To keep or return to the previous private-bus mode, close the app and
+run `OPUS_MC_SESSION_MODE=private opus-mc`. Do not run both modes concurrently.
+Desktop startup refuses an independently running backend with the same instance
+name rather than reusing or stopping a backend it did not start.
+
+The desktop runtime currently enables ordinary IMAP/POP3, local mail and
+contact/calendar files, Google resources, and Opus-owned mail agents. EWS,
+Graph, DAV, migration, custom agents, and the inherited new-mail notifier are
+excluded until their cross-process contracts are verified. Profiles containing
+unsupported agents must remain in private-session mode.
+
+The launcher reads desktop appearance settings and user-installed theme
+resources without sharing the KMail profile. It exposes the native Plasma Qt
+plugins even when a separate Qt SDK is used. On Plasma, keep the Global Menu
+widget enabled and focus the application window.
+
+Application activation now uses a native, per-profile Opus MC service rather
+than KMail or Kontact. The private payload executable is also named `opus-mc`;
+the inherited CMake build target remains `kmail`. Existing profile filenames
+such as `kmail2rc` are retained inside the isolated Opus MC profile for
+compatibility. Shared-library ABI names and upstream attribution are retained;
+they are not public application identities.
+
+This is process/profile separation, not a security sandbox. Full real-account
+coexistence and suite handoffs still require desktop acceptance. Use only the `opus-mc`
+launcher, not the private payload's `bin/opus-mc` binary. See
+[coexistence limitations](docs/CAVEATS.md#side-by-side-installation).
 
 Legacy installer layouts are not migrated or automatically removed. If an old
 build tree installed directly into a shared prefix, choose a new `--build-dir`

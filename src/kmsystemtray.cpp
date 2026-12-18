@@ -13,8 +13,6 @@
 
 #include <KLocalizedString>
 #include <KWindowSystem>
-#include <QDBusConnectionInterface>
-#include <QDBusInterface>
 #include <QMenu>
 
 #include "widgets/kactionmenutransport.h"
@@ -183,11 +181,6 @@ void KMSystemTray::slotActivated()
 #else
     KWindowSystem::activateWindow(mainWin->windowHandle());
 #endif
-
-    if (QDBusConnection::sessionBus().interface()->isServiceRegistered(u"org.kde.kontact"_s)) {
-        QDBusInterface kontactIface(u"org.kde.kontact"_s, u"/KontactInterface"_s, u"org.kde.kontact.KontactInterface"_s);
-        kontactIface.asyncCall(u"selectPlugin"_s, u"kontact_kmailplugin"_s);
-    }
 }
 
 void KMSystemTray::slotContextMenuAboutToShow()
