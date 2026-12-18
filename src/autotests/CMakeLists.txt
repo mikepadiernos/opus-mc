@@ -52,6 +52,28 @@ target_link_libraries(
     KF6::I18n
 )
 
+add_executable(
+    folderaccordiontest
+    folderaccordiontest.cpp
+    ../widgets/folderaccordion.cpp
+    ../widgets/folderaccordion.h
+    ../widgets/folderaccordionheader.cpp
+    ../widgets/folderaccordionheader_p.h
+    ../widgets/folderaccordionmodel_p.h
+)
+target_link_libraries(
+    folderaccordiontest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KPim6::AkonadiCore
+    KPim6::AkonadiMime
+    KPim6::AkonadiWidgets
+)
+add_test(NAME folderaccordiontest COMMAND folderaccordiontest)
+ecm_mark_as_test(folderaccordiontest)
+
 ########### dbus test ###############
 add_executable(
     displaymessageformatactionmenutest

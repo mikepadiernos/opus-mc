@@ -187,6 +187,8 @@ target_sources(
         widgets/vacationscriptindicatorwidget.cpp
         widgets/displaymessageformatactionmenu.cpp
         widgets/messageformattabbar.cpp
+        widgets/folderaccordion.cpp
+        widgets/folderaccordionheader.cpp
         widgets/kactionmenutransport.cpp
         widgets/kactionmenuaccount.cpp
         widgets/zoomlabelwidget.cpp
@@ -317,6 +319,9 @@ target_sources(
         widgets/vacationscriptindicatorwidget.h
         widgets/displaymessageformatactionmenu.h
         widgets/messageformattabbar.h
+        widgets/folderaccordion.h
+        widgets/folderaccordionheader_p.h
+        widgets/folderaccordionmodel_p.h
         widgets/kactionmenutransport.h
         widgets/kactionmenuaccount.h
         widgets/zoomlabelwidget.h
