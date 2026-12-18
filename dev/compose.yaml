@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+name: opus-mc-dev
+
+services:
+  stalwart:
+    image: docker.io/stalwartlabs/stalwart:v0.16
+    environment:
+      STALWART_RECOVERY_ADMIN: "admin:opus-mc-dev"
+      STALWART_HOSTNAME: mail.opus.test
+    volumes:
+      - ./stalwart/config.json:/etc/stalwart/config.json:ro
+      - stalwart-data:/var/lib/stalwart
+    ports:
+      - "127.0.0.1:${OPUS_MC_STALWART_SMTP_PORT:-10025}:25"
+      - "127.0.0.1:${OPUS_MC_STALWART_SUBMISSION_PORT:-10465}:465"
+      - "127.0.0.1:${OPUS_MC_STALWART_IMAPS_PORT:-10993}:993"
+      - "127.0.0.1:${OPUS_MC_STALWART_POP3S_PORT:-10995}:995"
+      - "127.0.0.1:${OPUS_MC_STALWART_SIEVE_PORT:-14190}:4190"
+      - "127.0.0.1:${OPUS_MC_STALWART_HTTP_PORT:-18080}:8080"
+      - "127.0.0.1:${OPUS_MC_STALWART_HTTPS_PORT:-18443}:443"
+    networks:
+      - local-test
+
+  dovecot:
+    image: docker.io/dovecot/dovecot:2.4.5
+    environment:
+      USER_PASSWORD: opus-mc-dev
+    volumes:
+      - ./dovecot/local.conf:/etc/dovecot/conf.d/zz-opus-mc.conf:ro
+      - dovecot-data:/srv/vmail
+    ports:
+      - "127.0.0.1:${OPUS_MC_DOVECOT_IMAP_PORT:-20143}:31143"
+      - "127.0.0.1:${OPUS_MC_DOVECOT_IMAPS_PORT:-20993}:31993"
+      - "127.0.0.1:${OPUS_MC_DOVECOT_POP3_PORT:-20110}:31110"
+      - "127.0.0.1:${OPUS_MC_DOVECOT_SUBMISSION_PORT:-20587}:31587"
+      - "127.0.0.1:${OPUS_MC_DOVECOT_SIEVE_PORT:-24190}:34190"
+    depends_on:
+      - mailpit
+    networks:
+      - local-test
+
+  radicale:
+    image: docker.io/tomsquest/docker-radicale:3.8.1.0
+    volumes:
+      - ./radicale/config:/config/config:ro
+      - ./radicale/users:/config/users:ro
+      - radicale-data:/data
+    ports:
+      - "127.0.0.1:${OPUS_MC_RADICALE_PORT:-5232}:5232"
+    networks:
+      - local-test
+
+  mailpit:
+    image: docker.io/axllent/mailpit:v1.31
+    ports:
+      - "127.0.0.1:${OPUS_MC_MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${OPUS_MC_MAILPIT_HTTP_PORT:-8025}:8025"
+    networks:
+      - local-test
+
+  seed:
+    image: docker.io/library/python:3.13-alpine
+    command: ["python3", "/seed/seed.py"]
+    volumes:
+      - ./seed:/seed:ro
+    depends_on:
+      - stalwart
+      - dovecot
+      - radicale
+      - mailpit
+    restart: "no"
+    networks:
+      - local-test
+
+networks:
+  local-test:
+    internal: true
+
+volumes:
+  dovecot-data:
+  radicale-data:
+  stalwart-data:

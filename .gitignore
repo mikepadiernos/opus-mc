@@ -25,6 +25,9 @@ compile_commands.json
 .clangd
 .idea
 /cmake-build*
+/dev/.env
+__pycache__/
+*.py[cod]
 .cache
 Testing/
 /.vscode/

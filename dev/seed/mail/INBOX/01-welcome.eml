@@ -1,0 +1,9 @@
+From: Alex Example <alex@example.test>
+To: alice@example.test
+Date: Tue, 15 Dec 2026 09:00:00 +0000
+Message-ID: <welcome-01@example.test>
+Subject: Welcome to the local mail fixture
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+This synthetic message is provided for local integration testing only.
