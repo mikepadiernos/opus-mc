@@ -39,6 +39,8 @@ docs/
 ## Planning and tracking
 
 [Roadmap](ROADMAP.md) | [Pending tasks](TODO.md) | [Caveats](CAVEATS.md) |
+[Global foundations](ROADMAP.md#m00-global) |
+[Account manager](development/feature-services.md#global-account-manager) |
 [Branding](BRANDING.md) | [Product scope](philosophy/scope.md) |
 [Inspirations](philosophy/inspirations.md) |
 [Interface design](philosophy/design.md)
@@ -47,7 +49,7 @@ docs/
 
 [Development guide](development/README.md) |
 [Architecture](development/architecture.md) |
-[Qt models and feature services](development/feature-services.md) |
+[Global foundations and feature services](development/feature-services.md) |
 [Workspace layout](development/layout.md) |
 [Build performance](development/performance.md) | [Testing](testing/README.md) |
 [Local integration services](testing/local-services.md)
