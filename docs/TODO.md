@@ -94,17 +94,31 @@ authoritative for fork issue status.
   the board for status.
 - **Remaining work:** Deliver the
   [standalone suite target](development/architecture.md#standalone-suite-target):
-  independent startup, app/service/package identities, owned profiles and
-  agents, and optional rather than default host-app integration.
+  complete package/configuration identities, owned profiles and agents, and safe
+  desktop-session integration. Native executable, desktop identity, per-profile
+  application activation, and removal of default Kontact host coupling are
+  implemented; this is not full standalone acceptance.
 - **Prerequisites:** Inventory application versus shared-library dependencies
   and verify KDE PIM versions, activation, data ownership, and migration rules.
-- **Resume:** Replace inherited application coupling in bounded slices, then
-  retire the private-bus workaround only after ordinary Plasma-session
+- **Confirmed blocker:** The KDE mail-transport library uses the fixed
+  `org.kde.pim.TransportManager` D-Bus service and a shared wallet namespace.
+  Renaming application services alone does not isolate transport change signals
+  or credentials. Keep the private bus until dependency-level isolation and
+  non-destructive handling of existing credentials are verified. Matching
+  upstream release sources also use unscoped POP3 password keys and shared Gmail
+  OAuth storage; downstream package patches still need verification.
+- **Resume:** Implement the
+  [normal-session dependency gate](development/architecture.md#remaining-normal-session-gate),
+  then retire the private-bus workaround only after ordinary Plasma-session
   coexistence is safe. Branding assets remain separately unfinished.
 - **Verify:** Build and run without KMail, Kontact, or KOrganizer installed,
   allowing independently packaged KDE libraries/backends. Exercise enabled PIM
   features in Opus MC, then verify coexistence, native desktop services, and
-  `opus-fm` Activity/file handoffs without sharing private profiles.
+  `opus-fm` Activity/file handoffs without sharing private profiles. M01 also
+  requires KMail absent, installed but closed, and running in both startup
+  orders; verify transport changes, credentials, agent shutdown, repeat
+  activation, Plasma global menu, and explicit replacement/import rollback.
+  Uninstalling KMail is not the fix and must not be required for coexistence.
 
 ### Verify full-client default-handler activation
 

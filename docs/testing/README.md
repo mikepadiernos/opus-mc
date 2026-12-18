@@ -29,8 +29,16 @@ default-changing tests isolate HOME and XDG config, data, cache, state, runtime,
 and search directories. They cover opt-in-only selection, custom-prefix
 discovery, absent and previous handlers, repeated installation, restoration,
 later user changes, registration ownership, and failure rollback. A synthetic
-application owning the inherited mail service name verifies forwarding into the
-existing private session without host-session activation.
+application owning the native profile-specific Opus service verifies forwarding
+into the existing private session without host-session activation. Upgrade
+checks remove a recorded obsolete KMail activation service and payload binary
+while preserving untracked payload files and the real KMail sentinel.
+`applicationactivationtest` covers native service ownership, two independent
+profiles, KMail sentinels, queued startup requests, literal arguments, working
+directories, activation tokens, and explicit forwarding failure.
+`agentactivationtest` runs the real snooze/follow-up callback code in worker
+processes and checks profile routing, unavailable/rejected requests, and no
+native KMail calls.
 `messageformattabbartest` covers default-first ordering, pointer and keyboard
 selection, silent programmatic updates, calendar tabs, dark-accent rendering,
 and right-to-left layout. An opt-in local protocol fixture stack is documented
@@ -62,6 +70,23 @@ Check the optional test-service configuration independently:
 ```sh
 python3 -m unittest tests/dev/test_local_services.py
 ```
+
+Run focused native-activation checks after configuring the development build:
+
+```sh
+cmake --build build-dev --target applicationactivationtest agentactivationtest -j1
+ctest --test-dir build-dev \
+  -R '^(applicationactivationtest|agentactivationtest)$' --output-on-failure
+cmake --build build-install --target kmail \
+  akonadi_snooze_agent akonadi_followupreminder_agent -j1
+timeout 120 bash tests/native-activation-smoke.sh \
+  "$PWD/build-install/bin/opus-mc"
+```
+
+The smoke test creates an empty profile and an activation-disabled disposable
+bus, supplies KMail service sentinels and a failing backend stub, and checks the
+compiled client's native service and repeat launch. It cannot reach the desktop
+wallet or start the real Akonadi server. It is not a real mail/coexistence test.
 
 Run repository checks before submitting documentation or source changes:
 
@@ -125,6 +150,11 @@ enabled and disabled; installer tests, the isolated reader compile, and focused
 tab tests passed after relocation. The full application configure was blocked at
 that time; the released-stack fix above removes that blocker. The inherited Snap
 recipe was syntax-checked, not built or modernized.
+
+The native-activation tests, compiled-client smoke check, and targeted client
+and agent builds pass after removing the direct KontactInterface dependency.
+This verifies the bounded activation slice, not normal-session global menus,
+real backend lifecycles, external credential isolation, or clean packaging.
 
 ## Gaps and follow-ups
 
