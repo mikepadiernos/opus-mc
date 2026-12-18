@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: none
+# SPDX-License-Identifier: BSD-3-Clause
+set -euo pipefail
+
+payload="$(dirname -- "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")")"
+[[ "${AKONADI_INSTANCE:-}" == opus-mc-* && -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] || {
+    printf 'opus-mc: start the application with the opus-mc launcher\n' >&2
+    exit 1
+}
+
+# Return 0 when running, 1 when absent, or 2 when the private bus cannot be queried.
+private_backend_running() {
+    local service owner
+    for service in org.freedesktop.Akonadi.Control org.freedesktop.Akonadi org.freedesktop.Akonadi.Control.lock; do
+        if ! owner="$(dbus-send --session --dest=org.freedesktop.DBus --type=method_call \
+            --print-reply --reply-timeout=2000 /org/freedesktop/DBus \
+            org.freedesktop.DBus.NameHasOwner "string:$service.$AKONADI_INSTANCE" 9>&-)"; then
+            printf 'opus-mc: could not inspect the private Akonadi instance\n' >&2
+            return 2
+        fi
+        [[ "$owner" != *"boolean true"* ]] || return 0
+    done
+    return 1
+}
+
+cleanup() {
+    local status=$?
+    trap - EXIT
+    rm -f -- "$XDG_STATE_HOME/session-bus"
+    if private_backend_running; then
+        if ! akonadictl --instance "$AKONADI_INSTANCE" stop --wait 9>&-; then
+            printf 'opus-mc: could not stop the private Akonadi instance cleanly\n' >&2
+            ((status != 0)) || status=1
+        fi
+    elif [[ "$?" != 1 ]]; then
+        ((status != 0)) || status=1
+    fi
+    exit "$status"
+}
+trap cleanup EXIT
+
+session_file="$(mktemp "$XDG_STATE_HOME/session-bus.XXXXXX")"
+printf '%s\n' "$DBUS_SESSION_BUS_ADDRESS" >"$session_file"
+mv -f -- "$session_file" "$XDG_STATE_HOME/session-bus"
+
+# Helpers must not retain the profile lock after the session has stopped.
+"$payload/bin/kmail" "$@" 9>&-

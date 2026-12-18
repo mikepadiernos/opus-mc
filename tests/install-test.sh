@@ -1,0 +1,427 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: none
+# SPDX-License-Identifier: BSD-3-Clause
+set -euo pipefail
+
+SRC_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+tmp="$(mktemp -d)"
+trap 'rm -rf -- "$tmp"' EXIT
+mkdir -p "$tmp/bin" "$tmp/home"
+mkdir -m 700 "$tmp/runtime"
+calls="$tmp/cmake-calls"
+
+cat >"$tmp/bin/cmake" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\n' "$*" >>"$MOCK_CMAKE_CALLS"
+if [[ "${1:-}" == --version ]]; then
+    printf 'cmake version 99.0.0\n'
+elif [[ "${1:-}" == -S ]]; then
+    source_dir=""
+    build_dir=""
+    prefix=""
+    args=("$@")
+    for ((i = 0; i < ${#args[@]}; i++)); do
+        case "${args[$i]}" in
+            -S) source_dir="${args[$((i + 1))]}" ;;
+            -B) build_dir="${args[$((i + 1))]}" ;;
+            -DCMAKE_INSTALL_PREFIX=*) prefix="${args[$i]#*=}" ;;
+        esac
+    done
+    mkdir -p "$build_dir"
+    printf 'CMAKE_HOME_DIRECTORY:INTERNAL=%s\n' "$source_dir" >"$build_dir/CMakeCache.txt"
+    printf 'CMAKE_INSTALL_PREFIX:PATH=%s\n' "$prefix" >>"$build_dir/CMakeCache.txt"
+    printf 'CMAKE_GENERATOR:INTERNAL=Ninja\n' >>"$build_dir/CMakeCache.txt"
+elif [[ "${1:-}" == --build ]]; then
+    :
+elif [[ "${1:-}" == --install ]]; then
+    build_dir="$2"
+    prefix="$(sed -n 's/^CMAKE_INSTALL_PREFIX:PATH=//p' "$build_dir/CMakeCache.txt")"
+    mkdir -p "$DESTDIR$prefix/bin"
+    cat >"$DESTDIR$prefix/bin/kmail" <<'APP'
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\n' "config=$XDG_CONFIG_HOME" "data=$XDG_DATA_HOME" \
+    "cache=$XDG_CACHE_HOME" "state=$XDG_STATE_HOME" \
+    "instance=$AKONADI_INSTANCE" "bus=$DBUS_SESSION_BUS_ADDRESS" \
+    "argc=$#" >"$MOCK_RUNTIME_LOG"
+printf 'arg=%s\n' "$@" >>"$MOCK_RUNTIME_LOG"
+dbus-send --session --dest=org.freedesktop.DBus --type=method_call --print-reply \
+    /org/freedesktop/DBus org.freedesktop.DBus.GetId >>"$MOCK_RUNTIME_LOG"
+printf 'opus profile\n' >"$XDG_CONFIG_HOME/kmail2rc"
+if [[ "${MOCK_START_AKONADI:-0}" == 1 ]]; then
+    service="org.freedesktop.Akonadi.Control.$AKONADI_INSTANCE"
+    dbus-test-tool echo --session --name="$service" &
+    printf '%s\n' "$!" >"$XDG_STATE_HOME/mock-control-pid"
+    for ((attempt = 0; attempt < 100; attempt++)); do
+        owner="$(dbus-send --session --dest=org.freedesktop.DBus --type=method_call \
+            --print-reply /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner "string:$service")"
+        [[ "$owner" != *"boolean true"* ]] || break
+        sleep 0.05
+    done
+    [[ "$owner" == *"boolean true"* ]] || exit 1
+fi
+exit "${MOCK_KMAIL_EXIT:-0}"
+APP
+    chmod +x "$DESTDIR$prefix/bin/kmail"
+    printf '%s\n' "$prefix/bin/kmail" >"$build_dir/install_manifest.txt"
+    if [[ "${MOCK_BAD_INSTALL:-0}" == 1 ]]; then
+        mkdir -p "$DESTDIR/etc"
+        printf 'must remain staged\n' >"$DESTDIR/etc/opus-mc-test"
+        printf '/etc/opus-mc-test\n' >>"$build_dir/install_manifest.txt"
+    fi
+else
+    printf 'unexpected cmake arguments: %s\n' "$*" >&2
+    exit 2
+fi
+MOCK
+chmod +x "$tmp/bin/cmake"
+printf '#!/usr/bin/env bash\nexit 0\n' >"$tmp/bin/ninja"
+printf '#!/usr/bin/env bash\nexit 0\n' >"$tmp/bin/c++"
+chmod +x "$tmp/bin/ninja" "$tmp/bin/c++"
+cat >"$tmp/bin/akonadictl" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\n' "$*" >>"$MOCK_AKONADI_LOG"
+if [[ -f "$XDG_STATE_HOME/mock-control-pid" ]]; then
+    IFS= read -r controller_pid <"$XDG_STATE_HOME/mock-control-pid"
+    kill "$controller_pid"
+    rm "$XDG_STATE_HOME/mock-control-pid"
+fi
+exit "${MOCK_AKONADI_STOP_EXIT:-0}"
+MOCK
+chmod +x "$tmp/bin/akonadictl"
+
+desktop_env() {
+    env HOME="$tmp/home" \
+        XDG_CONFIG_HOME="$tmp/home/.config" XDG_DATA_HOME="$tmp/home/.local/share" \
+        XDG_STATE_HOME="$tmp/home/.local/state" XDG_CURRENT_DESKTOP=X-Generic \
+        XDG_CACHE_HOME="$tmp/home/.cache" XDG_RUNTIME_DIR="$tmp/runtime" KDE_FULL_SESSION="" \
+        XDG_CONFIG_DIRS="$tmp/empty" XDG_DATA_DIRS="$tmp/empty" KDE_SESSION_VERSION="" \
+        DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent-test-desktop-bus "$@"
+}
+
+run() {
+    local build_dir="$1"
+    shift
+    desktop_env env PATH="$tmp/bin:$PATH" CXX="$tmp/bin/c++" \
+        MOCK_CMAKE_CALLS="$calls" "$SRC_DIR/install.sh" --build-dir "$build_dir" "$@"
+}
+
+contains() {
+    grep -Fq -- "$2" "$1" || {
+        printf 'expected %s to contain %s\n' "$1" "$2" >&2
+        exit 1
+    }
+}
+
+output="$(run "$tmp/build" --help)"
+contains <(printf '%s' "$output") 'Usage: ./install.sh'
+contains <(printf '%s' "$output") '--default-mail'
+output="$(run "$tmp/build" --deps)"
+contains <(printf '%s' "$output") 'sudo pacman -S --needed'
+
+prefix="$tmp/install prefix"
+payload="$prefix/lib/opus-mc"
+desktop_id=io.github.mikepadiernos.opus-mc.desktop
+desktop="$prefix/share/applications/$desktop_id"
+mkdir -p "$prefix/bin" "$prefix/share/applications" "$tmp/home/.config"
+printf 'native kmail\n' >"$prefix/bin/kmail"
+printf 'native desktop\n' >"$prefix/share/applications/org.kde.kmail2.desktop"
+printf 'native profile\n' >"$tmp/home/.config/kmail2rc"
+output="$(run "$tmp/build" --check --cross-platform --prefix "$prefix")"
+contains <(printf '%s' "$output") 'Configuration succeeded'
+contains "$calls" '-DOPUS_MC_ENABLE_CROSS_PLATFORM_SUPPORT=ON'
+contains "$calls" "-DCMAKE_INSTALL_PREFIX=$payload"
+contains "$prefix/bin/kmail" 'native kmail'
+[[ ! -e "$payload/bin/kmail" ]]
+
+output="$(run "$tmp/build" --build-only --prefix "$prefix" --jobs 2)"
+contains <(printf '%s' "$output") 'Build succeeded'
+contains "$calls" '--parallel 2'
+[[ ! -e "$payload/bin/kmail" ]]
+
+output="$(run "$tmp/build" --prefix "$prefix")"
+contains <(printf '%s' "$output") 'files installed'
+[[ -x "$payload/bin/kmail" && -x "$prefix/bin/opus-mc" ]]
+contains "$prefix/bin/kmail" 'native kmail'
+contains "$prefix/share/applications/org.kde.kmail2.desktop" 'native desktop'
+contains "$desktop" 'Name=Plasma Opus Mail Client'
+desktop-file-validate "$desktop"
+contains "$desktop" 'MimeType=x-scheme-handler/mailto;'
+[[ ! -e "$tmp/home/.local/state/opus-mc/default-mail.json" ]]
+[[ ! -e "$tmp/home/.config/mimeapps.list" ]]
+
+for action in --check --build-only --deps --uninstall; do
+    if output="$(run "$tmp/build" "$action" --default-mail --prefix "$prefix" 2>&1)"; then
+        printf 'installer unexpectedly combined default selection with %s\n' "$action" >&2
+        exit 1
+    fi
+    contains <(printf '%s' "$output") '--default-mail requires installation'
+done
+printf '#!/usr/bin/env bash\nprintf "0\\n"\n' >"$tmp/bin/id"
+chmod +x "$tmp/bin/id"
+if output="$(run "$tmp/build" --default-mail --system 2>&1)"; then
+    printf 'installer unexpectedly allowed root to select a desktop user default\n' >&2
+    exit 1
+fi
+contains <(printf '%s' "$output") '--default-mail must run as your desktop user'
+rm "$tmp/bin/id"
+
+profile="$tmp/profile"
+runtime_log="$tmp/runtime-log"
+akonadi_log="$tmp/akonadi-log"
+launch() {
+    env HOME="$tmp/home" PATH="$tmp/bin:$PATH" \
+        OPUS_MC_PROFILE_ROOT="$profile" MOCK_RUNTIME_LOG="$runtime_log" \
+        MOCK_AKONADI_LOG="$akonadi_log" \
+        DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent-native-kmail-bus \
+        "$prefix/bin/opus-mc" "$@"
+}
+literal_subject="A quoted subject; \$(not a command)"
+MOCK_AKONADI_STOP_EXIT=4 launch --subject "$literal_subject" 'mailto:alice@example.test'
+contains "$runtime_log" "config=$profile/config"
+contains "$runtime_log" "data=$profile/data"
+contains "$runtime_log" "cache=$profile/cache"
+contains "$runtime_log" "state=$profile/state"
+contains "$runtime_log" 'instance=opus-mc-'
+contains "$runtime_log" 'argc=3'
+contains "$runtime_log" "arg=$literal_subject"
+instance="$(sed -n 's/^instance=//p' "$runtime_log")"
+[[ ! -e "$akonadi_log" ]]
+MOCK_START_AKONADI=1 launch
+contains "$akonadi_log" "--instance $instance stop --wait"
+[[ ! -e "$profile/state/mock-control-pid" ]]
+if output="$(MOCK_START_AKONADI=1 MOCK_AKONADI_STOP_EXIT=4 launch 2>&1)"; then
+    printf 'launcher unexpectedly swallowed a backend shutdown failure\n' >&2
+    exit 1
+fi
+contains <(printf '%s' "$output") 'could not stop the private Akonadi instance cleanly'
+contains "$tmp/home/.config/kmail2rc" 'native profile'
+contains "$profile/config/kmail2rc" 'opus profile'
+[[ ! -e "$profile/state/session-bus" ]]
+if MOCK_KMAIL_EXIT=7 launch; then
+    printf 'launcher unexpectedly swallowed an application failure\n' >&2
+    exit 1
+else
+    [[ "$?" == 7 ]]
+fi
+
+exec {lock_fd}>"$profile/state/launcher.lock"
+flock "$lock_fd"
+if output="$(launch 2>&1)"; then
+    printf 'launcher unexpectedly allowed concurrent access to its profile\n' >&2
+    exit 1
+fi
+contains <(printf '%s' "$output") 'already running'
+flock -u "$lock_fd"
+exec {lock_fd}>&-
+
+# A synthetic owner on the real private bus receives a second mailto launch.
+cp "$payload/bin/kmail" "$tmp/original-payload"
+cat >"$payload/bin/kmail" <<'APP'
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ -e "$MOCK_HOLD.started" ]]; then
+    printf 'bus=%s\n' "$DBUS_SESSION_BUS_ADDRESS" >"$MOCK_FORWARD_LOG"
+    printf 'arg=%s\n' "$@" >>"$MOCK_FORWARD_LOG"
+    exit 0
+fi
+touch "$MOCK_HOLD.started"
+dbus-test-tool echo --session --name=org.kde.kmail &
+owner_pid=$!
+trap 'kill "$owner_pid"; wait "$owner_pid" || true' EXIT
+for ((attempt = 0; attempt < 200; attempt++)); do
+    [[ -e "$MOCK_HOLD" ]] || exit 0
+    sleep 0.05
+done
+exit 1
+APP
+export MOCK_HOLD="$tmp/hold" MOCK_FORWARD_LOG="$tmp/forward-log"
+touch "$MOCK_HOLD"
+launch &
+running=$!
+for ((attempt = 0; attempt < 100; attempt++)); do
+    if [[ -s "$profile/state/session-bus" ]]; then
+        private_bus="$(cat "$profile/state/session-bus")"
+        if owner="$(DBUS_SESSION_BUS_ADDRESS="$private_bus" dbus-send --session \
+            --dest=org.freedesktop.DBus --type=method_call --print-reply \
+            /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner string:org.kde.kmail)" &&
+            [[ "$owner" == *"boolean true"* ]]; then
+            break
+        fi
+    fi
+    sleep 0.05
+done
+launch --subject "$literal_subject" 'mailto:second@example.test?body=Keep%20this'
+contains "$MOCK_FORWARD_LOG" "bus=$private_bus"
+contains "$MOCK_FORWARD_LOG" "arg=$literal_subject"
+contains "$MOCK_FORWARD_LOG" 'arg=mailto:second@example.test?body=Keep%20this'
+kill -0 "$running"
+rm "$MOCK_HOLD"
+wait "$running"
+[[ ! -e "$profile/state/session-bus" ]]
+cp "$tmp/original-payload" "$payload/bin/kmail"
+unset MOCK_HOLD MOCK_FORWARD_LOG
+
+output="$(run "$tmp/build" --prefix "$prefix")"
+contains <(printf '%s' "$output") 'files installed'
+contains "$prefix/bin/kmail" 'native kmail'
+contains "$profile/config/kmail2rc" 'opus profile'
+
+output="$(run "$tmp/build" --prefix "$prefix" --default-mail)"
+contains <(printf '%s' "$output") 'Default mailto handler selected'
+[[ -f "$tmp/home/.local/state/opus-mc/default-mail.json" ]]
+[[ -f "$tmp/home/.local/share/applications/$desktop_id" ]]
+
+export MOCK_BAD_INSTALL=1
+if output="$(run "$tmp/build" --prefix "$prefix" 2>&1)"; then
+    printf 'installer unexpectedly installed a file outside its private payload\n' >&2
+    exit 1
+fi
+unset MOCK_BAD_INSTALL
+contains <(printf '%s' "$output") 'outside the private payload'
+contains "$prefix/bin/kmail" 'native kmail'
+[[ -x "$prefix/bin/opus-mc" ]]
+
+if output="$(run "$tmp/build" --prefix "$tmp/other-prefix" 2>&1)"; then
+    printf 'installer unexpectedly reused a build tree for another prefix\n' >&2
+    exit 1
+fi
+contains <(printf '%s' "$output") 'uninstall it first'
+
+output="$(run "$tmp/build" --clean --check --prefix "$prefix")"
+contains <(printf '%s' "$output") 'Configuration succeeded'
+[[ -f "$tmp/build/install_manifest.txt" ]]
+output="$(run "$tmp/build" --uninstall)"
+contains <(printf '%s' "$output") 'installed files'
+[[ ! -e "$prefix/bin/opus-mc" && ! -e "$payload/bin/kmail" && ! -e "$desktop" ]]
+[[ ! -e "$tmp/home/.local/share/applications/$desktop_id" ]]
+[[ ! -e "$tmp/home/.local/state/opus-mc/default-mail.json" ]]
+contains "$prefix/bin/kmail" 'native kmail'
+contains "$prefix/share/applications/org.kde.kmail2.desktop" 'native desktop'
+contains "$tmp/home/.config/kmail2rc" 'native profile'
+contains "$profile/config/kmail2rc" 'opus profile'
+
+output="$(run "$tmp/build" --prefix "$prefix")"
+[[ -x "$prefix/bin/opus-mc" ]]
+cp "$tmp/build/install_manifest.txt" "$tmp/good-manifest"
+printf '%s\n' "$prefix/bin/kmail" >>"$tmp/build/install_manifest.txt"
+if output="$(run "$tmp/build" --uninstall 2>&1)"; then
+    printf 'uninstaller unexpectedly accepted the native KMail binary\n' >&2
+    exit 1
+fi
+[[ -x "$prefix/bin/opus-mc" ]]
+contains "$prefix/bin/kmail" 'native kmail'
+cp "$tmp/good-manifest" "$tmp/build/install_manifest.txt"
+run "$tmp/build" --uninstall >/dev/null
+
+printf '/etc/passwd\n' >"$tmp/build/install_manifest.txt"
+if output="$(run "$tmp/build" --uninstall 2>&1)"; then
+    printf 'uninstaller unexpectedly accepted a path outside the prefix\n' >&2
+    exit 1
+fi
+contains <(printf '%s' "$output") 'refusing to remove manifest path outside'
+
+mkdir -p "$tmp/not-a-build"
+touch "$tmp/not-a-build/keep"
+if output="$(run "$tmp/not-a-build" --clean --check --prefix "$prefix" 2>&1)"; then
+    printf 'installer unexpectedly cleaned a non-CMake directory\n' >&2
+    exit 1
+fi
+contains <(printf '%s' "$output") 'not a CMake build tree'
+[[ -f "$tmp/not-a-build/keep" ]]
+
+if output="$(run "$tmp/build" --check --jobs 0 2>&1)"; then
+    printf 'installer unexpectedly accepted an invalid job count\n' >&2
+    exit 1
+fi
+contains <(printf '%s' "$output") '--jobs needs a positive integer'
+
+if output="$(run "$tmp/build" --check --jobs 2 --prefix 2>&1)"; then
+    printf 'installer unexpectedly accepted an empty prefix\n' >&2
+    exit 1
+fi
+if output="$(run "$tmp/build" --check --prefix --system 2>&1)"; then
+    printf 'installer unexpectedly consumed another option as its prefix\n' >&2
+    exit 1
+fi
+
+if output="$(run "$tmp/build" --check -DCMAKE_INSTALL_PREFIX=/tmp/elsewhere 2>&1)"; then
+    printf 'installer unexpectedly accepted a CMake install-prefix override\n' >&2
+    exit 1
+fi
+contains <(printf '%s' "$output") 'set the install location with --prefix'
+
+if output="$(run "$tmp/build" --check --prefix "$tmp/quote\"prefix" 2>&1)"; then
+    printf 'installer unexpectedly accepted a CMake-unsafe prefix\n' >&2
+    exit 1
+fi
+contains <(printf '%s' "$output") 'install prefix cannot contain'
+
+mkdir -p "$tmp/legacy-build"
+printf 'CMAKE_HOME_DIRECTORY:INTERNAL=%s\nCMAKE_INSTALL_PREFIX:PATH=%s\n' \
+    "$SRC_DIR" "$prefix" >"$tmp/legacy-build/CMakeCache.txt"
+printf '%s\n' "$prefix/bin/kmail" >"$tmp/legacy-build/install_manifest.txt"
+if output="$(run "$tmp/legacy-build" --uninstall 2>&1)"; then
+    printf 'uninstaller unexpectedly accepted a legacy KMail installation\n' >&2
+    exit 1
+fi
+contains <(printf '%s' "$output") 'legacy install layout'
+contains "$prefix/bin/kmail" 'native kmail'
+
+# Exercise real CMake DESTDIR manifests, including shared-library symlinks.
+mkdir -p "$tmp/source/packaging"
+cp "$SRC_DIR/install.sh" "$tmp/source/install.sh"
+cp "$SRC_DIR/packaging/opus-mc" "$SRC_DIR/packaging/opus-mc-session" "$tmp/source/packaging/"
+cp "$SRC_DIR/packaging/default-mail.py" "$tmp/source/packaging/"
+cat >"$tmp/source/app" <<'APP'
+#!/usr/bin/env bash
+printf 'desktop launched\n' >"$MOCK_DESKTOP_LOG"
+printf 'arg=%s\n' "$@" >>"$MOCK_DESKTOP_LOG"
+APP
+printf 'fixture desktop\n' >"$tmp/source/native.desktop"
+cat >"$tmp/source/CMakeLists.txt" <<'CMAKE'
+cmake_minimum_required(VERSION 3.30)
+project(installer_fixture NONE)
+install(PROGRAMS app DESTINATION bin RENAME kmail)
+install(FILES native.desktop DESTINATION share/applications RENAME org.kde.kmail2.desktop)
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/libfixture.so.1" "fixture library\n")
+file(CREATE_LINK libfixture.so.1 "${CMAKE_CURRENT_BINARY_DIR}/libfixture.so" SYMBOLIC)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/libfixture.so"
+    "${CMAKE_CURRENT_BINARY_DIR}/libfixture.so.1" DESTINATION lib)
+CMAKE
+fixture_prefix="$tmp/real prefix % \`"
+desktop_env "$tmp/source/install.sh" --build-dir "$tmp/real-build" \
+    --prefix "$fixture_prefix" --default-mail >/dev/null
+[[ -L "$fixture_prefix/lib/opus-mc/lib/libfixture.so" ]]
+[[ -x "$fixture_prefix/bin/opus-mc" ]]
+desktop-file-validate "$fixture_prefix/share/applications/$desktop_id"
+desktop_env env PATH="$tmp/bin:$PATH" MOCK_AKONADI_LOG="$akonadi_log" \
+    MOCK_DESKTOP_LOG="$tmp/desktop-log" OPUS_MC_PROFILE_ROOT="$tmp/desktop-profile" \
+    dbus-run-session -- gio launch "$fixture_prefix/share/applications/$desktop_id"
+for ((attempt = 0; attempt < 100; attempt++)); do
+    [[ ! -f "$tmp/desktop-log" ]] || break
+    sleep 0.05
+done
+contains "$tmp/desktop-log" 'desktop launched'
+flock --wait 5 "$tmp/desktop-profile/state/launcher.lock" true
+rm "$tmp/desktop-log"
+desktop_env env PATH="$tmp/bin:$PATH" MOCK_AKONADI_LOG="$akonadi_log" \
+    MOCK_DESKTOP_LOG="$tmp/desktop-log" OPUS_MC_PROFILE_ROOT="$tmp/desktop-profile" \
+    dbus-run-session -- gio open 'mailto:integration@example.test?subject=100%25'
+for ((attempt = 0; attempt < 100; attempt++)); do
+    [[ ! -f "$tmp/desktop-log" ]] || break
+    sleep 0.05
+done
+contains "$tmp/desktop-log" 'arg=mailto:integration@example.test?subject=100%25'
+flock --wait 5 "$tmp/desktop-profile/state/launcher.lock" true
+output="$(desktop_env "$tmp/source/install.sh" --build-dir "$tmp/real-build" \
+    --uninstall)"
+if [[ -e "$fixture_prefix/bin/opus-mc" || -e "$fixture_prefix/lib/opus-mc/lib/libfixture.so" ]]; then
+    printf 'real-CMake uninstall left installed files behind: %s\n' "$output" >&2
+    cat "$tmp/real-build/install_manifest.txt" >&2
+    exit 1
+fi
+
+echo "Installer tests passed."
