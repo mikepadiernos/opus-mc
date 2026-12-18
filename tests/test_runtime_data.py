@@ -62,6 +62,7 @@ class RuntimeDataTest(unittest.TestCase):
             ("graphresource.desktop", "akonadi_graph_resource"),
             ("custom.desktop", "unknown_resource"),
             ("migrationagent.desktop", "akonadi_migration_agent"),
+            ("newmailnotifieragent.desktop", "akonadi_newmailnotifier_agent"),
         ):
             self.descriptor(self.source, name, executable)
         icons = self.source / "icons/test-theme"

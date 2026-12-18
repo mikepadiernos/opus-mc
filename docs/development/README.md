@@ -93,6 +93,6 @@ configuration files manually.
 ## Related documentation
 
 [Architecture](architecture.md) | [Workspace layout](layout.md) |
-[Qt models and feature services](feature-services.md) |
+[Global foundations and feature services](feature-services.md) |
 [Language and UI options](language-and-ui-options.md) |
 [Build performance](performance.md) | [Testing](../testing/README.md)

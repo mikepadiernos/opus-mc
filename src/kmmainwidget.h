@@ -67,6 +67,7 @@ class WebHitTestResult;
 
 namespace KMail
 {
+class FolderAccordion;
 class SearchWindowDialog;
 class VacationScriptIndicatorWidget;
 class TagActionManager;
@@ -631,6 +632,7 @@ private:
     QSharedPointer<MailCommon::FolderSettings> mCurrentFolderSettings;
 
     MailCommon::FolderTreeWidget *mFolderTreeWidget = nullptr;
+    KMail::FolderAccordion *mFolderAccordion = nullptr;
 
     KMail::VacationScriptIndicatorWidget *mVacationScriptIndicator = nullptr;
     bool mVacationIndicatorActive = false;

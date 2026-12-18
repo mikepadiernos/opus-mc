@@ -49,13 +49,22 @@ tracked in [#47](https://github.com/mikepadiernos/opus-mc/issues/47).
 
 ## In scope
 
-The roadmap is organized into nine feature and quality areas, each tracked by
-its own [roadmap milestone](../ROADMAP.md#feature-milestones):
+The roadmap starts with Global foundations before the existing nine feature and
+quality areas, each tracked by its own
+[roadmap milestone](../ROADMAP.md#feature-milestones):
 
-- **Mail:** Modernize inherited KMail account, sync, reading, composing, search,
+- **Global:** Establish shared native identity, installation, shell/service
+  contracts, feature flags, credential/account ownership, accessibility and
+  localization rules, baselines, and test infrastructure. Provide a global
+  Accounts window separate from Settings, reusable by all enabled features. Keep
+  new optional feature foundations gated and lazy; a flag does not establish
+  backend or provider support.
+- **Mail:** Modernize inherited KMail sync, reading, composing, search,
   organization, and privacy workflows. Preserve supported provider and protocol
   behavior; evaluate IMAP, SMTP, POP3, JMAP, OAuth, and Microsoft/Exchange
-  support against the actual stack and real providers.
+  support against the actual stack and real providers. Use the Global account
+  manager for setup and authorization; keep mail identities, folders,
+  transports, and delivery recovery owned by Mail.
 - **Calendar:** Plan an optional calendar workspace and agenda panel for events,
   reminders, and mail invitations, using verified KDE PIM services. Coordinate
   task presentation with the Tasks area; do not make calendar a dependency of
@@ -87,10 +96,18 @@ its own [roadmap milestone](../ROADMAP.md#feature-milestones):
   and keep code-health work behavior-preserving. Keep this track focused on
   quality and release readiness rather than unscoped new functionality.
 
-Across all nine areas, favor reliable synchronization and offline state, visible
+Across all areas, favor reliable synchronization and offline state, visible
 local storage behavior, durable drafts and outgoing mail, inspectable search and
 automation, privacy-conscious credential and remote-content handling, and clear
 recovery when an optional service is unavailable.
+
+Global establishes minimal reusable foundations, not every future feature's
+implementation ahead of Mail. New optional workspaces and their feature-only
+adapters default off until explicitly enabled and verified. Preserve inherited
+mail behavior and recipient completion. The
+[feature and account contracts](../development/feature-services.md#global-foundations-m00)
+define activation, consent, shared account bindings, and failure isolation;
+local Notes or Tasks must not require a cloud account.
 
 ## Plasma Opus app suite
 
