@@ -14,6 +14,7 @@ using PimCommon::BroadcastStatus;
 #include "kmmainwin.h"
 #include "kmreadermainwin.h"
 #include "kmundoredomanager.h"
+#include "opusmcdbus.h"
 
 #if !KMAIL_FORCE_DISABLE_AKONADI_SEARCH
 #include "search/checkindexingmanager.h"
@@ -139,7 +140,6 @@ KMKernel::KMKernel(QObject *parent)
     mSystemNetworkStatus = PimCommon::NetworkManager::self()->isOnline();
 
     Akonadi::AttributeFactory::registerAttribute<Akonadi::SearchDescriptionAttribute>();
-    QDBusConnection::sessionBus().registerService(u"org.kde.kmail"_s);
     qCDebug(KMAIL_LOG) << "Starting up...";
 
     mySelf = this;
@@ -580,11 +580,14 @@ int KMKernel::viewMessage(const QString &messageFile)
 
 void KMKernel::raise()
 {
-    QDBusInterface iface(u"org.kde.kmail"_s, u"/MainApplication"_s, u"org.kde.PIMUniqueApplication"_s, QDBusConnection::sessionBus());
-    QDBusReply<int> reply;
-    if (!iface.isValid() || !(reply = iface.call(u"newInstance"_s)).isValid()) {
+    QDBusInterface iface(OpusMC::dbusServiceName(qEnvironmentVariable("AKONADI_INSTANCE")),
+                         QString::fromLatin1(OpusMC::activationPath),
+                         QString::fromLatin1(OpusMC::activationInterface),
+                         QDBusConnection::sessionBus());
+    QDBusReply<void> reply;
+    if (!iface.isValid() || !(reply = iface.call(u"Activate"_s, QStringList{QCoreApplication::applicationName()}, QDir::currentPath(), QString())).isValid()) {
         const QDBusError err = iface.lastError();
-        qCritical() << "Communication problem with KMail. "
+        qCritical() << "Communication problem with Opus MC. "
                     << "Error message was:" << err.name() << ": \"" << err.message() << "\"";
     }
 }

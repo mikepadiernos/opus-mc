@@ -6,9 +6,10 @@
 
 #include "followupremindershowmessagejob.h"
 #include "followupreminderagent_debug.h"
+#include "src/opusmcdbus.h"
 #include <QDBusConnection>
-#include <QDBusConnectionInterface>
 #include <QDBusInterface>
+#include <QDBusReply>
 using namespace Qt::Literals::StringLiterals;
 
 FollowUpReminderShowMessageJob::FollowUpReminderShowMessageJob(Akonadi::Item::Id id, QObject *parent)
@@ -26,19 +27,13 @@ void FollowUpReminderShowMessageJob::start()
         deleteLater();
         return;
     }
-    const QString kmailInterface = u"org.kde.kmail"_s;
-    if (QDBusReply<bool> reply = QDBusConnection::sessionBus().interface()->isServiceRegistered(kmailInterface); !reply.isValid() || !reply.value()) {
-        // Program is not already running, so start it
-        if (!QDBusConnection::sessionBus().interface()->startService(u"org.kde.kmail"_s).isValid()) {
-            qCDebug(FOLLOWUPREMINDERAGENT_LOG) << " Can not start kmail";
-            deleteLater();
-            return;
-        }
-    }
-    if (QDBusInterface kmail(kmailInterface, u"/KMail"_s, u"org.kde.kmail.kmail"_s); kmail.isValid()) {
-        kmail.call(u"showMail"_s, mId);
-    } else {
-        qCWarning(FOLLOWUPREMINDERAGENT_LOG) << "Impossible to access to DBus interface";
+    QDBusInterface application(OpusMC::dbusServiceName(qEnvironmentVariable("AKONADI_INSTANCE")),
+                               u"/KMail"_s,
+                               u"org.kde.kmail.kmail"_s,
+                               QDBusConnection::sessionBus());
+    const QDBusReply<bool> reply = application.call(u"showMail"_s, mId);
+    if (!reply.isValid() || !reply.value()) {
+        qCWarning(FOLLOWUPREMINDERAGENT_LOG) << "Cannot show the message in the Opus MC profile:" << reply.error().message();
     }
     deleteLater();
 }

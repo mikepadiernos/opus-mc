@@ -33,12 +33,21 @@ elif [[ "${1:-}" == -S ]]; then
     printf 'CMAKE_INSTALL_PREFIX:PATH=%s\n' "$prefix" >>"$build_dir/CMakeCache.txt"
     printf 'CMAKE_GENERATOR:INTERNAL=Ninja\n' >>"$build_dir/CMakeCache.txt"
 elif [[ "${1:-}" == --build ]]; then
-    :
+    printf '[1/2] Mock compilation started\n'
+    printf 'Mock compiler diagnostic\n' >&2
+    if [[ -n "${MOCK_BUILD_WAIT_FILE:-}" ]]; then
+        for ((attempt = 0; attempt < 200; attempt++)); do
+            [[ ! -e "$MOCK_BUILD_WAIT_FILE" ]] || break
+            sleep 0.05
+        done
+        [[ -e "$MOCK_BUILD_WAIT_FILE" ]] || exit 1
+    fi
+    exit "${MOCK_BUILD_EXIT:-0}"
 elif [[ "${1:-}" == --install ]]; then
     build_dir="$2"
     prefix="$(sed -n 's/^CMAKE_INSTALL_PREFIX:PATH=//p' "$build_dir/CMakeCache.txt")"
     mkdir -p "$DESTDIR$prefix/bin"
-    cat >"$DESTDIR$prefix/bin/kmail" <<'APP'
+    cat >"$DESTDIR$prefix/bin/opus-mc" <<'APP'
 #!/usr/bin/env bash
 set -euo pipefail
 printf '%s\n' "config=$XDG_CONFIG_HOME" "data=$XDG_DATA_HOME" \
@@ -49,6 +58,18 @@ printf 'arg=%s\n' "$@" >>"$MOCK_RUNTIME_LOG"
 dbus-send --session --dest=org.freedesktop.DBus --type=method_call --print-reply \
     /org/freedesktop/DBus org.freedesktop.DBus.GetId >>"$MOCK_RUNTIME_LOG"
 printf 'opus profile\n' >"$XDG_CONFIG_HOME/kmail2rc"
+if [[ "${MOCK_READ_APPEARANCE:-0}" == 1 ]]; then
+    printf 'style=%s\n' "$(kreadconfig6 --file kdeglobals --group KDE --key widgetStyle)" >>"$MOCK_RUNTIME_LOG"
+    printf 'style-setting=%s\n' "$(kreadconfig6 --file starklyrc --group Common --key test)" >>"$MOCK_RUNTIME_LOG"
+    printf 'host-mail=%s\n' "$(kreadconfig6 --file kmail2rc --group Private --key token --default isolated)" >>"$MOCK_RUNTIME_LOG"
+    IFS=: read -r -a data_dirs <<<"$XDG_DATA_DIRS"
+    for data_dir in "${data_dirs[@]}"; do
+        if [[ -f "$data_dir/icons/test-theme/index.theme" ]]; then
+            printf 'user-icon-theme=available\n' >>"$MOCK_RUNTIME_LOG"
+            break
+        fi
+    done
+fi
 if [[ "${MOCK_START_AKONADI:-0}" == 1 ]]; then
     service="org.freedesktop.Akonadi.Control.$AKONADI_INSTANCE"
     dbus-test-tool echo --session --name="$service" &
@@ -63,8 +84,8 @@ if [[ "${MOCK_START_AKONADI:-0}" == 1 ]]; then
 fi
 exit "${MOCK_KMAIL_EXIT:-0}"
 APP
-    chmod +x "$DESTDIR$prefix/bin/kmail"
-    printf '%s\n' "$prefix/bin/kmail" >"$build_dir/install_manifest.txt"
+    chmod +x "$DESTDIR$prefix/bin/opus-mc"
+    printf '%s\n' "$prefix/bin/opus-mc" >"$build_dir/install_manifest.txt"
     if [[ "${MOCK_BAD_INSTALL:-0}" == 1 ]]; then
         mkdir -p "$DESTDIR/etc"
         printf 'must remain staged\n' >"$DESTDIR/etc/opus-mc-test"
@@ -134,16 +155,45 @@ contains <(printf '%s' "$output") 'Configuration succeeded'
 contains "$calls" '-DOPUS_MC_ENABLE_CROSS_PLATFORM_SUPPORT=ON'
 contains "$calls" "-DCMAKE_INSTALL_PREFIX=$payload"
 contains "$prefix/bin/kmail" 'native kmail'
-[[ ! -e "$payload/bin/kmail" ]]
+[[ ! -e "$payload/bin/opus-mc" ]]
 
 output="$(run "$tmp/build" --build-only --prefix "$prefix" --jobs 2)"
 contains <(printf '%s' "$output") 'Build succeeded'
+contains <(printf '%s' "$output") '[1/2] Mock compilation started'
+contains <(printf '%s' "$output") 'Mock compiler diagnostic'
+contains "$tmp/build/install-logs/build.log" '[1/2] Mock compilation started'
+contains "$tmp/build/install-logs/build.log" 'Mock compiler diagnostic'
 contains "$calls" '--parallel 2'
-[[ ! -e "$payload/bin/kmail" ]]
+[[ ! -e "$payload/bin/opus-mc" ]]
+
+MOCK_BUILD_WAIT_FILE="$tmp/release-build" run "$tmp/build" --build-only --prefix "$prefix" --jobs 2 \
+    >"$tmp/live-build-output" 2>&1 &
+build_pid=$!
+for ((attempt = 0; attempt < 100; attempt++)); do
+    if grep -Fq '[1/2] Mock compilation started' "$tmp/live-build-output"; then
+        break
+    fi
+    sleep 0.05
+done
+if ! grep -Fq '[1/2] Mock compilation started' "$tmp/live-build-output" || ! kill -0 "$build_pid" 2>/dev/null; then
+    touch "$tmp/release-build"
+    wait "$build_pid" || true
+    printf 'installer did not display build progress while the build was running\n' >&2
+    exit 1
+fi
+touch "$tmp/release-build"
+wait "$build_pid"
+
+if output="$(MOCK_BUILD_EXIT=7 run "$tmp/build" --build-only --prefix "$prefix" 2>&1)"; then
+    printf 'installer unexpectedly accepted a failed build\n' >&2
+    exit 1
+fi
+contains <(printf '%s' "$output") 'build failed; full log:'
+contains "$tmp/build/install-logs/build.log" 'Mock compiler diagnostic'
 
 output="$(run "$tmp/build" --prefix "$prefix")"
 contains <(printf '%s' "$output") 'files installed'
-[[ -x "$payload/bin/kmail" && -x "$prefix/bin/opus-mc" ]]
+[[ -x "$payload/bin/opus-mc" && -x "$prefix/bin/opus-mc" ]]
 contains "$prefix/bin/kmail" 'native kmail'
 contains "$prefix/share/applications/org.kde.kmail2.desktop" 'native desktop'
 contains "$desktop" 'Name=Plasma Opus Mail Client'
@@ -189,6 +239,27 @@ contains "$runtime_log" 'argc=3'
 contains "$runtime_log" "arg=$literal_subject"
 instance="$(sed -n 's/^instance=//p' "$runtime_log")"
 [[ ! -e "$akonadi_log" ]]
+mkdir -p "$tmp/home/.local/share/icons/test-theme"
+printf 'theme\n' >"$tmp/home/.local/share/icons/test-theme/index.theme"
+printf '[KDE]\nwidgetStyle=DesktopTestStyle\n' >"$tmp/home/.config/kdeglobals"
+printf '[Common]\ntest=desktop-setting\n' >"$tmp/home/.config/starklyrc"
+printf '\n[Private]\ntoken=host-secret\n' >>"$tmp/home/.config/kmail2rc"
+MOCK_READ_APPEARANCE=1 XDG_CONFIG_HOME="$tmp/home/.config" \
+    XDG_DATA_HOME="$tmp/home/.local/share" launch
+contains "$runtime_log" 'style=DesktopTestStyle'
+contains "$runtime_log" 'style-setting=desktop-setting'
+contains "$runtime_log" 'host-mail=isolated'
+contains "$runtime_log" 'user-icon-theme=available'
+printf '[KDE]\nwidgetStyle=ChangedDesktopStyle\n' >"$tmp/home/.config/kdeglobals"
+MOCK_READ_APPEARANCE=1 XDG_CONFIG_HOME="$tmp/home/.config" \
+    XDG_DATA_HOME="$tmp/home/.local/share" launch
+contains "$runtime_log" 'style=ChangedDesktopStyle'
+contains "$tmp/home/.config/kdeglobals" 'widgetStyle=ChangedDesktopStyle'
+contains "$tmp/home/.config/kmail2rc" 'token=host-secret'
+if compgen -G "$profile/state/desktop-appearance.*" >/dev/null; then
+    printf 'launcher left temporary appearance settings behind\n' >&2
+    exit 1
+fi
 MOCK_START_AKONADI=1 launch
 contains "$akonadi_log" "--instance $instance stop --wait"
 [[ ! -e "$profile/state/mock-control-pid" ]]
@@ -218,8 +289,8 @@ flock -u "$lock_fd"
 exec {lock_fd}>&-
 
 # A synthetic owner on the real private bus receives a second mailto launch.
-cp "$payload/bin/kmail" "$tmp/original-payload"
-cat >"$payload/bin/kmail" <<'APP'
+cp "$payload/bin/opus-mc" "$tmp/original-payload"
+cat >"$payload/bin/opus-mc" <<'APP'
 #!/usr/bin/env bash
 set -euo pipefail
 if [[ -e "$MOCK_HOLD.started" ]]; then
@@ -228,7 +299,8 @@ if [[ -e "$MOCK_HOLD.started" ]]; then
     exit 0
 fi
 touch "$MOCK_HOLD.started"
-dbus-test-tool echo --session --name=org.kde.kmail &
+service_hash="$(printf '%s' "$AKONADI_INSTANCE" | sha256sum)"
+dbus-test-tool echo --session --name="io.github.mikepadiernos.opus_mc.p${service_hash:0:16}" &
 owner_pid=$!
 trap 'kill "$owner_pid"; wait "$owner_pid" || true' EXIT
 for ((attempt = 0; attempt < 200; attempt++)); do
@@ -246,7 +318,8 @@ for ((attempt = 0; attempt < 100; attempt++)); do
         private_bus="$(cat "$profile/state/session-bus")"
         if owner="$(DBUS_SESSION_BUS_ADDRESS="$private_bus" dbus-send --session \
             --dest=org.freedesktop.DBus --type=method_call --print-reply \
-            /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner string:org.kde.kmail)" &&
+            /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner \
+            "string:io.github.mikepadiernos.opus_mc.p$(printf '%s' "$instance" | sha256sum | cut -c1-16)")" &&
             [[ "$owner" == *"boolean true"* ]]; then
             break
         fi
@@ -261,11 +334,29 @@ kill -0 "$running"
 rm "$MOCK_HOLD"
 wait "$running"
 [[ ! -e "$profile/state/session-bus" ]]
-cp "$tmp/original-payload" "$payload/bin/kmail"
+cp "$tmp/original-payload" "$payload/bin/opus-mc"
 unset MOCK_HOLD MOCK_FORWARD_LOG
 
+legacy_service="$payload/share/dbus-1/services/org.kde.kmail.service"
+mkdir -p "$(dirname "$legacy_service")"
+printf 'installer-owned legacy service\n' >"$legacy_service"
+printf '%s\n' "$legacy_service" >>"$tmp/build/install_manifest.txt"
+printf 'installer-owned legacy binary\n' >"$payload/bin/kmail"
+printf '%s\n' "$payload/bin/kmail" >>"$tmp/build/install_manifest.txt"
+printf 'untracked file\n' >"$payload/bin/untracked"
 output="$(run "$tmp/build" --prefix "$prefix")"
 contains <(printf '%s' "$output") 'files installed'
+if [[ -e "$legacy_service" ]]; then
+    printf 'upgrade kept an obsolete KMail activation service\n' >&2
+    exit 1
+fi
+[[ ! -e "$payload/bin/kmail" ]]
+if grep -Fxq "$legacy_service" "$tmp/build/install_manifest.txt"; then
+    printf 'upgrade kept an obsolete KMail activation service in its manifest\n' >&2
+    exit 1
+fi
+contains "$payload/bin/untracked" 'untracked file'
+rm "$payload/bin/untracked"
 contains "$prefix/bin/kmail" 'native kmail'
 contains "$profile/config/kmail2rc" 'opus profile'
 
@@ -295,7 +386,7 @@ contains <(printf '%s' "$output") 'Configuration succeeded'
 [[ -f "$tmp/build/install_manifest.txt" ]]
 output="$(run "$tmp/build" --uninstall)"
 contains <(printf '%s' "$output") 'installed files'
-[[ ! -e "$prefix/bin/opus-mc" && ! -e "$payload/bin/kmail" && ! -e "$desktop" ]]
+[[ ! -e "$prefix/bin/opus-mc" && ! -e "$payload/bin/opus-mc" && ! -e "$desktop" ]]
 [[ ! -e "$tmp/home/.local/share/applications/$desktop_id" ]]
 [[ ! -e "$tmp/home/.local/state/opus-mc/default-mail.json" ]]
 contains "$prefix/bin/kmail" 'native kmail'
@@ -384,7 +475,7 @@ printf 'fixture desktop\n' >"$tmp/source/native.desktop"
 cat >"$tmp/source/CMakeLists.txt" <<'CMAKE'
 cmake_minimum_required(VERSION 3.30)
 project(installer_fixture NONE)
-install(PROGRAMS app DESTINATION bin RENAME kmail)
+install(PROGRAMS app DESTINATION bin RENAME opus-mc)
 install(FILES native.desktop DESTINATION share/applications RENAME org.kde.kmail2.desktop)
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/libfixture.so.1" "fixture library\n")
 file(CREATE_LINK libfixture.so.1 "${CMAKE_CURRENT_BINARY_DIR}/libfixture.so" SYMBOLIC)
