@@ -422,6 +422,19 @@ private Q_SLOTS:
             settings.setValue(QStringLiteral("Instances/test_resource/AgentType"), QStringLiteral("akonadi_maildir_resource"));
         }
         probe(profileA, {QStringLiteral("guard")}, 0);
+        {
+            QSettings settings(path, QSettings::IniFormat);
+            settings.setValue(QStringLiteral("Instances/akonadi_migration_agent/AgentType"), QStringLiteral("akonadi_migration_agent"));
+            settings.setValue(QStringLiteral("Instances/akonadi_newmailnotifier_agent/AgentType"), QStringLiteral("akonadi_newmailnotifier_agent"));
+        }
+        QFile configuration(path);
+        QVERIFY(configuration.open(QIODevice::ReadOnly));
+        const auto original = configuration.readAll();
+        configuration.close();
+        probe(profileA, {QStringLiteral("guard")}, 0, {}, "Disabled legacy agent");
+        QVERIFY(configuration.open(QIODevice::ReadOnly));
+        QCOMPARE(configuration.readAll(), original);
+        configuration.close();
         QVERIFY(QFile::remove(path));
         QFile unscoped(configHome + QStringLiteral("/akonadi/agentsrc"));
         QVERIFY(unscoped.open(QIODevice::WriteOnly));

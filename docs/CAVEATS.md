@@ -34,19 +34,21 @@ the repository as currently cloned.
   under `<prefix>/lib/opus-mc` and exports only a distinct `opus-mc` launcher
   and desktop entry. The launcher separates XDG configuration, data, cache,
   state, and a profile-specific Akonadi instance on the desktop session bus. It
-  does not replace KMail's launcher. Mail defaults change only with `--default-mail`.
+  does not replace KMail's launcher. Mail defaults change only with
+  `--default-mail`.
 - **Conditions:** Coexistence applies to the installer and its launcher. Direct
   `cmake --install` and running the payload's `bin/opus-mc` bypass this
   arrangement; the payload refuses startup without a launcher session mode.
-  Legacy installer layouts are refused, not migrated; retain the
-  original build directory for upgrades and uninstall.
+  Legacy installer layouts are refused, not migrated; retain the original build
+  directory for upgrades and uninstall.
 - **Dependency boundary:** The payload now includes maintained private patches
-  for KMailTransport, QtKeychain, and LibKGAPI. Transport service, interface, and
-  signal paths are Opus/profile scoped; credential read/write/delete services
-  and OAuth wallet folders are profile scoped. The launcher and client reject
-  loaded libraries without the required namespace contract. A curated data view
-  exposes only approved agents and gives Opus-owned agents absolute private
-  executable paths, preventing the system controller from choosing KMail's copy.
+  for KMailTransport, QtKeychain, and LibKGAPI. Transport service, interface,
+  and signal paths are Opus/profile scoped; credential read/write/delete
+  services and OAuth wallet folders are profile scoped. The launcher and client
+  reject loaded libraries without the required namespace contract. A curated
+  data view exposes only approved agents and gives Opus-owned agents absolute
+  private executable paths, preventing the system controller from choosing
+  KMail's copy.
 - **Native activation slice:** The executable, desktop identity, and
   profile-specific activation service now belong to Opus MC. Default Kontact
   startup/plugin coupling is removed, and agent message callbacks no longer
@@ -57,22 +59,25 @@ the repository as currently cloned.
 - **Impact:** Accounts must be configured separately. Some internal IDs remain
   inherited. The launcher reads the desktop's `kdeglobals` and user theme
   resources without exposing the KMail profile. Normal-session mode makes the
-  Plasma global menu reachable. EWS/InTune, Graph, DAV, migration, custom agents,
-  and the inherited new-mail notifier are disabled in that mode. An existing
-  unsupported agent or unscoped Akonadi configuration fails preflight explicitly.
-  This is not a security sandbox, and separately
-  configured clients still affect the same remote mail if pointed at the same
-  account.
-- **Recovery:** Close the app before upgrading or uninstalling. Existing profiles
-  must opt in with `opus-mc --adopt-desktop-session` and reauthenticate; no old
-  wallet entries are read, copied, or deleted by the transition. Explicit
+  Plasma global menu reachable. EWS/InTune, Graph, DAV, migration, custom
+  agents, and the inherited new-mail notifier are disabled in that mode. An
+  existing unsupported account resource or unscoped Akonadi configuration fails
+  preflight explicitly. Legacy migration/new-mail notifier records no longer
+  block startup: their descriptors stay excluded and their configuration is
+  retained. This is not a security sandbox, and separately configured clients
+  still affect the same remote mail if pointed at the same account.
+- **Recovery:** Close the app before upgrading or uninstalling. Existing
+  profiles must opt in with `opus-mc --adopt-desktop-session` or accept the
+  application-menu consent dialog and reauthenticate; no old wallet entries are
+  read, copied, or deleted by the transition. Explicit
   `OPUS_MC_SESSION_MODE=private opus-mc` restores the previous bus/credential
   arrangement. A second launch forwards arguments only to the active profile
   after checking for its application service. Startup or unavailable-session
   conflicts report a retryable error instead of opening another session.
-  Uninstall removes only
-  recorded installation files, preserving both app profiles and mail. An
-  independently started named backend is refused and left running.
+  Uninstall removes only recorded installation files, preserving both app
+  profiles and mail. An independently started named backend is refused and left
+  running. Application-menu startup requires `kdialog` and presents startup
+  errors visibly; terminal launching retains text diagnostics.
 - **Verification:** Installer tests exercise a synthetic payload with real CMake
   staging, D-Bus sessions, desktop launching, and temporary profiles. A real
   Release build and staged installation also pass against the released PIM 6.9.0

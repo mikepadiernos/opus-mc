@@ -201,7 +201,7 @@ PAYLOAD_DIR="$PREFIX/lib/opus-mc"
 
 readonly ARCH_PACKAGES=(
     base-devel cmake ninja extra-cmake-modules gettext pkgconf dbus util-linux patch
-    python xdg-utils desktop-file-utils
+    python xdg-utils desktop-file-utils kdialog
     qt6-base qt6-webengine qt6-svg qt6-tools qtkeychain-qt6
     kbookmarks kconfig kcrash kdbusaddons kguiaddons ki18n kitemviews kjobwidgets
     kio kcmutils knotifications knotifyconfig kparts kservice sonnet kwidgetsaddons
@@ -451,7 +451,7 @@ stage_launchers() {
     exec_path="${exec_path//%/%%}"
     printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Plasma Opus Mail Client' \
         'Comment=Mail client with an independent profile' 'Icon=kmail' \
-        "Exec=/usr/bin/env \"$exec_path\" %u" 'Terminal=false' 'Categories=Qt;KDE;Network;Email;' \
+        "Exec=/usr/bin/env \"$exec_path\" --desktop-launch %u" 'Terminal=false' 'Categories=Qt;KDE;Network;Email;' \
         'MimeType=x-scheme-handler/mailto;' \
         >"$staged_prefix/share/applications/$DESKTOP_ID"
     printf 'opus-mc\n' >"$STAGE_DIR$PAYLOAD_DIR/.opus-mc-installer"

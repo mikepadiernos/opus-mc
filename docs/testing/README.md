@@ -205,6 +205,13 @@ entries across the application, private-runtime, and launcher boundaries. These
 must remain separate paths; concatenating them produces a false missing-file
 error during staging.
 
+Desktop-startup regressions retain the legacy migration/notifier records without
+changing their configuration, while checking that their descriptors remain
+excluded and unsupported account resources are still rejected. The compiled
+client menu smoke includes these records. Installer fixtures also cover visible
+preflight errors and accepting/cancelling the desktop-adoption dialog without
+silently switching session modes.
+
 ## Gaps and follow-ups
 
 - Standalone acceptance must run without KMail, Kontact, or KOrganizer
