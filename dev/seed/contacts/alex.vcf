@@ -1,0 +1,7 @@
+BEGIN:VCARD
+VERSION:4.0
+FN:Alex Example
+N:Example;Alex;;;
+EMAIL:alex@example.test
+UID:alex-example-01
+END:VCARD

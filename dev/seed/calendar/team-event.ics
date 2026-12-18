@@ -1,0 +1,12 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Opus MC//Local Test Fixture//EN
+BEGIN:VEVENT
+UID:team-event-01@example.test
+DTSTAMP:20261215T090000Z
+DTSTART:20261216T100000Z
+DTEND:20261216T103000Z
+SUMMARY:Synthetic integration test event
+DESCRIPTION:Fixture data for local calendar service tests.
+END:VEVENT
+END:VCALENDAR
