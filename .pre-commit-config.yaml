@@ -9,8 +9,9 @@ repos:
    rev: v6.0.0
    hooks:
     - id: trailing-whitespace
-      exclude: (agents/mailfilteragent/akonadi_mailfilter_agent.notifyrc)
+      exclude: (agents/mailfilteragent/akonadi_mailfilter_agent.notifyrc|^packaging/runtime/patches/.*\.patch$)
     - id: end-of-file-fixer
+      exclude: ^packaging/runtime/patches/.*\.patch$
     - id: check-added-large-files
     - id: check-case-conflict
     - id: check-xml

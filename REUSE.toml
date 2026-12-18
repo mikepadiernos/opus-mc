@@ -1,6 +1,7 @@
 version = 1
 SPDX-FileCopyrightText = "none"
 SPDX-License-Identifier = "CC0-1.0"
+
 SPDX-PackageName = "pim-sieve-editor"
 SPDX-PackageSupplier = "Montel Laurent <montel@kde.org>"
 SPDX-PackageDownloadLocation = "https://invent.kde.org/pim/pim-sieve-editor"
@@ -10,3 +11,9 @@ path = ["src/autotests/data/autocrypt/**", "src/autotests/**.mbox", "src/autotes
 precedence = "aggregate"
 SPDX-FileCopyrightText = "none"
 SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = ["packaging/runtime/agents.json", "packaging/runtime/patches/*.patch"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Opus MC contributors"
+SPDX-License-Identifier = "BSD-3-Clause"

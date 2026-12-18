@@ -79,7 +79,9 @@ layer.
 - **Scope:** Inventory inherited account, settings, and mail behavior; improve
   account setup, synchronization, offline recovery, navigation, reading,
   composing, sending, search, organization, and privacy. Assess provider and
-  protocol support against the existing stack and real services.
+  protocol support against the existing stack and real services. Deliver Mail as
+  an independent application that can coexist with KMail or optionally replace
+  it; uninstalling KMail is not a prerequisite or a conflict workaround.
 - **Recommended feature cues:**
   - Verify the inherited KMail workflows first; preserve established behavior
     unless the baseline review justifies changing it.
@@ -99,8 +101,28 @@ layer.
     [R07](philosophy/inspirations.md#r07-configurable-independent-kde-pim-workspaces)
     only for optional contextual links and KDE-native handoffs.
 - **Implementation candidate features:**
+  - **Independent mail runtime:** use distinct Opus MC executable, desktop,
+    activation, service, profile, and agent identities. Resolve shared
+    mail-transport D-Bus synchronization and wallet namespace collisions before
+    retiring private-bus isolation. Restore Plasma theme, global menu,
+    notifications, and wallet integration on the normal desktop session bus.
+    Coordinate the cross-cutting runtime migration with [#47].
+  - **Optional KMail replacement:** support explicit, non-destructive account
+    and settings import and opt-in default-mail selection. Preserve KMail's
+    profile, credentials, drafts, and mail; retain rollback and do not require
+    removal of independently packaged KDE PIM libraries or Akonadi backends.
   - **Account setup and state:** configure supported accounts and identities;
     show per-account authentication, connection, sync, and offline status.
+  - **KDE Online Accounts credentials (optional):** let users explicitly link
+    accounts configured in System Settings' Online Accounts KCM through
+    [KAccounts](https://invent.kde.org/network/kaccounts-integration) and its
+    supported Accounts-SSO/SignOn authentication flows. Reuse authorized
+    credentials or OAuth tokens only for verified mail services and scopes; an
+    existing desktop login or calendar-only grant is not mail authorization.
+    Keep Opus MC identities, mail configuration, and synchronization separately
+    owned. Use supported credential APIs rather than copying secrets into
+    settings, logs, or workspace exports, and retain manual account setup when
+    the integration or provider's mail support is unavailable.
   - **Triage and navigation:** use the default
     [Unified/account accordion hierarchy](philosophy/design.md#primary-column-mail-accordions)
     with Unified pinned first and reorderable accounts below it. Provide unified
@@ -137,12 +159,20 @@ layer.
   stack; then refine search/rules and reversible view preferences. Keep RSS,
   provider expansion, and cross-feature handoffs separately verified.
 - **Tracked planning work:**
+  - [ ] Establish safe independent Mail operation and KMail coexistence through
+        the shared standalone-runtime work [#47]
   - [ ] Inventory inherited KMail account and mail workflows [#9]
-  - [ ] Define safe account setup, synchronization, and outbox recovery [#15]
+  - [ ] Define safe account setup, optional KDE Online Accounts credential
+        reuse, synchronization, and outbox recovery [#15]
   - [ ] Define fast triage and recoverable bulk actions [#20]
   - [ ] Evaluate cross-account search and optional mail views [#24]
 - **Dependencies:** Establish a reproducible build and compatibility baseline
-  before changing data, settings, or identifiers.
+  before changing data, settings, or identifiers. Native desktop integration
+  depends on [#47], including dependency-level transport and credential
+  isolation; renaming only Opus MC's application service is insufficient. Online
+  Accounts reuse additionally requires available KAccounts providers, verified
+  mail authentication support, and accessible desktop account services; ordinary
+  mail setup must not require this optional integration.
 - **Acceptance:** Existing data and settings remain safe; account and operation
   context is clear; interrupted work recovers; failures and partial results are
   visible; automated and real-environment checks cover supported workflows. The
@@ -150,7 +180,20 @@ layer.
   supports thread opening, reply, and new composition with the correct account
   context, without sending on Enter or Space or intercepting text entry. Unified
   views retain source-account and folder targets; opening sections or views
-  never changes subscriptions or executes rules.
+  never changes subscriptions or executes rules. Verify installation, mail
+  workflows, repeat launches, upgrade, and uninstall with KMail absent,
+  installed but closed, and running concurrently, testing both application
+  startup orders. Neither client may activate, reconfigure, stop, or overwrite
+  the other's services, agents, profiles, or credentials. Verify the global
+  menu, active Plasma appearance, notifications, and wallet behavior in a real
+  desktop session. Replacement and default-handler choices must be explicit and
+  reversible. For Online Accounts, verify consent, correct account/service
+  mapping, token refresh, expired/revoked access, removed or disabled accounts,
+  locked credential storage, and unavailable providers/services. Preserve drafts
+  and queued mail while reauthentication or manual setup is required;
+  disconnecting Opus MC must not delete the shared KDE account or alter other
+  applications' credentials. These are planned requirements, not current runtime
+  guarantees.
 - **Tracker:**
   [Mail milestone](https://github.com/mikepadiernos/opus-mc/milestone/1)
 
@@ -449,6 +492,12 @@ layer.
 - **Implementation candidate features:**
   - **Workspace layout:** configure navigation, message list, reader, and
     optional panels; save and restore layouts without losing selection context.
+  - **Movable/editable main toolbar:** default to the left, with top, bottom,
+    left, and right docking. Support adding/removing/reordering available action
+    buttons, separators/spacers, keyboard-accessible configuration, locking,
+    restore defaults, and persistent orientation/placement. Reuse KDE's existing
+    toolbar editor and action registry; follow the
+    [toolbar contract](development/layout.md#movable-editable-toolbar).
   - **Primary-column accordions:** keep Unified first, with independently
     expandable and reorderable account sections below it. Enter on a selected
     header expands or collapses its folders without changing the current mail
