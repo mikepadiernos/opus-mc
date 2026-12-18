@@ -1,0 +1,216 @@
+# Copyright (C) YEAR This_file_is_part_of_KDE
+# This file is distributed under the same license as the PACKAGE package.
+#
+# Martin Schlander <mschlander@opensuse.org>, 2011, 2012, 2013, 2015, 2020.
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-12-05 18:52+0000\n"
+"PO-Revision-Date: 2020-07-27 22:46+0200\n"
+"Last-Translator: Martin Schlander <mschlander@opensuse.org>\n"
+"Language-Team: Danish <kde-i18n-doc@kde.org>\n"
+"Language: da\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: Lokalize 20.04.2\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+#: filterlogdialog.cpp:48
+#, fuzzy, kde-format
+#| msgid "Share..."
+msgctxt "@action:button"
+msgid "Share…"
+msgstr "Del..."
+
+#: filterlogdialog.cpp:50
+#, kde-format
+msgctxt "@title:window"
+msgid "Filter Log Viewer"
+msgstr "Filterlogviser"
+
+#: filterlogdialog.cpp:72
+#, fuzzy, kde-format
+#| msgid "&Log filter activities"
+msgctxt "@option:check"
+msgid "&Log filter activities"
+msgstr "&Log filteraktiviteter"
+
+#: filterlogdialog.cpp:77
+#, kde-format
+msgid ""
+"You can turn logging of filter activities on and off here. Of course, log "
+"data is collected and shown only when logging is turned on. "
+msgstr ""
+"Du kan slå logning af filteraktivititeter til og fra her. Naturligvis samles "
+"og vises log-data kun, hvis logning er slået til. "
+
+#: filterlogdialog.cpp:98
+#, kde-format
+msgid "Logging Details"
+msgstr "Logningsdetaljer"
+
+#: filterlogdialog.cpp:105
+#, fuzzy, kde-format
+#| msgid "Log pattern description"
+msgctxt "@option:check"
+msgid "Log pattern description"
+msgstr "Beskrivelse af log-mønster"
+
+#: filterlogdialog.cpp:110
+#, fuzzy, kde-format
+#| msgid "Log filter &rule evaluation"
+msgctxt "@option:check"
+msgid "Log filter &rule evaluation"
+msgstr "Evaluering af log-filter&regel"
+
+#: filterlogdialog.cpp:115
+#, kde-format
+msgid ""
+"You can control the feedback in the log concerning the evaluation of the "
+"filter rules of applied filters: having this option checked will give "
+"detailed feedback for each single filter rule; alternatively, only feedback "
+"about the result of the evaluation of all rules of a single filter will be "
+"given."
+msgstr ""
+"Du kan kontrollere tilbagemeldingen i loggen, omhandlende evalueringen af "
+"filterregler for anvendte filtre. At have denne indstilling markeret giver "
+"detaljeret tilbagemelding for hver enkelt filterregel. Alternativt gives kun "
+"tilbagemelding om resultatet af evalueringen af alle regler i et enkelt "
+"filter."
+
+#: filterlogdialog.cpp:122
+#, fuzzy, kde-format
+#| msgid "Log filter pattern evaluation"
+msgctxt "@option:check"
+msgid "Log filter pattern evaluation"
+msgstr "Log filter&mønster-evaluering"
+
+#: filterlogdialog.cpp:127
+#, fuzzy, kde-format
+#| msgid "Log filter actions"
+msgctxt "@option:check"
+msgid "Log filter actions"
+msgstr "Log filterhandlinger"
+
+#: filterlogdialog.cpp:137
+#, fuzzy, kde-format
+#| msgid "Log size limit:"
+msgctxt "@label:textbox"
+msgid "Log size limit:"
+msgstr "Grænse for logstørrelse:"
+
+#: filterlogdialog.cpp:145
+#, kde-format
+msgid " KB"
+msgstr " KB"
+
+#: filterlogdialog.cpp:146
+#, kde-format
+msgctxt "@label:spinbox Set the size of the logfile to unlimited."
+msgid "unlimited"
+msgstr "ubegrænset"
+
+#: filterlogdialog.cpp:149
+#, kde-format
+msgid ""
+"Collecting log data uses memory to temporarily store the log data; here you "
+"can limit the maximum amount of memory to be used: if the size of the "
+"collected log data exceeds this limit then the oldest data will be discarded "
+"until the limit is no longer exceeded. "
+msgstr ""
+"Samling af log-data bruger hukommelse til midlertidig lagring af log-data. "
+"Du kan begrænse den maksimale mængde hukommelse der anvendes til lagring af "
+"log-data. Hvis størrelsen på de indsamlede log-data overskrider denne "
+"grænse, kasseres de ældste data, indtil grænsen ikke længere overskrides."
+
+#: filterlogdialog.cpp:335
+#, kde-format
+msgid ""
+"Could not write the file %1:\n"
+"\"%2\" is the detailed error description."
+msgstr ""
+"Kunne ikke skrive filen %1:\n"
+"\"%2\" er den detaljerede fejlbeskrivelse."
+
+#: filterlogdialog.cpp:339
+#, fuzzy, kde-format
+#| msgid "KMail Error"
+msgctxt "@title:window"
+msgid "KMail Error"
+msgstr "KMail-fejl"
+
+#: filtermanager.cpp:97
+#, kde-format
+msgid "Filtering message %1 of %2"
+msgstr "Filtrerer brev %1 ud af %2"
+
+#: filtermanager.cpp:182
+#, kde-format
+msgid "Error applying mail filter move"
+msgstr "Fejl ved udførsel af mailfilter-flytning"
+
+#: filtermanager.cpp:190
+#, kde-format
+msgid "Error applying mail filter delete"
+msgstr "Fejl ved udførsel af mailfilter-sletning"
+
+#: filtermanager.cpp:198
+#, kde-format
+msgid "Error applying mail filter modifications"
+msgstr "Fejl ved udførsel af mailfilter-ændringer"
+
+#: filtermanager.cpp:215
+#, kde-format
+msgid "<b>Evaluating filter rules:</b> "
+msgstr "<b>Evaluerer filterregler:</b> "
+
+#: filtermanager.cpp:222
+#, kde-format
+msgid "<b>Filter rules have matched.</b>"
+msgstr "<b>Filterregler matchede.</b>"
+
+#: filtermanager.cpp:250
+#, kde-format
+msgid "<b>Begin filtering on message \"%1\" from \"%2\" at \"%3\" :</b>"
+msgstr "<b>Begynd filtrering ved brev \"%1\" fra \"%2\" \"%3\" :</b>"
+
+#: filtermanager.cpp:583 mailfilteragent.cpp:222
+#, kde-format
+msgid "Filtering messages"
+msgstr "Filtrering af breve"
+
+#: mailfilteragent.cpp:92
+#, kde-format
+msgid "Starting"
+msgstr ""
+
+#: mailfilteragent.cpp:114
+#, kde-format
+msgctxt "Notification when the filter log was enabled"
+msgid "Mail Filter Log Enabled"
+msgstr "Mailfilterlog aktiveret"
+
+#: mailfilteragent.cpp:116
+#, kde-format
+msgid "Show Log"
+msgstr ""
+
+#: mailfilteragent.cpp:183
+#, kde-format
+msgid "Ready"
+msgstr "Klar"
+
+#: mailfilteragent.cpp:270
+#, kde-format
+msgid "Filtering in %1"
+msgstr "Filtrerer om %1"
+
+#: mailfilteragent.cpp:393
+#, fuzzy, kde-format
+#| msgid "Filtering messages"
+msgid "Finished filtering, %1 message processed"
+msgid_plural "Finished filtering, %1 messages processed"
+msgstr[0] "Filtrering af breve"
+msgstr[1] "Filtrering af breve"

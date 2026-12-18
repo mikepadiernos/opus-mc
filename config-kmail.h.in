@@ -1,0 +1,14 @@
+/*
+  SPDX-FileCopyrightText: 2024-2026 Laurent Montel <montel@kde.org>
+
+  SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#cmakedefine01 KMAIL_HAVE_ACTIVITY_SUPPORT
+#cmakedefine01 KMAIL_FORCE_DISABLE_AKONADI_SEARCH
+#cmakedefine01 KMAIL_WITH_KUSERFEEDBACK
+
+#define KMAIL_RELEASE_VERSION_DATE "${KMAIL_RELEASE_VERSION_DATE}"
+#cmakedefine01 HAVE_TEXT_TO_SPEECH_SUPPORT
+#cmakedefine01 HAVE_TEXT_AUTOGENERATE_TEXT
+#cmakedefine01 HAVE_SPEECH_TO_TEXT

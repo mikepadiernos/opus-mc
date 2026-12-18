@@ -1,0 +1,107 @@
+# Copyright (C) 2024 This file is copyright:
+# This file is distributed under the same license as the kmail package.
+#
+# SPDX-FileCopyrightText: 2021, 2022, 2024 Kishore G <kishore96@gmail.com>
+msgid ""
+msgstr ""
+"Project-Id-Version: kmail\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-12-06 01:08+0000\n"
+"PO-Revision-Date: 2024-06-20 22:00+0530\n"
+"Last-Translator: Kishore G <kishore96@gmail.com>\n"
+"Language-Team: Tamil <kde-i18n-doc@kde.org>\n"
+"Language: ta\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Lokalize 24.05.1\n"
+
+#, kde-format
+msgctxt "NAME OF TRANSLATORS"
+msgid "Your names"
+msgstr "கோ. கிஷோர்"
+
+#, kde-format
+msgctxt "EMAIL OF TRANSLATORS"
+msgid "Your emails"
+msgstr "Kde-l10n-ta@kde.org"
+
+#: main.cpp:30 main.cpp:32
+#, kde-format
+msgid "KMail Assistant for refreshing settings"
+msgstr "கேமெயில் அமைப்புகளை புதுப்பிக்கும் உதவிநிரல்"
+
+#: main.cpp:34
+#, kde-format
+msgid "© 2019-2026 Laurent Montel <montel@kde.org>"
+msgstr ""
+
+#: main.cpp:35
+#, kde-format
+msgctxt "@info:credit"
+msgid "Laurent Montel"
+msgstr "லாரெண்டு மாண்டெல்"
+
+#: main.cpp:35
+#, kde-format
+msgid "Author"
+msgstr "இயற்றியவர்"
+
+#: refreshsettingsassistant.cpp:23
+#, kde-format
+msgctxt "@title:window"
+msgid "KMail Refresh Settings"
+msgstr "கேமெயில் அமைப்புகளை புதுப்பிப்பது"
+
+#: refreshsettingsassistant.cpp:41
+#, kde-format
+msgid "Warning"
+msgstr "எச்சரிக்கை"
+
+#: refreshsettingsassistant.cpp:45
+#, kde-format
+msgid "Clean up Settings"
+msgstr "சுத்தம் செய்வதற்கான அமைப்புகள்"
+
+#: refreshsettingsassistant.cpp:49
+#, kde-format
+msgid "Finish"
+msgstr "முடி"
+
+#: refreshsettingscleanuppage.cpp:24
+#, kde-format
+msgctxt "@action:button"
+msgid "Clean"
+msgstr "சுத்தம் செய்"
+
+#: refreshsettingscleanuppage.cpp:57
+#, kde-format
+msgid "Remove obsolete \"TipOfDay\" settings: Done"
+msgstr ""
+
+#: refreshsettingscleanuppage.cpp:73
+#, kde-format
+msgid "Delete Dialog settings in file `%1`: Done"
+msgstr ""
+
+#: refreshsettingscleanuppage.cpp:89
+#, kde-format
+msgid "Delete Filters settings in file `%1`: Done"
+msgstr ""
+
+#: refreshsettingscleanuppage.cpp:109
+#, kde-format
+msgid "Clean Folder Settings in setting file `%1`: Done"
+msgstr ""
+
+#: refreshsettingscleanuppage.cpp:162
+#, kde-format
+msgid "Clean Dialog Size in setting file `%1`: Done"
+msgstr ""
+
+#: refreshsettingsfirstpage.cpp:20
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Please close KMail/Kontact before using it."
+msgstr "இதை பயன்படுத்துமுன் கேமெயிலையும் காண்டாக்டையும் மூடவும்."

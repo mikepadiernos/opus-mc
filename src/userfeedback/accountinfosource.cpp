@@ -1,0 +1,92 @@
+/*
+   SPDX-FileCopyrightText: 2020-2026 Laurent Montel <montel@kde.org>
+
+   SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#include "accountinfosource.h"
+
+#include <Akonadi/AgentInstance>
+#include <KLocalizedString>
+#include <KUserFeedback/Provider>
+#include <MailCommon/MailUtil>
+#include <MailTransport/TransportManager>
+#include <QMap>
+#include <QVariant>
+
+using namespace Qt::Literals::StringLiterals;
+AccountInfoSource::AccountInfoSource()
+    : KUserFeedback::AbstractDataSource(u"accounts"_s, KUserFeedback::Provider::DetailedSystemInformation)
+{
+}
+
+QString AccountInfoSource::name() const
+{
+    return i18n("Account information");
+}
+
+QString AccountInfoSource::description() const
+{
+    return i18n("Number and type of accounts configured in KMail (receiver and sender).");
+}
+
+void AccountInfoSource::updateAccountInfo(const QString &resourceName, int count, QVariantList &l)
+{
+    QVariantMap m;
+    m.insert(u"name"_s, resourceName);
+    m.insert(u"number"_s, count);
+    l.push_back(m);
+}
+
+QVariant AccountInfoSource::data()
+{
+    const Akonadi::AgentInstance::List lst = MailCommon::Util::agentInstances();
+    int numberOfImap = 0;
+    int numberOfPop3 = 0;
+    int numberOfKolab = 0;
+    int numberOfEws = 0;
+    int numberOfMaildir = 0;
+    int numberOfMbox = 0;
+    for (const Akonadi::AgentInstance &type : lst) {
+        if (const QString identifier = type.identifier(); identifier.startsWith("akonadi_pop3_resource"_L1)) {
+            numberOfPop3++;
+        } else if (identifier.startsWith("akonadi_imap_resource"_L1)) {
+            numberOfImap++;
+        } else if (identifier.startsWith("akonadi_kolab_resource"_L1)) {
+            numberOfKolab++;
+        } else if (identifier.startsWith("akonadi_ews_resource"_L1)) {
+            numberOfEws++;
+        } else if (identifier.startsWith("akonadi_maildir_resource"_L1)) {
+            numberOfMaildir++;
+        } else if (identifier.startsWith("akonadi_mbox_resource"_L1)) {
+            numberOfMbox++;
+        }
+    }
+    QVariantList l;
+    if (numberOfImap > 0) {
+        updateAccountInfo(u"imap"_s, numberOfImap, l);
+    }
+    if (numberOfPop3 > 0) {
+        updateAccountInfo(u"pop3"_s, numberOfPop3, l);
+    }
+    if (numberOfKolab > 0) {
+        updateAccountInfo(u"kolab"_s, numberOfKolab, l);
+    }
+    if (numberOfEws > 0) {
+        updateAccountInfo(u"ews"_s, numberOfEws, l);
+    }
+    if (numberOfMaildir > 0) {
+        updateAccountInfo(u"maildir"_s, numberOfMaildir, l);
+    }
+    if (numberOfMbox > 0) {
+        updateAccountInfo(u"mbox"_s, numberOfMbox, l);
+    }
+
+    // Mail Transport
+    QVariantMap m;
+    m.insert(u"name"_s, u"sender"_s);
+    m.insert(u"number"_s, MailTransport::TransportManager::self()->transports().count());
+    l.push_back(m);
+
+    return l;
+}

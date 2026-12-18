@@ -1,0 +1,1497 @@
+<chapter id="faq">
+
+<chapterinfo>
+<authorgroup>
+<author
+>&Daniel.Naber; &Daniel.Naber.mail;</author>
+<author
+>&David.Rugge; &David.Rugge.mail;</author>
+<author
+>&David.Bryant; &David.Bryant.mail;</author>
+<othercredit role="translator"
+><firstname
+>Marcus</firstname
+><surname
+>Gama</surname
+><affiliation
+><address
+><email
+>marcus.gama@kde.org</email
+></address
+></affiliation
+><contrib
+>Tradução</contrib
+></othercredit
+><othercredit role="translator"
+><firstname
+>André Marcelo</firstname
+><surname
+>Alvarenga</surname
+><affiliation
+><address
+><email
+>alvarenga@kde.org</email
+></address
+></affiliation
+><contrib
+>Tradução</contrib
+></othercredit
+> 
+</authorgroup>
+
+<date
+>09/04/2021</date>
+<releaseinfo
+>5.14.2 (Applications 20.04.2)</releaseinfo>
+</chapterinfo>
+
+<title
+>Perguntas frequentes (FAQ)</title>
+<!-- TODO: split into categories? unfortunately this will produce several files, eg. with <section
+> -->
+
+<qandaset id="faq-set">
+
+<qandaentry>
+  <question
+><para
+>Como configurar o Firefox como meu navegador padrão?</para
+></question>
+  <answer>
+    <para
+><emphasis
+>Problema:</emphasis
+> Você pode querer clicar em um link no &kmail; e abri-lo no <application
+>Firefox</application
+>. Atualmente, outro navegador é usado. Você pode querer mudar isto.</para>
+    <para
+><emphasis
+>Solução:</emphasis
+> Esta solução irá afetar todo o &kde;, não apenas o &kmail;. Inicie as <menuchoice
+><guimenu
+>&systemsettings;</guimenu
+><guisubmenu
+>Aplicativos padrão</guisubmenu
+><guimenuitem
+>Navegador Web</guimenuitem
+><guimenuitem
+>Firefox</guimenuitem
+></menuchoice
+>.</para>
+
+    <para
+>Se você for um administrador e quiser definir esta opção automaticamente para os seus usuários, faça o seguinte.</para>
+    <itemizedlist>
+      <listitem>
+        <para
+>Execute <screen
+># qtpaths --paths ConfigLocation</screen
+> em um terminal. Isso exibirá o(s) caminho(s) que levam aos arquivos de configuração dos programas KDE em seu sistema. Use o caminho começando no diretório Home de cada usuário e localize o arquivo chamado <filename
+>kdeglobals</filename
+>, depois adicione esta linha na categoria <guilabel
+>[General]</guilabel
+>:</para>
+        <para
+><userinput
+>BrowserApplication[$e]=firefox.desktop</userinput>
+        </para>
+      </listitem>
+    </itemizedlist>
+    <para
+>Você também pode usar o script disponível em  <ulink url="https://userbase.kde.org/Special:myLanguage/Tutorials/Modify_KDE_Software_Defaults"
+>Tutorials/Modify_KDE_Software_Defaults</ulink
+></para>
+    <note
+><para
+>A localização física real das variáveis ​​de configuração depende da distribuição. Não se surpreenda se algumas das instruções sobre como modificar variáveis ​​de configuração documentadas no wiki do &kde; não funcionarem para você. O fórum público (online) da sua distribuição é um bom lugar para buscar ajuda.</para
+></note>
+    <para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Como controlar meu perfil de conexão móvel?</para
+></question>
+  <answer>
+    <para
+><emphasis
+>Problema:</emphasis
+> Você pode configurar um <emphasis
+>Perfil móvel</emphasis
+> para acessar ao seu servidor caseiro quando estiver viajando, mas ele tentará conectar mesmo quando estiver em casa. A conexão automática fica desativada nas telas de configuração.</para>
+    <para
+><emphasis
+>Solução:</emphasis
+> Navegue para <menuchoice
+><guimenu
+>Configurações</guimenu
+><guisubmenu
+>Configurar KMail</guisubmenu
+><guimenuitem
+>Contas</guimenuitem
+><guimenuitem
+>Recebimento (aba)</guimenuitem
+><guimenuitem
+>(selecione a conta a excluir)</guimenuitem
+><guimenuitem
+>Opções de recepção</guimenuitem
+></menuchoice
+>, desative a opção <guilabel
+>Incluir nas verificações manuais de e-mail</guilabel
+>. Isto irá excluir o perfil quando clicar no botão para baixar mensagens, mas o perfil ficará ainda disponível na lista, facilitando a obtenção do seu correio quando estiver longe de casa.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Como eu guardo as mensagens enviadas em uma pasta especial?</para
+></question>
+  <answer>
+    <para
+><emphasis
+>Problema:</emphasis
+> Você quer guardar as mensagens enviadas em uma pasta especial. Talvez esteja usando um servidor &IMAP; e queira guardar seus e-mails enviados no servidor, não em uma pasta local.</para>
+    <para
+><emphasis
+>Solução:</emphasis
+> No &kmail;, navegue para <menuchoice
+><guimenu
+>Configurações</guimenu
+><guisubmenu
+>Configurar KMail</guisubmenu
+><guimenuitem
+>Identidades</guimenuitem
+><guimenuitem
+>(Escolha uma identidade)</guimenuitem
+><guimenuitem
+>Modificar</guimenuitem
+><guimenuitem
+>Avançado</guimenuitem
+><guimenuitem
+>Pasta de mensagens enviadas</guimenuitem
+></menuchoice
+> e selecione a pasta que deseja usar.</para>
+    <para
+>Alternativamente, você pode usar o campo <guilabel
+>Pasta de mensagens enviadas</guilabel
+>(acessível pelo menu <guimenu
+>Exibir</guimenu
+> na janela do editor) para substituir a pasta de mensagens enviadas padrão para uma mensagem específica.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Como eu guardo as mensagens do lixo numa pasta especial?</para
+></question>
+  <answer>
+    <para
+><emphasis
+>Problema:</emphasis
+> Você quer guardar as mensagens enviadas para o lixo em uma pasta especial. Talvez esteja usando um servidor &IMAP; e queira guardar as suas mensagens excluídas (lixo) no servidor, não localmente.</para>
+    <para
+><emphasis
+>Solução:</emphasis
+>Na janela de configuração, selecione uma conta &IMAP; na página <guilabel
+>Contas</guilabel
+>. Clique em <guibutton
+>Modificar</guibutton
+> e altere a localização da pasta lixo na aba <guilabel
+>Avançado</guilabel
+>.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<!-- FAQ #5 -->
+<qandaentry>
+  <question
+><para
+>Como eu guardo mensagens criptografadas em claro (descriptografadas)?</para
+></question>
+  <answer>
+    <para
+><emphasis
+>Problema:</emphasis
+> Você troca mensagens criptografadas com um amigo, mas gostaria de guardá-las sem estarem codificadas, assim que tiver aberto a mensagem.</para>
+    <para
+><emphasis
+>Solução:</emphasis
+> Para guardar as mensagens que foram descriptografadas num formato decodificado, adicione isto ao seu arquivo de configuração <filename
+>kmail2rc</filename
+>, na seção [Reader]:</para>
+    <para
+><userinput
+>store-displayed-messages-unencrypted=true</userinput
+>.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Como filtrar lixo eletrônico (spam) em um servidor &IMAP;?</para
+></question>
+  <!--FIXME replace this with a link to the sieve section?-->
+  <answer>
+    <para
+><emphasis
+>Problema:</emphasis
+> Você pretende passar a ler seus e-mails a partir de um servidor &IMAP;, e gostaria de saber como a filtragem e o tratamento de spam irá ocorrer.</para>
+    <para
+><emphasis
+>Solução:</emphasis
+> A máquina que já tem seus e-mails poderá tornar-se o seu servidor &IMAP;. Você terá que configurar um aplicativo de servidor. O <application
+>Dovecot</application
+> é um deles e a ajuda nos sites do projeto lhe auxiliam a configurá-lo. Isto ainda o deixa com o problema da filtragem, e fará todo o sentido fazê-lo no servidor (quando apontar o &kmail; para o servidor, irá reparar nas pastas que tiver criado no servidor). Existem diversas opções. Uma das mais conhecidas é o <application
+>Procmail</application
+>. Outra é o <application
+>Imapfilter</application
+>.Existe muita informação na Internet sobre como configurar tudo. Discussões adicionais sobre esses pacotes está além do escopo da documentação do &kmail;.</para>
+    <para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Como obter mais espaço na tela do &kmail;?</para
+></question>
+  <answer>
+    <para
+><emphasis
+>Problema:</emphasis
+> Você está usando o &kmail; num notebook e descobre que o novo modo de <emphasis
+>Agrupamento</emphasis
+> lhe deixa pouco espaço livre na tela.</para>
+
+    <para
+><emphasis
+>Solução:</emphasis
+>Se quiser alterar a lista de mensagens de modo que uma mensagem ocupe uma única linha em vez de duas, vá para <menuchoice
+><guimenu
+>Exibir</guimenu
+><guisubmenu
+>Lista de mensagens</guisubmenu
+><guimenuitem
+>Tema</guimenuitem
+></menuchoice
+> e mude o tema para o <guilabel
+>Clássico</guilabel
+>. Se quiser desativar o agrupamento por data, altere o agrupamento com a opção <menuchoice
+><guimenu
+>Exibir</guimenu
+><guisubmenu
+>Lista de mensagens</guisubmenu
+><guimenuitem
+>Agrupamento</guimenuitem
+></menuchoice
+> para <guilabel
+>Lista de correio padrão</guilabel
+>. Agora, o seu &kmail; irá ficar exatamente como aparecia nas versões anteriores.</para>
+
+    <para
+>Na opção <menuchoice
+><guimenu
+>Configurações</guimenu
+><guisubmenu
+>Configurar &kmail;</guisubmenu
+><guimenuitem
+>Aparência</guimenuitem
+><guimenuitem
+>Fontes</guimenuitem
+></menuchoice
+>, você poderá selecionar a <guilabel
+>Usar fontes personalizadas</guilabel
+> e alterar a definição para a lista de mensagens. Você pode também definir o tamanho da fonte no diálogo <guilabel
+>Usar fontes personalizadas</guilabel
+>.</para>
+    <para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Como anular a configuração das dicas das pastas do &kmail;?</para
+></question>
+  <answer>
+    <para
+><emphasis
+>Problema:</emphasis
+> Você está usando o &kmail; num notebook e descobriu que as <emphasis
+>dicas</emphasis
+> ocultam muitos nomes de pastas</para>
+    <para
+><emphasis
+>Solução:</emphasis
+> Clique com o botão direito sobre o cabeçalho "Nome" acima da <guilabel
+>Lista de pastas</guilabel
+> e selecione <guilabel
+>Nunca</guilabel
+> em <guilabel
+>Mostrar dicas</guilabel
+>.</para>
+    <para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Como posso ocultar as dicas da lista de mensagens?</para
+></question>
+  <answer>
+    <para
+>No &kmail;, na aba <menuchoice
+><guimenu
+>Configurações</guimenu
+><guisubmenu
+>Configurar KMail</guisubmenu
+><guimenuitem
+>Aparência</guimenuitem
+><guimenuitem
+>Lista de mensagens</guimenuitem
+></menuchoice
+>, desligue <menuchoice
+><guimenu
+>Geral</guimenu
+><guimenuitem
+>Mostrar dicas para os cabeçalhos de mensagens e grupos</guimenuitem
+></menuchoice
+></para>
+    <para
+>Como alternativa, clique com o botão direito do mouse em um dos cabeçalhos acima da lista de mensagens e desmarque a caixa de seleção com o rótulo <guilabel
+>Mostrar dicas</guilabel
+>.</para>
+    <note
+><para
+>Os cabeçalhos acima da lista de mensagens não aparecem se você tiver escolhido o tema "Inteligente".</para
+></note>
+    <para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<!-- <qandaentry>
+<question
+><para
+>How can I remove alternate line colorings?</para
+></question>
+<answer>
+<para
+>In <menuchoice
+><guimenu
+>&systemsettings;</guimenu
+><guisubmenu
+>Application
+Appearance</guisubmenu
+><guimenuitem
+>Colors</guimenuitem
+><guimenuitem
+>Colors</guimenuitem
+></menuchoice
+>, for each color
+set except <guilabel
+>Common Colors</guilabel
+> (which doesn't have it), change the <guilabel
+>Alternate
+Background</guilabel
+> to be the same as the <guilabel
+>Normal Background</guilabel
+>.</para>
+<para
+><emphasis
+>Mandriva</emphasis
+> and <emphasis
+>Mageia</emphasis
+> doesn't use the name <guilabel
+>System
+Settings</guilabel
+>.  As in <guilabel
+>KControl</guilabel
+>, the KDE 3 control centre, they name it <quote
+>Configure your
+Desktop</quote
+> to distinguish it from <quote
+>Configure your Computer</quote
+>, a.k.a. the Mandriva/Mageia Control
+Center (MCC). Other than this name change, the method is as described above.</para>
+</answer>
+</qandaentry
+> --><!-- This trick hasn't worked in a long time. @dcb2021101. -->
+
+<!-- FAQ #10 -->
+<qandaentry id="transfer-mail-and-settings">
+  <question>
+    <para
+>Como transferir minhas mensagens e configuração para outro computador (ou outra conta de usuário na mesma máquina)?</para>
+  </question>
+  <answer>
+    <para
+>Use a opção <menuchoice
+><guimenu
+>Ferramentas</guimenu
+><guimenuitem
+>Exportar dados do &kmail;...</guimenuitem
+></menuchoice
+> para exportar e importar as definições e dados. Veja <ulink url="help:/pimsettingexporter"
+>Exportação das configurações do PIM</ulink
+> para mais detalhes.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Por que eu não posso copiar e-mails para um pendrive USB?</para
+></question>
+  <answer>
+    <para
+><emphasis
+>Problema:</emphasis
+> Você está configurando um novo computador e deseja transferir todas as suas mensagens. Você decide copiar tudo para um pendrive USB. O trabalho inicia, e então você recebe uma mensagem de erro:</para>
+    <screen
+>Não foi possível copiar ............Argumento inválido</screen>
+
+    <para
+><emphasis
+>Solução:</emphasis
+> Seu pendrive USB está formatado com o <ulink url="http://wiki.linuxquestions.org/wiki/VFAT"
+>VFAT</ulink
+>, e assim ele não pode manipular os nomes de pasta do <emphasis
+>maildir</emphasis
+> (nem pode manipular <emphasis
+>permissões</emphasis
+>, que podem causar muitos outros problemas). Você tem duas opções. Formate o seu pendrive <acronym
+>USB</acronym
+> com o ext2 (ou ext3/4 -- neste caso esteja ciente de que ele não poderá ser lido pelo &Windows; sem a instalação de programas adicionais) ou crie um arquivo .tar ou .zip com todas as suas mensagens, copie ele para o pendrive e extraia-o para o seu novo computador.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Por que os meus filtros não são aplicados às mensagens recebidas das contas de &IMAP;?</para
+></question>
+  <answer>
+    <para
+>O modo normal do &IMAP; não suporta a filtragem, mas o novo tipo de conta de &IMAP; desconectado permite. Você poderá tentar usar a filtragem pelo servidor (pergunte ao seu administrador para saber como instalar os filtros no servidor e em qual formato), uma vez que o &IMAP; baseia-se apenas no gerenciamento do e-mail <emphasis
+>no servidor</emphasis
+>. Consulte <menuchoice
+><guimenu
+>Configurações</guimenu
+><guisubmenu
+>Configurar &kmail;...</guisubmenu
+><guimenuitem
+>Recebimento</guimenuitem
+><guimenuitem
+>(alguma conta &IMAP;)</guimenuitem
+></menuchoice
+>, depois clique em <guilabel
+>Modificar...</guilabel
+> e na aba <guilabel
+>Filtragem</guilabel
+> para configurar a filtragem do lado do servidor usando a linguagem de programação <ulink url="http://sieve.info/"
+>Sieve</ulink
+> (se o seu servidor &IMAP; for compatível).</para>
+    <para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry id="pgp-faq">
+<question
+><para
+>O que eu preciso saber para usar o <application
+>PGP</application
+>/<application
+>GnuPG</application
+> com o &kmail;?</para
+></question>
+
+  <answer>
+    <para
+>O &kmail; oferece uma interface simples para usar as funções básicas destes programas; de qualquer forma, você precisa entender como estes programas funcionam e o que poderá tornar a sua utilização insegura. Algumas questões importantes:</para>
+
+    <itemizedlist>
+      <listitem>
+        <para
+>Você <emphasis
+>precisa mesmo</emphasis
+> testar se a criptografia funciona antes de usá-la. O &kmail; baseia-se em parte nas mensagens de erro do <application
+>PGP</application
+>/<application
+>GnuPG</application
+>, o que poderá variar entre as diferentes versões.</para>
+      </listitem>
+
+      <listitem>
+        <para
+>O &kmail; não irá criptografar mensagens com uma chave pública não-confiável (não assinada). Se você quiser criptografar com essa chave, você deverá verificar a identidade do dono da chave e só então assinar a chave com a sua chave privada. Se você não quiser ou não puder verificar a identidade do dono da chave, mas desejar ainda assim criptografar a mensagem, então assine a chave localmente com o comando <userinput
+><command
+>gpg</command
+> <option
+>--lsign</option
+> <replaceable
+>IDchave</replaceable
+></userinput
+>.</para>
+      </listitem>
+
+      <listitem>
+        <para
+>Confiar numa chave pública externa sem a verificar não é uma boa ideia.</para>
+      </listitem>
+
+      <listitem>
+        <para
+>A partir do GnuPG 1.0.7, você tem que configurar a sua própria chave como sendo de total confiança: isto já não é feito implicitamente para você.</para>
+      </listitem>
+    </itemizedlist>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Onde o &kmail; salva a minha configuração e o meu e-mail?</para
+></question>
+  <answer>
+    <para
+>A maioria das configurações do &kmail; são armazenadas em <filename
+>~/.config/kmail2rc</filename
+>&nbsp;.</para>
+    <para
+>As entradas controladas pelo <emphasis
+>Akonadi</emphasis
+> são armazenadas nestas pastas:</para>
+      <itemizedlist>
+        <listitem
+><para
+><filename class="directory"
+>~/.local/share/</filename
+>.</para
+></listitem>
+        <listitem
+><para
+><filename class="directory"
+>~/.config/akonadi/</filename
+>.</para
+></listitem>
+      </itemizedlist>
+    <para
+>Observe que alguns arquivos estão ocultos: lembre-se de copiá-los também se você quiser fazer backup ou arquivar seus e-mails. Para maior segurança, use o <ulink url="help:/pimdataexporter"
+>Exportador de dados do PIM</ulink
+> para fazer backup de seus e-mails e suas configurações.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<!-- FAQ #15 -->
+<qandaentry id="faq-index-regeneration">
+  <question
+><para
+>Por que o &kmail; gerou novamente o índice de uma pasta?</para
+></question>
+  <answer>
+    <para
+>O &kmail; gera novamente o índice de uma pasta sempre que o índice parece estar desatualizado, &ie;, sempre que o conteúdo de uma pasta for mais recente que o índice. O &kmail; volta a gerar o índice neste caso para evitar a perda ou corrupção das mensagens.</para>
+    <para
+>Um índice desatualizado poderá ter várias causas. Estas são as mais comuns. <itemizedlist>
+        <listitem
+><para
+>Algum outro programa modificou o conteúdo da pasta. Se você quiser usar o &kmail; em junto com o procmail, então leia por favor <link linkend="faq-procmail"
+>esta &FAQ;</link
+>. Se quiser usar o &kmail; junto com outro cliente de e-mail então leia por favor <link linkend="faq-other-muas"
+>esta &FAQ;</link
+>.</para
+></listitem>
+        <listitem
+><para
+>Se a sua pasta de e-mail estiver em um volume montado por NFS e se o relógio do servidor NFS estiver adiantado em relação ao relógio do seu computador, então o servidor NFS poderá fornecer uma data errada para o arquivo de índice. Neste caso, o &kmail; assume que o índice está desatualizado, ainda que na verdade não esteja. Para resolver este problema você (ou o seu administrador de sistema) terá que se certificar que o relógio do servidor NFS e o relógio do seu computador estão sempre sincronizados. Uma forma de conseguir isto é usar o serviço ntp.</para
+></listitem>
+      </itemizedlist>
+    </para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Por que o &kmail; não inicia?</para
+></question>
+  <answer>
+    <para
+><emphasis
+>Problema:</emphasis
+> Você deseja iniciar o &kmail; a partir de um ambiente de trabalho minimalista como o <ulink url="https://en.wikipedia.org/wiki/Fvwm2"
+>fvwm2</ulink
+>. Ele não inicia.</para>
+    <para
+><emphasis
+>Solução:</emphasis
+> Isso acontece porque você não tem a funcionalidade <emphasis
+>dbus</emphasis
+>. Inicie o &kmail; a partir de uma janela de terminal usando o dbus-launch, assim:</para>
+    <screen
+># dbus-launch kmail</screen
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry id="faq-other-muas">
+  <question
+><para
+>Posso usar o &kmail; junto com um cliente de e-mail diferente, como &eg;, o <application
+>mutt</application
+>?</para
+></question>
+  <answer>
+    <para
+>Se você estiver usando o formato 'mbox' para as suas pastas, não é possível usar um cliente diferente, enquanto o &kmail; estiver em execução. Com o <application
+>mutt</application
+>, poderão também ocorrer alguns problemas mesmo que ambos os programas não estejam sendo executados ao mesmo tempo. Recomendamos que se use o formato 'maildir' se deseja usar o mutt com o &kmail;.</para>
+    <para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry
+><!-- Valid for 4.12-->
+  <question
+><para
+>Como posso converter as caixas de e-mail de 'mbox' para 'maildir'?</para
+></question>
+  <answer>
+    <para
+>Não existe nenhuma forma automática de fazer isso. Você terá de criar uma nova pasta no formato 'maildir' e copiar as mensagens da pasta 'mbox' para esta pasta nova. Lembre-se de adotar as regras de filtragem conectadas à pasta anterior antes de removê-las.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Como posso remover os anexos das mensagens sem remover a mensagem em si?</para
+></question>
+  <answer>
+    <para
+>Abra o menu de contexto com o &RMB; sobre um anexo e selecione a opção <guimenuitem
+>Excluir anexo</guimenuitem
+>.</para>
+    <para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<!-- FAQ #20 -->
+<qandaentry>
+  <question
+><para
+>Como posso fazer o &kmail; verificar por mensagens novas na inicialização?</para
+></question>
+  <answer>
+    <para
+>Se o &kmail; deverá verificar sempre as mensagens novas na inicialização, então ative a opção <guilabel
+>Verificar e-mails ao iniciar</guilabel
+> da <link linkend="configure-accounts-receiving"
+>página de configuração das Contas</link
+>. Como alternativa, inicie o &kmail; com a opção <command
+>kmail <option
+>--check</option
+></command
+>.</para>
+    <para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Onde posso obter uma lista das alterações entre versões do &kmail;?</para
+></question>
+  <answer>
+    <para
+>A tela de boas-vindas lista todas as alterações importantes para a sua versão. Ela é mostrada quando você seleciona a opção <menuchoice
+><guimenu
+>Ajuda</guimenu
+><guimenuitem
+>Introdução ao &kmail;</guimenuitem
+></menuchoice
+>.</para>
+    <para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Eu sou uma daquelas pessoas cujas mensagens consistem em 100 linhas citadas e uma linha escrita por mim. Por alguma razão, isto incomoda as outras pessoas. Será que o &kmail; pode me ajudar e tornar a vida das outras pessoas melhor?</para
+></question>
+  <answer>
+    <para
+>Claro. Basta selecionar uma breve parte relevante do texto original com o mouse antes de você responder. Só essa parte será citada pelo compositor.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Por que algumas mensagens exibem o valor "desconhecido" no campo <guilabel
+>Data</guilabel
+>? Por que a data às vezes está incorreta?</para
+></question>
+  <answer>
+    <para
+>Provavelmente o cabeçalho "Data:" destas mensagens é inválido e o &kmail; não consegue interpretá-lo. Isto não é um bug no &kmail; mas no programa que enviou a mensagem.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>A minha assinatura tem dois traços por cima dela. O que é isso?</para
+></question>
+  <answer>
+    <para
+>A separação da assinatura do corpo da mensagem com dois traços e um espaço numa única linha é um uso comum. Estes símbolos permitem que os clientes de e-mail que os reconheçam retire as assinaturas de uma resposta. Se a sua assinatura não contiver já este separador, o &kmail; irá adicioná-lo automaticamente.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<!-- FAQ #25 -->
+<qandaentry>
+  <question
+><para
+>Existem alguns bugs conhecidos no &kmail;?</para
+></question>
+  <answer>
+    <para
+>Existem vários, como você pode ver consultando a <ulink url="https://bugs.kde.org/buglist.cgi?quicksearch=kmail2"
+>página do Bugzilla </ulink
+> do &kmail;. Até o momento desta publicação (abril de 2021), aproximadamente 70% dos bugs relatados não foram confirmados ou são irreproduzíveis. No geral, consideramos o &kmail; um software robusto.</para>
+    <warning
+><para
+>Contudo, você não deverá executar o &kmail; enquanto outro cliente de e-mail estiver acessando os arquivos na sua pasta de mensagens. Se tentar fazer isso, você poderá perder mensagens. Lembre-se de que deverá fazer cópias de segurança das suas mensagens -- e todos os seus dados mais importantes -- regularmente. Esta é apenas uma boa prática de higiene digital.</para
+></warning
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Por que o &kmail; não exibe e-mails em &HTML; corretamente?</para
+></question>
+  <answer>
+    <para
+>As referências a conteúdo externo, como as imagens, estão desativadas por padrão, uma vez que spammers poderão usar estas referências para registrar se e quando você lê uma mensagem. O carregamento das referências externas poderá ser ativado na página <guilabel
+>Segurança</guilabel
+> da janela de configuração do &kmail;. Plugins (como o <trademark class="registered"
+>Adobe</trademark
+> <application
+>Flash</application
+>), o &Java; e o JavaScript não serão mostrados no &kmail; por razões de segurança, não havendo nenhuma forma de ativá-los.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Posso usar duas versões diferentes do &kmail; ao mesmo tempo? Posso voltar atrás de uma versão atual do &kmail; para uma mais antiga?</para
+></question>
+  <answer>
+    <para
+>Você deve executar apenas uma instância do &kmail; por vez. Também recomendamos que você use uma versão específica e não alterne entre versões diferentes. Fazer o downgrade para uma versão mais antiga pode funcionar, mas provavelmente causará problemas porque, por exemplo, os formatos dos arquivos de índice foram alterados. A atualização nunca deve ser um problema.</para>
+    <para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>O &kmail; suporta os arquivos uuencoded?</para
+></question>
+  <answer>
+    <para
+>Não há suporte para anexos codificados com 'uuencode'. Salve sua mensagem com o anexo em 'uuencode' e use o <command
+>uudecode</command
+> para descodificar o anexo.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>O &kmail; finalizou inesperadamente quando eu estava tentando escrever uma mensagem. Será que esta mensagem foi perdida?</para
+></question>
+  <answer>
+    <para
+>O &kmail; tenta salvar a sua mensagem em <filename class="directory"
+>~/.local/share/kmail2/autosave</filename
+> em caso de falha. Da próxima vez que iniciar o &kmail;, o compositor de mensagens deverá aparecer com a sua mensagem novamente. Se isto não acontecer, tente abrir os arquivos em <filename class="directory"
+>~/.local/share/kmail2/autosave</filename
+> com um editor. Se não existirem arquivos nesta pasta, então a falha foi tão grave que o &kmail; não conseguiu salvar a sua mensagem.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<!-- FAQ #30 -->
+<qandaentry>
+  <question
+><para
+>Configurei uma pasta para reconhecer listas de discussão, mas as mensagens da lista não estão sendo salvas nessa pasta. O que está errado?</para
+></question>
+  <answer>
+    <para
+>A associação de uma pasta a uma lista de discussão não tem nada a ver com a filtragem das mensagens da lista de discussão &mdash; você terá de adicionar uma regra de filtragem nova manualmente. Contudo, logo que tenha associado uma pasta com uma lista de discussão, você poderá usar a opção <menuchoice
+> <guimenu
+>Mensagem</guimenu
+><guimenuitem
+>Responder à lista...</guimenuitem
+></menuchoice
+> ou <menuchoice
+><guimenu
+>Mensagem</guimenu
+><guimenuitem
+>Nova mensagem para a lista de discussão...</guimenuitem
+></menuchoice
+> para que o endereço da mesma lista seja colocado no campo <guilabel
+>Para:</guilabel
+>.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Meu servidor SMTP exige autenticação. O &kmail; tem suporte a essa funcionalidade?</para
+></question>
+  <answer>
+    <para
+>A <guilabel
+>Autenticação</guilabel
+> pode ser configurada na aba <guilabel
+>Avançado</guilabel
+> do <link linkend="configure-accounts-sending"
+>diálogo de configuração SMTP</link
+>.</para>
+    <para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry id="faq-procmail">
+  <question
+><para
+>Posso usar o &kmail; e o <application
+>procmail</application
+>?</para
+></question>
+  <answer>
+    <para
+>Sim, mas é importante que faça isso da forma correta, ou poderá perder mensagens. Para usar o <application
+>procmail</application
+> e o &kmail;, você precisa de configurar o &kmail; para que ele vá buscar novas mensagens dos arquivos de escalonamento em que o <application
+>procmail</application
+> colocou seu e-mail. <emphasis
+>Não</emphasis
+> configure o procmail para entregar o e-mail numa pasta do &kmail;. Isto não irá funcionar.</para>
+
+    <para
+>Para cada arquivo de escalonamento do procmail, você terá então de criar uma conta, a partir da qual o &kmail; irá obter novas mensagens. Você terá também de se certificar que especificou o nome correto do arquivo de bloqueio desta conta. Ao configurar uma conta, o &kmail; irá tentar fazer uma análise mínima do seu arquivo <filename
+>.procmail</filename
+> e irá tentar listar todos os arquivos de escalonamento que encontrou, assim como os arquivos de bloqueio que estão com o item do <guilabel
+>arquivo de bloqueio do procmail</guilabel
+>. O procmail permite ao usuário indicar arquivos de bloqueio de três formas diferentes, por isso não existe uma forma de estabelecer uma correspondência entre os arquivos de escalonamento e os de bloqueio. Você mesmo deve garantir que foi especificado o arquivo de bloqueio correto para cada arquivo de escalonamento.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>A verificação ortográfica não reconhece os caracteres não-ingleses. Por quê?</para
+></question>
+  <answer>
+    <para
+>Antes de poder usar a verificação ortográfica pela primeira vez, você terá de configurá-la. Você poderá fazer isso no menu da janela do compositor em <menuchoice
+><guimenu
+>Configurações</guimenu
+> <guimenuitem
+>Verificação ortográfica...</guimenuitem
+></menuchoice
+>. Você poderá configurar um dicionário aí.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Como uso as minhas pastas do <application
+>Eudora</application
+>/&Netscape;/<application
+>Outlook</application
+>/... no &kmail;?</para
+></question>
+  <answer>
+    <para
+>Consulte a seção <link linkend="importing-options"
+>Restaurar e importar no &kmail;</link
+>.</para>
+    <para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<!-- FAQ #35 -->
+<qandaentry>
+  <question
+><para
+>Posso usar a criptografia com a minha conta normal (sem <acronym
+>SSL</acronym
+>) de POP3?</para
+></question>
+  <answer>
+    <para
+>Se o seu servidor de POP3 executar um servidor de <application
+>ssh</application
+>, você poderá usar o ssh para criar um túnel para a sua conexão de POP3 com o seguinte comando:</para>
+
+    <para
+><userinput
+><command
+>ssh</command
+> <option
+>-L 11000:127.0.0.1:110 usuario@maquina</option
+></userinput
+></para>
+
+    <para
+>Modifique a sua configuração do &kmail; para obter o e-mail através de POP3 a partir do <userinput
+>localhost</userinput
+> para que o ssh encaminhe pelo túnel a conexão para você. </para>
+
+    <note
+><para
+>Se as mensagens não-criptografadas já tiverem sido enviadas através da Internet, a única vantagem de usar o <application
+>ssh</application
+> é apenas que a sua <emphasis
+>senha</emphasis
+> será enviada criptografada para o servidor de POP3.</para
+></note>
+
+    <para
+>Para obter mais detalhes sobre como configurar o ssh, consulte <ulink url="http://www.faqs.org/docs/Linux-mini/Secure-POP+SSH.html"
+>esta página da web</ulink
+>.</para>
+    <para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry id="faq-file-locking">
+  <question
+><para
+>O &kmail; bloqueia as pastas que ele usa?</para
+></question>
+  <answer>
+    <para
+>O &kmail; não bloqueia os arquivos em <filename class="directory"
+>~.local/share</filename
+>.</para>
+    <para
+>Para evitar o risco de perder mensagens <emphasis
+>ao usar uma conta local</emphasis
+>, é necessário garantir que o &kmail; use o mesmo tipo de mecanismo de bloqueio que o seu agente de distribuição de e-mail.</para>
+
+    <para
+>Existem cinco opções de bloqueio diferentes que poderá usar:</para>
+
+      <itemizedlist>
+        <listitem
+><para
+><guilabel
+>Arquivo lock do procmail</guilabel
+></para
+></listitem>
+        <listitem
+><para
+><guilabel
+>Dotlock do Mutt</guilabel
+></para
+></listitem>
+        <listitem
+><para
+><guilabel
+>Dotlock do Mutt privilegiado</guilabel
+></para
+></listitem>
+        <listitem
+><para
+><guilabel
+>FCNTL</guilabel
+> (padrão)</para
+></listitem>
+        <listitem
+><para
+><guilabel
+>nenhum (use com cuidado)</guilabel
+></para
+></listitem>
+      </itemizedlist>
+
+    <para
+>O <guilabel
+>Arquivo de bloqueio do Procmail</guilabel
+> usa um pequeno utilitário que vem com o <application
+>procmail</application
+> chamado <command
+>lockfile</command
+>. Você poderá usar isto se a sua pasta de e-mail está numa pasta em que tem acesso de escrita. Isto não irá funcionar no seu arquivo <filename class="directory"
+>/var/spool/mail/usuario</filename
+> na maioria dos casos. Ele irá criar arquivos <filename
+>.lock</filename
+> na sua conta quando o &kmail; está procurando por mensagens novas. Lembre-se que isto só irá funcionar se o <application
+>procmail</application
+> estiver instalado no seu sistema.</para>
+
+    <para
+>O <guilabel
+>Arquivo de bloqueio do Mutt</guilabel
+> e o <guilabel
+>Arquivo de bloqueio do Mutt privilegiado</guilabel
+> irão ambos usar um utilitário que vem com o <application
+>mutt</application
+> chamado <command
+>mutt_dotlock</command
+>. O <guilabel
+>arquivo de bloqueio do Mutt</guilabel
+> poderá ser usado da mesma forma que a opção <guilabel
+>arquivo de bloqueio do Procmail</guilabel
+>, com a mesma limitação em relação às pastas do <filename class="directory"
+>/var/spool/mail/</filename
+>. Contudo, a opção <guilabel
+>arquivo de bloqueio do Mutt privilegiado</guilabel
+> poderá criar arquivos de bloqueio na pasta <filename class="directory"
+>/var/spool/mail</filename
+>. O <command
+>mutt_dotlock</command
+> é um programa setgid e esta opção irá executá-lo no modo setgid. Lembre-se que estas opções só irão funcionar se o <application
+>mutt</application
+> estiver instalado no seu sistema.</para>
+
+    <para
+>O <guilabel
+>FCNTL</guilabel
+> irá usar a chamada de sistema <function
+>fcntl()</function
+>.</para>
+
+    <warning
+><para
+>A utilização do bloqueio com o FCNTL poderá causar bloqueios do sistema quando o arquivo de escalonamento do e-mail está num dispositivo montado por NFS.</para
+></warning>
+
+    <para
+>Se você não quiser usar nenhum bloqueio, então a opção <guilabel
+>nenhum</guilabel
+> é o que você deseja. Contudo, existe risco de perder mensagens quando não é usado nenhum bloqueio.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Como deixo as mensagens no servidor POP3?</para
+></question>
+  <answer>
+    <para
+>Se você quiser deixar todas as mensagens no servidor, abra a janela em <menuchoice
+><guimenu
+>Configurações</guimenu
+><guimenuitem
+>Configurar &kmail;...</guimenuitem
+> </menuchoice
+>. Clique na página <guilabel
+>Contas</guilabel
+>. Selecione a sua conta na lista de contas e clique no botão <guilabel
+>Modificar...</guilabel
+>. Esta janela contém a configuração (na aba Avançado) <guilabel
+>Deixar mensagens transferidas no servidor</guilabel
+>, que deve estar habilitada.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Como introduzo um rodapé de texto nas minhas mensagens?</para
+></question>
+  <answer>
+    <para
+>O rodapé de texto é chamado de assinatura (não confundir com uma assinatura criptográfica). Selecione em <menuchoice
+><guimenu
+>Configurações</guimenu
+> <guimenuitem
+>Configurar &kmail;...</guimenuitem
+></menuchoice
+>. Veja na página <guilabel
+>Identidade</guilabel
+> a aba <guilabel
+>Assinatura</guilabel
+> e adicione a sua assinatura aí. Depois, vá à página <guilabel
+>Geral</guilabel
+> na página do <guilabel
+>Compositor</guilabel
+> e ative <xref linkend="configure-composer-general-append-signature"/></para>
+    <para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Como configuro o &Sendmail; para funcionar com o &kmail; se eu tiver um acesso à rede dial-up?</para
+></question>
+  <answer>
+    <para
+>Primeiro você deverá ver se a sua distribuição consegue fazer isso para você. Provavelmente já foi configurada durante a instalação.</para>
+
+    <para
+>Se não for este o caso, você poderá querer dar uma olhada no documento <ulink url="https://www.tldp.org/HOWTO/Mail-Queue.html"
+>HOWTO de Filas de E-mail</ulink
+>.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<!-- FAQ #40 -->
+<qandaentry>
+  <question
+><para
+>Já vi algumas demonstrações de comportamento com controle remoto com o &kmail;. Existe alguma documentação sobre as interfaces disponíveis?</para
+></question>
+  <answer>
+    <para
+>Você poderá obter uma lista das funções usando esta instrução numa linha de comando: <userinput
+><command
+>qdbus</command
+> <option
+>org.kde.kmail /KMail</option
+></userinput
+>. Então você pode controlar o &kmail; da seguinte maneira: <userinput
+><command
+>qdbus</command
+> <option
+>org.kde.kmail /KMail org.kde.kmail.kmail.folderList</option
+></userinput
+>. Você pode usar o <application
+>qdbusviewer</application
+> para navegar pelos métodos disponíveis em uma interface gráfica.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Ao responder uma mensagem, somente uma parte da mensagem é citada. Como resolver isto?</para
+></question>
+  <answer>
+    <para
+>Isto pode acontecer se a mensagem contiver dois traços e um espaço em uma linha simples. Isto é visto como o início da assinatura. A parte restante da mensagem não será citada, porque quando você responde uma mensagem o &kmail; retira a assinatura.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Eu estou somente usando o &IMAP;. Eu posso me livrar destas Pastas locais na lista de pastas ou pelo menos mantê-las sempre recolhidas?</para
+></question>
+  <answer>
+    <para
+>Você não pode se livrar delas. As pastas locais funcionam como um suporte quando o servidor &IMAP; não puder ser alcançado. Apesar de você somente usar o &IMAP;, o &kmail; usa a caixa de saída para enviar as mensagens. Se nós ocultarmos todas as pastas locais você não será capaz de corrigir mensagens na caixa de saída que ainda não foram enviadas por alguma razão. Mas é possível manter todas as pastas recolhidas. O que você deve fazer é ir para <menuchoice
+><guimenu
+>Configurações</guimenu
+><guimenuitem
+> Configurar &kmail;...</guimenuitem
+></menuchoice
+> e ir para a seção Diversos, onde poderá configurar a pasta na inicialização. Se você mudar esta opção para uma pasta da conta &IMAP;, as pastas locais permanecerão recolhidas quando o &kmail; iniciar.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Como eu posso vigiar um tópico específico?</para
+></question>
+  <answer>
+    <para
+>Se você deseja seguir um tópico, dê um clique-direito e selecione <menuchoice
+><guimenu
+>Marcar tópico</guimenu
+><guimenuitem
+>Vigiar tópico</guimenuitem
+></menuchoice
+>.</para>
+    <para
+>A partir deste ponto, todas as mensagens no tópico que comecem por esta mensagem serão marcadas como <guilabel
+>Vigiadas</guilabel
+>.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+<qandaentry>
+  <question
+><para
+>Como vigiar meus próprios tópicos?</para
+></question>
+  <answer>
+    <para
+>Isto é útil no caso de estar registrado numa lista de correio como a 'kdepim-users@kde.org' e deseja vigiar os tópicos em que participa.</para>
+      <itemizedlist>
+        <listitem>
+          <para
+>Crie um filtro para marcar todas as suas mensagens recebidas numa determinada lista de correio como Vigiadas</para>
+          <para
+>Para criar um filtro, vá para:</para>
+          <para
+><menuchoice
+><guimenu
+>Configurações</guimenu
+><guimenuitem
+>Configurar filtros</guimenuitem
+></menuchoice
+></para>
+            <itemizedlist>
+              <listitem>
+	            <para
+>selecione <guilabel
+>Coincidir todas as seguintes regras</guilabel
+></para>
+              </listitem>
+              <listitem>
+	            <para
+>Adicione as condições: <itemizedlist>
+	                <listitem>
+	                  <para
+><menuchoice
+><guimenu
+>De</guimenu
+><guisubmenu
+>Contém</guisubmenu
+><guimenuitem
+></guimenuitem
+></menuchoice
+> <replaceable
+>seu-endereço@dominio.correio.com</replaceable
+> <footnote
+><para
+>substitua <replaceable
+>seu-endereço@dominio.correio.com</replaceable
+>&nbsp;pelo seu endereço de e-mail de envio</para
+></footnote
+></para>
+	                </listitem>
+	                <listitem>
+	                  <para
+><menuchoice
+><guimenu
+>List-Id</guimenu
+><guimenuitem
+>contém</guimenuitem
+></menuchoice
+> <replaceable
+>ID-lista</replaceable
+><footnote
+><para
+>substitua o <replaceable
+>ID-lista</replaceable
+> pelo identificador de uma determinada lista de correio específica (&eg;, &lt;kdepim-users.kde.org&gt;) ou apenas um <quote
+>.</quote
+> para incluir o correio enviado a todas as listas de correio com <quote
+>.</quote
+> no seu ID (basicamente todas).</para
+></footnote
+></para>
+	                </listitem>
+	              </itemizedlist>
+	            </para>
+              </listitem>
+              <listitem>
+	            <para
+>Em <guilabel
+>Ações do filtro</guilabel
+> selecione <menuchoice
+><guimenu
+>Marcar como</guimenu
+><guimenuitem
+>Vigiado</guimenuitem
+></menuchoice
+>.</para>
+              </listitem>
+            </itemizedlist>
+          </listitem>
+          <listitem>
+            <para
+>Na aba <guilabel
+>Avançado</guilabel
+>.</para>
+              <itemizedlist>
+                <listitem>
+	              <para
+>Desmarque a opção <guilabel
+>Se este filtro corresponder, parar o processamento aqui</guilabel
+>, para que os outros filtros, como a ordenação das mensagens recebidas da lista de correio para subpastas, possam ser executados.</para>
+                </listitem>
+                <listitem>
+	              <para
+>Coloque esse filtro antes dos outros filtros que possam parar o processo de filtragem ou coloque-o simplesmente em primeiro lugar. (A alteração da ordem dos filtros é feita com as duas setas para cima e para baixo, abaixo da lista de <guilabel
+>Filtros disponíveis</guilabel
+>)</para>
+                </listitem>
+              </itemizedlist>
+            </listitem>
+            <listitem>
+              <para
+>Crie uma pesquisa sobre as mensagens da lista de correio</para>
+              <para
+>Vá para a pasta onde estão guardadas as mensagens da sua lista de correio (&eg;, Pastas locais/KDE-PIM-USERS) e pressione a tecla <keycap
+>S</keycap
+> ou na opção do menu <menuchoice
+><guimenu
+>Editar</guimenu
+><guimenuitem
+>Localizar mensagens</guimenuitem
+></menuchoice
+>.</para>
+                <itemizedlist>
+                  <listitem>
+	                <para
+>Selecione <guilabel
+>Coincidir todas as seguintes regras</guilabel
+><footnote
+><para
+>Preste atenção à opção <guilabel
+>Incluir subpastas</guilabel
+>.</para
+></footnote
+></para>
+                  </listitem>
+                  <listitem>
+	                <para
+>Adicione a condição: <menuchoice
+><guimenu
+>Status da mensagem</guimenu
+><guisubmenu
+>é</guisubmenu
+><guimenuitem
+>Vigiada</guimenuitem
+></menuchoice
+></para>
+                  </listitem>
+                  <listitem>
+	                <para
+>Dê à pesquisa um nome informativo (<guilabel
+>Nome da pasta de pesquisa</guilabel
+>) do tipo <replaceable
+>KDE-PIM-USERS-Monitoradas</replaceable
+></para>
+                  </listitem>
+                  <listitem>
+	                <para
+>Faça a pesquisa. Depois de terminar, poderá fechar a janela de pesquisa.</para>
+                  </listitem>
+                </itemizedlist>
+              <para
+>Agora, sempre que iniciar um tópico ou participar num, ele ficará <guilabel
+>Vigiado</guilabel
+>.</para>
+        </listitem>
+      </itemizedlist>
+  </answer>
+</qandaentry>
+
+<!-- FAQ #45 -->
+<qandaentry>
+  <question
+><para
+>Como eu uso a tradução do e-mail?</para
+></question>
+  <answer>
+    <para
+>Para traduzir o texto na janela de composição, leia a seção <link linkend="using-the-translator"
+>Usando o tradutor incorporado</link
+></para>
+    <para
+>No painel de visualização da mensagem, realce o texto que gostaria de traduzir e selecione a opção <guimenuitem
+>Traduzir</guimenuitem
+> (<keycombo action="simul"
+>&Ctrl;&Alt;<keycap
+>T</keycap
+></keycombo
+>) a partir do menu de contexto do &RMB;.</para
+><para
+>&nbsp;</para>
+  </answer>
+</qandaentry>
+
+</qandaset>
+
+</chapter>

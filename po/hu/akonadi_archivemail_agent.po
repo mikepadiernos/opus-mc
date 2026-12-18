@@ -1,0 +1,286 @@
+# Copyright (C) YEAR This_file_is_part_of_KDE
+# This file is distributed under the same license as the PACKAGE package.
+#
+# Balázs Úr <urbalazs@gmail.com>, 2012, 2013, 2014.
+# Kristóf Kiszel <ulysses@kubuntu.org>, 2014.
+# SPDX-FileCopyrightText: 2024 Kristof Kiszel <ulysses@fsf.hu>
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-12-10 01:03+0000\n"
+"PO-Revision-Date: 2024-10-03 21:49+0200\n"
+"Last-Translator: Kristof Kiszel <ulysses@fsf.hu>\n"
+"Language-Team: Hungarian <kde-l10n-hu@kde.org>\n"
+"Language: hu\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Lokalize 24.08.0\n"
+
+#: addarchivemaildialog.cpp:22
+#, kde-format
+msgctxt "@title:window"
+msgid "Modify Archive Mail"
+msgstr "Archivált levél módosítása"
+
+#: addarchivemaildialog.cpp:24 archivemailwidget.cpp:274
+#, kde-format
+msgctxt "@title:window"
+msgid "Add Archive Mail"
+msgstr "Archivált levél hozzáadása"
+
+#: addarchivemailwidget.cpp:29
+#, kde-format
+msgctxt "@option:check"
+msgid "Archive all subfolders"
+msgstr "Minden almappa archiválása"
+
+#: addarchivemailwidget.cpp:39
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Folder:"
+msgstr "Mappa:"
+
+#: addarchivemailwidget.cpp:49
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Format:"
+msgstr "Formátum:"
+
+#: addarchivemailwidget.cpp:57
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Path:"
+msgstr "Elérési út:"
+
+#: addarchivemailwidget.cpp:64
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Backup each:"
+msgstr "Biztonsági mentés minden:"
+
+#: addarchivemailwidget.cpp:76
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Maximum number of archive:"
+msgstr "Archívumok maximális száma:"
+
+#: addarchivemailwidget.cpp:79
+#, kde-format
+msgid "unlimited"
+msgstr "korlátlan"
+
+#: archivemailinfo.cpp:70 archivemailinfo.cpp:86
+#, kde-format
+msgctxt "Start of the filename for a mail archive file"
+msgid "Archive"
+msgstr "Archívum"
+
+#: archivemailrangewidget.cpp:21
+#, kde-format
+msgctxt "@option:check"
+msgid "Use Range"
+msgstr "Tartomány használata"
+
+#: archivemailwidget.cpp:75
+#, kde-format
+msgid "Name"
+msgstr "Név"
+
+#: archivemailwidget.cpp:75
+#, kde-format
+msgid "Last archive"
+msgstr "Utolsó archiválás"
+
+#: archivemailwidget.cpp:75
+#, kde-format
+msgid "Next archive in"
+msgstr "Következő archiválás"
+
+#: archivemailwidget.cpp:75
+#, kde-format
+msgid "Storage directory"
+msgstr "Tároló könyvtár"
+
+#: archivemailwidget.cpp:100
+#, kde-format
+msgctxt "@action"
+msgid "Add…"
+msgstr "Hozzáadás…"
+
+#: archivemailwidget.cpp:106
+#, kde-format
+msgctxt "@action"
+msgid "Open Containing Folder…"
+msgstr "Tartalmazó mappa megnyitása…"
+
+#: archivemailwidget.cpp:109
+#, kde-format
+msgctxt "@action"
+msgid "Delete"
+msgstr "Törlés"
+
+#: archivemailwidget.cpp:166
+#, kde-format
+msgid "Folder: %1"
+msgstr "Mappa: %1"
+
+#: archivemailwidget.cpp:188
+#, kde-format
+msgid "Overdue"
+msgstr ""
+
+#: archivemailwidget.cpp:188
+#, kde-format
+msgid "Tomorrow"
+msgid_plural "%1 days"
+msgstr[0] "Holnap"
+msgstr[1] "%1 nap"
+
+#: archivemailwidget.cpp:197
+#, kde-format
+msgid "Archive will be done %1"
+msgstr "Az archívum elkészül: %1"
+
+#: archivemailwidget.cpp:233
+#, kde-format
+msgid "Do you want to delete the selected items?"
+msgstr "Szeretné törölni a kijelölt elemeket?"
+
+#: archivemailwidget.cpp:234
+#, kde-format
+msgctxt "@title:window"
+msgid "Delete Items"
+msgstr "Elemek törlése"
+
+#: archivemailwidget.cpp:273
+#, kde-format
+msgid ""
+"Cannot add a second archive for this folder. Modify the existing one instead."
+msgstr ""
+"Nem adható hozzá egy második archívum ehhez a mappához. Inkább módosítsa a "
+"meglévőt."
+
+#: job/archivejob.cpp:59
+#, kde-format
+msgid "Directory does not exist. Please verify settings. Archive postponed."
+msgstr ""
+"A könyvtár nem létezik. Ellenőrizze a beállításokat. Az archiválás "
+"elhalasztva."
+
+#: job/archivejob.cpp:76
+#, kde-format
+msgid "Start to archive %1"
+msgstr "%1 archiválásának elkezdése"
+
+#. i18n: ectx: property (text), widget (QPushButton, addItem)
+#: ui/archivemailwidget.ui:31
+#, fuzzy, kde-format
+#| msgctxt "@action"
+#| msgid "Add…"
+msgid "Add…"
+msgstr "Hozzáadás…"
+
+#. i18n: ectx: property (text), widget (QPushButton, modifyItem)
+#: ui/archivemailwidget.ui:38
+#, fuzzy, kde-format
+#| msgid "Modify..."
+msgid "Modify…"
+msgstr "Módosítás…"
+
+#. i18n: ectx: property (text), widget (QPushButton, deleteItem)
+#: ui/archivemailwidget.ui:45
+#, kde-format
+msgid "Delete"
+msgstr "Törlés"
+
+#: widgets/formatcombobox.cpp:14
+#, kde-format
+msgid "Compressed Zip Archive (.zip)"
+msgstr "Tömörített zip archívum (.zip)"
+
+#: widgets/formatcombobox.cpp:15
+#, kde-format
+msgid "Uncompressed Archive (.tar)"
+msgstr "Tömörítetlen archívum (.tar)"
+
+#: widgets/formatcombobox.cpp:16
+#, kde-format
+msgid "BZ2-Compressed Tar Archive (.tar.bz2)"
+msgstr "BZ2-vel tömörített tar archívum (.tar.bz2)"
+
+#: widgets/formatcombobox.cpp:17
+#, kde-format
+msgid "GZ-Compressed Tar Archive (.tar.gz)"
+msgstr "GZ-vel tömörített tar archívum (.tar.gz)"
+
+#: widgets/unitcombobox.cpp:13
+#, kde-format
+msgid "Days"
+msgstr "Nap"
+
+#: widgets/unitcombobox.cpp:14
+#, kde-format
+msgid "Weeks"
+msgstr "Hét"
+
+#: widgets/unitcombobox.cpp:15
+#, kde-format
+msgid "Months"
+msgstr "Hónap"
+
+#: widgets/unitcombobox.cpp:16
+#, kde-format
+msgid "Years"
+msgstr "Év"
+
+#~ msgctxt "NAME OF TRANSLATORS"
+#~ msgid "Your names"
+#~ msgstr "Kiszel Kristóf,Úr Balázs"
+
+#~ msgctxt "EMAIL OF TRANSLATORS"
+#~ msgid "Your emails"
+#~ msgstr "ulysses@fsf.hu,urbalazs@fsf.hu"
+
+#~ msgid "Archive Mail Agent"
+#~ msgstr "Levélarchiváló ügynök"
+
+#~ msgid "Archive emails automatically."
+#~ msgstr "E-mailek automatikus archiválása."
+
+#, fuzzy
+#~| msgid "Copyright (C) 2014-%1 Laurent Montel"
+#~ msgid "© 2014–%1 Laurent Montel"
+#~ msgstr "Copyright © Laurent Montel, 2014-%1."
+
+#~ msgctxt "@info:credit"
+#~ msgid "Laurent Montel"
+#~ msgstr "Laurent Montel"
+
+#~ msgid "Maintainer"
+#~ msgstr "Karbantartó"
+
+#~ msgid "Add..."
+#~ msgstr "Hozzáadás…"
+
+#~ msgid "Add Archive Mail"
+#~ msgstr "Archivált levél hozzáadása"
+
+#~ msgid "Remove items"
+#~ msgstr "Elemek eltávolítása"
+
+#~ msgid "Remove"
+#~ msgstr "Eltávolítás"
+
+#~ msgid "Archive now"
+#~ msgstr "Archiválás most"
+
+#~ msgid "Configure Archive Mail Agent"
+#~ msgstr "Levélarchiváló ügynök beállítása"
+
+#~ msgid "1 day"
+#~ msgid_plural "%1 days"
+#~ msgstr[0] "1 nap"
+#~ msgstr[1] "%1 nap"

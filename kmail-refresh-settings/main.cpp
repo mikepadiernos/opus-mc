@@ -1,0 +1,52 @@
+/*
+   SPDX-FileCopyrightText: 2019-2026 Laurent Montel <montel@kde.org>
+
+   SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#include "refreshsettingsassistant.h"
+
+#include <Akonadi/ControlGui>
+
+#include <KAboutData>
+#include <QApplication>
+
+#include <KDBusService>
+#include <KLocalizedString>
+
+#include <KCrash>
+#include <QCommandLineParser>
+#include <QIcon>
+
+using namespace Qt::Literals::StringLiterals;
+
+int main(int argc, char **argv)
+{
+    QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts, true);
+    QApplication app(argc, argv);
+    KLocalizedString::setApplicationDomain("kmail-refresh-settings"_ba);
+    KCrash::initialize();
+    KAboutData aboutData(u"kmail-refresh-settings"_s,
+                         i18n("KMail Assistant for refreshing settings"),
+                         u"0.1"_s,
+                         i18n("KMail Assistant for refreshing settings"),
+                         KAboutLicense::LGPL,
+                         i18n("© 2019-2026 Laurent Montel <montel@kde.org>"));
+    aboutData.addAuthor(i18nc("@info:credit", "Laurent Montel"), i18n("Author"), u"montel@kde.org"_s);
+
+    app.setWindowIcon(QIcon::fromTheme(u"kontact"_s));
+    QCommandLineParser parser;
+    KAboutData::setApplicationData(aboutData);
+
+    aboutData.setupCommandLine(&parser);
+    parser.process(app);
+    aboutData.processCommandLine(&parser);
+
+    KDBusService service(KDBusService::Unique);
+
+    Akonadi::ControlGui::start(nullptr);
+
+    RefreshSettingsAssistant dlg(nullptr);
+    dlg.show();
+    return app.exec();
+}

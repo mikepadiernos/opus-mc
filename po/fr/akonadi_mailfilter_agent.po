@@ -1,0 +1,224 @@
+# translation of akonadi_mailfilter_agent.po to Français
+# Copyright (C) YEAR This_file_is_part_of_KDE
+# This file is distributed under the same license as the PACKAGE package.
+# Geoffray Levasseur <geoffray.levasseurbrandin@numericable.fr>, 2012.
+# Joëlle Cornavin <jcorn@free.fr>, 2012, 2013.
+# Maxime Corteel <mcorteel@gmail.com>, 2014.
+# Simon Depiets <sdepiets@gmail.com>, 2019.
+# SPDX-FileCopyrightText: 2023, 2024, 2025 Xavier Besnard <xavier.besnard@kde.org>
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: akonadi_mailfilter_agent\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-12-05 18:52+0000\n"
+"PO-Revision-Date: 2025-10-18 17:15+0200\n"
+"Last-Translator: Xavier Besnard <xavier.besnard@kde.org>\n"
+"Language-Team: French <French <kde-francophone@kde.org>>\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"X-Accelerator-Marker: &\n"
+"X-Environment: kde\n"
+"X-Generator: Lokalize 25.08.2\n"
+"X-Text-Markup: kde4\n"
+
+#: filterlogdialog.cpp:48
+#, kde-format
+msgctxt "@action:button"
+msgid "Share…"
+msgstr "Partager…"
+
+#: filterlogdialog.cpp:50
+#, kde-format
+msgctxt "@title:window"
+msgid "Filter Log Viewer"
+msgstr "Afficheur de journaux de filtres"
+
+#: filterlogdialog.cpp:72
+#, kde-format
+msgctxt "@option:check"
+msgid "&Log filter activities"
+msgstr "Journaliser &les activités des filtres"
+
+#: filterlogdialog.cpp:77
+#, kde-format
+msgid ""
+"You can turn logging of filter activities on and off here. Of course, log "
+"data is collected and shown only when logging is turned on. "
+msgstr ""
+"Vous pouvez activer ou désactiver ici la journalisation des activités des "
+"filtres. Naturellement, les données du journal ne sont collectées et "
+"affichées que lorsque la journalisation est activée."
+
+#: filterlogdialog.cpp:98
+#, kde-format
+msgid "Logging Details"
+msgstr "Détails de la journalisation"
+
+#: filterlogdialog.cpp:105
+#, kde-format
+msgctxt "@option:check"
+msgid "Log pattern description"
+msgstr "Journaliser la description des modèles"
+
+#: filterlogdialog.cpp:110
+#, kde-format
+msgctxt "@option:check"
+msgid "Log filter &rule evaluation"
+msgstr "Journaliser l'évaluation des &règles de filtres"
+
+#: filterlogdialog.cpp:115
+#, kde-format
+msgid ""
+"You can control the feedback in the log concerning the evaluation of the "
+"filter rules of applied filters: having this option checked will give "
+"detailed feedback for each single filter rule; alternatively, only feedback "
+"about the result of the evaluation of all rules of a single filter will be "
+"given."
+msgstr ""
+"Vous pouvez contrôler les retours dans le journal concernant l'évaluation "
+"des règles de filtre sur les filtres appliqués : la sélection de cette "
+"option donnera des retours détaillés pour chaque règle unique de filtre. "
+"Autrement, le retour ne sera fourni que pour le résultat de l'évaluation de "
+"toutes les règles concernant un filtre unique."
+
+#: filterlogdialog.cpp:122
+#, kde-format
+msgctxt "@option:check"
+msgid "Log filter pattern evaluation"
+msgstr "Journaliser l'évaluation des modèles de filtres"
+
+#: filterlogdialog.cpp:127
+#, kde-format
+msgctxt "@option:check"
+msgid "Log filter actions"
+msgstr "Journaliser les actions des filtres"
+
+#: filterlogdialog.cpp:137
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Log size limit:"
+msgstr "Taille maximale du journal :"
+
+#: filterlogdialog.cpp:145
+#, kde-format
+msgid " KB"
+msgstr " Ko"
+
+#: filterlogdialog.cpp:146
+#, kde-format
+msgctxt "@label:spinbox Set the size of the logfile to unlimited."
+msgid "unlimited"
+msgstr "illimitée"
+
+#: filterlogdialog.cpp:149
+#, kde-format
+msgid ""
+"Collecting log data uses memory to temporarily store the log data; here you "
+"can limit the maximum amount of memory to be used: if the size of the "
+"collected log data exceeds this limit then the oldest data will be discarded "
+"until the limit is no longer exceeded. "
+msgstr ""
+"La collecte des données du journal utilise temporairement de la mémoire pour "
+"stocker celles-ci. Vous pouvez limiter ici la quantité maximale de mémoire à "
+"utiliser : si la taille des données de journal collectées dépasse cette "
+"limite, alors les données les plus anciennes seront effacées jusqu'à ce que "
+"la limite ne soit plus dépassée."
+
+#: filterlogdialog.cpp:335
+#, kde-format
+msgid ""
+"Could not write the file %1:\n"
+"\"%2\" is the detailed error description."
+msgstr ""
+"Impossible d'écrire le fichier %1 :\n"
+"La description détaillée de l'erreur est donnée par « %2 »."
+
+#: filterlogdialog.cpp:339
+#, kde-format
+msgctxt "@title:window"
+msgid "KMail Error"
+msgstr "Erreur de KMail"
+
+#: filtermanager.cpp:97
+#, kde-format
+msgid "Filtering message %1 of %2"
+msgstr "Filtrage du message %1 sur %2"
+
+#: filtermanager.cpp:182
+#, kde-format
+msgid "Error applying mail filter move"
+msgstr ""
+"Erreur lors de l'application du déplacement du filtre de courrier "
+"électronique"
+
+#: filtermanager.cpp:190
+#, kde-format
+msgid "Error applying mail filter delete"
+msgstr ""
+"Erreur lors de l'application de la suppression du filtre de courrier "
+"électronique"
+
+#: filtermanager.cpp:198
+#, kde-format
+msgid "Error applying mail filter modifications"
+msgstr ""
+"Erreur lors de l'application des modifications de filtre de courrier "
+"électronique"
+
+#: filtermanager.cpp:215
+#, kde-format
+msgid "<b>Evaluating filter rules:</b> "
+msgstr "<b>Évaluation des règles de filtre :</b>"
+
+#: filtermanager.cpp:222
+#, kde-format
+msgid "<b>Filter rules have matched.</b>"
+msgstr "<b>Les règles de filtre se correspondent.</b>"
+
+#: filtermanager.cpp:250
+#, kde-format
+msgid "<b>Begin filtering on message \"%1\" from \"%2\" at \"%3\" :</b>"
+msgstr ""
+"<b>Commencer le filtrage sur le message « %1 » depuis « %2 » à « %3 » :</b>"
+
+#: filtermanager.cpp:583 mailfilteragent.cpp:222
+#, kde-format
+msgid "Filtering messages"
+msgstr "Filtrage des messages"
+
+#: mailfilteragent.cpp:92
+#, kde-format
+msgid "Starting"
+msgstr "Démarrage"
+
+#: mailfilteragent.cpp:114
+#, kde-format
+msgctxt "Notification when the filter log was enabled"
+msgid "Mail Filter Log Enabled"
+msgstr "Journal de filtre de courrier électronique activé"
+
+#: mailfilteragent.cpp:116
+#, kde-format
+msgid "Show Log"
+msgstr "Afficher le journal"
+
+#: mailfilteragent.cpp:183
+#, kde-format
+msgid "Ready"
+msgstr "Prêt"
+
+#: mailfilteragent.cpp:270
+#, kde-format
+msgid "Filtering in %1"
+msgstr "Filtrage dans %1"
+
+#: mailfilteragent.cpp:393
+#, kde-format
+msgid "Finished filtering, %1 message processed"
+msgid_plural "Finished filtering, %1 messages processed"
+msgstr[0] "Le filtrage est terminé. Le message %1 a été traité."
+msgstr[1] "Le filtrage est terminé. %1 messages ont été traités."

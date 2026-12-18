@@ -1,0 +1,294 @@
+/*
+   SPDX-FileCopyrightText: 2001 by Ryan Breen <ryan@porivo.com>
+   SPDX-FileCopyrightText: 2010-2026 Laurent Montel <montel@kde.org>
+
+   SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#include "kmsystemtray.h"
+
+#include "kmmainwidget.h"
+#include "unityservicemanager.h"
+#include <Akonadi/Collection>
+
+#include <KLocalizedString>
+#include <KWindowSystem>
+#include <QDBusConnectionInterface>
+#include <QDBusInterface>
+#include <QMenu>
+
+#include "widgets/kactionmenutransport.h"
+
+#if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
+#define HAVE_X11 1
+#include <KWindowInfo>
+#include <KX11Extras>
+#endif
+using namespace Qt::Literals::StringLiterals;
+
+/**
+ * Construct a KSystemTray icon to be displayed when new mail
+ * has arrived in a non-system folder.  The KMSystemTray listens
+ * for updateNewMessageNotification events from each non-system
+ * KMFolder and maintains a store of all folders with unread
+ * messages.
+ *
+ * The KMSystemTray also provides a popup menu listing each folder
+ * with its count of unread messages, allowing the user to jump
+ * to the first unread message in each folder.
+ */
+using namespace KMail;
+
+KMSystemTray::KMSystemTray(QObject *parent)
+    : KStatusNotifierItem(parent)
+{
+    setToolTipTitle(i18n("KMail"));
+    setToolTipIconByName(u"kmail"_s);
+    setIconByName(u"kmail-symbolic"_s);
+
+#ifdef HAVE_X11
+    if (KMMainWidget *mainWidget = kmkernel->getKMMainWidget()) {
+        if (QWidget *mainWin = mainWidget->window()) {
+            mDesktopOfMainWin = KWindowInfo(mainWin->winId(), NET::WMDesktop).desktop();
+        }
+    }
+#endif
+
+    connect(this, &KMSystemTray::activateRequested, this, &KMSystemTray::slotActivated);
+    connect(contextMenu(), &QMenu::aboutToShow, this, &KMSystemTray::slotContextMenuAboutToShow);
+}
+
+bool KMSystemTray::buildPopupMenu()
+{
+    KMMainWidget *mainWidget = kmkernel->getKMMainWidget();
+    if (!mainWidget || kmkernel->shuttingDown()) {
+        return false;
+    }
+
+    if (mBuiltContextMenu) {
+        return true;
+    }
+
+    contextMenu()->clear();
+    contextMenu()->setIcon(qApp->windowIcon());
+    contextMenu()->setTitle(i18n("KMail"));
+    QAction *action = nullptr;
+    if ((action = mainWidget->action(u"check_mail"_s))) {
+        contextMenu()->addAction(action);
+    }
+    if ((action = mainWidget->action(u"check_mail_in"_s))) {
+        contextMenu()->addAction(action);
+    }
+
+    contextMenu()->addAction(mainWidget->sendQueuedAction());
+    contextMenu()->addAction(mainWidget->sendQueueViaMenu());
+
+    mNewMessagesPopup = new QMenu();
+    mNewMessagesPopup->setTitle(i18n("New Messages In"));
+    mNewMessagesPopup->setEnabled(false);
+    connect(mNewMessagesPopup, &QMenu::triggered, this, &KMSystemTray::slotSelectCollection);
+    contextMenu()->addAction(mNewMessagesPopup->menuAction());
+
+    contextMenu()->addSeparator();
+    if ((action = mainWidget->action(u"new_message"_s))) {
+        contextMenu()->addAction(action);
+    }
+    if ((action = mainWidget->action(u"kmail_configure_kmail"_s))) {
+        contextMenu()->addAction(action);
+    }
+    contextMenu()->addSeparator();
+    if ((action = mainWidget->action(u"akonadi_work_offline"_s))) {
+        contextMenu()->addAction(action);
+        contextMenu()->addSeparator();
+    }
+
+    if ((action = mainWidget->action(u"file_quit"_s))) {
+        contextMenu()->addAction(action);
+    }
+
+    mBuiltContextMenu = true;
+    return true;
+}
+
+KMSystemTray::~KMSystemTray()
+{
+    delete mNewMessagesPopup;
+}
+
+void KMSystemTray::initialize(int count)
+{
+    updateCount(count);
+    updateStatus(count);
+    updateToolTip(count);
+}
+
+/**
+ * Update the count of unread messages.  If there are unread messages,
+ * show the "unread new mail" KMail icon.
+ * If there is no unread mail, restore the normal KMail icon.
+ */
+void KMSystemTray::updateCount(int count)
+{
+    if (count == 0) {
+        setIconByName(u"kmail-symbolic"_s);
+    } else {
+        setIconByName(u"mail-mark-unread-new"_s);
+    }
+}
+
+void KMSystemTray::setUnityServiceManager(UnityServiceManager *unityServiceManager)
+{
+    mUnityServiceManager = unityServiceManager;
+}
+
+/**
+ * On left mouse click, switch focus to the first KMMainWidget.  On right
+ * click, bring up a list of all folders with a count of unread messages.
+ */
+void KMSystemTray::slotActivated()
+{
+    KMMainWidget *mainWidget = kmkernel->getKMMainWidget();
+    if (!mainWidget) {
+        return;
+    }
+
+    QWidget *mainWin = mainWidget->window();
+    if (!mainWin) {
+        return;
+    }
+
+#ifdef HAVE_X11
+    KWindowInfo cur = KWindowInfo(mainWin->winId(), NET::WMDesktop);
+
+    const bool wasMinimized = cur.isMinimized();
+    const int currentDesktop = KX11Extras::currentDesktop();
+
+    if (cur.valid()) {
+        mDesktopOfMainWin = cur.desktop();
+    }
+
+    if (wasMinimized && (currentDesktop != mDesktopOfMainWin) && (mDesktopOfMainWin == NET::OnAllDesktops)) {
+        KX11Extras::setOnDesktop(mainWin->winId(), currentDesktop);
+    }
+
+    if (mDesktopOfMainWin == NET::OnAllDesktops) {
+        KX11Extras::setOnAllDesktops(mainWin->winId(), true);
+    }
+
+    KWindowSystem::activateWindow(mainWin->windowHandle());
+
+    if (wasMinimized) {
+        kmkernel->raise();
+    }
+#else
+    KWindowSystem::activateWindow(mainWin->windowHandle());
+#endif
+
+    if (QDBusConnection::sessionBus().interface()->isServiceRegistered(u"org.kde.kontact"_s)) {
+        QDBusInterface kontactIface(u"org.kde.kontact"_s, u"/KontactInterface"_s, u"org.kde.kontact.KontactInterface"_s);
+        kontactIface.asyncCall(u"selectPlugin"_s, u"kontact_kmailplugin"_s);
+    }
+}
+
+void KMSystemTray::slotContextMenuAboutToShow()
+{
+    // Repeat this check before showing the menu, to minimize a race condition if
+    // the base KMainWidget is closed.
+    if (!kmkernel->getKMMainWidget() || kmkernel->shuttingDown()) {
+        return;
+    }
+
+    // Create the context menu the first time.
+    if (!mBuiltContextMenu) {
+        if (!buildPopupMenu()) {
+            return;
+        }
+    }
+
+    // Update the "New messages in" submenu.
+    mHasUnreadMessage = false;
+    mNewMessagesPopup->clear();
+    fillFoldersMenu(mNewMessagesPopup, kmkernel->treeviewModelSelection());
+    mNewMessagesPopup->setEnabled(mHasUnreadMessage);
+}
+
+void KMSystemTray::fillFoldersMenu(QMenu *menu, const QAbstractItemModel *model, const QString &parentName, const QModelIndex &parentIndex)
+{
+    const int rowCount = model->rowCount(parentIndex);
+    for (int row = 0; row < rowCount; ++row) {
+        const QModelIndex index = model->index(row, 0, parentIndex);
+        const auto collection = model->data(index, Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+        qint64 count = 0;
+        if (mUnityServiceManager && !mUnityServiceManager->excludeFolder(collection)) {
+            const Akonadi::CollectionStatistics statistics = collection.statistics();
+            count = qMax(0LL, statistics.unreadCount());
+            if (count > 0) {
+                if (mUnityServiceManager->ignoreNewMailInFolder(collection)) {
+                    count = 0;
+                } else {
+                    mHasUnreadMessage = true;
+                }
+            }
+        }
+        QString label = parentName.isEmpty() ? QString() : QString(parentName + "->"_L1);
+        label += model->data(index).toString();
+        if (count > 0) {
+            // Insert an item. Escape the ampersands for display only: "label" is reused
+            // as parent name below, so escaping it would escape it again at each level.
+            QString actionText = label;
+            actionText.replace(u'&', u"&&"_s);
+            QAction *action = menu->addAction(actionText);
+            action->setData(collection.id());
+        }
+        if (model->rowCount(index) > 0) {
+            fillFoldersMenu(menu, model, label, index);
+        }
+    }
+}
+
+void KMSystemTray::hideKMail()
+{
+    KMMainWidget *mainWidget = kmkernel->getKMMainWidget();
+    if (!mainWidget) {
+        return;
+    }
+    QWidget *mainWin = mainWidget->window();
+    Q_ASSERT(mainWin);
+    if (mainWin) {
+#ifdef HAVE_X11
+        mDesktopOfMainWin = KWindowInfo(mainWin->winId(), NET::WMDesktop).desktop();
+        // iconifying is unnecessary, but it looks cooler
+        KX11Extras::minimizeWindow(mainWin->winId());
+#endif
+        mainWin->hide();
+    }
+}
+
+void KMSystemTray::updateToolTip(int count)
+{
+    setToolTipSubTitle(count == 0 ? i18n("There are no unread messages") : i18np("1 unread message", "%1 unread messages", count));
+}
+
+void KMSystemTray::updateStatus(int count)
+{
+    if (status() == KStatusNotifierItem::Passive && (count > 0)) {
+        setStatus(KStatusNotifierItem::Active);
+    } else if (status() == KStatusNotifierItem::Active && (count == 0)) {
+        setStatus(KStatusNotifierItem::Passive);
+    }
+}
+
+void KMSystemTray::slotSelectCollection(QAction *act)
+{
+    const auto id = act->data().value<Akonadi::Collection::Id>();
+    kmkernel->selectCollectionFromId(id);
+    KMMainWidget *mainWidget = kmkernel->getKMMainWidget();
+    if (!mainWidget) {
+        return;
+    }
+    if (QWidget *mainWin = mainWidget->window(); mainWin && !mainWin->isVisible()) {
+        activate();
+    }
+}
+
+#include "moc_kmsystemtray.cpp"

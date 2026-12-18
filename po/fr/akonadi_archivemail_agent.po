@@ -1,0 +1,287 @@
+# translation of akonadi_archivemail_agent.po to Français
+# Copyright (C) YEAR This_file_is_part_of_KDE
+# This file is distributed under the same license as the PACKAGE package.
+# Joëlle Cornavin <jcorn@free.fr>, 2013, 2014.
+# Maxime Corteel <mcorteel@gmail.com>, 2015, 2016.
+# Vincent Pinon <vpinon@kde.org>, 2017, 2018.
+# Simon Depiets <sdepiets@gmail.com>, 2019, 2020.
+# SPDX-FileCopyrightText: 2021, 2022, 2023, 2024, 2025 Xavier Besnard <xavier.besnard@kde.org>
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: akonadi_archivemail_agent\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-12-10 01:03+0000\n"
+"PO-Revision-Date: 2025-08-22 09:09+0200\n"
+"Last-Translator: Xavier Besnard <xavier.besnard@kde.org>\n"
+"Language-Team: French <French <kde-francophone@kde.org>>\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"X-Accelerator-Marker: &\n"
+"X-Environment: kde\n"
+"X-Generator: Lokalize 25.08.0\n"
+"X-Text-Markup: kde4\n"
+
+#: addarchivemaildialog.cpp:22
+#, kde-format
+msgctxt "@title:window"
+msgid "Modify Archive Mail"
+msgstr "Modifier une archive de courrier électronique"
+
+#: addarchivemaildialog.cpp:24 archivemailwidget.cpp:274
+#, kde-format
+msgctxt "@title:window"
+msgid "Add Archive Mail"
+msgstr "Ajouter une archive de courrier électronique"
+
+#: addarchivemailwidget.cpp:29
+#, kde-format
+msgctxt "@option:check"
+msgid "Archive all subfolders"
+msgstr "Archiver tous les sous-dossiers"
+
+#: addarchivemailwidget.cpp:39
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Folder:"
+msgstr "Dossier :"
+
+#: addarchivemailwidget.cpp:49
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Format:"
+msgstr "Format :"
+
+#: addarchivemailwidget.cpp:57
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Path:"
+msgstr "Emplacement :"
+
+#: addarchivemailwidget.cpp:64
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Backup each:"
+msgstr "Archiver chacun :"
+
+#: addarchivemailwidget.cpp:76
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Maximum number of archive:"
+msgstr "Nombre maximal d'archives :"
+
+#: addarchivemailwidget.cpp:79
+#, kde-format
+msgid "unlimited"
+msgstr "illimité"
+
+#: archivemailinfo.cpp:70 archivemailinfo.cpp:86
+#, kde-format
+msgctxt "Start of the filename for a mail archive file"
+msgid "Archive"
+msgstr "Archive"
+
+#: archivemailrangewidget.cpp:21
+#, kde-format
+msgctxt "@option:check"
+msgid "Use Range"
+msgstr "Utiliser un intervalle"
+
+#: archivemailwidget.cpp:75
+#, kde-format
+msgid "Name"
+msgstr "Nom"
+
+#: archivemailwidget.cpp:75
+#, kde-format
+msgid "Last archive"
+msgstr "Dernière archive"
+
+#: archivemailwidget.cpp:75
+#, kde-format
+msgid "Next archive in"
+msgstr "Archive suivante dans"
+
+#: archivemailwidget.cpp:75
+#, kde-format
+msgid "Storage directory"
+msgstr "Dossier de stockage"
+
+#: archivemailwidget.cpp:100
+#, kde-format
+msgctxt "@action"
+msgid "Add…"
+msgstr "Ajouter..."
+
+#: archivemailwidget.cpp:106
+#, kde-format
+msgctxt "@action"
+msgid "Open Containing Folder…"
+msgstr "Ouvrir le dossier contenant..."
+
+#: archivemailwidget.cpp:109
+#, kde-format
+msgctxt "@action"
+msgid "Delete"
+msgstr "Supprimer"
+
+#: archivemailwidget.cpp:166
+#, kde-format
+msgid "Folder: %1"
+msgstr "Dossier : %1"
+
+#: archivemailwidget.cpp:188
+#, kde-format
+msgid "Overdue"
+msgstr ""
+
+#: archivemailwidget.cpp:188
+#, kde-format
+msgid "Tomorrow"
+msgid_plural "%1 days"
+msgstr[0] "Demain"
+msgstr[1] "%1 jours"
+
+#: archivemailwidget.cpp:197
+#, kde-format
+msgid "Archive will be done %1"
+msgstr "L'archive sera terminée le %1"
+
+#: archivemailwidget.cpp:233
+#, kde-format
+msgid "Do you want to delete the selected items?"
+msgstr "Voulez-vous supprimer les éléments sélectionnés ?"
+
+#: archivemailwidget.cpp:234
+#, kde-format
+msgctxt "@title:window"
+msgid "Delete Items"
+msgstr "Supprimer des éléments"
+
+#: archivemailwidget.cpp:273
+#, kde-format
+msgid ""
+"Cannot add a second archive for this folder. Modify the existing one instead."
+msgstr ""
+"Impossible d'ajouter une seconde archive pour ce fichier. Modifiez celle qui "
+"existe à la place."
+
+#: job/archivejob.cpp:59
+#, kde-format
+msgid "Directory does not exist. Please verify settings. Archive postponed."
+msgstr ""
+"Le dossier n'existe pas. Veuillez vérifier la configuration. L'archivage est "
+"remis à plus tard."
+
+#: job/archivejob.cpp:76
+#, kde-format
+msgid "Start to archive %1"
+msgstr "Commencer à archiver %1"
+
+#. i18n: ectx: property (text), widget (QPushButton, addItem)
+#: ui/archivemailwidget.ui:31
+#, kde-format
+msgid "Add…"
+msgstr "Ajouter..."
+
+#. i18n: ectx: property (text), widget (QPushButton, modifyItem)
+#: ui/archivemailwidget.ui:38
+#, kde-format
+msgid "Modify…"
+msgstr "Modifier..."
+
+#. i18n: ectx: property (text), widget (QPushButton, deleteItem)
+#: ui/archivemailwidget.ui:45
+#, kde-format
+msgid "Delete"
+msgstr "Supprimer"
+
+#: widgets/formatcombobox.cpp:14
+#, kde-format
+msgid "Compressed Zip Archive (.zip)"
+msgstr "Archive comprimée au format Zip (.zip)"
+
+#: widgets/formatcombobox.cpp:15
+#, kde-format
+msgid "Uncompressed Archive (.tar)"
+msgstr "Archive non comprimée (.tar)"
+
+#: widgets/formatcombobox.cpp:16
+#, kde-format
+msgid "BZ2-Compressed Tar Archive (.tar.bz2)"
+msgstr "Archive « tar » comprimée au format « bz2 » (.tar.bz2)"
+
+#: widgets/formatcombobox.cpp:17
+#, kde-format
+msgid "GZ-Compressed Tar Archive (.tar.gz)"
+msgstr "Archive « tar » comprimée au format « gz » (.tar.gz)"
+
+#: widgets/unitcombobox.cpp:13
+#, kde-format
+msgid "Days"
+msgstr "Jour"
+
+#: widgets/unitcombobox.cpp:14
+#, kde-format
+msgid "Weeks"
+msgstr "Semaine"
+
+#: widgets/unitcombobox.cpp:15
+#, kde-format
+msgid "Months"
+msgstr "Mois"
+
+#: widgets/unitcombobox.cpp:16
+#, kde-format
+msgid "Years"
+msgstr "Années"
+
+#~ msgctxt "NAME OF TRANSLATORS"
+#~ msgid "Your names"
+#~ msgstr "Joëlle Cornavin"
+
+#~ msgctxt "EMAIL OF TRANSLATORS"
+#~ msgid "Your emails"
+#~ msgstr "jcorn@free.fr"
+
+#~ msgid "Archive Mail Agent"
+#~ msgstr "Agent d'archive de courrier électronique"
+
+#~ msgid "Archive emails automatically."
+#~ msgstr "Archivez les courriels automatiquement."
+
+#~ msgid "© 2014–%1 Laurent Montel"
+#~ msgstr "© 2014 - %1 Laurent Montel"
+
+#~ msgctxt "@info:credit"
+#~ msgid "Laurent Montel"
+#~ msgstr "Laurent Montel"
+
+#~ msgid "Maintainer"
+#~ msgstr "Mainteneur"
+
+#~ msgid "Add..."
+#~ msgstr "Ajouter..."
+
+#~ msgid "Add Archive Mail"
+#~ msgstr "Ajouter une archive de courrier électronique"
+
+#~ msgid "Remove items"
+#~ msgstr "Supprimer des éléments"
+
+#~ msgid "Remove"
+#~ msgstr "Supprimer"
+
+#~ msgid "Archive now"
+#~ msgstr "Archiver maintenant"
+
+#~ msgid "Configure Archive Mail Agent"
+#~ msgstr "Configurer l'agent d'archive de courrier électronique"
+
+#~ msgid "1 day"
+#~ msgid_plural "%1 days"
+#~ msgstr[0] "Un jour"
+#~ msgstr[1] "%1 jours"

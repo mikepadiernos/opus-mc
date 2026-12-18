@@ -1,0 +1,108 @@
+# Copyright (C) 2024 This file is copyright:
+# This file is distributed under the same license as the kmail package.
+#
+# SPDX-FileCopyrightText: 2024, 2025 Kristof Kiszel <ulysses@fsf.hu>
+msgid ""
+msgstr ""
+"Project-Id-Version: kmail\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-12-06 01:08+0000\n"
+"PO-Revision-Date: 2025-07-31 21:58+0200\n"
+"Last-Translator: Kristof Kiszel <ulysses@fsf.hu>\n"
+"Language-Team: Hungarian <kde-l10n-hu@kde.org>\n"
+"Language: hu\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Lokalize 25.04.3\n"
+
+#, kde-format
+msgctxt "NAME OF TRANSLATORS"
+msgid "Your names"
+msgstr "Kiszel Kristóf"
+
+#, kde-format
+msgctxt "EMAIL OF TRANSLATORS"
+msgid "Your emails"
+msgstr "ulysses@fsf.hu"
+
+#: main.cpp:30 main.cpp:32
+#, kde-format
+msgid "KMail Assistant for refreshing settings"
+msgstr "KMail asszisztens a beállítások frissítéséhez"
+
+#: main.cpp:34
+#, fuzzy, kde-format
+#| msgid "© 2019-2025 Laurent Montel <montel@kde.org>"
+msgid "© 2019-2026 Laurent Montel <montel@kde.org>"
+msgstr "© Laurent Montel <montel@kde.org>, 2019-2025."
+
+#: main.cpp:35
+#, kde-format
+msgctxt "@info:credit"
+msgid "Laurent Montel"
+msgstr "Laurent Montel"
+
+#: main.cpp:35
+#, kde-format
+msgid "Author"
+msgstr "Szerző"
+
+#: refreshsettingsassistant.cpp:23
+#, kde-format
+msgctxt "@title:window"
+msgid "KMail Refresh Settings"
+msgstr "KMail beállításfrissítés"
+
+#: refreshsettingsassistant.cpp:41
+#, kde-format
+msgid "Warning"
+msgstr "Figyelmeztetés"
+
+#: refreshsettingsassistant.cpp:45
+#, kde-format
+msgid "Clean up Settings"
+msgstr "Beállítások tisztítása"
+
+#: refreshsettingsassistant.cpp:49
+#, kde-format
+msgid "Finish"
+msgstr "Befejezés"
+
+#: refreshsettingscleanuppage.cpp:24
+#, kde-format
+msgctxt "@action:button"
+msgid "Clean"
+msgstr "Tisztítás"
+
+#: refreshsettingscleanuppage.cpp:57
+#, kde-format
+msgid "Remove obsolete \"TipOfDay\" settings: Done"
+msgstr "Elavult „A nap tippje” beállítások eltávolítása: Kész"
+
+#: refreshsettingscleanuppage.cpp:73
+#, kde-format
+msgid "Delete Dialog settings in file `%1`: Done"
+msgstr "Párbeszédablak-beállítások törlése a(z) „%1” fájlban: Kész"
+
+#: refreshsettingscleanuppage.cpp:89
+#, kde-format
+msgid "Delete Filters settings in file `%1`: Done"
+msgstr "Szűrőbeállítások törlése a(z) „%1” fájlban: Kész"
+
+#: refreshsettingscleanuppage.cpp:109
+#, kde-format
+msgid "Clean Folder Settings in setting file `%1`: Done"
+msgstr "Mappabeállítások tisztítása a(z) „%1” fájlban: Kész"
+
+#: refreshsettingscleanuppage.cpp:162
+#, kde-format
+msgid "Clean Dialog Size in setting file `%1`: Done"
+msgstr "Párbeszédablak-méret tisztítása a(z) „%1” fájlban: Kész"
+
+#: refreshsettingsfirstpage.cpp:20
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Please close KMail/Kontact before using it."
+msgstr "Kérjük, zárja be a KMailt/Kontactot a használata előtt."

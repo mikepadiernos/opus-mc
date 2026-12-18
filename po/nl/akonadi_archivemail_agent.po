@@ -1,0 +1,290 @@
+# Copyright (C) YEAR This_file_is_part_of_KDE
+# This file is distributed under the same license as the PACKAGE package.
+#
+# SPDX-FileCopyrightText: 2012-2026 Freek de Kruijf <freekdekruijf@kde.nl>
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-12-10 01:03+0000\n"
+"PO-Revision-Date: 2026-12-10 16:49+0100\n"
+"Last-Translator: freek <freekdekruijf@kde.nl>\n"
+"Language-Team: \n"
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: Lokalize 26.04.1\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+#: addarchivemaildialog.cpp:22
+#, kde-format
+msgctxt "@title:window"
+msgid "Modify Archive Mail"
+msgstr "E-mail voor archiveren wijzigen"
+
+#: addarchivemaildialog.cpp:24 archivemailwidget.cpp:274
+#, kde-format
+msgctxt "@title:window"
+msgid "Add Archive Mail"
+msgstr "E-mail voor archiveren toevoegen"
+
+#: addarchivemailwidget.cpp:29
+#, kde-format
+msgctxt "@option:check"
+msgid "Archive all subfolders"
+msgstr "Alle submappen archiveren"
+
+#: addarchivemailwidget.cpp:39
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Folder:"
+msgstr "Map:"
+
+#: addarchivemailwidget.cpp:49
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Format:"
+msgstr "Opmaak:"
+
+#: addarchivemailwidget.cpp:57
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Path:"
+msgstr "Pad:"
+
+#: addarchivemailwidget.cpp:64
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Backup each:"
+msgstr "Van elk een reservekopie maken:"
+
+#: addarchivemailwidget.cpp:76
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Maximum number of archive:"
+msgstr "Maximum aantal archieven:"
+
+#: addarchivemailwidget.cpp:79
+#, kde-format
+msgid "unlimited"
+msgstr "onbeperkt"
+
+#: archivemailinfo.cpp:70 archivemailinfo.cpp:86
+#, kde-format
+msgctxt "Start of the filename for a mail archive file"
+msgid "Archive"
+msgstr "Archief"
+
+#: archivemailrangewidget.cpp:21
+#, kde-format
+msgctxt "@option:check"
+msgid "Use Range"
+msgstr "Bereik gebruiken"
+
+#: archivemailwidget.cpp:75
+#, kde-format
+msgid "Name"
+msgstr "Naam"
+
+#: archivemailwidget.cpp:75
+#, kde-format
+msgid "Last archive"
+msgstr "Laatste archief"
+
+#: archivemailwidget.cpp:75
+#, kde-format
+msgid "Next archive in"
+msgstr "Volgende archief in"
+
+#: archivemailwidget.cpp:75
+#, kde-format
+msgid "Storage directory"
+msgstr "Opslagmap"
+
+#: archivemailwidget.cpp:100
+#, kde-format
+msgctxt "@action"
+msgid "Add…"
+msgstr "Toevoegen…"
+
+#: archivemailwidget.cpp:106
+#, kde-format
+msgctxt "@action"
+msgid "Open Containing Folder…"
+msgstr "Map openen waarin het zich bevindt…"
+
+#: archivemailwidget.cpp:109
+#, kde-format
+msgctxt "@action"
+msgid "Delete"
+msgstr "Verwijderen"
+
+#: archivemailwidget.cpp:166
+#, kde-format
+msgid "Folder: %1"
+msgstr "Map: %1"
+
+#: archivemailwidget.cpp:188
+#, kde-format
+msgid "Overdue"
+msgstr "Verlopen"
+
+#: archivemailwidget.cpp:188
+#, kde-format
+msgid "Tomorrow"
+msgid_plural "%1 days"
+msgstr[0] "Morgen"
+msgstr[1] "%1 dagen"
+
+#: archivemailwidget.cpp:197
+#, kde-format
+msgid "Archive will be done %1"
+msgstr "Archiveren zal gedaan worden %1"
+
+#: archivemailwidget.cpp:233
+#, kde-format
+msgid "Do you want to delete the selected items?"
+msgstr "Wilt u de geselecteerde items verwijderen?"
+
+#: archivemailwidget.cpp:234
+#, kde-format
+msgctxt "@title:window"
+msgid "Delete Items"
+msgstr "Items verwijderen"
+
+#: archivemailwidget.cpp:273
+#, kde-format
+msgid ""
+"Cannot add a second archive for this folder. Modify the existing one instead."
+msgstr ""
+"Kan geen tweede archief voor deze map toevoegen. Wijzig in plaats daarvan de "
+"bestaande."
+
+#: job/archivejob.cpp:59
+#, kde-format
+msgid "Directory does not exist. Please verify settings. Archive postponed."
+msgstr "Map bestaat niet. controleer instellingen. Archiveren uitgesteld."
+
+#: job/archivejob.cpp:76
+#, kde-format
+msgid "Start to archive %1"
+msgstr "Begin met archiveren van %1"
+
+#. i18n: ectx: property (text), widget (QPushButton, addItem)
+#: ui/archivemailwidget.ui:31
+#, kde-format
+msgid "Add…"
+msgstr "Toevoegen…"
+
+#. i18n: ectx: property (text), widget (QPushButton, modifyItem)
+#: ui/archivemailwidget.ui:38
+#, kde-format
+msgid "Modify…"
+msgstr "Wijzigen..."
+
+#. i18n: ectx: property (text), widget (QPushButton, deleteItem)
+#: ui/archivemailwidget.ui:45
+#, kde-format
+msgid "Delete"
+msgstr "Verwijderen"
+
+#: widgets/formatcombobox.cpp:14
+#, kde-format
+msgid "Compressed Zip Archive (.zip)"
+msgstr "Zip-gecomprimeerd archief (.zip)"
+
+#: widgets/formatcombobox.cpp:15
+#, kde-format
+msgid "Uncompressed Archive (.tar)"
+msgstr "Niet gecomprimeerd archief (.tar)"
+
+#: widgets/formatcombobox.cpp:16
+#, kde-format
+msgid "BZ2-Compressed Tar Archive (.tar.bz2)"
+msgstr "BZ2-gecomprimeerd tar-archief (.tar.bz2)"
+
+#: widgets/formatcombobox.cpp:17
+#, kde-format
+msgid "GZ-Compressed Tar Archive (.tar.gz)"
+msgstr "GZ-gecomprimeerd tar-archief (.tar.gz)"
+
+#: widgets/unitcombobox.cpp:13
+#, kde-format
+msgid "Days"
+msgstr "Dagen"
+
+#: widgets/unitcombobox.cpp:14
+#, kde-format
+msgid "Weeks"
+msgstr "Weken"
+
+#: widgets/unitcombobox.cpp:15
+#, kde-format
+msgid "Months"
+msgstr "Maanden"
+
+#: widgets/unitcombobox.cpp:16
+#, kde-format
+msgid "Years"
+msgstr "Jaren"
+
+#~ msgctxt "NAME OF TRANSLATORS"
+#~ msgid "Your names"
+#~ msgstr "Freek de Kruijf"
+
+#~ msgctxt "EMAIL OF TRANSLATORS"
+#~ msgid "Your emails"
+#~ msgstr "freekdekruijf@kde.nl"
+
+#~ msgid "Archive Mail Agent"
+#~ msgstr "E-mailagent voor archiveren"
+
+#~ msgid "Archive emails automatically."
+#~ msgstr "E-mailberichten automatisch archiveren."
+
+#~ msgid "© 2014–%1 Laurent Montel"
+#~ msgstr "© 2014-%1 Laurent Montel"
+
+#~ msgctxt "@info:credit"
+#~ msgid "Laurent Montel"
+#~ msgstr "Laurent Montel"
+
+#~ msgid "Maintainer"
+#~ msgstr "Onderhouder"
+
+#~ msgid "Add..."
+#~ msgstr "Toevoegen..."
+
+#~ msgid "Add Archive Mail"
+#~ msgstr "E-mail voor archiveren"
+
+#~ msgid "Remove items"
+#~ msgstr "Items verwijderen"
+
+#~ msgid "Remove"
+#~ msgstr "Verwijderen"
+
+#~ msgid "Archive now"
+#~ msgstr "Nu archiveren"
+
+#~ msgid "Configure Archive Mail Agent"
+#~ msgstr "E-mailagent voor archiveren instellen"
+
+#~ msgid "1 day"
+#~ msgid_plural "%1 days"
+#~ msgstr[0] "1 dag"
+#~ msgstr[1] "%1 dagen"
+
+#~ msgid "Archive done for %1"
+#~ msgstr "Archiveren gedaan voor %1"
+
+#~ msgid ""
+#~ "There is already an archive for this folder. Modify it. We can not add "
+#~ "two archive for an folder."
+#~ msgstr ""
+#~ "Er is al een archief voor deze map. Wijzig het. We kunnen geen twee "
+#~ "archieven toevoegen voor één map."
+
+#~ msgid "foo"
+#~ msgstr "foo"
