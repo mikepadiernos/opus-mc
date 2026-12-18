@@ -94,24 +94,39 @@ authoritative for fork issue status.
   the board for status.
 - **Remaining work:** Deliver the
   [standalone suite target](development/architecture.md#standalone-suite-target):
-  independent startup, app/service/package identities, owned profiles and
-  agents, and optional rather than default host-app integration.
+  complete package/configuration identities, owned profiles and agents, and safe
+  desktop-session integration. Native executable, desktop identity, per-profile
+  application activation, and removal of default Kontact host coupling are
+  implemented; this is not full standalone acceptance.
 - **Prerequisites:** Inventory application versus shared-library dependencies
   and verify KDE PIM versions, activation, data ownership, and migration rules.
-- **Resume:** Replace inherited application coupling in bounded slices, then
-  retire the private-bus workaround only after ordinary Plasma-session
-  coexistence is safe. Branding assets remain separately unfinished.
+- **Implemented dependency boundary:** Pinned private KMailTransport,
+  QtKeychain, and LibKGAPI patches isolate transport synchronization and
+  credential operations. Loaded-library preflight, approved-agent discovery,
+  private agent executable selection, explicit profile adoption, and backend
+  ownership checks gate desktop-session startup. Actual client menu export,
+  registrar registration, and toolbar action activation pass under disposable
+  KWin/Xwayland. The private-bus mode remains an explicit rollback option.
+- **Resume:** Complete the
+  [normal-session acceptance gates](development/architecture.md#remaining-normal-session-gate):
+  real named backends/accounts, native Wayland and Plasma-panel integration,
+  notifications, token refresh, and safe expansion beyond approved providers.
+  Branding assets remain separately unfinished.
 - **Verify:** Build and run without KMail, Kontact, or KOrganizer installed,
   allowing independently packaged KDE libraries/backends. Exercise enabled PIM
   features in Opus MC, then verify coexistence, native desktop services, and
-  `opus-fm` Activity/file handoffs without sharing private profiles.
+  `opus-fm` Activity/file handoffs without sharing private profiles. M01 also
+  requires KMail absent, installed but closed, and running in both startup
+  orders; verify transport changes, credentials, agent shutdown, repeat
+  activation, Plasma global menu, and explicit replacement/import rollback.
+  Uninstalling KMail is not the fix and must not be required for coexistence.
 
 ### Verify full-client default-handler activation
 
 - **Tracking:** [#48](https://github.com/mikepadiernos/opus-mc/issues/48).
 - **Current implementation:** The installer has opt-in `--default-mail`,
   discoverable desktop registration, scoped preference restoration, and
-  active-private-session forwarding. Isolated installer and default-selection
+  active-profile forwarding in either session mode. Isolated installer and default-selection
   tests use synthetic application payloads.
 - **Remaining work:** Verify full-client compose delivery and the Plasma
   default-applications UI in a disposable desktop session. The released PIM

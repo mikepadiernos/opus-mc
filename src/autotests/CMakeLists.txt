@@ -8,6 +8,35 @@ include_directories(
     ${kmail_BINARY_DIR}
 )
 
+find_program(DBUS_RUN_SESSION_EXECUTABLE dbus-run-session REQUIRED)
+add_executable(
+    applicationactivationtest
+    applicationactivationtest.cpp
+    ../applicationactivation.cpp
+    ../applicationactivation.h
+)
+target_link_libraries(applicationactivationtest Qt::Test Qt::DBus)
+add_test(NAME applicationactivationtest COMMAND ${DBUS_RUN_SESSION_EXECUTABLE} -- $<TARGET_FILE:applicationactivationtest>)
+ecm_mark_as_test(applicationactivationtest)
+
+add_executable(
+    agentactivationtest
+    agentactivationtest.cpp
+    ../../agents/snoozeagent/job/showmessagejob.cpp
+    ../../agents/snoozeagent/job/showmessagejob.h
+    ../../agents/followupreminderagent/jobs/followupremindershowmessagejob.cpp
+    ../../agents/followupreminderagent/jobs/followupremindershowmessagejob.h
+)
+target_include_directories(
+    agentactivationtest
+    PRIVATE
+        ${kmail_BINARY_DIR}/agents/snoozeagent
+        ${kmail_BINARY_DIR}/agents/followupreminderagent
+)
+target_link_libraries(agentactivationtest Qt::Test Qt::DBus KF6::CoreAddons KF6::I18n KPim6::AkonadiCore)
+add_test(NAME agentactivationtest COMMAND ${DBUS_RUN_SESSION_EXECUTABLE} -- $<TARGET_FILE:agentactivationtest>)
+ecm_mark_as_test(agentactivationtest)
+
 add_executable(
     messageformattabbartest
     messageformattabbartest.cpp

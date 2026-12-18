@@ -79,7 +79,9 @@ layer.
 - **Scope:** Inventory inherited account, settings, and mail behavior; improve
   account setup, synchronization, offline recovery, navigation, reading,
   composing, sending, search, organization, and privacy. Assess provider and
-  protocol support against the existing stack and real services.
+  protocol support against the existing stack and real services. Deliver Mail as
+  an independent application that can coexist with KMail or optionally replace
+  it; uninstalling KMail is not a prerequisite or a conflict workaround.
 - **Recommended feature cues:**
   - Verify the inherited KMail workflows first; preserve established behavior
     unless the baseline review justifies changing it.
@@ -99,6 +101,16 @@ layer.
     [R07](philosophy/inspirations.md#r07-configurable-independent-kde-pim-workspaces)
     only for optional contextual links and KDE-native handoffs.
 - **Implementation candidate features:**
+  - **Independent mail runtime:** use distinct Opus MC executable, desktop,
+    activation, service, profile, and agent identities. Resolve shared
+    mail-transport D-Bus synchronization and wallet namespace collisions before
+    retiring private-bus isolation. Restore Plasma theme, global menu,
+    notifications, and wallet integration on the normal desktop session bus.
+    Coordinate the cross-cutting runtime migration with [#47].
+  - **Optional KMail replacement:** support explicit, non-destructive account
+    and settings import and opt-in default-mail selection. Preserve KMail's
+    profile, credentials, drafts, and mail; retain rollback and do not require
+    removal of independently packaged KDE PIM libraries or Akonadi backends.
   - **Account setup and state:** configure supported accounts and identities;
     show per-account authentication, connection, sync, and offline status.
   - **KDE Online Accounts credentials (optional):** let users explicitly link
@@ -147,6 +159,8 @@ layer.
   stack; then refine search/rules and reversible view preferences. Keep RSS,
   provider expansion, and cross-feature handoffs separately verified.
 - **Tracked planning work:**
+  - [ ] Establish safe independent Mail operation and KMail coexistence through
+        the shared standalone-runtime work [#47]
   - [ ] Inventory inherited KMail account and mail workflows [#9]
   - [ ] Define safe account setup, optional KDE Online Accounts credential
         reuse, synchronization, and outbox recovery [#15]
