@@ -97,7 +97,13 @@ exit "${MOCK_KMAIL_EXIT:-0}"
 APP
     chmod +x "$DESTDIR$prefix/bin/opus-mc"
     mkdir -p "$DESTDIR$prefix/libexec"
-    printf '#!/usr/bin/env bash\nexit "${MOCK_RUNTIME_CHECK_EXIT:-0}"\n' >"$DESTDIR$prefix/libexec/opus-mc-runtime-check"
+    cat >"$DESTDIR$prefix/libexec/opus-mc-runtime-check" <<'CHECK'
+#!/usr/bin/env bash
+if [[ -n "${MOCK_RUNTIME_CHECK_ERROR:-}" ]]; then
+    printf '%s\n' "$MOCK_RUNTIME_CHECK_ERROR" >&2
+fi
+exit "${MOCK_RUNTIME_CHECK_EXIT:-0}"
+CHECK
     chmod +x "$DESTDIR$prefix/libexec/opus-mc-runtime-check"
     # CMake manifests do not end with a newline.
     printf '%s\n%s' "$prefix/bin/opus-mc" "$prefix/libexec/opus-mc-runtime-check" >"$build_dir/install_manifest.txt"
@@ -139,6 +145,12 @@ fi
 exit "${MOCK_AKONADI_STOP_EXIT:-0}"
 MOCK
 chmod +x "$tmp/bin/akonadictl"
+cat >"$tmp/bin/kdialog" <<'DIALOG'
+#!/usr/bin/env bash
+printf '%s\n' "$@" >>"$MOCK_DIALOG_LOG"
+exit "${MOCK_DIALOG_EXIT:-0}"
+DIALOG
+chmod +x "$tmp/bin/kdialog"
 
 desktop_env() {
     env HOME="$tmp/home" \
@@ -324,6 +336,7 @@ exec {lock_fd}>&-
 desktop_env env PATH="$tmp/bin:$PATH" OPUS_MC_SESSION_MODE=desktop \
     OPUS_MC_PROFILE_ROOT="$tmp/desktop-profile-test" MOCK_RUNTIME_LOG="$tmp/desktop-runtime-log" \
     MOCK_AKONADI_LOG="$tmp/desktop-akonadi-log" \
+    MOCK_DIALOG_LOG="$tmp/desktop-dialog-log" \
     dbus-run-session -- bash -s -- "$prefix/bin/opus-mc" "$tmp/desktop-runtime-log" "$tmp/desktop-profile-test" <<'DESKTOP'
 set -euo pipefail
 launcher="$1" log="$2" profile="$3"
@@ -338,7 +351,26 @@ if "$launcher" >"$profile/adopt.log" 2>&1; then
     exit 1
 fi
 grep -Fq -- '--adopt-desktop-session' "$profile/adopt.log"
+MOCK_DIALOG_EXIT=1 "$launcher" --desktop-launch
+[[ ! -e "$profile/state/desktop-session-v1" ]]
+grep -Fq -- '--warningyesno' "$MOCK_DIALOG_LOG"
+"$launcher" --desktop-launch
+[[ -f "$profile/state/desktop-session-v1" ]]
+rm "$profile/state/desktop-session-v1"
 "$launcher" --adopt-desktop-session
+if MOCK_RUNTIME_CHECK_EXIT=9 MOCK_RUNTIME_CHECK_ERROR='Unsupported account provider' \
+    "$launcher" --desktop-launch >"$profile/preflight.log" 2>&1; then
+    printf 'desktop launcher swallowed a failed runtime preflight\n' >&2
+    exit 1
+fi
+grep -Fq -- '--detailederror' "$MOCK_DIALOG_LOG"
+grep -Fq 'Unsupported account provider' "$MOCK_DIALOG_LOG"
+if MOCK_KMAIL_EXIT=7 "$launcher" --desktop-launch >"$profile/failed-app.log" 2>&1; then
+    printf 'desktop launcher swallowed an application failure\n' >&2
+    exit 1
+fi
+grep -Fq 'stopped with status 7' "$MOCK_DIALOG_LOG"
+[[ ! -e "$profile/state/session-bus" ]]
 instance="$(sed -n 's/^instance=//p' "$log")"
 service="org.freedesktop.Akonadi.Control.$instance"
 dbus-test-tool echo --session --name="$service" &

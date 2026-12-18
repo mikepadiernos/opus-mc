@@ -1,0 +1,41 @@
+/*
+    SPDX-FileCopyrightText: 2026 Mike Padiernos <mike@padiernos.me>
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#pragma once
+
+#include <QToolButton>
+
+namespace KMail
+{
+class FolderAccordionButton final : public QToolButton
+{
+    Q_OBJECT
+public:
+    explicit FolderAccordionButton(QWidget *parent);
+    static void installAccessibility();
+    [[nodiscard]] QSize sizeHint() const override;
+
+    QString key;
+    QString counts;
+    bool reorderable = false;
+
+Q_SIGNALS:
+    void navigate(int direction);
+    void moveAccount(int direction);
+    void accountDropped(const QString &source);
+
+protected:
+    void paintEvent(QPaintEvent *) override;
+    void keyPressEvent(QKeyEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void dragEnterEvent(QDragEnterEvent *event) override;
+    void dragMoveEvent(QDragMoveEvent *event) override;
+    void dropEvent(QDropEvent *event) override;
+
+private:
+    QPoint mDragStart;
+};
+}
