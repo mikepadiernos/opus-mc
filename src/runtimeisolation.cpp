@@ -10,6 +10,7 @@
 #include <MailTransport/TransportManager>
 #include <qt6keychain/keychain.h>
 
+#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -37,13 +38,16 @@ QString verifyAgentConfiguration()
         return QStringLiteral("Invalid desktop runtime agent policy");
     }
     QSet<QString> approved;
+    QSet<QString> disabled;
     const auto agents = document.object();
     for (auto entry = agents.begin(); entry != agents.end(); ++entry) {
         const auto agent = entry.value().toObject();
-        if (!agent.value(QStringLiteral("id")).isString() || !agent.value(QStringLiteral("private")).isBool()) {
+        const auto disabledValue = agent.value(QStringLiteral("disabled"));
+        if (!agent.value(QStringLiteral("id")).isString() || !agent.value(QStringLiteral("private")).isBool()
+            || (!disabledValue.isUndefined() && !disabledValue.isBool())) {
             return QStringLiteral("Invalid desktop runtime agent policy entry: ") + entry.key();
         }
-        approved.insert(agent.value(QStringLiteral("id")).toString());
+        (disabledValue.toBool() ? disabled : approved).insert(agent.value(QStringLiteral("id")).toString());
     }
     const auto configHome = qEnvironmentVariable("XDG_CONFIG_HOME");
     if (!QDir::isAbsolutePath(configHome)) {
@@ -65,6 +69,10 @@ QString verifyAgentConfiguration()
     settings.beginGroup(QStringLiteral("Instances"));
     for (const auto &identifier : settings.childGroups()) {
         const auto type = settings.value(identifier + QStringLiteral("/AgentType")).toString();
+        if (disabled.contains(type)) {
+            qWarning().noquote() << "Disabled legacy agent" << identifier << "will not run; its configuration is retained";
+            continue;
+        }
         if (!approved.contains(type)) {
             return QStringLiteral("Desktop runtime cannot start unsupported agent %1 (%2); keep this profile in private-session mode").arg(identifier, type);
         }
