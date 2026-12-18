@@ -34,7 +34,7 @@ Tasks, Workspace, Integrations, and Refinements.
 > Product rebranding is not yet complete. `CMakeLists.txt`, desktop metadata,
 > service names, and internal targets still use KMail terminology. Native
 > standalone identity and lifecycle migration are tracked in
-> [#46](https://github.com/mikepadiernos/opus-mc/issues/46); the current
+> [#47](https://github.com/mikepadiernos/opus-mc/issues/47); the current
 > installer isolation does not establish that migration as complete.
 
 ## Getting started
