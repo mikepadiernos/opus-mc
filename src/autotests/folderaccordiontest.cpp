@@ -10,12 +10,15 @@
 #include <Akonadi/CollectionStatisticsDelegate>
 #include <Akonadi/EntityTreeModel>
 #include <Akonadi/SpecialCollectionAttribute>
+#include <KAcceleratorManager>
 #include <KConfig>
 #include <KConfigGroup>
 #include <QAccessible>
 #include <QDragEnterEvent>
 #include <QHeaderView>
+#include <QImage>
 #include <QMimeData>
+#include <QPixmap>
 #include <QSignalSpy>
 #include <QSortFilterProxyModel>
 #include <QStandardItemModel>
@@ -157,6 +160,88 @@ private Q_SLOTS:
         QCOMPARE(view.selectionModel()->selectedRows(), QModelIndexList{inbox});
         QCOMPARE(view.selectionModel(), selection);
         QCOMPARE(currentChanged.count(), 0);
+    }
+
+    void literalHeaderTitles()
+    {
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
+        QStandardItemModel source;
+        populate(source);
+        source.item(4)->setText(QStringLiteral("R&D@example.org"));
+        QTreeView view;
+        view.setModel(&source);
+        KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
+        accordion.refresh();
+        KAcceleratorManager::manage(&view);
+        QCOMPARE(disclosure(view, 0)->text(), QStringLiteral("Localized unified name"));
+        QCOMPARE(disclosure(view, 4)->text(), QStringLiteral("R&D@example.org"));
+        QVERIFY(disclosure(view, 4)->accessibleName().startsWith(QStringLiteral("R&D@example.org ")));
+        QVERIFY(disclosure(view, 4)->shortcut().isEmpty());
+    }
+
+    void flatTopAlignedHeaders_data()
+    {
+        QTest::addColumn<bool>("rightToLeft");
+        QTest::addColumn<int>("pointSize");
+        QTest::newRow("left-to-right") << false << 10;
+        QTest::newRow("right-to-left") << true << 10;
+        QTest::newRow("large-text") << false << 24;
+    }
+
+    void flatTopAlignedHeaders()
+    {
+        QFETCH(bool, rightToLeft);
+        QFETCH(int, pointSize);
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
+        QStandardItemModel source;
+        populate(source);
+        QPixmap pixels(16, 16);
+        pixels.fill(Qt::magenta);
+        const QIcon icon(pixels);
+        source.item(3)->setIcon(icon);
+        source.item(3)->child(0)->setIcon(icon);
+        QTreeView view;
+        view.resize(360, 700);
+        view.setLayoutDirection(rightToLeft ? Qt::RightToLeft : Qt::LeftToRight);
+        QFont font = view.font();
+        font.setPointSize(pointSize);
+        view.setFont(font);
+        view.setModel(&source);
+        KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
+        accordion.refresh();
+        view.show();
+        QTRY_VERIFY(disclosure(view, 0));
+        const QPersistentModelIndex root = view.model()->index(0, 0);
+        const auto child = view.model()->index(0, 0, root);
+        auto button = disclosure(view, 0);
+        QCOMPARE(button->icon().cacheKey(), icon.cacheKey());
+        QVERIFY(!root.data(Qt::DecorationRole).isValid());
+        QCOMPARE(child.data(Qt::DecorationRole).value<QIcon>().cacheKey(), icon.cacheKey());
+        button->clearFocus();
+        auto palette = button->palette();
+        palette.setColor(QPalette::Base, Qt::black);
+        palette.setColor(QPalette::Mid, Qt::red);
+        button->setPalette(palette);
+        QImage image(button->size(), QImage::Format_ARGB32_Premultiplied);
+        button->render(&image);
+        QRect paintedIcon;
+        for (int y = 0; y < image.height(); ++y) {
+            for (int x = 0; x < image.width(); ++x) {
+                if (image.pixelColor(x, y) == QColor(Qt::magenta)) {
+                    paintedIcon |= QRect(x, y, 1, 1);
+                }
+            }
+        }
+        QVERIFY(!paintedIcon.isEmpty());
+        QVERIFY(paintedIcon.bottom() < 4 + qMax(button->fontMetrics().height(), 16));
+        QCOMPARE(paintedIcon.center().x() > image.width() / 2, rightToLeft);
+        for (int x = 0; x < image.width(); ++x) {
+            QCOMPARE(image.pixelColor(x, image.height() - 1), QColor(Qt::black));
+        }
+        accordion.setEnabled(false);
+        QCOMPARE(root.data(Qt::DecorationRole).value<QIcon>().cacheKey(), icon.cacheKey());
     }
 
     void disclosureCountsAndLeafAccess()
