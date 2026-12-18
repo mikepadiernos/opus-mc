@@ -9,7 +9,7 @@ described here.
 The product target is an independent Plasma Opus suite application, with its own
 shell, feature workflows, identities, and profile. Reusable KDE libraries and
 backend services are allowed; another PIM application is not the host. Native
-identity/lifecycle migration is cross-cutting work tracked in [#46], not a new
+identity/lifecycle migration is cross-cutting work tracked in [#47], not a new
 feature milestone or a completed result of installer isolation. See the
 [standalone contract](philosophy/scope.md#standalone-application-contract).
 
@@ -33,11 +33,11 @@ verification or release availability.
 | [M02](#m02-calendar)     | Calendar     | ![Backlog][backlog] | [#2]   |
 | [M03](#m03-contacts)     | Contacts     | ![Backlog][backlog] | [#6]   |
 | [M04](#m04-news)         | News         | ![Backlog][backlog] | [#5]   |
-| [M05](#m05-notes)        | Notes        | ![Backlog][backlog] | [#26]  |
-| [M06](#m06-tasks)        | Tasks        | ![Backlog][backlog] | [#25]  |
+| [M05](#m05-notes)        | Notes        | ![Backlog][backlog] | [#27]  |
+| [M06](#m06-tasks)        | Tasks        | ![Backlog][backlog] | [#26]  |
 | [M07](#m07-workspace)    | Workspace    | ![Backlog][backlog] | [#3]   |
-| [M08](#m08-integrations) | Integrations | ![Backlog][backlog] | [#33]  |
-| [M09](#m09-refinements)  | Refinements  | ![Backlog][backlog] | [#34]  |
+| [M08](#m08-integrations) | Integrations | ![Backlog][backlog] | [#34]  |
+| [M09](#m09-refinements)  | Refinements  | ![Backlog][backlog] | [#35]  |
 
 ## Contents
 
@@ -65,7 +65,7 @@ calendar, provider, or companion app cannot block mail or standalone use.
 
 Implement feature boundaries through the
 [Qt model and typed-service plan](development/feature-services.md), tracked in
-[#48](https://github.com/mikepadiernos/opus-mc/issues/48). Reuse existing
+[#49](https://github.com/mikepadiernos/opus-mc/issues/49). Reuse existing
 models, asynchronous jobs, and Akonadi storage/synchronization; deliver one
 verified feature workflow at a time rather than introducing a second PIM data
 layer.
@@ -140,7 +140,7 @@ layer.
   - [ ] Inventory inherited KMail account and mail workflows [#9]
   - [ ] Define safe account setup, synchronization, and outbox recovery [#15]
   - [ ] Define fast triage and recoverable bulk actions [#20]
-  - [ ] Evaluate cross-account search and optional mail views [#23]
+  - [ ] Evaluate cross-account search and optional mail views [#24]
 - **Dependencies:** Establish a reproducible build and compatibility baseline
   before changing data, settings, or identifiers.
 - **Acceptance:** Existing data and settings remain safe; account and operation
@@ -205,7 +205,7 @@ layer.
   - [ ] Verify KDE PIM calendar handoffs and capabilities [#11]
   - [ ] Plan the calendar workspace and agenda [#7]
   - [ ] Define agenda and My Day scope alongside the full calendar [#17]
-  - [ ] Specify event, time-zone, reminder, and fallback behavior [#22]
+  - [ ] Specify event, time-zone, reminder, and fallback behavior [#23]
 - **Dependencies:** Verified account identity and a usable workspace; calendar
   service availability must be handled explicitly.
 - **Acceptance:** Users can navigate the calendar and create or edit an event
@@ -257,9 +257,9 @@ layer.
   services are absent.
 - **Tracked planning work:**
   - [ ] Verify address-book and recipient-completion boundaries [#8]
-  - [ ] Plan the address-book experience [#24]
+  - [ ] Plan the address-book experience [#25]
   - [ ] Define contextual contact-panel actions [#16]
-  - [ ] Specify duplicate handling, privacy, and contact-write permissions [#21]
+  - [ ] Specify duplicate handling, privacy, and contact-write permissions [#22]
 - **Dependencies:** Mail composition and identity context must remain reliable;
   contact integration is optional.
 - **Acceptance:** Users can browse and search contacts, identify the source
@@ -269,7 +269,7 @@ layer.
   accessibility before claiming support.
 - **Tracker:**
   [Contacts milestone](https://github.com/mikepadiernos/opus-mc/milestone/3);
-  [address-book planning](https://github.com/mikepadiernos/opus-mc/issues/24).
+  [address-book planning](https://github.com/mikepadiernos/opus-mc/issues/25).
 
 ### M04: News
 
@@ -321,7 +321,7 @@ layer.
 
 ### M05: Notes
 
-**Project:** [M05 parent issue][#26] |
+**Project:** [M05 parent issue][#27] |
 [GitHub milestone](https://github.com/mikepadiernos/opus-mc/milestone/6)
 
 - **Goal:** Plan an optional, privacy-conscious notes experience that remains
@@ -350,9 +350,9 @@ layer.
   tags, rich content, and cross-links as separate slices; add provider sync only
   when its ownership and conflict behavior are proven.
 - **Tracked planning work:**
-  - [ ] Define note capture, editing, and attachments [#28]
-  - [ ] Specify note organization, search, tags, and cross-links [#29]
-  - [ ] Evaluate note storage, sync providers, and privacy boundaries [#31]
+  - [ ] Define note capture, editing, and attachments [#29]
+  - [ ] Specify note organization, search, tags, and cross-links [#30]
+  - [ ] Evaluate note storage, sync providers, and privacy boundaries [#32]
 - **Dependencies:** None for independent note use. Mail, contact, and task links
   are optional and must preserve source permissions and context.
 - **Acceptance:** Users can create, edit, organize, and find notes; understand
@@ -364,7 +364,7 @@ layer.
 
 ### M06: Tasks
 
-**Project:** [M06 parent issue][#25] |
+**Project:** [M06 parent issue][#26] |
 [GitHub milestone](https://github.com/mikepadiernos/opus-mc/milestone/7)
 
 - **Goal:** Plan an optional task experience integrated with mail and calendar
@@ -404,9 +404,9 @@ layer.
   capture and lifecycle first; add Kanban as an alternate view of the same
   tasks; add reminders and mail/calendar handoffs only where supported.
 - **Tracked planning work:**
-  - [ ] Audit inherited KDE PIM task capabilities [#30]
-  - [ ] Define task capture, lifecycle, reminders, and agenda views [#27]
-  - [ ] Specify mail-to-task handoffs and task storage/synchronization [#32]
+  - [ ] Audit inherited KDE PIM task capabilities [#31]
+  - [ ] Define task capture, lifecycle, reminders, and agenda views [#28]
+  - [ ] Specify mail-to-task handoffs and task storage/synchronization [#33]
 - **Dependencies:** No mandatory dependency on M01 or M02. Mail linking and
   calendar/agenda presentation are optional integrations and must fail
   independently.
@@ -506,7 +506,7 @@ layer.
 
 ### M08: Integrations
 
-**Project:** [M08 parent issue][#33] |
+**Project:** [M08 parent issue][#34] |
 [GitHub milestone](https://github.com/mikepadiernos/opus-mc/milestone/9)
 
 - **Goal:** Provide optional, dependable handoffs to KDE desktop services,
@@ -555,12 +555,12 @@ layer.
   restoration, then project file handoffs; verify each app independently before
   two-app acceptance.
 - **Tracked planning work:**
-  - [ ] Inventory supported KDE desktop and service handoffs [#37]
-  - [ ] Specify optional file-provider access and sharing boundaries [#40]
+  - [ ] Inventory supported KDE desktop and service handoffs [#38]
+  - [ ] Specify optional file-provider access and sharing boundaries [#41]
   - [ ] Define Activity-linked workspace integration and companion file handoff
-        contracts [#38]
-  - [ ] Establish native standalone identity and suite runtime [#46]
-  - [ ] Deliver opt-in default-handler selection and restoration [#47]
+        contracts [#39]
+  - [ ] Establish native standalone identity and suite runtime [#47]
+  - [ ] Deliver opt-in default-handler selection and restoration [#48]
 - **Dependencies:** Integrations may depend on the relevant feature area but
   must not block core mail or degrade unrelated features. Live desktop/suite
   acceptance requires native session access and verified identity isolation;
@@ -575,7 +575,7 @@ layer.
 
 ### M09: Refinements
 
-**Project:** [M09 parent issue][#34] |
+**Project:** [M09 parent issue][#35] |
 [GitHub milestone](https://github.com/mikepadiernos/opus-mc/milestone/8)
 
 - **Goal:** Improve verified features through measurable quality, accessibility,
@@ -616,7 +616,7 @@ layer.
     repeatable manual checks for success, cancellation, partial failure,
     recovery, persistence, and cross-feature interaction using isolated fixtures
     and synthetic data. Provide opt-in local protocol servers for repeatable
-    IMAP/SMTP and future KDE PIM integration checks [#42].
+    IMAP/SMTP and future KDE PIM integration checks [#43].
   - **Behavior-preserving code health:** consider bounded maintenance slices
     only when tied to verified reliability or testability risks; use focused
     regression tests, keep edge cases traceable, and scope broader refactors
@@ -628,11 +628,11 @@ layer.
   baseline evidence; prioritize measurable accessibility, reliability, and
   performance gaps; then close regressions and document remaining limitations.
 - **Tracked planning work:**
-  - [ ] Define accessibility and localization acceptance criteria [#39]
-  - [ ] Establish performance and reliability baselines [#35]
-  - [ ] Specify cross-feature polish, regression, and release gates [#36]
-  - [ ] Plan behavior-preserving code-health refinements [#41]
-  - [ ] Add local container-backed integration test services [#42]
+  - [ ] Define accessibility and localization acceptance criteria [#40]
+  - [ ] Establish performance and reliability baselines [#36]
+  - [ ] Specify cross-feature polish, regression, and release gates [#37]
+  - [ ] Plan behavior-preserving code-health refinements [#42]
+  - [ ] Add local container-backed integration test services [#43]
 - **Dependencies:** Refine a feature only after its behavior and baseline are
   understood; target thresholds follow measurement.
 - **Acceptance:** Criteria are measurable, regression checks cover prior
@@ -688,7 +688,6 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#18]: https://github.com/mikepadiernos/opus-mc/issues/18
 [#19]: https://github.com/mikepadiernos/opus-mc/issues/19
 [#20]: https://github.com/mikepadiernos/opus-mc/issues/20
-[#21]: https://github.com/mikepadiernos/opus-mc/issues/21
 [#22]: https://github.com/mikepadiernos/opus-mc/issues/22
 [#23]: https://github.com/mikepadiernos/opus-mc/issues/23
 [#24]: https://github.com/mikepadiernos/opus-mc/issues/24
@@ -708,5 +707,6 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#38]: https://github.com/mikepadiernos/opus-mc/issues/38
 [#39]: https://github.com/mikepadiernos/opus-mc/issues/39
 [#40]: https://github.com/mikepadiernos/opus-mc/issues/40
-[#46]: https://github.com/mikepadiernos/opus-mc/issues/46
+[#41]: https://github.com/mikepadiernos/opus-mc/issues/41
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47
+[#48]: https://github.com/mikepadiernos/opus-mc/issues/48

@@ -300,7 +300,7 @@ Tasks, and Notes retain their own models, commands, and verified sync
 capabilities under M02, M03, M06, and M05. Coordinate Activities with M08 and
 diagnostic privacy with M09. Track the shell contract under
 [#12](https://github.com/mikepadiernos/opus-mc/issues/12) and typed-service
-implementation under [#48](https://github.com/mikepadiernos/opus-mc/issues/48).
+implementation under [#49](https://github.com/mikepadiernos/opus-mc/issues/49).
 
 Before claiming implementation, verify toolbar order, expanding-spacer behavior,
 active-feature state, unavailable features, keyboard-only access, narrow and

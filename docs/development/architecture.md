@@ -81,7 +81,7 @@ The current source is not yet at that boundary:
   private-payload installer are current compatibility scaffolding, not the final
   Opus MC product identity.
 
-Deliver the migration in these bounded slices under [#46]:
+Deliver the migration in these bounded slices under [#47]:
 
 1. Inventory application versus library dependencies, activation, plugins, agent
    callbacks, settings, and installation outputs. Keep reusable Qt/KDE/Akonadi
@@ -144,4 +144,4 @@ restore planner, and an explicit UI apply step. Companion workspace catalogs
 remain private. This adapter and its optional feature gate are planned, not
 implemented architecture.
 
-[#46]: https://github.com/mikepadiernos/opus-mc/issues/46
+[#47]: https://github.com/mikepadiernos/opus-mc/issues/47

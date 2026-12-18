@@ -39,7 +39,7 @@ identity. Opus MC must own its executable, desktop and service namespaces,
 package, settings, and profile while retaining upstream authorship and license
 records. The current private-payload launcher is transitional; native identity
 and lifecycle work is tracked in
-[#46](https://github.com/mikepadiernos/opus-mc/issues/46).
+[#47](https://github.com/mikepadiernos/opus-mc/issues/47).
 
 ## Rights
 

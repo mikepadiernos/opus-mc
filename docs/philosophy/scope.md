@@ -45,7 +45,7 @@ synchronization, and control over their information.
 These are target requirements. The current inherited startup and identifiers
 still need the
 [standalone migration](../development/architecture.md#standalone-suite-target)
-tracked in [#46](https://github.com/mikepadiernos/opus-mc/issues/46).
+tracked in [#47](https://github.com/mikepadiernos/opus-mc/issues/47).
 
 ## In scope
 
