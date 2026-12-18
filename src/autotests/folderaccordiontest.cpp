@@ -1,0 +1,357 @@
+/*
+    SPDX-FileCopyrightText: 2026 Mike Padiernos <mike@padiernos.me>
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#include "../widgets/folderaccordion.h"
+
+#include <Akonadi/Collection>
+#include <Akonadi/CollectionStatistics>
+#include <Akonadi/CollectionStatisticsDelegate>
+#include <Akonadi/EntityTreeModel>
+#include <Akonadi/SpecialCollectionAttribute>
+#include <KConfig>
+#include <KConfigGroup>
+#include <QAccessible>
+#include <QDragEnterEvent>
+#include <QHeaderView>
+#include <QMimeData>
+#include <QSignalSpy>
+#include <QSortFilterProxyModel>
+#include <QStandardItemModel>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QToolButton>
+#include <QTreeView>
+
+namespace
+{
+class CollectionItem final : public QStandardItem
+{
+public:
+    CollectionItem(const QString &name, const Akonadi::Collection &collection)
+        : QStandardItem(name)
+        , mCollection(collection)
+    {
+    }
+
+    QVariant data(int role) const override
+    {
+        if (role == Akonadi::EntityTreeModel::CollectionRole) {
+            return QVariant::fromValue(mCollection);
+        }
+        if (role == Akonadi::EntityTreeModel::CollectionIdRole) {
+            return mCollection.id();
+        }
+        return QStandardItem::data(role);
+    }
+
+    void setCollection(const Akonadi::Collection &collection)
+    {
+        mCollection = collection;
+        emitDataChanged();
+    }
+
+private:
+    Akonadi::Collection mCollection;
+};
+
+CollectionItem *folder(const QString &name, qint64 id, const QString &resource, qint64 unread = 0, qint64 total = 0)
+{
+    Akonadi::Collection collection(id);
+    collection.setResource(resource);
+    collection.setParentCollection(Akonadi::Collection::root());
+    collection.setContentMimeTypes({QStringLiteral("message/rfc822")});
+    Akonadi::CollectionStatistics statistics;
+    statistics.setUnreadCount(unread);
+    statistics.setCount(total);
+    collection.setStatistics(statistics);
+    return new CollectionItem(name, collection);
+}
+
+void populate(QStandardItemModel &model)
+{
+    model.setColumnCount(4);
+    auto accountB = folder(QStringLiteral("second@example.org"), 5, QStringLiteral("akonadi_imap_resource_2"));
+    accountB->appendRow(folder(QStringLiteral("Inbox"), 51, QStringLiteral("akonadi_imap_resource_2"), 2, 17));
+    model.appendRow(accountB);
+    auto local = folder(QStringLiteral("Localized local name"), 3, QStringLiteral("akonadi_maildir_resource_0"));
+    auto collection = local->data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+    collection.addAttribute(new Akonadi::SpecialCollectionAttribute(QByteArrayLiteral("local-mail")));
+    local->setCollection(collection);
+    model.appendRow(local);
+    model.appendRow(folder(QStringLiteral("Localized snoozed name"), 2, QStringLiteral("akonadi_snooze_agent")));
+    auto unified = folder(QStringLiteral("Localized unified name"), 1, QStringLiteral("akonadi_unifiedmailbox_agent"));
+    unified->appendRow(folder(QStringLiteral("Unified Inbox"), 11, QStringLiteral("akonadi_unifiedmailbox_agent")));
+    model.appendRow(unified);
+    auto accountA = folder(QStringLiteral("first@example.org"), 4, QStringLiteral("akonadi_imap_resource_1"));
+    accountA->appendRow(folder(QStringLiteral("Inbox"), 41, QStringLiteral("akonadi_imap_resource_1"), 0, 27500));
+    accountA->appendRow(folder(QStringLiteral("Drafts"), 42, QStringLiteral("akonadi_imap_resource_1"), 0, 38));
+    model.appendRow(accountA);
+}
+
+QList<qint64> rootIds(const QTreeView &view)
+{
+    QList<qint64> ids;
+    for (int row = 0; row < view.model()->rowCount(); ++row) {
+        ids.append(view.model()->index(row, 0).data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong());
+    }
+    return ids;
+}
+
+QToolButton *disclosure(QTreeView &view, int row)
+{
+    auto widget = view.indexWidget(view.model()->index(row, 0));
+    return widget ? widget->findChild<QToolButton *>(QStringLiteral("folderAccordionToggle")) : nullptr;
+}
+}
+
+class FolderAccordionTest : public QObject
+{
+    Q_OBJECT
+private Q_SLOTS:
+    void initTestCase()
+    {
+        QLocale::setDefault(QLocale::c());
+    }
+
+    void pinnedOrderAndReversibleSelection()
+    {
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
+        QStandardItemModel source;
+        populate(source);
+        QTreeView view;
+        view.setModel(&source);
+        view.setColumnHidden(2, true);
+        view.setUniformRowHeights(true);
+        auto delegate = new Akonadi::CollectionStatisticsDelegate(&view);
+        view.setItemDelegate(delegate);
+        KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
+        accordion.refresh();
+        QVERIFY(accordion.isEnabled());
+        QVERIFY(delegate->unreadCountShown());
+        QCOMPARE(rootIds(view), (QList<qint64>{1, 2, 3, 5, 4}));
+        auto model = view.model();
+        auto selection = view.selectionModel();
+        const QPersistentModelIndex inbox = model->index(0, 0, model->index(3, 0));
+        view.setCurrentIndex(inbox);
+        QSignalSpy currentChanged(selection, &QItemSelectionModel::currentChanged);
+
+        accordion.setEnabled(false);
+        QCOMPARE(rootIds(view), (QList<qint64>{5, 3, 2, 1, 4}));
+        QCOMPARE(view.currentIndex(), QModelIndex(inbox));
+        QCOMPARE(view.selectionModel()->selectedRows(), QModelIndexList{inbox});
+        QCOMPARE(view.selectionModel(), selection);
+        QCOMPARE(view.model(), model);
+        QCOMPARE(view.itemDelegate(), delegate);
+        QVERIFY(view.rootIsDecorated());
+        QVERIFY(view.uniformRowHeights());
+        QVERIFY(view.isColumnHidden(2));
+        QVERIFY(!view.isColumnHidden(1));
+        QVERIFY(!delegate->unreadCountShown());
+        QVERIFY(!view.indexWidget(model->index(0, 0)));
+        accordion.setEnabled(true);
+        QCOMPARE(rootIds(view), (QList<qint64>{1, 2, 3, 5, 4}));
+        QCOMPARE(view.currentIndex(), QModelIndex(inbox));
+        QCOMPARE(view.selectionModel()->selectedRows(), QModelIndexList{inbox});
+        QCOMPARE(view.selectionModel(), selection);
+        QCOMPARE(currentChanged.count(), 0);
+    }
+
+    void disclosureCountsAndLeafAccess()
+    {
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
+        QStandardItemModel source;
+        populate(source);
+        QTreeView view;
+        view.resize(360, 700);
+        view.setModel(&source);
+        KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
+        accordion.refresh();
+        view.show();
+        QTRY_VERIFY(disclosure(view, 4));
+        auto account = view.model()->index(4, 0);
+        view.setCurrentIndex(view.model()->index(0, 0, account));
+        const QPersistentModelIndex selected = view.currentIndex();
+        QSignalSpy currentChanged(view.selectionModel(), &QItemSelectionModel::currentChanged);
+        auto button = disclosure(view, 4);
+        QVERIFY(button->accessibleName().contains(QStringLiteral("27538")));
+        QVERIFY(view.visualRect(account).height() >= 2 * view.fontMetrics().height());
+        QTest::mouseClick(button, Qt::LeftButton);
+        QCOMPARE(view.currentIndex(), QModelIndex(selected));
+        QCOMPARE(view.selectionModel()->selectedRows(), QModelIndexList{selected});
+        QCOMPARE(currentChanged.count(), 0);
+        auto accessible = QAccessible::queryAccessibleInterface(button);
+        QVERIFY(accessible);
+        QVERIFY(accessible->state().expandable);
+        QCOMPARE(accessible->state().expanded, button->isChecked());
+        QTest::keyClick(button, Qt::Key_Return);
+        QCOMPARE(view.currentIndex(), QModelIndex(selected));
+        QVERIFY(button->isChecked());
+
+        auto snoozed = disclosure(view, 1);
+        QVERIFY(snoozed);
+        snoozed->click();
+        QCOMPARE(view.currentIndex(), QModelIndex(selected));
+        auto open = view.indexWidget(view.model()->index(1, 0))->findChild<QToolButton *>(QStringLiteral("folderAccordionOpen"));
+        QVERIFY(open);
+        QVERIFY(open->isVisible());
+        open->click();
+        QCOMPARE(view.currentIndex().data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong(), 2);
+
+        auto inbox = static_cast<CollectionItem *>(source.item(4)->child(0));
+        auto collection = inbox->data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+        auto statistics = collection.statistics();
+        statistics.setUnreadCount(7);
+        collection.setStatistics(statistics);
+        inbox->setCollection(collection);
+        QTRY_VERIFY(disclosure(view, 4)->accessibleName().contains(QStringLiteral("7 + 27538")));
+    }
+
+    void filteredCountsAndKeyboardAccess()
+    {
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
+        QStandardItemModel source;
+        populate(source);
+        source.appendRow(folder(QStringLiteral("hidden@example.org"), 6, QStringLiteral("akonadi_imap_resource_3")));
+        KConfigGroup group(&config, QStringLiteral("FolderAccordion"));
+        group.writeEntry("AccountOrder", QStringList{QStringLiteral("5"), QStringLiteral("6"), QStringLiteral("4")});
+        QSortFilterProxyModel filter;
+        filter.setSourceModel(&source);
+        filter.setRecursiveFilteringEnabled(true);
+        filter.setFilterFixedString(QStringLiteral("Inbox"));
+        QTreeView view;
+        view.resize(360, 700);
+        view.setModel(&filter);
+        KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
+        accordion.refresh();
+        view.show();
+        QTRY_COMPARE(rootIds(view), (QList<qint64>{1, 5, 4}));
+        auto account = view.model()->index(2, 0);
+        auto button = disclosure(view, 2);
+        QVERIFY(button->accessibleName().contains(QStringLiteral("27538")));
+        view.setCurrentIndex(view.model()->index(0, 0, account));
+        const QPersistentModelIndex selected = view.currentIndex();
+        QTest::keyClick(&view, Qt::Key_Up);
+        QTRY_VERIFY(button->hasFocus());
+        QCOMPARE(view.currentIndex(), QModelIndex(selected));
+        QTest::keyClick(button, Qt::Key_Down);
+        QCOMPARE(view.currentIndex(), QModelIndex(selected));
+        QTest::keyClick(button, Qt::Key_Up, Qt::AltModifier);
+        QCOMPARE(rootIds(view), (QList<qint64>{1, 4, 5}));
+
+        auto drafts = static_cast<CollectionItem *>(source.item(4)->child(1));
+        auto collection = drafts->data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+        auto statistics = collection.statistics();
+        statistics.setUnreadCount(2);
+        collection.setStatistics(statistics);
+        drafts->setCollection(collection);
+        QTRY_VERIFY(disclosure(view, 1)->accessibleName().contains(QStringLiteral("2 + 27538")));
+        statistics.setCount(-1);
+        collection.setStatistics(statistics);
+        drafts->setCollection(collection);
+        QTRY_VERIFY(disclosure(view, 1)->accessibleName().contains(QStringLiteral("unknown")));
+        filter.setFilterFixedString({});
+        QTRY_COMPARE(rootIds(view), (QList<qint64>{1, 2, 3, 4, 6, 5}));
+    }
+
+    void dragReordersAccountsOnly()
+    {
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
+        QStandardItemModel source;
+        populate(source);
+        QSignalSpy moved(&source, &QAbstractItemModel::rowsMoved);
+        QTreeView view;
+        view.setModel(&source);
+        KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
+        accordion.refresh();
+        QMimeData mime;
+        mime.setData(QStringLiteral("application/x-opus-mc-account-section"), QByteArrayLiteral("4"));
+        QDragEnterEvent enter(QPoint(4, 4), Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(disclosure(view, 3), &enter);
+        QVERIFY(enter.isAccepted());
+        QDropEvent drop(QPointF(4, 4), Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(disclosure(view, 3), &drop);
+        QVERIFY(drop.isAccepted());
+        QCOMPARE(rootIds(view), (QList<qint64>{1, 2, 3, 4, 5}));
+        QDragEnterEvent pinned(QPoint(4, 4), Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(disclosure(view, 0), &pinned);
+        QVERIFY(!pinned.isAccepted());
+        QCOMPARE(moved.count(), 0);
+    }
+
+    void largeFontAndRightToLeft()
+    {
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
+        QStandardItemModel source;
+        populate(source);
+        QTreeView view;
+        view.resize(280, 700);
+        view.setLayoutDirection(Qt::RightToLeft);
+        QFont font = view.font();
+        font.setPointSize(24);
+        view.setFont(font);
+        view.setModel(&source);
+        KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
+        accordion.refresh();
+        view.show();
+        QTRY_VERIFY(disclosure(view, 0));
+        auto button = disclosure(view, 0);
+        QVERIFY(view.visualRect(view.model()->index(0, 0)).height() >= 2 * view.fontMetrics().height());
+        QVERIFY(button->width() <= view.viewport()->width());
+        QCOMPARE(button->layoutDirection(), Qt::RightToLeft);
+        QVERIFY(!view.grab().isNull());
+    }
+
+    void accountOrderingLocalAndPersistence()
+    {
+        QTemporaryDir directory;
+        const QString path = directory.filePath(QStringLiteral("settings"));
+        QStandardItemModel source;
+        populate(source);
+        QSignalSpy moved(&source, &QAbstractItemModel::rowsMoved);
+        {
+            KConfig config(path, KConfig::SimpleConfig);
+            QTreeView view;
+            view.setModel(&source);
+            KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
+            accordion.refresh();
+            QVERIFY(accordion.moveAccount(QStringLiteral("4"), -1));
+            QCOMPARE(rootIds(view), (QList<qint64>{1, 2, 3, 4, 5}));
+            QVERIFY(!accordion.moveAccount(QStringLiteral("1"), 1));
+            QVERIFY(!accordion.moveAccount(QStringLiteral("4"), -1));
+            disclosure(view, 4)->setChecked(false);
+            view.setCurrentIndex(view.model()->index(2, 0));
+            QSignalSpy selectionChanged(view.selectionModel(), &QItemSelectionModel::currentChanged);
+            accordion.setLocalFoldersVisible(false);
+            QVERIFY(view.isRowHidden(2, {}));
+            QCOMPARE(view.currentIndex().data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong(), 3);
+            QCOMPARE(selectionChanged.count(), 0);
+            accordion.setEnabled(false);
+            QVERIFY(!view.isRowHidden(1, {}));
+            QCOMPARE(moved.count(), 0);
+        }
+        {
+            KConfig config(path, KConfig::SimpleConfig);
+            QTreeView view;
+            view.setModel(&source);
+            KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
+            accordion.refresh();
+            QVERIFY(!accordion.isEnabled());
+            QVERIFY(!accordion.localFoldersVisible());
+            accordion.setEnabled(true);
+            QCOMPARE(rootIds(view), (QList<qint64>{1, 2, 3, 4, 5}));
+            QVERIFY(view.isRowHidden(2, {}));
+            QVERIFY(!disclosure(view, 4)->isChecked());
+        }
+    }
+};
+
+QTEST_MAIN(FolderAccordionTest)
+
+#include "folderaccordiontest.moc"
