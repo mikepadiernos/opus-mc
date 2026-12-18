@@ -77,6 +77,7 @@ Run focused native-activation checks after configuring the development build:
 cmake --build build-dev --target applicationactivationtest agentactivationtest -j1
 ctest --test-dir build-dev \
   -R '^(applicationactivationtest|agentactivationtest)$' --output-on-failure
+./install.sh --check
 cmake --build build-install --target kmail \
   akonadi_snooze_agent akonadi_followupreminder_agent -j1
 timeout 120 bash tests/native-activation-smoke.sh \
