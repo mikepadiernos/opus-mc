@@ -1,0 +1,213 @@
+# Copyright (C) YEAR This_file_is_part_of_KDE
+# This file is distributed under the same license as the PACKAGE package.
+#
+# Andrej Vernekar <andrej.vernekar@gmail.com>, 2012.
+# Jure Repinc <jlp@holodeck1.com>, 2012, 2013.
+# Andrej Mernik <andrejm@ubuntu.si>, 2014.
+# Matjaž Jeran <matjaz.jeran@amis.net>, 2019.
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-12-05 18:52+0000\n"
+"PO-Revision-Date: 2025-10-17 06:31+0200\n"
+"Last-Translator: Matjaž Jeran <matjaz.jeran@amis.net>\n"
+"Language-Team: Slovenian <lugos-slo@lugos.si>\n"
+"Language: sl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n%100==1 ? 1 : n%100==2 ? 2 : n%100==3 || n"
+"%100==4 ? 3 : 0);\n"
+"Translator: Andrej Mernik <andrejm@ubuntu.si>\n"
+"X-Generator: Poedit 3.7\n"
+
+#: filterlogdialog.cpp:48
+#, kde-format
+msgctxt "@action:button"
+msgid "Share…"
+msgstr "Deli…"
+
+#: filterlogdialog.cpp:50
+#, kde-format
+msgctxt "@title:window"
+msgid "Filter Log Viewer"
+msgstr "Pregledovalnik dnevnika filtrov"
+
+#: filterlogdialog.cpp:72
+#, kde-format
+msgctxt "@option:check"
+msgid "&Log filter activities"
+msgstr "Be&leži dejanja filtrov"
+
+#: filterlogdialog.cpp:77
+#, kde-format
+msgid ""
+"You can turn logging of filter activities on and off here. Of course, log "
+"data is collected and shown only when logging is turned on. "
+msgstr ""
+"Tu lahko vklopite in izklopite beleženje dejanj filtrov. Seveda se podatki "
+"zbirajo in prikažejo le, če je beleženje vključeno. "
+
+#: filterlogdialog.cpp:98
+#, kde-format
+msgid "Logging Details"
+msgstr "Podrobnosti beleženja"
+
+#: filterlogdialog.cpp:105
+#, kde-format
+msgctxt "@option:check"
+msgid "Log pattern description"
+msgstr "Beleži opis vzorca"
+
+#: filterlogdialog.cpp:110
+#, kde-format
+msgctxt "@option:check"
+msgid "Log filter &rule evaluation"
+msgstr "Beleži v&rednotenje filtrirnega pravila"
+
+#: filterlogdialog.cpp:115
+#, kde-format
+msgid ""
+"You can control the feedback in the log concerning the evaluation of the "
+"filter rules of applied filters: having this option checked will give "
+"detailed feedback for each single filter rule; alternatively, only feedback "
+"about the result of the evaluation of all rules of a single filter will be "
+"given."
+msgstr ""
+"Odziv v dnevniku vrednotenja filtrirnih pravil uveljavljenih filtrov lahko "
+"nadzirate. V primeru, da označite to možnost, bo prikazan podroben odziv za "
+"vsako posamezno pravilo filtra. V nasprotnem primeru bo prikazan samo odziv "
+"vrednotenja vseh pravil posameznega filtra."
+
+#: filterlogdialog.cpp:122
+#, kde-format
+msgctxt "@option:check"
+msgid "Log filter pattern evaluation"
+msgstr "Beleži vrednotenje filtrirnega vzorca"
+
+#: filterlogdialog.cpp:127
+#, kde-format
+msgctxt "@option:check"
+msgid "Log filter actions"
+msgstr "Beleži dejanja filtra"
+
+#: filterlogdialog.cpp:137
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Log size limit:"
+msgstr "Omejitev velikosti dnevnika:"
+
+#: filterlogdialog.cpp:145
+#, kde-format
+msgid " KB"
+msgstr " KB"
+
+#: filterlogdialog.cpp:146
+#, kde-format
+msgctxt "@label:spinbox Set the size of the logfile to unlimited."
+msgid "unlimited"
+msgstr "neomejeno"
+
+#: filterlogdialog.cpp:149
+#, kde-format
+msgid ""
+"Collecting log data uses memory to temporarily store the log data; here you "
+"can limit the maximum amount of memory to be used: if the size of the "
+"collected log data exceeds this limit then the oldest data will be discarded "
+"until the limit is no longer exceeded. "
+msgstr ""
+"Zbiranje dnevniških zapisov uporablja pomnilnik za začasno shranjevanje "
+"podatkov; tu lahko omejite največjo količino pomnilnika, ki se lahko "
+"uporabi: če velikost zbranih zapisov preseže to mejo, potem bodo najstarejši "
+"zapisi zavrženi dokler meja ni več presežena. "
+
+#: filterlogdialog.cpp:335
+#, kde-format
+msgid ""
+"Could not write the file %1:\n"
+"\"%2\" is the detailed error description."
+msgstr ""
+"Ni bilo mogoče pisati v datoteko %1:\n"
+"»%2« je podroben opis napake."
+
+#: filterlogdialog.cpp:339
+#, kde-format
+msgctxt "@title:window"
+msgid "KMail Error"
+msgstr "Napaka programa KMail"
+
+#: filtermanager.cpp:97
+#, kde-format
+msgid "Filtering message %1 of %2"
+msgstr "Filtriranje sporočila %1 od %2"
+
+#: filtermanager.cpp:182
+#, kde-format
+msgid "Error applying mail filter move"
+msgstr "Napaka uveljavitve premikanja poštnega filtra"
+
+#: filtermanager.cpp:190
+#, kde-format
+msgid "Error applying mail filter delete"
+msgstr "Napaka uveljavitve brisanja poštnega filtra"
+
+#: filtermanager.cpp:198
+#, kde-format
+msgid "Error applying mail filter modifications"
+msgstr "Napaka uveljavitve spreminjanja poštnega filtra"
+
+#: filtermanager.cpp:215
+#, kde-format
+msgid "<b>Evaluating filter rules:</b> "
+msgstr "<b>Vrednotenje filtrirnih pravil:</b> "
+
+#: filtermanager.cpp:222
+#, kde-format
+msgid "<b>Filter rules have matched.</b>"
+msgstr "<b>Filtrirna pravila se ujemajo.</b>"
+
+#: filtermanager.cpp:250
+#, kde-format
+msgid "<b>Begin filtering on message \"%1\" from \"%2\" at \"%3\" :</b>"
+msgstr "<b>Začni filtrirati pri sporočilu »%1« od »%2« z dne »%3«:</b>"
+
+#: filtermanager.cpp:583 mailfilteragent.cpp:222
+#, kde-format
+msgid "Filtering messages"
+msgstr "Filtriranje sporočil"
+
+#: mailfilteragent.cpp:92
+#, kde-format
+msgid "Starting"
+msgstr "Začenjam"
+
+#: mailfilteragent.cpp:114
+#, kde-format
+msgctxt "Notification when the filter log was enabled"
+msgid "Mail Filter Log Enabled"
+msgstr "Dnevnik filtriranja pošte je omogočen"
+
+#: mailfilteragent.cpp:116
+#, kde-format
+msgid "Show Log"
+msgstr "Pokaži dnevnik"
+
+#: mailfilteragent.cpp:183
+#, kde-format
+msgid "Ready"
+msgstr "Pripravljen"
+
+#: mailfilteragent.cpp:270
+#, kde-format
+msgid "Filtering in %1"
+msgstr "Filtriranje v %1"
+
+#: mailfilteragent.cpp:393
+#, kde-format
+msgid "Finished filtering, %1 message processed"
+msgid_plural "Finished filtering, %1 messages processed"
+msgstr[0] "Končano filtriranje, obdelanih %1 sporočil"
+msgstr[1] "Končano filtriranje, obdelano %1 sporočilo"
+msgstr[2] "Končano filtriranje, obdelani %1 sporočili"
+msgstr[3] "Končano filtriranje, obdelana %1 sporočila"

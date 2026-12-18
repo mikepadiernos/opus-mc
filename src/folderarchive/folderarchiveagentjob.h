@@ -1,0 +1,37 @@
+/*
+   SPDX-FileCopyrightText: 2013-2026 Laurent Montel <montel@kde.org>
+
+   SPDX-License-Identifier: GPL-2.0-or-later
+*/
+#pragma once
+
+#include <Akonadi/Item>
+#include <QObject>
+class KJob;
+class FolderArchiveAccountInfo;
+class FolderArchiveManager;
+class KMMoveCommand;
+class FolderArchiveAgentJob : public QObject
+{
+    Q_OBJECT
+public:
+    explicit FolderArchiveAgentJob(FolderArchiveManager *manager,
+                                   FolderArchiveAccountInfo *info,
+                                   const Akonadi::Item::List &lstItem,
+                                   QObject *parent = nullptr);
+    ~FolderArchiveAgentJob() override;
+
+    void start();
+
+private:
+    void slotFetchCollection(KJob *job);
+    void sloMoveMailsToCollection(const Akonadi::Collection &col);
+    void slotCheckFailed(const QString &message);
+    void slotCollectionIdFound(const Akonadi::Collection &col);
+    void slotMoveMessages(KMMoveCommand *);
+
+    void sendError(const QString &error);
+    const Akonadi::Item::List mListItem;
+    FolderArchiveManager *const mManager;
+    FolderArchiveAccountInfo *const mInfo;
+};

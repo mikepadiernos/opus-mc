@@ -1,0 +1,211 @@
+# Copyright (C) YEAR This_file_is_part_of_KDE
+# This file is distributed under the same license as the PACKAGE package.
+# Safa Alfulaij <safa1996alfulaij@gmail.com>, 2015, 2018.
+# SPDX-FileCopyrightText: 2022, 2024, 2025 Zayed Al-Saidi <zayed.alsaidi@gmail.com>
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-12-05 18:52+0000\n"
+"PO-Revision-Date: 2025-10-23 08:57+0400\n"
+"Last-Translator: Zayed Al-Saidi <zayed.alsaidi@gmail.com>\n"
+"Language-Team: ar\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 "
+"&& n%100<=10 ? 3 : n%100>=11 ? 4 : 5;\n"
+"X-Generator: Lokalize 23.08.5\n"
+
+#: filterlogdialog.cpp:48
+#, kde-format
+msgctxt "@action:button"
+msgid "Share…"
+msgstr "شارِك…"
+
+#: filterlogdialog.cpp:50
+#, kde-format
+msgctxt "@title:window"
+msgid "Filter Log Viewer"
+msgstr "عارض سجلّات التّرشيح"
+
+#: filterlogdialog.cpp:72
+#, kde-format
+msgctxt "@option:check"
+msgid "&Log filter activities"
+msgstr "&سجّل أنشطة التّرشيح"
+
+#: filterlogdialog.cpp:77
+#, kde-format
+msgid ""
+"You can turn logging of filter activities on and off here. Of course, log "
+"data is collected and shown only when logging is turned on. "
+msgstr ""
+"يمكنك هنا تفعيل وتعطيل تسجيل أنشطة التّرشيح. بطبيعة الحال، تُجمع بيانات "
+"السجلات وتُعرض فقط إن كان التّسجيل مفعّلًا."
+
+#: filterlogdialog.cpp:98
+#, kde-format
+msgid "Logging Details"
+msgstr "تفاصيل التّسجيل"
+
+#: filterlogdialog.cpp:105
+#, kde-format
+msgctxt "@option:check"
+msgid "Log pattern description"
+msgstr "سجّل وصف الأنماط"
+
+#: filterlogdialog.cpp:110
+#, kde-format
+msgctxt "@option:check"
+msgid "Log filter &rule evaluation"
+msgstr "سجّل تقدير &قاعدة المرشّحات"
+
+#: filterlogdialog.cpp:115
+#, kde-format
+msgid ""
+"You can control the feedback in the log concerning the evaluation of the "
+"filter rules of applied filters: having this option checked will give "
+"detailed feedback for each single filter rule; alternatively, only feedback "
+"about the result of the evaluation of all rules of a single filter will be "
+"given."
+msgstr ""
+"يمكنك التّحكّم بالمعلومات المسجّلة في السجل بخصوص تقدير قواعد التّرشيح للمرشّحات "
+"المطبّقة: إن كان هذا الخيار مؤشّرًا عليه فستحصل على معلومات مفصّلة لكلّ قاعدة "
+"ترشيح بمفردها، وإلّا فستجد معلومات عن نتيجة تقدير كلّ قواعد التّرشيح للمرشّح "
+"الوحيد."
+
+#: filterlogdialog.cpp:122
+#, kde-format
+msgctxt "@option:check"
+msgid "Log filter pattern evaluation"
+msgstr "سجّل تقدير أ&نماط المرشّحات"
+
+#: filterlogdialog.cpp:127
+#, kde-format
+msgctxt "@option:check"
+msgid "Log filter actions"
+msgstr "سجّل إجراءات المرشّحات"
+
+#: filterlogdialog.cpp:137
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Log size limit:"
+msgstr "حد حجم السجلات:"
+
+#: filterlogdialog.cpp:145
+#, kde-format
+msgid " KB"
+msgstr " ك.بايت"
+
+#: filterlogdialog.cpp:146
+#, kde-format
+msgctxt "@label:spinbox Set the size of the logfile to unlimited."
+msgid "unlimited"
+msgstr "بلا حدّ"
+
+#: filterlogdialog.cpp:149
+#, kde-format
+msgid ""
+"Collecting log data uses memory to temporarily store the log data; here you "
+"can limit the maximum amount of memory to be used: if the size of the "
+"collected log data exceeds this limit then the oldest data will be discarded "
+"until the limit is no longer exceeded. "
+msgstr ""
+"يستخدم تجميع بيانات السجلات الذّاكرةَ لتخزين بيانات السجلات مؤقّتًا. يمكنك هنا "
+"قصر أقصى حدّ للذّاكرة المستخدمة لذلك، فإن تخطّى حجم السجلات المجموعة هذا الحدّ "
+"فستُهمل البيانات الأكثر قدمًا طالما وصل التّطبيق إلى الحدّ."
+
+#: filterlogdialog.cpp:335
+#, kde-format
+msgid ""
+"Could not write the file %1:\n"
+"\"%2\" is the detailed error description."
+msgstr ""
+"تعذّرت كتابة الملفّ %1:\n"
+"وصف الخطأ المفصّل هو ”%2“."
+
+#: filterlogdialog.cpp:339
+#, kde-format
+msgctxt "@title:window"
+msgid "KMail Error"
+msgstr "خطأ في «بريدك»"
+
+#: filtermanager.cpp:97
+#, kde-format
+msgid "Filtering message %1 of %2"
+msgstr "يرشّح الرّسالة %1 من أصل %2"
+
+#: filtermanager.cpp:182
+#, kde-format
+msgid "Error applying mail filter move"
+msgstr "خطأ أثناء تطبيق نقل مرشّح البريد"
+
+#: filtermanager.cpp:190
+#, kde-format
+msgid "Error applying mail filter delete"
+msgstr "خطأ أثناء تطبيق حذف مرشّح البريد"
+
+#: filtermanager.cpp:198
+#, kde-format
+msgid "Error applying mail filter modifications"
+msgstr "خطأ أثناء تطبيق تعديلات مرشّح البريد"
+
+#: filtermanager.cpp:215
+#, kde-format
+msgid "<b>Evaluating filter rules:</b> "
+msgstr "<b>يقدّر قواعد المرشّحات:</b> "
+
+#: filtermanager.cpp:222
+#, kde-format
+msgid "<b>Filter rules have matched.</b>"
+msgstr "<b>تطابقت قواعد التّرشيح.</b>"
+
+#: filtermanager.cpp:250
+#, kde-format
+msgid "<b>Begin filtering on message \"%1\" from \"%2\" at \"%3\" :</b>"
+msgstr "<b>بدأ ترشيح الرّسالة ”%1“ من ”%2“ في ”%3“:</b>"
+
+#: filtermanager.cpp:583 mailfilteragent.cpp:222
+#, kde-format
+msgid "Filtering messages"
+msgstr "يرشّح الرّسائل"
+
+#: mailfilteragent.cpp:92
+#, kde-format
+msgid "Starting"
+msgstr "يبدأ"
+
+#: mailfilteragent.cpp:114
+#, kde-format
+msgctxt "Notification when the filter log was enabled"
+msgid "Mail Filter Log Enabled"
+msgstr "فُعّل تسجيل مرشّح البريد"
+
+#: mailfilteragent.cpp:116
+#, kde-format
+msgid "Show Log"
+msgstr "أظهر السجلّ"
+
+#: mailfilteragent.cpp:183
+#, kde-format
+msgid "Ready"
+msgstr "جاهز"
+
+#: mailfilteragent.cpp:270
+#, kde-format
+msgid "Filtering in %1"
+msgstr "يرشّح في %1"
+
+#: mailfilteragent.cpp:393
+#, kde-format
+msgid "Finished filtering, %1 message processed"
+msgid_plural "Finished filtering, %1 messages processed"
+msgstr[0] "انتهت عملية الترشيح، بلغ عدد الرسائل المعالجة %1"
+msgstr[1] "انتهت عملية الترشيح، بلغ عدد الرسائل المعالجة %1"
+msgstr[2] "انتهت عملية الترشيح، بلغ عدد الرسائل المعالجة %1"
+msgstr[3] "انتهت عملية الترشيح، بلغ عدد الرسائل المعالجة %1"
+msgstr[4] "انتهت عملية الترشيح، بلغ عدد الرسائل المعالجة %1"
+msgstr[5] "انتهت عملية الترشيح، بلغ عدد الرسائل المعالجة %1"

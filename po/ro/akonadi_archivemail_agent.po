@@ -1,0 +1,276 @@
+# Copyright (C) YEAR This_file_is_part_of_KDE
+# This file is distributed under the same license as the PACKAGE package.
+# Sergiu Bivol <sergiu@cip.md>, 2013.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-12-10 01:03+0000\n"
+"PO-Revision-Date: 2013-01-13 21:44+0200\n"
+"Last-Translator: Sergiu Bivol <sergiu@cip.md>\n"
+"Language-Team: Romanian <kde-i18n-ro@kde.org>\n"
+"Language: ro\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < "
+"20)) ? 1 : 2;\n"
+
+#: addarchivemaildialog.cpp:22
+#, fuzzy, kde-format
+#| msgid "Modify Archive Mail"
+msgctxt "@title:window"
+msgid "Modify Archive Mail"
+msgstr "Modifică arhivarea poștei"
+
+#: addarchivemaildialog.cpp:24 archivemailwidget.cpp:274
+#, fuzzy, kde-format
+#| msgid "Add Archive Mail"
+msgctxt "@title:window"
+msgid "Add Archive Mail"
+msgstr "Adaugă arhivarea poștei"
+
+#: addarchivemailwidget.cpp:29
+#, fuzzy, kde-format
+#| msgid "Archive all subfolders"
+msgctxt "@option:check"
+msgid "Archive all subfolders"
+msgstr "Arhivează toate subdosarele"
+
+#: addarchivemailwidget.cpp:39
+#, fuzzy, kde-format
+#| msgid "&Folder:"
+msgctxt "@label:textbox"
+msgid "Folder:"
+msgstr "&Dosar:"
+
+#: addarchivemailwidget.cpp:49
+#, fuzzy, kde-format
+#| msgid "F&ormat:"
+msgctxt "@label:textbox"
+msgid "Format:"
+msgstr "F&ormat:"
+
+#: addarchivemailwidget.cpp:57
+#, fuzzy, kde-format
+#| msgid "Path:"
+msgctxt "@label:textbox"
+msgid "Path:"
+msgstr "Cale:"
+
+#: addarchivemailwidget.cpp:64
+#, fuzzy, kde-format
+#| msgid "Backup each:"
+msgctxt "@label:textbox"
+msgid "Backup each:"
+msgstr "Arhivează la fiecare:"
+
+#: addarchivemailwidget.cpp:76
+#, fuzzy, kde-format
+#| msgid "Maximum number of archive:"
+msgctxt "@label:textbox"
+msgid "Maximum number of archive:"
+msgstr "Numărul maxim al arhivei:"
+
+#: addarchivemailwidget.cpp:79
+#, kde-format
+msgid "unlimited"
+msgstr "nelimitat"
+
+#: archivemailinfo.cpp:70 archivemailinfo.cpp:86
+#, kde-format
+msgctxt "Start of the filename for a mail archive file"
+msgid "Archive"
+msgstr "Arhiva"
+
+#: archivemailrangewidget.cpp:21
+#, kde-format
+msgctxt "@option:check"
+msgid "Use Range"
+msgstr ""
+
+#: archivemailwidget.cpp:75
+#, kde-format
+msgid "Name"
+msgstr "Denumire"
+
+#: archivemailwidget.cpp:75
+#, kde-format
+msgid "Last archive"
+msgstr "Ultima arhivă"
+
+#: archivemailwidget.cpp:75
+#, kde-format
+msgid "Next archive in"
+msgstr "Următoarea arhivă în"
+
+#: archivemailwidget.cpp:75
+#, kde-format
+msgid "Storage directory"
+msgstr ""
+
+#: archivemailwidget.cpp:100
+#, kde-format
+msgctxt "@action"
+msgid "Add…"
+msgstr ""
+
+#: archivemailwidget.cpp:106
+#, fuzzy, kde-format
+#| msgid "Open Containing Folder..."
+msgctxt "@action"
+msgid "Open Containing Folder…"
+msgstr "Deschide dosarul care conține..."
+
+#: archivemailwidget.cpp:109
+#, fuzzy, kde-format
+#| msgid "Delete"
+msgctxt "@action"
+msgid "Delete"
+msgstr "Șterge"
+
+#: archivemailwidget.cpp:166
+#, kde-format
+msgid "Folder: %1"
+msgstr "Dosar: %1"
+
+#: archivemailwidget.cpp:188
+#, kde-format
+msgid "Overdue"
+msgstr ""
+
+#: archivemailwidget.cpp:188
+#, kde-format
+msgid "Tomorrow"
+msgid_plural "%1 days"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#: archivemailwidget.cpp:197
+#, kde-format
+msgid "Archive will be done %1"
+msgstr "Arhiva va fi făcută %1"
+
+#: archivemailwidget.cpp:233
+#, fuzzy, kde-format
+#| msgid "Do you want to delete selected items? Do you want to continue?"
+msgid "Do you want to delete the selected items?"
+msgstr "Doriți să ștergeți elementele alese? Doriți să continuați?"
+
+#: archivemailwidget.cpp:234
+#, fuzzy, kde-format
+#| msgid "Delete"
+msgctxt "@title:window"
+msgid "Delete Items"
+msgstr "Șterge"
+
+#: archivemailwidget.cpp:273
+#, kde-format
+msgid ""
+"Cannot add a second archive for this folder. Modify the existing one instead."
+msgstr ""
+"Nu se poate adăuga a doua arhivă pentru acest dosar. Modificați-o pe cea "
+"existentă în schimb."
+
+#: job/archivejob.cpp:59
+#, kde-format
+msgid "Directory does not exist. Please verify settings. Archive postponed."
+msgstr ""
+
+#: job/archivejob.cpp:76
+#, kde-format
+msgid "Start to archive %1"
+msgstr "Începe arhivarea %1"
+
+#. i18n: ectx: property (text), widget (QPushButton, addItem)
+#: ui/archivemailwidget.ui:31
+#, kde-format
+msgid "Add…"
+msgstr ""
+
+#. i18n: ectx: property (text), widget (QPushButton, modifyItem)
+#: ui/archivemailwidget.ui:38
+#, fuzzy, kde-format
+#| msgid "Modify..."
+msgid "Modify…"
+msgstr "Modificare..."
+
+#. i18n: ectx: property (text), widget (QPushButton, deleteItem)
+#: ui/archivemailwidget.ui:45
+#, kde-format
+msgid "Delete"
+msgstr "Șterge"
+
+#: widgets/formatcombobox.cpp:14
+#, kde-format
+msgid "Compressed Zip Archive (.zip)"
+msgstr "Arhivă Zip comprimată (.zip)"
+
+#: widgets/formatcombobox.cpp:15
+#, kde-format
+msgid "Uncompressed Archive (.tar)"
+msgstr "Arhivă necomprimată (.tar)"
+
+#: widgets/formatcombobox.cpp:16
+#, kde-format
+msgid "BZ2-Compressed Tar Archive (.tar.bz2)"
+msgstr "Arhivă Tar comprimată cu BZ2 (.tar.bz2)"
+
+#: widgets/formatcombobox.cpp:17
+#, kde-format
+msgid "GZ-Compressed Tar Archive (.tar.gz)"
+msgstr "Arhivă Tar comprimată cu GZ (.tar.gz)"
+
+#: widgets/unitcombobox.cpp:13
+#, kde-format
+msgid "Days"
+msgstr "Zile"
+
+#: widgets/unitcombobox.cpp:14
+#, kde-format
+msgid "Weeks"
+msgstr "Săptămâni"
+
+#: widgets/unitcombobox.cpp:15
+#, kde-format
+msgid "Months"
+msgstr "Luni"
+
+#: widgets/unitcombobox.cpp:16
+#, kde-format
+msgid "Years"
+msgstr ""
+
+#, fuzzy
+#~| msgid "Configure Archive Mail Agent"
+#~ msgid "Archive Mail Agent"
+#~ msgstr "Configurează agentul de arhivare a poștei"
+
+#~ msgid "Add..."
+#~ msgstr "Adăugare..."
+
+#~ msgid "Add Archive Mail"
+#~ msgstr "Adaugă arhivarea poștei"
+
+#~ msgid "Remove items"
+#~ msgstr "Elimină elementele"
+
+#~ msgid "Remove"
+#~ msgstr "Elimină"
+
+#, fuzzy
+#~| msgctxt "Start of the filename for a mail archive file"
+#~| msgid "Archive"
+#~ msgid "Archive now"
+#~ msgstr "Arhiva"
+
+#~ msgid "Configure Archive Mail Agent"
+#~ msgstr "Configurează agentul de arhivare a poștei"
+
+#~ msgid "1 day"
+#~ msgid_plural "%1 days"
+#~ msgstr[0] "1 zi"
+#~ msgstr[1] "%1 zile"
+#~ msgstr[2] "%1 de zile"

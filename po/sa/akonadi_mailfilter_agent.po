@@ -1,0 +1,210 @@
+# Sanskrit translations for kmail package.
+# Copyright (C) 2024 This file is copyright:
+# This file is distributed under the same license as the kmail package.
+# Kali <EMAIL@ADDRESS>, 2024.
+#
+# SPDX-FileCopyrightText: 2024 kali <skkalwar999@gmail.com>
+msgid ""
+msgstr ""
+"Project-Id-Version: kmail\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-12-05 18:52+0000\n"
+"PO-Revision-Date: 2024-12-20 21:52+0530\n"
+"Last-Translator: kali <skkalwar999@gmail.com>\n"
+"Language-Team: Sanskrit <kde-i18n-doc@kde.org>\n"
+"Language: sa\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n>2);\n"
+"X-Generator: Lokalize 24.08.2\n"
+
+#: filterlogdialog.cpp:48
+#, kde-format
+msgctxt "@action:button"
+msgid "Share…"
+msgstr "संविभागः…"
+
+#: filterlogdialog.cpp:50
+#, kde-format
+msgctxt "@title:window"
+msgid "Filter Log Viewer"
+msgstr "फ़िल्टर लॉग दर्शक"
+
+#: filterlogdialog.cpp:72
+#, kde-format
+msgctxt "@option:check"
+msgid "&Log filter activities"
+msgstr "&लॉग फ़िल्टर क्रियाकलापाः"
+
+#: filterlogdialog.cpp:77
+#, kde-format
+msgid ""
+"You can turn logging of filter activities on and off here. Of course, log "
+"data is collected and shown only when logging is turned on. "
+msgstr ""
+"अत्र भवान् फ़िल्टर-क्रियाकलापानाम् लॉगिंग् चालू-निष्क्रान्तं कर्तुं शक्नोति । अवश्यं, log data "
+"एकत्रितं भवति, केवलं logging चालू भवति चेत् दर्शितं च भवति । "
+
+#: filterlogdialog.cpp:98
+#, kde-format
+msgid "Logging Details"
+msgstr "लॉगिंग विवरण"
+
+#: filterlogdialog.cpp:105
+#, kde-format
+msgctxt "@option:check"
+msgid "Log pattern description"
+msgstr "लॉग पैटर्न वर्णन"
+
+#: filterlogdialog.cpp:110
+#, kde-format
+msgctxt "@option:check"
+msgid "Log filter &rule evaluation"
+msgstr "लॉग फ़िल्टर &नियम मूल्याङ्कनम्"
+
+#: filterlogdialog.cpp:115
+#, kde-format
+msgid ""
+"You can control the feedback in the log concerning the evaluation of the "
+"filter rules of applied filters: having this option checked will give "
+"detailed feedback for each single filter rule; alternatively, only feedback "
+"about the result of the evaluation of all rules of a single filter will be "
+"given."
+msgstr ""
+"प्रयुक्तानां फ़िल्टरनियमानां मूल्याङ्कनसम्बद्धं लॉगमध्ये प्रतिक्रियां नियन्त्रयितुं शक्नुवन्ति: एतत् "
+"विकल्पं परीक्षितं कृत्वा प्रत्येकस्य एकस्य फ़िल्टरनियमस्य विस्तृतप्रतिक्रियाः प्राप्स्यति "
+"वैकल्पिकरूपेण, एकस्य छानकस्य सर्वेषां नियमानाम् मूल्याङ्कनस्य परिणामस्य विषये एव प्रतिक्रियाः "
+"दीयते ।"
+
+#: filterlogdialog.cpp:122
+#, kde-format
+msgctxt "@option:check"
+msgid "Log filter pattern evaluation"
+msgstr "लॉग फ़िल्टर पैटर्न मूल्यांकन"
+
+#: filterlogdialog.cpp:127
+#, kde-format
+msgctxt "@option:check"
+msgid "Log filter actions"
+msgstr "लॉग फ़िल्टर क्रियाः"
+
+#: filterlogdialog.cpp:137
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Log size limit:"
+msgstr "लॉग आकारसीमा :"
+
+#: filterlogdialog.cpp:145
+#, kde-format
+msgid " KB"
+msgstr " के.बी"
+
+#: filterlogdialog.cpp:146
+#, kde-format
+msgctxt "@label:spinbox Set the size of the logfile to unlimited."
+msgid "unlimited"
+msgstr "असीमित"
+
+#: filterlogdialog.cpp:149
+#, kde-format
+msgid ""
+"Collecting log data uses memory to temporarily store the log data; here you "
+"can limit the maximum amount of memory to be used: if the size of the "
+"collected log data exceeds this limit then the oldest data will be discarded "
+"until the limit is no longer exceeded. "
+msgstr ""
+"लॉग्-दत्तांशसङ्ग्रहे लॉग्-दत्तांशस्य अस्थायीरूपेण संग्रहणार्थं स्मृतेः उपयोगः भवति; अत्र भवान् "
+"अधिकतमं स्मृतिमात्रं सीमितं कर्तुं शक्नोति: यदि संगृहीतस्य लॉग्-दत्तांशस्य आकारः एतां सीमां "
+"अतिक्रमति तर्हि प्राचीनतमं दत्तांशं यावत् सीमां न अतिक्रान्तं तावत् परित्यक्तं भविष्यति "
+
+#: filterlogdialog.cpp:335
+#, kde-format
+msgid ""
+"Could not write the file %1:\n"
+"\"%2\" is the detailed error description."
+msgstr ""
+"%1 इति सञ्चिकां लिखितुं न शक्यते:\n"
+"\"%2\" इति विस्तृतदोषविवरणम् ।"
+
+#: filterlogdialog.cpp:339
+#, kde-format
+msgctxt "@title:window"
+msgid "KMail Error"
+msgstr "KMail त्रुटिः"
+
+#: filtermanager.cpp:97
+#, kde-format
+msgid "Filtering message %1 of %2"
+msgstr "%2 तः %1 सन्देशं छानयति"
+
+#: filtermanager.cpp:182
+#, kde-format
+msgid "Error applying mail filter move"
+msgstr "मेल फ़िल्टर चालनं प्रयोक्तुं त्रुटिः"
+
+#: filtermanager.cpp:190
+#, kde-format
+msgid "Error applying mail filter delete"
+msgstr "मेल-छिद्र-विलोपनं प्रयोक्तुं त्रुटिः"
+
+#: filtermanager.cpp:198
+#, kde-format
+msgid "Error applying mail filter modifications"
+msgstr "मेल-छिद्र-संशोधनं प्रयोक्तुं त्रुटिः"
+
+#: filtermanager.cpp:215
+#, kde-format
+msgid "<b>Evaluating filter rules:</b> "
+msgstr "<b>फ़िल्टर नियमानाम् मूल्याङ्कनम् : १.</b> "
+
+#: filtermanager.cpp:222
+#, kde-format
+msgid "<b>Filter rules have matched.</b>"
+msgstr "<b>फ़िल्टर नियमाः मेलनं कृतवन्तः।</b>"
+
+#: filtermanager.cpp:250
+#, kde-format
+msgid "<b>Begin filtering on message \"%1\" from \"%2\" at \"%3\" :</b>"
+msgstr ""
+"<b>&quot;%3&quot; इत्यत्र &quot;%2&quot; तः &quot;%1&quot; इति सन्देशे फ़िल्टरं "
+"आरभत :</b>"
+
+#: filtermanager.cpp:583 mailfilteragent.cpp:222
+#, kde-format
+msgid "Filtering messages"
+msgstr "सन्देशान् छानयन्"
+
+#: mailfilteragent.cpp:92
+#, kde-format
+msgid "Starting"
+msgstr ""
+
+#: mailfilteragent.cpp:114
+#, kde-format
+msgctxt "Notification when the filter log was enabled"
+msgid "Mail Filter Log Enabled"
+msgstr "मेल फ़िल्टर लॉग् सक्षमम्"
+
+#: mailfilteragent.cpp:116
+#, kde-format
+msgid "Show Log"
+msgstr ""
+
+#: mailfilteragent.cpp:183
+#, kde-format
+msgid "Ready"
+msgstr "आत्त"
+
+#: mailfilteragent.cpp:270
+#, kde-format
+msgid "Filtering in %1"
+msgstr "%1 इत्यस्मिन् फ़िल्टरिंग्"
+
+#: mailfilteragent.cpp:393
+#, fuzzy, kde-format
+#| msgid "Filtering messages"
+msgid "Finished filtering, %1 message processed"
+msgid_plural "Finished filtering, %1 messages processed"
+msgstr[0] "सन्देशान् छानयन्"
+msgstr[1] "सन्देशान् छानयन्"

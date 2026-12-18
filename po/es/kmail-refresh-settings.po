@@ -1,0 +1,111 @@
+# Spanish translations for kmail-refresh-settings.po package.
+# Copyright (C) 2019-2026 This file is copyright:
+# This file is distributed under the same license as the kmail package.
+#
+# SPDX-FileCopyrightText: 2019 Javier Vinal <fjvinal@gmail.com>
+# SPDX-FileCopyrightText: 2019-2026 Eloy Cuadra <ecuadra@eloihr.net>
+msgid ""
+msgstr ""
+"Project-Id-Version: kmail-refresh-settings\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-12-06 01:08+0000\n"
+"PO-Revision-Date: 2026-06-23 17:03+0100\n"
+"Last-Translator: Eloy Cuadra <ecuadra@eloihr.net>\n"
+"Language-Team: Spanish <kde-l10n-es@kde.org>\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Lokalize 26.04.2\n"
+
+#, kde-format
+msgctxt "NAME OF TRANSLATORS"
+msgid "Your names"
+msgstr "Eloy Cuadra,Javier Viñal"
+
+#, kde-format
+msgctxt "EMAIL OF TRANSLATORS"
+msgid "Your emails"
+msgstr "ecuadra@eloihr.net,fjvinal@gmail.com"
+
+#: main.cpp:30 main.cpp:32
+#, kde-format
+msgid "KMail Assistant for refreshing settings"
+msgstr "Asistente de KMail para actualizar las preferencias"
+
+#: main.cpp:34
+#, kde-format
+msgid "© 2019-2026 Laurent Montel <montel@kde.org>"
+msgstr "© 2019-2026 Laurent Montel <montel@kde.org>"
+
+#: main.cpp:35
+#, kde-format
+msgctxt "@info:credit"
+msgid "Laurent Montel"
+msgstr "Laurent Montel"
+
+#: main.cpp:35
+#, kde-format
+msgid "Author"
+msgstr "Autor"
+
+#: refreshsettingsassistant.cpp:23
+#, kde-format
+msgctxt "@title:window"
+msgid "KMail Refresh Settings"
+msgstr "Actualizar las preferencias de KMail"
+
+#: refreshsettingsassistant.cpp:41
+#, kde-format
+msgid "Warning"
+msgstr "Advertencia"
+
+#: refreshsettingsassistant.cpp:45
+#, kde-format
+msgid "Clean up Settings"
+msgstr "Borrar las preferencias"
+
+#: refreshsettingsassistant.cpp:49
+#, kde-format
+msgid "Finish"
+msgstr "Terminar"
+
+#: refreshsettingscleanuppage.cpp:24
+#, kde-format
+msgctxt "@action:button"
+msgid "Clean"
+msgstr "Limpiar"
+
+#: refreshsettingscleanuppage.cpp:57
+#, kde-format
+msgid "Remove obsolete \"TipOfDay\" settings: Done"
+msgstr "Eliminar preferencias obsoletas de «Consejo del día»: Terminado"
+
+#: refreshsettingscleanuppage.cpp:73
+#, kde-format
+msgid "Delete Dialog settings in file `%1`: Done"
+msgstr "Borrar preferencias de diálogos en el archivo «%1»: Terminado"
+
+#: refreshsettingscleanuppage.cpp:89
+#, kde-format
+msgid "Delete Filters settings in file `%1`: Done"
+msgstr "Borrar preferencias de filtros en el archivo «%1»: Terminado"
+
+#: refreshsettingscleanuppage.cpp:109
+#, kde-format
+msgid "Clean Folder Settings in setting file `%1`: Done"
+msgstr ""
+"Borrar preferencias de carpetas en el archivo de preferencias «%1»: Terminado"
+
+#: refreshsettingscleanuppage.cpp:162
+#, kde-format
+msgid "Clean Dialog Size in setting file `%1`: Done"
+msgstr ""
+"Borrar tamaños de diálogos en el archivo de preferencias «%1»: Terminado"
+
+#: refreshsettingsfirstpage.cpp:20
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Please close KMail/Kontact before using it."
+msgstr "Cierre KMail/Kontact antes de usarlo."

@@ -1,0 +1,265 @@
+# translation of akonadi_archivemail_agent.pot to Esperanto
+# Copyright (C) 2012 Free Software Foundation, Inc.
+# This file is distributed under the same license as the kmail package.
+# Oliver Kellogg <olivermkellogg@gmail.com>, 2023.
+#
+# Minuskloj: ĉ ĝ ĵ ĥ ŝ ŭ   Majuskloj: Ĉ Ĝ Ĵ Ĥ Ŝ Ŭ
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: kmail\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-12-10 01:03+0000\n"
+"PO-Revision-Date: 2024-07-30 21:06+0200\n"
+"Last-Translator: Oliver Kellogg <olivermkellogg@gmail.com>\n"
+"Language-Team: Esperanto <kde-i18n-eo@kde.org>\n"
+"Language: eo\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: translate-po (https://github.com/zcribe/translate-po)\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+#: addarchivemaildialog.cpp:22
+#, kde-format
+msgctxt "@title:window"
+msgid "Modify Archive Mail"
+msgstr "Modifi Arkivan Poŝton"
+
+#: addarchivemaildialog.cpp:24 archivemailwidget.cpp:274
+#, kde-format
+msgctxt "@title:window"
+msgid "Add Archive Mail"
+msgstr "Aldoni Arkivan Poŝton"
+
+#: addarchivemailwidget.cpp:29
+#, kde-format
+msgctxt "@option:check"
+msgid "Archive all subfolders"
+msgstr "Arkivi ĉiujn subdosierujojn"
+
+#: addarchivemailwidget.cpp:39
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Folder:"
+msgstr "Dosierujo:"
+
+#: addarchivemailwidget.cpp:49
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Format:"
+msgstr "Formato:"
+
+#: addarchivemailwidget.cpp:57
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Path:"
+msgstr "Vojo:"
+
+#: addarchivemailwidget.cpp:64
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Backup each:"
+msgstr "Rezervi ĉiun:"
+
+#: addarchivemailwidget.cpp:76
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Maximum number of archive:"
+msgstr "Maksimuma nombro da arkivoj:"
+
+#: addarchivemailwidget.cpp:79
+#, kde-format
+msgid "unlimited"
+msgstr "senlima"
+
+#: archivemailinfo.cpp:70 archivemailinfo.cpp:86
+#, kde-format
+msgctxt "Start of the filename for a mail archive file"
+msgid "Archive"
+msgstr "Arkivo"
+
+#: archivemailrangewidget.cpp:21
+#, kde-format
+msgctxt "@option:check"
+msgid "Use Range"
+msgstr "Uzi Gamon"
+
+#: archivemailwidget.cpp:75
+#, kde-format
+msgid "Name"
+msgstr "Nomo"
+
+#: archivemailwidget.cpp:75
+#, kde-format
+msgid "Last archive"
+msgstr "Lasta arkivo"
+
+#: archivemailwidget.cpp:75
+#, kde-format
+msgid "Next archive in"
+msgstr "Sekva arkivo en"
+
+#: archivemailwidget.cpp:75
+#, kde-format
+msgid "Storage directory"
+msgstr "Konserveja dosierujo"
+
+#: archivemailwidget.cpp:100
+#, kde-format
+msgctxt "@action"
+msgid "Add…"
+msgstr "Aldoni…"
+
+#: archivemailwidget.cpp:106
+#, kde-format
+msgctxt "@action"
+msgid "Open Containing Folder…"
+msgstr "Malfermi Enhavan Dosierujon…"
+
+#: archivemailwidget.cpp:109
+#, kde-format
+msgctxt "@action"
+msgid "Delete"
+msgstr "Forigi"
+
+#: archivemailwidget.cpp:166
+#, kde-format
+msgid "Folder: %1"
+msgstr "Dosierujo: %1"
+
+#: archivemailwidget.cpp:188
+#, kde-format
+msgid "Overdue"
+msgstr ""
+
+#: archivemailwidget.cpp:188
+#, kde-format
+msgid "Tomorrow"
+msgid_plural "%1 days"
+msgstr[0] "Morgaŭ"
+msgstr[1] "%1 tagoj"
+
+#: archivemailwidget.cpp:197
+#, kde-format
+msgid "Archive will be done %1"
+msgstr "Arkivo estos farita %1"
+
+#: archivemailwidget.cpp:233
+#, kde-format
+msgid "Do you want to delete the selected items?"
+msgstr "Ĉu vi volas forigi la elektitajn erojn?"
+
+#: archivemailwidget.cpp:234
+#, kde-format
+msgctxt "@title:window"
+msgid "Delete Items"
+msgstr "Forigi Erojn"
+
+#: archivemailwidget.cpp:273
+#, kde-format
+msgid ""
+"Cannot add a second archive for this folder. Modify the existing one instead."
+msgstr ""
+"Ne povas aldoni duan arkivon por ĉi tiu dosierujo. Modifi la ekzistantan "
+"anstataŭe."
+
+#: job/archivejob.cpp:59
+#, kde-format
+msgid "Directory does not exist. Please verify settings. Archive postponed."
+msgstr "Dosierujo ne ekzistas. Bonvolu kontroli agordojn. Arkivo prokrastita."
+
+#: job/archivejob.cpp:76
+#, kde-format
+msgid "Start to archive %1"
+msgstr "Komenci arkivi %1"
+
+#. i18n: ectx: property (text), widget (QPushButton, addItem)
+#: ui/archivemailwidget.ui:31
+#, fuzzy, kde-format
+#| msgctxt "@action"
+#| msgid "Add…"
+msgid "Add…"
+msgstr "Aldoni…"
+
+#. i18n: ectx: property (text), widget (QPushButton, modifyItem)
+#: ui/archivemailwidget.ui:38
+#, fuzzy, kde-format
+#| msgid "Modify..."
+msgid "Modify…"
+msgstr "Modifi..."
+
+#. i18n: ectx: property (text), widget (QPushButton, deleteItem)
+#: ui/archivemailwidget.ui:45
+#, kde-format
+msgid "Delete"
+msgstr "Forigi"
+
+#: widgets/formatcombobox.cpp:14
+#, kde-format
+msgid "Compressed Zip Archive (.zip)"
+msgstr "Kunpremita Zip Arkivo (.zip)"
+
+#: widgets/formatcombobox.cpp:15
+#, kde-format
+msgid "Uncompressed Archive (.tar)"
+msgstr "Nekunpremita Arkivo (.tar)"
+
+#: widgets/formatcombobox.cpp:16
+#, kde-format
+msgid "BZ2-Compressed Tar Archive (.tar.bz2)"
+msgstr "BZ2-Kunpremita Tar-Arkivo (.tar.bz2)"
+
+#: widgets/formatcombobox.cpp:17
+#, kde-format
+msgid "GZ-Compressed Tar Archive (.tar.gz)"
+msgstr "GZ-Kunpremita Tar-Arkivo (.tar.gz)"
+
+#: widgets/unitcombobox.cpp:13
+#, kde-format
+msgid "Days"
+msgstr "Tagoj"
+
+#: widgets/unitcombobox.cpp:14
+#, kde-format
+msgid "Weeks"
+msgstr "Semajnoj"
+
+#: widgets/unitcombobox.cpp:15
+#, kde-format
+msgid "Months"
+msgstr "Monatoj"
+
+#: widgets/unitcombobox.cpp:16
+#, kde-format
+msgid "Years"
+msgstr "Jaroj"
+
+#~ msgctxt "NAME OF TRANSLATORS"
+#~ msgid "Your names"
+#~ msgstr "Oliver Kellogg"
+
+#~ msgctxt "EMAIL OF TRANSLATORS"
+#~ msgid "Your emails"
+#~ msgstr "olivermkellogg@gmail.com"
+
+#~ msgid "Archive Mail Agent"
+#~ msgstr "Arkiva Poŝta Agento"
+
+#~ msgid "Archive emails automatically."
+#~ msgstr "Arkivi retpoŝtojn aŭtomate."
+
+#, fuzzy
+#~| msgid "Copyright (C) 2014-%1 Laurent Montel"
+#~ msgid "© 2014–%1 Laurent Montel"
+#~ msgstr "Kopirajto (C) 2014-%1 Laurent Montel"
+
+#~ msgctxt "@info:credit"
+#~ msgid "Laurent Montel"
+#~ msgstr "Laurent Montel"
+
+#~ msgid "Maintainer"
+#~ msgstr "Prizorganto"
+
+#~ msgid "Add..."
+#~ msgstr "Aldoni..."

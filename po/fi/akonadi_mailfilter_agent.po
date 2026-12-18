@@ -1,0 +1,211 @@
+# Copyright © 2012 This_file_is_part_of_KDE
+# This file is distributed under the same license as the kdepim package.
+# SPDX-FileCopyrightText: 2012, 2013, 2018, 2020, 2023, 2024, 2025 Tommi Nieminen <translator@legisign.org>
+# Lasse Liehu <lasse.liehu@gmail.com>, 2012, 2013, 2014.
+#
+# KDE Finnish translation sprint participants:
+# Author: Artnay
+# Author: Lliehu
+msgid ""
+msgstr ""
+"Project-Id-Version: akonadi_mailfilter_agent\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-12-05 18:52+0000\n"
+"PO-Revision-Date: 2025-10-31 20:23+0200\n"
+"Last-Translator: Tommi Nieminen <translator@legisign.org>\n"
+"Language-Team: Finnish <kde-i18n-doc@kde.org>\n"
+"Language: fi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Lokalize 25.04.0\n"
+
+#: filterlogdialog.cpp:48
+#, kde-format
+msgctxt "@action:button"
+msgid "Share…"
+msgstr "Jaa…"
+
+#: filterlogdialog.cpp:50
+#, kde-format
+msgctxt "@title:window"
+msgid "Filter Log Viewer"
+msgstr "Suodatinlokikatselin"
+
+#: filterlogdialog.cpp:72
+#, kde-format
+msgctxt "@option:check"
+msgid "&Log filter activities"
+msgstr "Kirjaa suodatustapahtumat &lokiin"
+
+#: filterlogdialog.cpp:77
+#, kde-format
+msgid ""
+"You can turn logging of filter activities on and off here. Of course, log "
+"data is collected and shown only when logging is turned on. "
+msgstr ""
+"Tässä voit ottaa suodatustapahtumien kirjauksen lokiin käyttöön tai poistaa "
+"sen käytöstä."
+
+#: filterlogdialog.cpp:98
+#, kde-format
+msgid "Logging Details"
+msgstr "Kirjaamisen yksityiskohdat"
+
+#: filterlogdialog.cpp:105
+#, kde-format
+msgctxt "@option:check"
+msgid "Log pattern description"
+msgstr "Lokihahmon kuvaus"
+
+#: filterlogdialog.cpp:110
+#, kde-format
+msgctxt "@option:check"
+msgid "Log filter &rule evaluation"
+msgstr "Kirjaa lokiin &suodinsääntöjen suoritus"
+
+#: filterlogdialog.cpp:115
+#, kde-format
+msgid ""
+"You can control the feedback in the log concerning the evaluation of the "
+"filter rules of applied filters: having this option checked will give "
+"detailed feedback for each single filter rule; alternatively, only feedback "
+"about the result of the evaluation of all rules of a single filter will be "
+"given."
+msgstr ""
+"Voit määrittää, mitä loki kertoo käytettyjen suodinsääntöjen "
+"suorittamisesta. Kun asetus on valittu, saat yksityiskohtaista palautetta "
+"kustakin yksittäisestä suodinsäännöstä, muuten kerrotaan vain yksittäisen "
+"suotimen kaikkien sääntöjen tulos."
+
+#: filterlogdialog.cpp:122
+#, kde-format
+msgctxt "@option:check"
+msgid "Log filter pattern evaluation"
+msgstr "Kirjaa lokiin suodinhahmojen suoritus"
+
+#: filterlogdialog.cpp:127
+#, kde-format
+msgctxt "@option:check"
+msgid "Log filter actions"
+msgstr "Kirjaa lokii suotimen toiminnot"
+
+#: filterlogdialog.cpp:137
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Log size limit:"
+msgstr "Lokikoon rajoitus:"
+
+#: filterlogdialog.cpp:145
+#, kde-format
+msgid " KB"
+msgstr " kt"
+
+#: filterlogdialog.cpp:146
+#, kde-format
+msgctxt "@label:spinbox Set the size of the logfile to unlimited."
+msgid "unlimited"
+msgstr "ei rajoitusta"
+
+#: filterlogdialog.cpp:149
+#, kde-format
+msgid ""
+"Collecting log data uses memory to temporarily store the log data; here you "
+"can limit the maximum amount of memory to be used: if the size of the "
+"collected log data exceeds this limit then the oldest data will be discarded "
+"until the limit is no longer exceeded. "
+msgstr ""
+"Lokitietojen kerääminen käyttää muistia tietojen väliaikaiseen "
+"tallennukseen. Tässä voit rajoittaa käytetyn muistin enimmmäismäärää. Jos "
+"kerätyn lokitiedon koko ylittää tämän rajan, vanhimpia tietoja hylätään, "
+"kunnes raja ei enää ylity. "
+
+#: filterlogdialog.cpp:335
+#, kde-format
+msgid ""
+"Could not write the file %1:\n"
+"\"%2\" is the detailed error description."
+msgstr ""
+"Ei voitu kirjoittaa tiedostoon %1:\n"
+"”%2” on virheen yksityiskohtainen kuvaus."
+
+#: filterlogdialog.cpp:339
+#, kde-format
+msgctxt "@title:window"
+msgid "KMail Error"
+msgstr "KMail-virhe"
+
+#: filtermanager.cpp:97
+#, kde-format
+msgid "Filtering message %1 of %2"
+msgstr "Suodatetaan viestiä %1/%2"
+
+#: filtermanager.cpp:182
+#, kde-format
+msgid "Error applying mail filter move"
+msgstr "Virhe toteutettaessa postisuodattimen siirtoa"
+
+#: filtermanager.cpp:190
+#, kde-format
+msgid "Error applying mail filter delete"
+msgstr "Virhe toteutettaessa postisuodattimen poistoa"
+
+#: filtermanager.cpp:198
+#, kde-format
+msgid "Error applying mail filter modifications"
+msgstr "Virhe toteutettaessa postisuodattimen muutoksia"
+
+#: filtermanager.cpp:215
+#, kde-format
+msgid "<b>Evaluating filter rules:</b> "
+msgstr "<b>Suoritetaan suodatussääntöjä:</b>"
+
+#: filtermanager.cpp:222
+#, kde-format
+msgid "<b>Filter rules have matched.</b>"
+msgstr "<b>Suodatussäännöissä on osumia.</b>"
+
+# %1 on viestin aihe, %2 on sen lähettäjä, %3 on viestin päiväys (date)
+#: filtermanager.cpp:250
+#, kde-format
+msgid "<b>Begin filtering on message \"%1\" from \"%2\" at \"%3\" :</b>"
+msgstr "<b>Ala suodattaa viestiä ”%1” lähettäjältä ”%2” ajalta ”%3”:</b>"
+
+#: filtermanager.cpp:583 mailfilteragent.cpp:222
+#, kde-format
+msgid "Filtering messages"
+msgstr "Suodatetaan viestejä"
+
+#: mailfilteragent.cpp:92
+#, kde-format
+msgid "Starting"
+msgstr "Käynnistyy"
+
+#: mailfilteragent.cpp:114
+#, kde-format
+msgctxt "Notification when the filter log was enabled"
+msgid "Mail Filter Log Enabled"
+msgstr "Sähköpostisuodinloki käytössä"
+
+#: mailfilteragent.cpp:116
+#, kde-format
+msgid "Show Log"
+msgstr "Näytä loki"
+
+#: mailfilteragent.cpp:183
+#, kde-format
+msgid "Ready"
+msgstr "Valmis"
+
+#: mailfilteragent.cpp:270
+#, kde-format
+msgid "Filtering in %1"
+msgstr "Suodatetaan: %1"
+
+#: mailfilteragent.cpp:393
+#, kde-format
+msgid "Finished filtering, %1 message processed"
+msgid_plural "Finished filtering, %1 messages processed"
+msgstr[0] "Suodatus valmis: käsiteltiin yksi viesti"
+msgstr[1] "Suodatus valmis: käsiteltiin %1 viestiä"

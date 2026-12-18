@@ -1,0 +1,4315 @@
+<chapter id="using-kmail">
+
+<chapterinfo>
+<authorgroup>
+<author
+>&Daniel.Naber; &Daniel.Naber.mail; </author>
+<author
+>&Scarlett.Clark; &Scarlett.Clark.mail; </author>
+<author
+>&David.Bryant; &David.Bryant.mail; </author>
+<othercredit role="translator"
+><firstname
+>Marcus</firstname
+><surname
+>Gama</surname
+> <affiliation
+><address
+><email
+>marcus.gama@kde.org</email
+></address
+> </affiliation
+><contrib
+>Tradução</contrib
+></othercredit
+> <othercredit role="translator"
+><firstname
+>André Marcelo</firstname
+><surname
+>Alvarenga</surname
+> <affiliation
+><address
+><email
+>alvarenga@kde.org</email
+></address
+> </affiliation
+><contrib
+>Tradução</contrib
+></othercredit
+> <othercredit role="translator"
+><firstname
+>Antonio Henrique L.</firstname
+><surname
+>Rodrigues</surname
+> <affiliation
+><address
+><email
+>ahlr_2000@yahoo.com</email
+></address
+></affiliation
+><contrib
+>Tradução</contrib
+></othercredit
+> 
+</authorgroup>
+
+<date
+>12/09/2020</date>
+<releaseinfo
+>5.14.2 (Applications 20.04.2)</releaseinfo>
+</chapterinfo>
+
+<title
+>Usando o &kmail;</title>
+
+<sect1 id="the-mail-reader-window">
+<title
+>A janela principal</title>
+
+<para
+>A janela principal é a janela que aparece quando o &kmail; é iniciado. Ela está dividida em três painéis:</para>
+
+<variablelist>
+<varlistentry>
+<term
+>Lista de pastas (à esquerda)</term>
+<listitem>
+  <screenshot>
+<screeninfo
+>Painel de pastas</screeninfo>
+  <mediaobject>
+    <imageobject>
+      <imagedata fileref="folder-example.png" format="PNG"/>
+    </imageobject>
+    <textobject>
+      <phrase
+>Painel de pastas</phrase>
+    </textobject>
+    <caption>
+      <para
+>A lista de pastas</para>
+    </caption>
+  </mediaobject>
+</screenshot>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+
+<para
+>Este painel contém a lista de suas pastas de mensagens (outros programas de e-mail podem chamá-las de caixas de correio). Para selecionar uma pasta, basta clicar nela. As informações do cabeçalho da mensagem contidas na pasta aparecerão no painel Lista de Mensagens. A lista de pastas pode ser exibida em uma visualização curta, que ocupa apenas uma pequena parte do lado esquerdo da tela, e em uma visualização longa, que ocupa todo o lado esquerdo da tela (e pode mostrar mais pastas). Você pode alternar entre essas duas visualizações usando a aba <guilabel
+>Aparência</guilabel
+>/<guilabel
+>Layout</guilabel
+> na janela <menuchoice
+><guimenu
+>Configurações</guimenu
+><guimenuitem
+>Configurar &kmail;...</guimenuitem
+></menuchoice
+>. A seção superior do painel de pastas fornece atalhos para suas pastas favoritas. Arraste e solte pastas aqui ou adicione-as através do item do menu de contexto do &RMB; <guimenuitem
+>Adicionar pasta favorita</guimenuitem
+>. Consulte a <link linkend="folders"
+>Seção sobre pastas</link
+> para obter mais detalhes sobre pastas.</para>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+</listitem>
+</varlistentry>
+
+<varlistentry>
+<term
+>Lista de mensagens (por padrão, no parte superior direita)</term>
+<listitem>
+<screenshot>
+<screeninfo
+>A lista de mensagens</screeninfo>
+  <mediaobject>
+    <imageobject>
+      <imagedata fileref="message.png" format="PNG"/>
+    </imageobject>
+    <textobject>
+      <phrase
+>A lista de mensagens</phrase>
+    </textobject>
+    <caption>
+      <para
+>A lista de mensagens (tema inteligente)</para>
+    </caption>
+  </mediaobject>
+</screenshot>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+<para
+>Este painel lista as informações do cabeçalho (Assunto, Remetente e Data) das mensagens na pasta atualmente selecionada. Clicar em um item na lista de mensagens selecionará essa mensagem e a exibirá no painel de visualização. Você também pode selecionar mais de uma mensagem mantendo pressionada a tecla &Ctrl; (ou &Shift;) ao clicar nas mensagens.</para>
+
+<para
+>Altere a aparência da sua lista de mensagens selecionando <menuchoice
+><guimenu
+>Exibir</guimenu
+><guimenuitem
+>Lista de mensagens</guimenuitem
+> <guimenuitem
+>Tema</guimenuitem
+></menuchoice
+>. Você tem várias opções aqui. </para>
+<itemizedlist>
+  <listitem
+><para
+><guilabel
+>Clássico</guilabel
+> Uma linha simples, compatível com versões anteriores e com colunas ordenadas ao clicar sobre elas.</para
+></listitem>
+  <listitem
+><para
+><guilabel
+>Inteligente</guilabel
+> Uma lista inteligente com várias linhas e vários itens, com ícones de status e sem colunas de classificação.</para
+></listitem>
+  <listitem
+><para
+><guilabel
+>Inteligente com status clicável</guilabel
+> Uma lista inteligente com várias linhas e vários itens, com ícones de status clicáveis.</para
+></listitem>
+  <listitem
+><para
+><guilabel
+>Configurar...</guilabel
+> Permite-lhe personalizar o seu próprio tema da lista de mensagens (&eg;, adicionar ou remover colunas a partir da barra de ordenação clicável).</para
+></listitem>
+</itemizedlist>
+<para
+>Se você escolheu o tema Clássico, pode classificar as mensagens clicando na coluna que deseja classificar. Se clicar na mesma coluna novamente, a ordem de classificação alternará entre crescente e decrescente. Clicar no &RMB; no cabeçalho da lista exibe um menu pop-up, que permite mostrar ou ocultar várias colunas da lista. Você pode personalizar as colunas visíveis na barra de classificação; consulte <link linkend="customize-messagelist-theme"
+>Configurar a aparência da lista de mensagens</link
+> para obter detalhes. </para>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+</listitem>
+</varlistentry>
+<varlistentry id="using-message-preview-pane">
+<term
+>Painel de visualização (no canto inferior direito por padrão)</term>
+<listitem>
+<screenshot>
+<screeninfo
+>O painel de visualização de mensagens</screeninfo>
+  <mediaobject>
+    <imageobject>
+      <imagedata fileref="preview.png" format="PNG"/>
+    </imageobject>
+    <textobject>
+      <phrase
+>O painel de visualização de mensagens</phrase>
+    </textobject>
+    <caption>
+      <para
+>O painel de visualização</para>
+    </caption>
+  </mediaobject>
+</screenshot>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+<anchor id="the-preview-pane-headers"/>
+<para
+>Este painel exibe a mensagem atualmente selecionada. Aqui estão algumas maneiras de ajustar o painel de visualização.</para>
+<para
+>A parte superior do painel de visualização exibe os cabeçalhos das mensagens. Várias opções de exibição estão disponíveis. Vá para <menuchoice
+><guimenu
+>Exibir</guimenu
+><guisubmenu
+>Cabeçalhos</guisubmenu
+></menuchoice
+> e experimente-as até encontrar uma que lhe agrade!</para>
+<itemizedlist id="using-header-options">
+  <listitem
+><para
+><guilabel
+>Cabeçalhos bonitos</guilabel
+> Cabeçalho colorido com notificação de status de spam / anexos.</para
+></listitem>
+  <listitem
+><para
+><guilabel
+>Cabeçalhos resumidos</guilabel
+> O título, e os campos De, Ccs (se houver) e data entre parênteses.</para
+></listitem>
+  <listitem
+><para
+><guilabel
+>&kmail; 5.2</guilabel
+> Um avatar (se disponível) com Título, De, Para, Ccs (se houver) e status de spam / anexos em linhas separadas.</para
+></listitem>
+  <listitem
+><para
+><guilabel
+>Baixar novos temas...</guilabel
+>. Permite baixar temas personalizados criados por outros usuários do &kmail;.</para
+></listitem>
+</itemizedlist>
+<para
+>Clique na barra localizada no lado esquerdo do painel para alternar entre texto simples e &HTML; (se e somente se a mensagem for codificada de ambas as maneiras). O texto na barra informará em qual visualização você está. A janela <menuchoice
+><guimenu
+>Configurações</guimenu
+><guimenuitem
+>Configurar &kmail;...</guimenuitem
+><guisubmenu
+>Segurança</guisubmenu
+></menuchoice
+> permite que você selecione HTML como a opção de exibição de mensagem padrão, se preferir &HTML; ao texto simples.</para>
+<para
+>Se quiser alterar como os anexos são mostrados nas suas mensagens, vá em <menuchoice
+><guimenu
+>Exibir</guimenu
+><guisubmenu
+>Anexos</guisubmenu
+></menuchoice
+>. Essas são suas opções.</para>
+<itemizedlist id="using-attachment-view-options">
+  <listitem
+><para
+><guimenuitem
+>Como ícones</guimenuitem
+>, todos os anexos aparecerão como ícones na parte inferior da mensagem.</para
+></listitem>
+  <listitem
+><para
+><guimenuitem
+>Inteligente</guimenuitem
+> irá mostrar os anexos como ícones, a menos que a mensagem sugira que devam ser apresentados de forma incorporada. Você poderá sugerir que determinados anexos apareçam incorporados nas suas próprias mensagens selecionando <guilabel
+>Sugerir visualização automática</guilabel
+> na <link linkend="the-composer-window"
+>janela do compositor</link
+> por meio do diálogo de propriedades dos anexos.</para
+></listitem>
+  <listitem
+><para
+><guimenuitem
+>Integrado</guimenuitem
+> mostra o conteúdo dos anexos na parte inferior da mensagem. Os anexos que não puderem ser apresentados, &eg;, osarquivos compactados, ainda serão apresentados como ícones.</para
+></listitem>
+  <listitem
+><para
+><guimenuitem
+>Ocultar</guimenuitem
+> não mostrará os anexos.</para
+></listitem>
+  <listitem
+><para
+><guimenuitem
+>Somente no cabeçalho</guimenuitem
+> suprimirá as exibições em linha, mas listará os anexos junto com os cabeçalhos da mensagem.</para
+></listitem>
+</itemizedlist>
+<para
+>A interação entre os temas de cabeçalho, as visualizações de anexos e as preferências de texto simples versus &HTML; é bastante complexa. Por exemplo, se você anexar um arquivo HTML a uma mensagem de texto simples, o &kmail; provavelmente interpretará sua mensagem como codificada em dois formatos diferentes, mesmo que isso não seja realmente o caso. Da mesma forma, mensagens &HTML; podem exibir imagens incorporadas mesmo quando você selecionou a opção "Ocultar" para anexos.</para>
+
+<para
+>A estrutura de cada mensagem pode ser exibida pressionando <keycombo action="simul"
+>&Ctrl;&Alt;<keycap
+>D</keycap
+></keycombo
+>. Isso abrirá um visualizador de estrutura de mensagem abaixo do painel de visualização. Desative o visualizador de estrutura de mensagem pressionando as mesmas três teclas.</para>
+
+<para
+>Você poderá percorrer a mensagem página-a-página usando as teclas &PgUp; e &PgDn;, ou linha-a-linha com as teclas &Up; e &Down;. Você também poderá usar os <link linkend="keyboard-shortcuts"
+>atalhos de teclado</link
+> para percorrer suas mensagens sem precisar do mouse.</para
+></listitem>
+</varlistentry>
+</variablelist>
+
+</sect1>
+
+<sect1 id="keyboard-shortcuts">
+<title
+>Atalhos de teclado</title>
+
+<para
+>Os seguintes atalhos de teclado são suportados por padrão na janela principal. Observe que muitos atalhos "universais" (&eg;, <keycombo action="simul"
+>&Ctrl;<keycap
+>C</keycap
+></keycombo
+> para copiar o texto selecionado para a área de transferência, ou <keycombo action="simul"
+>&Ctrl;<keycap
+>F</keycap
+></keycombo
+> para abrir uma caixa de diálogo "Localizar") são reconhecidos pelo &kmail;, mas não estão documentados aqui.</para>
+
+<informaltable>
+<tgroup cols="2">
+<thead>
+<row>
+<entry
+>Atalho de teclado</entry>
+<entry
+>Ação</entry>
+</row>
+</thead>
+<tbody>
+<row>
+<entry
+>&Space;</entry>
+<entry
+>Deslize a tela para baixo na mensagem atual.</entry>
+</row>
+<row>
+<entry
+><keycap
+>→</keycap
+> ou <keycap
+>N</keycap
+></entry>
+<entry
+>Vai para a próxima mensagem da pasta atual e exibe a visualização da mensagem.</entry>
+</row>
+<row>
+<entry
+><keycap
+>←</keycap
+> ou <keycap
+>P</keycap
+></entry>
+<entry
+>Vai para a mensagem anterior da pasta atual e exibe a visualização da mensagem.</entry>
+</row>
+<row>
+<entry
+><keycombo action="simul"
+>&Ctrl;<keycap
+>Home</keycap
+></keycombo
+></entry>
+<entry
+>Vai para a primeira mensagem na pasta atual e exibe a visualização da mensagem.</entry>
+</row>
+<row>
+<entry
+><keycombo action="simul"
+>&Ctrl;<keycap
+>End</keycap
+></keycombo
+></entry>
+<entry
+>Vai para a última mensagem na pasta atual e exibe a visualização da mensagem.</entry>
+</row>
+<row>
+<entry
+><keycap
+>+</keycap
+></entry>
+<entry
+>Vai para a próxima mensagem não lida da pasta atual.</entry>
+</row>
+<row>
+<entry
+><keycap
+>-</keycap
+></entry>
+<entry
+>Vai para a mensagem anterior não lida da pasta atual.</entry>
+</row>
+<row>
+<entry
+><keycap
+>C</keycap
+></entry>
+<entry
+>Copia esta mensagem para outra pasta.</entry>
+</row>
+<row>
+<entry
+><keycap
+>M</keycap
+></entry>
+<entry
+>Move esta mensagem para outra pasta.</entry>
+</row>
+<row>
+<entry
+><keycap
+>A</keycap
+></entry>
+<entry
+>Responde a todos os destinatários desta mensagem (com citação).</entry>
+</row>
+<row>
+<entry
+><keycap
+>R</keycap
+></entry>
+<entry
+>Responde ao remetente com a citação.</entry>
+</row>
+<row>
+<entry
+><keycombo action="simul"
+>&Shift;<keycap
+>R</keycap
+></keycombo
+></entry>
+<entry
+>Responde ao remetente sem citar nada.</entry>
+</row>
+<row>
+<entry
+><keycap
+>S</keycap
+></entry>
+<entry
+>Inicia a caixa de diálogo de pesquisa de mensagens.</entry>
+</row>
+<row>
+<entry
+><keycap
+>T</keycap
+></entry>
+<entry
+>Abre esta mensagem na janela de composição.</entry>
+</row>
+<row>
+<entry
+>&Enter;</entry>
+<entry
+>Visualiza a mensagem selecionada no visualizador de mensagens em tela cheia.</entry>
+</row>
+<row>
+<entry
+><keycap
+>V</keycap
+></entry>
+<entry
+>Visualiza a mensagem original, incluindo os cabeçalhos, como um arquivo de texto.</entry>
+</row>
+<row>
+<entry
+><keycombo action="simul"
+>&Ctrl;<keycap
+>L</keycap
+></keycombo
+></entry>
+<entry
+>Verifica se há novas mensagens no(s) servidor(es).</entry>
+</row>
+<row>
+<entry
+><keycombo action="simul"
+>&Ctrl;<keycap
+>N</keycap
+></keycombo
+></entry>
+<entry
+>Abre a janela de composição para escrever uma nova mensagem.</entry>
+</row>
+<row>
+<entry
+><keycombo action="simul"
+>&Ctrl;<keycap
+>+</keycap
+></keycombo
+></entry>
+<entry
+>Aumenta o zoom na mensagem atual, em incrementos de 20%.</entry>
+</row>
+<row>
+<entry
+><keycombo action="simul"
+>&Ctrl;<keycap
+>-</keycap
+></keycombo
+></entry>
+<entry
+>Diminui o zoom na mensagem atual, em incrementos de 20%.</entry>
+</row>
+<row>
+<entry
+><keycombo action="simul"
+>&Ctrl;<keycap
+>0</keycap
+></keycombo
+></entry>
+<entry
+>Redefine o fator de zoom da mensagem para 100% (tamanho real).</entry>
+</row>
+<row>
+<entry
+><keycombo action="simul"
+>&Ctrl;&Alt;<keycap
+>D</keycap
+></keycombo
+></entry>
+<entry
+>Alterna a exibição da estrutura da mensagem (abaixo do painel de visualização da mensagem).</entry>
+</row>
+<row>
+<entry
+><keycombo action="simul"
+>&Ctrl;&Shift;<keycap
+>O</keycap
+></keycombo
+></entry>
+<entry
+>Cria a barra de ferramentas com abas (que aparece acima da lista de mensagens).</entry>
+</row>
+<row>
+<entry
+><keycombo action="simul"
+>&Ctrl;&Shift;<keycap
+>W</keycap
+></keycombo
+></entry>
+<entry
+>Remove a aba atualmente ativa da barra de ferramentas de abas.</entry>
+</row>
+<row>
+<entry
+><keycombo action="simul"
+>&Alt;<keycap
+>↑</keycap
+></keycombo
+></entry>
+<entry
+>Vai para a pasta anterior na lista de pastas (se a lista de pastas estiver com o foco.)</entry>
+</row>
+<row>
+<entry
+><keycombo action="simul"
+>&Alt;<keycap
+>↓</keycap
+></keycombo
+></entry>
+<entry
+>Vai para a próxima pasta da lista de pastas (se a lista de pastas estiver com o foco.)</entry>
+</row>
+<row>
+<entry
+><keycombo action="simul"
+>&Ctrl;<keycap
+>Home</keycap
+></keycombo
+></entry>
+<entry
+>Coloca a primeira pasta em foco. Use <keycombo action="simul"
+>&Ctrl;&Space;</keycombo
+> para entrar na pasta.</entry>
+</row>
+<row>
+<entry
+><keycombo action="simul"
+>&Ctrl;<keycap
+>End</keycap
+></keycombo
+></entry>
+<entry
+>Coloca a última pasta em foco. Use <keycombo action="simul"
+>&Ctrl;&Space;</keycombo
+> para entrar na pasta.</entry>
+</row>
+<row>
+<entry
+><keycombo action="simul"
+>&Ctrl;&Space;</keycombo
+></entry>
+<entry
+>Entra na pasta que está em foco, &ie;, a pasta que você navegou usando <keycombo action="simul"
+>&Ctrl;<keycap
+>Home</keycap
+></keycombo
+> ou <keycombo action="simul"
+>&Ctrl;<keycap
+>End</keycap
+></keycombo
+>.</entry>
+</row>
+<row>
+<entry
+><keycombo action="simul"
+>&Shift;<keycap
+>H</keycap
+></keycombo
+></entry>
+<entry
+>Alternar entre texto simples e &HTML; (a menos que &HTML; tenha sido preferido através da janela de <guilabel
+>Configurações</guilabel
+>).</entry>
+</row>
+<row>
+<entry
+><keycombo action="simul"
+>&Shift;<keycap
+>←</keycap
+></keycombo
+> &amp; <keycombo action="simul"
+>&Shift;<keycap
+>→</keycap
+></keycombo
+></entry>
+<entry
+>Selecione as mensagens sequencialmente na lista de mensagens, começando pela mensagem atual.</entry>
+</row>
+</tbody>
+</tgroup>
+</informaltable>
+
+<para
+>Para mais atalhos de teclado, consulte a janela <menuchoice
+><guimenu
+>Configurações</guimenu
+><guimenuitem
+>Configurar atalhos...</guimenuitem
+></menuchoice
+>. Se não estiver satisfeito com as configurações padrão, você pode alterá-las!</para>
+
+<para
+>Duas ações do mouse merecem destaque aqui. Primeiro, você pode selecionar várias mensagens não contíguas para serem processadas de uma só vez (&eg;, copiadas, excluídas ou movidas) pressionando &Ctrl; e selecionando-as com o &LMB;. Segundo, você pode abrir uma mensagem em uma janela externa clicando duas vezes em um item na lista de mensagens. Se a mensagem estiver na caixa de saída, rascunhos ou pasta de modelos, ela será aberta em uma janela de composição. Caso contrário, ela será aberta com o visualizador de mensagens externo, uma versão abreviada da janela principal do &kmail;, sem as listas de pastas e mensagens e com menus mais curtos.</para>
+
+</sect1>
+
+<sect1 id="the-composer-window">
+<title
+>A janela do compositor</title>
+<screenshot>
+<screeninfo
+>Janela do compositor</screeninfo>
+  <mediaobject>
+    <imageobject>
+      <imagedata fileref="composer-window.png" format="PNG"/>
+    </imageobject>
+    <textobject>
+      <phrase
+>Janela do compositor</phrase>
+    </textobject>
+    <caption>
+      <para
+>A janela do compositor no modo de composição &HTML;.</para>
+    </caption>
+  </mediaobject>
+</screenshot>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+<para
+>A janela do compositor é usada para escrever novas mensagens, compor respostas e encaminhar mensagens. Ela pode ser aberta de várias maneiras. Aqui estão as várias opções para compor mensagens.</para>
+<sect2 id="composing-a-message">
+<title
+>Escrevendo uma mensagem</title>
+<variablelist>
+  <varlistentry id="compose-new-message"
+><term
+>Nova mensagem...</term>
+  <listitem>
+  <para
+>A janela de composição de uma nova mensagem pode ser aberta de quatro formas diferentes:</para>
+      <itemizedlist>
+        <listitem>
+          <para
+><menuchoice
+><guimenu
+>Arquivo</guimenu
+><guisubmenu
+>Novo</guisubmenu
+><guimenuitem
+>Nova mensagem...</guimenuitem
+></menuchoice
+></para>
+        </listitem>
+        <listitem>
+          <para
+><menuchoice
+><guimenu
+>Mensagem</guimenu
+><guimenuitem
+>Nova mensagem...</guimenuitem
+></menuchoice
+></para>
+        </listitem>
+        <listitem>
+          <para
+>Através do ícone <guiicon
+><inlinemediaobject
+><imageobject
+><imagedata fileref="mail-message-new.png" format="PNG"/> </imageobject
+></inlinemediaobject
+> Novo</guiicon
+> na barra de ferramentas principal.</para>
+        </listitem>
+        <listitem>
+          <para
+>Através do atalho de teclado <keycombo action="simul"
+>&Ctrl;<keycap
+>N</keycap
+></keycombo
+>.</para>
+        </listitem>
+      </itemizedlist>
+      <para
+>Para escrever sua mensagem, preencha os campos apropriados na janela do compositor. Use o menu <guimenu
+>Exibir</guimenu
+> para selecionar quais campos de cabeçalho serão exibidos. Qualquer seleção feita permanecerá como padrão ao abrir uma nova janela do compositor. Esses itens estão disponíveis.</para>
+      <itemizedlist id="composer-headers">
+        <listitem>
+          <para
+>A lista <guimenuitem
+>Identidade</guimenuitem
+> permite-lhe selecionar a identidade a ser usada.</para>
+        </listitem>
+        <listitem>
+          <para
+>A lista <guimenuitem
+>Dicionário</guimenuitem
+> permite-lhe escolher um dicionário para usar na verificação ortográfica.</para>
+        </listitem>
+        <listitem>
+          <para
+>A <guimenuitem
+>Pasta de mensagens enviadas</guimenuitem
+> permite que você especifique onde uma cópia local desta mensagem será salva quando você a enviar.</para>
+        </listitem>
+        <listitem>
+          <para
+>O <guimenuitem
+>Transporte de mensagem</guimenuitem
+> permite-lhe selecionar o servidor de envio de e-mails que deseja usar.</para>
+        </listitem>
+        <listitem>
+          <para
+>Os campos tradicionais De:, Para: e Assunto:. (O campo Responder para: aparecerá somente se você tiver especificado um endereço alternativo de <guilabel
+>Responder para</guilabel
+> na aba <guilabel
+>Avançado</guilabel
+> da janela <menuchoice
+><guimenu
+>Configurações</guimenu
+><guisubmenu
+>Configurar &kmail;...</guisubmenu
+> <guisubmenu
+>Contas</guisubmenu
+><guimenuitem
+>Identidades</guimenuitem
+></menuchoice
+>.)</para>
+        </listitem>
+        <listitem>
+          <para
+>A opção <guimenuitem
+>Usar fonte de largura fixa</guimenuitem
+> permite-lhe ativar ou desativar as fontes de largura fixa.</para>
+        </listitem>
+        <listitem>
+          <para
+><guimenuitem
+>Trechos</guimenuitem
+> exibe a janela de trechos, onde você pode salvar trechos de texto usados ​​com frequência.</para>
+        </listitem>
+      </itemizedlist>
+
+<para
+>Existe uma variedade de atalhos para ajudá-lo a selecionar seus destinatários. Os botões <guibutton
+>Selecionar...</guibutton
+> ao lado dos campos <guilabel
+>Para:</guilabel
+>, <guilabel
+>Cc:</guilabel
+> e <guilabel
+>Cco:</guilabel
+> irão abrir uma lista a partir do &kaddressbook; para que você possa selecionar um ou mais pessoas que devem receber esta mensagem.</para>
+
+<para
+>Alternativamente, ao começar a digitar um endereço em um dos campos <guilabel
+>Para:</guilabel
+>/<guilabel
+>Cc:</guilabel
+>/<guilabel
+>Cco:</guilabel
+>, uma janela pop-up aparecerá sugerindo endereços semelhantes usados ​​recentemente e endereços correspondentes do &kaddressbook;. Se você não gostar dessa janela pop-up automática, pode desativá-la clicando com o botão direito do mouse no campo em que está digitando e, em seguida, escolhendo um modo diferente de <guilabel
+>Preenchimento automático de texto</guilabel
+>. Você também pode usar este menu de contexto para ajustar a ordem em que as sugestões de preenchimento aparecem (em <guilabel
+>Configurar preenchimento automático...</guilabel
+>).</para>
+
+<para
+>Sempre que quiser adicionar mais de um destinatário a um dos campos, use uma vírgula para separar cada endereço. Você pode necessitar especificar endereços completos (&ie; <userinput
+>usuario@dominio.com</userinput
+>), mesmo para os usuários locais, dependendo da configuração do seu sistema.</para>
+
+<para
+>Quando terminar sua mensagem, clique no ícone <guiicon
+><inlinemediaobject
+><imageobject
+> <imagedata fileref="mail-send.png" format="PNG"/></imageobject
+></inlinemediaobject
+> Enviar</guiicon
+> para enviar a mensagem agora ou clique no ícone <guiicon
+><inlinemediaobject
+><imageobject
+><imagedata fileref="mail-queue.png" format="PNG"/></imageobject
+> </inlinemediaobject
+> Fila</guiicon
+> para colocar a mensagem na caixa de saída. Se sua mensagem ainda não estiver concluída, selecione <menuchoice
+><guimenu
+>Mensagem</guimenu
+><guimenuitem
+>Salvar como rascunho</guimenuitem
+></menuchoice
+> para salvá-la para edição posterior. Se você deseja imprimir sua mensagem, selecione <menuchoice
+><guimenu
+>Mensagem</guimenu
+><guimenuitem
+>Visualizar impressão</guimenuitem
+></menuchoice
+> para visualizar a mensagem impressa e <menuchoice
+><guimenu
+>Mensagem</guimenu
+><guimenuitem
+>Imprimir</guimenuitem
+></menuchoice
+> para imprimi-la.</para>
+  <para id="send-later"
+>A opção <menuchoice
+><guimenu
+>Mensagem</guimenu
+><guimenuitem
+>Enviar mais tarde</guimenuitem
+></menuchoice
+> permite-lhe agendar o envio dos seus e-mails em uma data e hora específicas. Veja mais detalhes em <ulink url="help:/akonadi_sendlater_agent"
+>Agente de envio atrasado</ulink
+>.</para>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+</listitem>
+</varlistentry>
+<varlistentry id="new-compose-from-templates">
+    <term
+><menuchoice
+><guimenu
+>Arquivo</guimenu
+><guisubmenu
+>Nova</guisubmenu
+><guisubmenu
+>Mensagem do modelo</guisubmenu
+> <guimenuitem
+><replaceable
+>Meu super modelo</replaceable
+></guimenuitem
+></menuchoice
+></term>
+  <listitem>
+    <para
+>A composição de uma nova mensagem a partir de um modelo é útil se tiver criado uma excelente mensagem que gostaria de usar como modelo para futuras mensagens. Selecione a opção <menuchoice
+><guimenu
+>Mensagem</guimenu
+><guimenuitem
+>Salvar como modelo</guimenuitem
+></menuchoice
+> para que o seu novo modelo seja colocado na pasta <guilabel
+>modelo:</guilabel
+>. Você pode revisar o modelo a qualquer momento, selecionando-o nesta pasta. Clique duas vezes no nome do modelo (ou pressione a tecla de atalho <keycap
+>T</keycap
+>) para abri-lo em uma janela de composição. Você também pode selecionar o modelo através do menu <guimenu
+>Arquivo</guimenu
+>, como mostrado acima.</para>
+  <para
+>&nbsp;</para
+> <!-- whitespace -->
+  </listitem>
+</varlistentry>
+</variablelist>
+</sect2>
+
+<sect2 id="encrypt-sign">
+<title
+>Assinar e criptografar as mensagens</title>
+
+<para
+>Se você deseja enviar uma mensagem <link linkend="pgp-encrypt-your-messages"
+>criptografada</link
+> ou <link linkend="pgp-sign-your-messages"
+>assinada digitalmente</link
+>, selecione o ícone <guiicon
+><inlinemediaobject
+><imageobject
+><imagedata fileref="document-edit.png" format="PNG"/> </imageobject
+></inlinemediaobject
+> Assinar</guiicon
+> e/ou <guiicon
+><inlinemediaobject
+><imageobject
+><imagedata fileref="document-decrypt.png" format="PNG"/></imageobject
+></inlinemediaobject
+> Criptografar</guiicon
+> na barra de ferramentas. Use a lista suspensa <menuchoice
+><guimenuitem
+>Opções</guimenuitem
+><guisubmenu
+>Formato de criptografia da mensagem &gt;</guisubmenu
+></menuchoice
+> para selecionar o formato usado para criptografar a mensagem. (O menu <guilabel
+>Opções</guilabel
+> também permite assinar/criptografar a mensagem.) Você pode escolher uma das cinco opções de formatação. </para>
+
+<variablelist id="cryptographic-message-formats">
+<varlistentry>
+<term
+><guilabel
+>Qualquer</guilabel
+></term>
+<listitem>
+<para
+>O &kmail; usará um formato que seja compreendido por todos os destinatários da mensagem. O formato preferido dos destinatários pode ser especificado no <ulink url="help:/kaddressbook"
+>&kaddressbook;</ulink
+>.</para
+></listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>OpenPGP integrado (obsoleto)</guilabel
+></term>
+<listitem>
+<para
+>Este formato está obsoleto, mas é suportado para compatibilidade. Se você usar este formato, então só o texto da mensagem será assinado e/ou criptografado. <emphasis
+>Os anexos não serão assinados nem criptografados.</emphasis
+> As mensagens em &HTML; não podem ser assinadas neste formato. Você só deverá usar este formato se necessário, &ie;, se enviar mensagens para os usuários de clientes de e-mail que não consigam lidar com os formatos mais avançados.</para
+></listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>OpenPGP/&MIME;</guilabel
+></term>
+<listitem>
+<para
+>Este formato é o sucessor do formato de OpenPGP integrado. Se usar este formato, então o texto da mensagem e todos os anexos serão assinados e/ou criptografados (pelo menos por padrão). É o formato recomendado se você usar a criptografia OpenPGP.</para
+></listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>S/&MIME;</guilabel
+></term>
+<listitem>
+<para
+>Este formato é uma alternativa ao OpenPGP/&MIME;. Se usar este formato, então o texto da mensagem e todos os anexos serão assinados e/ou criptografados (pelo menos por padrão). É um formato bastante usado nas organizações. Ele se baseia em certificados x.509, não usando chaves PGP / GPG.</para
+></listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>S/&MIME; opaco</guilabel
+></term>
+<listitem>
+<para
+>Este formato é uma variante do formato S/&MIME;. Como ele agrupa a mensagem, quaisquer anexos e a assinatura digital em um único objeto &MIME; ele exige muito da CPU e só deve ser usado se necessário.</para
+></listitem>
+</varlistentry>
+</variablelist>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+</sect2>
+
+<sect2 id="html-mails">
+<title
+>Criando mensagens em &HTML;</title>
+
+<para
+>Lembre-se de que as mensagens em &HTML; são frequentemente consideradas incômodas. Por isso, você deve evitar o envio de mensagens em &HTML; se possível. Especialmente, você nunca deve enviar mensagens em &HTML; para uma lista de discussão, a não ser que sejam explicitamente permitidas pela lista.</para>
+
+<para
+>Para criar mensagens &HTML;, você precisa primeiro habilitar as ferramentas de marcação. Para isso, habilite a <guimenuitem
+>Edição de texto formatado</guimenuitem
+> no menu <menuchoice
+><guimenu
+>Opções</guimenu
+></menuchoice
+> ou clique no ícone <guiicon
+><inlinemediaobject
+><imageobject
+><imagedata fileref="preferences-desktop-font.png" format="PNG"/></imageobject
+></inlinemediaobject
+> Texto formatado</guiicon
+> na barra de ferramentas do &kmail;. Uma barra de ferramentas adicional com várias ferramentas de formatação será exibida. Através da barra de ferramentas &HTML;, você pode escolher texto padrão ou listas com marcadores/numeradas. (Use a lista suspensa <guilabel
+>Nenhum <inlinemediaobject
+><imageobject
+> <imagedata fileref="go-down.png" format="PNG"/></imageobject
+></inlinemediaobject
+></guilabel
+> na borda esquerda da barra de ferramentas para controlar o estilo de listas com marcadores/numeradas.) Você também pode controlar a família da fonte, o tamanho da fonte, o estilo da fonte (negrito, itálico, sublinhado ou tachado) e a cor do texto/fundo. E você pode especificar o alinhamento do texto (alinhado à esquerda, centralizado, alinhado à direita ou justificado) e inserir tags de âncora (também conhecidas como links), linhas horizontais, imagens, tabelas e código &HTML; arbitrário (embora o suporte para algumas das tags &HTML; mais avançadas ainda esteja incompleto).</para>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+</sect2>
+
+<sect2 id="attachments">
+<title
+>Adicionando anexos</title>
+
+<para
+>Você poderá anexar os arquivos à sua mensagem usando qualquer um destes métodos.</para>
+
+<itemizedlist>
+<listitem>
+<para
+>Usar a lista suspensa <menuchoice
+><guimenu
+>Anexar</guimenu
+><guisubmenu
+>Anexar &gt;</guisubmenu
+></menuchoice
+> e a janela resultante para escolher um arquivo;</para>
+</listitem>
+<listitem>
+<para
+>Clicar no ícone <guiicon
+><inlinemediaobject
+><imageobject
+><imagedata fileref="mail-attachment.png" format="PNG"/> </imageobject
+></inlinemediaobject
+> Anexar </guiicon
+> e selecionar o arquivo que deseja anexar;</para>
+</listitem>
+<listitem>
+<para
+>Arrastar um arquivo da área de trabalho ou de outra pasta para a janela do compositor;</para>
+</listitem>
+<listitem>
+<para
+>Arrastar uma mensagem da lista de mensagens do &kmail; para a janela do compositor -- esta mensagem será então anexada;</para>
+</listitem>
+<listitem>
+<para
+>Selecionar uma das opções do menu <menuchoice
+><guimenu
+>Anexar</guimenu
+></menuchoice
+>; ou</para>
+</listitem>
+<listitem>
+<para
+>Selecionar <menuchoice
+><guimenu
+>Mensagem</guimenu
+><guimenuitem
+><inlinemediaobject
+><imageobject
+> <imagedata fileref="document-open.png" format="PNG"/></imageobject
+></inlinemediaobject
+> Inserir arquivo de texto ...</guimenuitem
+></menuchoice
+> ou <menuchoice
+><guimenu
+>Mensagem</guimenu
+><guimenuitem
+><inlinemediaobject
+><imageobject
+><imagedata fileref="document-open.png" format="PNG"/> </imageobject
+></inlinemediaobject
+> Inserir arquivo de texto recente &gt;</guimenuitem
+></menuchoice
+>.</para>
+</listitem>
+</itemizedlist>
+
+<para
+>Logo que um arquivo seja anexado à sua mensagem, ele aparece na área de anexos na parte inferior da janela do compositor. Você poderá usar o &RMB; em cada anexo para <guimenuitem
+>Exibir</guimenuitem
+>, <guimenuitem
+>Abrir</guimenuitem
+>, <guimenuitem
+>Editar</guimenuitem
+>, <guimenuitem
+>Recarregar</guimenuitem
+>, <guimenuitem
+>Salvar como...</guimenuitem
+> ou <guimenuitem
+>Remover</guimenuitem
+> o anexo. (Este menu de contexto varia um pouco, dependendo do tipo de arquivo do anexo.) Várias opções (Comprimir / Criptografar / Assinar / Sugerir exibição automática) podem ser ativadas ou desativadas para cada arquivo anexado a uma mensagem.</para>
+
+<para
+>Use o item <guimenuitem
+>Propriedades</guimenuitem
+> no menu de contexto para abrir a janela de <guilabel
+>Propriedades do anexo</guilabel
+>. O primeiro campo contém o tipo &MIME; do anexo. Assim como o campo <guilabel
+>Nome</guilabel
+>, ele é preenchido automaticamente com um valor apropriado. Às vezes, o tipo &MIME; pode estar incorreto. Nesse caso, você pode digitar qualquer tipo &MIME; ou escolher na lista de tipos &MIME; comuns. Você também pode selecionar um método de codificação para o seu arquivo na lista de opções de codificação (normalmente, o valor padrão funciona bem). Marque a opção <guilabel
+>Sugerir exibição automática</guilabel
+> se quiser sugerir ao destinatário a exibição automática (em linha) deste anexo. Se isso funcionará ou não, depende do cliente de e-mail do destinatário e de suas configurações.</para>
+
+<para
+>Você também pode anexar chaves criptográficas públicas à mensagem, escolhendo as opções apropriadas no menu <menuchoice
+><guimenu
+>Anexar</guimenu
+></menuchoice
+>. Chaves <application
+>GnuPG</application
+> e certificados x.509 são (geralmente) tratados como anexos de arquivo.</para>
+
+</sect2>
+
+<sect2 id="checking-the-spelling-of-your-message">
+<title
+>Verificando a ortografia da sua mensagem</title>
+
+<para
+>O &kmail; irá verificar automaticamente a ortografia da sua mensagem e mostrar as palavras desconhecidas em vermelho. Se existirem várias palavras desconhecidas, o &kmail; irá desativar essa verificação. Para selecionar o idioma usado na verificação, use a opção <menuchoice
+><guimenu
+>Exibir</guimenu
+> <guimenuitem
+>Dicionário</guimenuitem
+></menuchoice
+>. Você poderá desativar a verificação ortográfica automática no menu <menuchoice
+><guimenu
+>Opções</guimenu
+></menuchoice
+>.</para>
+<para
+>Se você precisar escrever mensagens em idiomas diferentes, ative a caixa combinada de <guilabel
+>Dicionário</guilabel
+> no menu <menuchoice
+><guimenu
+>Exibir</guimenu
+> <guimenuitem
+>Dicionário</guimenuitem
+></menuchoice
+>. Usar esta caixa combinada permite que você mude o idioma do verificador ortográfico com um clique de mouse. </para>
+<para
+>Para verificar a ortografia da sua mensagem com um diálogo, selecione a opção <menuchoice
+><guimenu
+>Ferramentas</guimenu
+> <guimenuitem
+>Ortografia...</guimenuitem
+></menuchoice
+>. O &kmail; usa o &sonnet; para verificar a ortografia. O &sonnet; é a interface &kde; para os programas de verificação ortográfica <application
+>Aspell</application
+>, <application
+>Hspell</application
+>, <application
+>Enchant</application
+> e <application
+>HUNSPELL</application
+>. Observe que você pode precisar configurar o corretor ortográfico usando <menuchoice
+><guimenu
+>Configurações</guimenu
+> <guimenuitem
+>Verificador ortográfico...</guimenuitem
+></menuchoice
+>.</para>
+
+</sect2>
+
+<sect2 id="setup-text-snippets">
+<title
+>Configurando a ferramenta de trecho de texto</title>
+<para
+>Ao editar na janela do compositor, você poderá armazenar as partes de texto mais usadas como trechos. Para configurar as capacidades dos trechos de e-mail, selecione a opção <menuchoice
+> <guimenu
+>Exibir</guimenu
+> <guimenuitem
+>Trechos</guimenuitem
+> </menuchoice
+> da barra de menu. Um novo painel aparecerá no lado direito da janela do compositor. </para>
+<para
+>Para adicionar um novo trecho no painel, clique com o botão direito no mesmo e selecione a opção do menu de contexto <menuchoice
+><guimenu
+>Adicionar trecho</guimenu
+></menuchoice
+>. Um diálogo de edição de trechos aparecerá, no qual você poderá adicionar um novo texto e atribuir-lhe um nome. Do mesmo modo, você poderá associar um <guilabel
+>Atalho</guilabel
+> ao trecho. Os trechos poderão ser agrupados e associados a determinado grupo. Use o menu de contexto do &RMB; para adicionar, editar ou remover trechos de texto da coleção salva. </para>
+<para
+>A ferramenta <guilabel
+>Trechos</guilabel
+> permite a inserção de texto variável em locais predefinidos sempre que você insere um trecho em um arquivo. Para isso, <guilabel
+>Trechos</guilabel
+> fornece seu próprio mecanismo de variáveis. Você pode inserir variáveis ​​no próprio texto do trecho usando separadores ($) para envolver os nomes das variáveis. Por exemplo: $nome_da_variável$, $número_da_fatura$, $número_da_semana$. </para>
+<para
+>O separador de variáveis pode ser alterado para outro caractere ao modificar a variável <varname
+>snippetDelimiter</varname
+> na seção [SnippetPart], do arquivo de configuração dos trechos de texto, que pode ser encontrado em ~./config/kmailsnippetrc. <programlisting
+>snippetDelimiter=$
+</programlisting>
+
+</para>
+
+</sect2>
+<sect2 id="using-the-translator">
+  <title
+>Usando o tradutor incorporado</title>
+  <para
+>A janela de composição do &kmail; 2 oferece um tradutor incorporado que pode ser acessado com a opção <menuchoice
+><guimenu
+>Ferramentas</guimenu
+><guimenuitem
+>Tradutor</guimenuitem
+></menuchoice
+> a partir da barra de menus. Irá aparecer um novo painel na parte inferior do janela do compositor.</para>
+    <para
+>Para traduzir um trecho de texto, primeiro insira o texto que deseja traduzir na caixa com o rótulo <guilabel
+>Arraste o texto que deseja traduzir.</guilabel
+>. Selecione o idioma em que está escrito na caixa suspensa <guilabel
+>De:</guilabel
+>. Selecione o idioma para o qual deseja traduzir na caixa suspensa <guilabel
+>Para:</guilabel
+> e clique no botão <guibutton
+>Traduzir</guibutton
+>. Após ser traduzido pelo Google Tradutor, um serviço online gratuito, seu texto traduzido aparecerá na próxima caixa. Se precisar traduzir na direção oposta, basta clicar no botão <guibutton
+>Inverter</guibutton
+>. Para limpar todo o texto, clique no botão <guibutton
+>Limpar</guibutton
+>. </para>
+</sect2>
+</sect1>
+
+<sect1 id="folders">
+<title
+>Pastas de mensagens</title>
+<screenshot>
+<screeninfo
+>Exemplo de configuração de pasta</screeninfo>
+  <mediaobject>
+    <imageobject>
+      <imagedata fileref="folder-example.png" format="PNG"/>
+    </imageobject>
+    <textobject>
+      <phrase
+>Exemplo de configuração de pasta</phrase>
+    </textobject>
+    <caption>
+      <para
+>Pastas padrão do &kmail;.</para>
+    </caption>
+  </mediaobject>
+</screenshot>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+<para
+>As pastas de mensagens são usadas para organizar as suas mensagens de e-mail. Quando você inicia o &kmail; pela primeira vez, são criadas as <quote
+>Pastas locais</quote
+>, que contém as pastas <guilabel
+>caixa de entrada</guilabel
+>, <guilabel
+>caixa de saída</guilabel
+>, <guilabel
+>enviados</guilabel
+>, <guilabel
+>lixo</guilabel
+>, <guilabel
+>rascunhos</guilabel
+> e <guilabel
+>modelos</guilabel
+>. Cada uma dessas pastas têm funções especiais.</para>
+<variablelist>
+<varlistentry>
+<term
+><guilabel
+>caixa de entrada:</guilabel
+></term>
+<listitem>
+<para
+>Onde por padrão o &kmail; coloca as suas novas mensagens, sempre que pedir para verificar o seu e-mail. </para
+><note
+><para
+>As contas &IMAP; não usarão esta caixa de entrada. A caixa inbox do &IMAP; fica localizada no próprio servidor &IMAP;.</para
+></note>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>caixa de saída:</guilabel
+></term>
+<listitem>
+<para
+>Onde as mensagens são colocadas enquanto ficam à espera de serem enviadas. Lembre-se que não deverá arrastar e soltar mensagens aqui para enviá-las. Para enviar mensagens, use o o ícone <guiicon
+><inlinemediaobject
+> <imageobject
+><imagedata fileref="mail-send.png" format="PNG"/> </imageobject
+></inlinemediaobject
+> Enviar</guiicon
+> na janela do compositor.</para>
+</listitem
+></varlistentry>
+<varlistentry>
+<term
+><guilabel
+>enviados:</guilabel
+></term>
+<listitem>
+<para
+>Por padrão, contém as cópias de todas as mensagens que você enviou.</para>
+</listitem
+></varlistentry>
+<varlistentry>
+<term
+><guilabel
+>lixo:</guilabel
+></term>
+<listitem>
+<para
+>Por padrão, contém todas as mensagens que foram movidas para o lixo.</para>
+</listitem
+></varlistentry>
+<varlistentry>
+<term
+><guilabel
+>rascunhos:</guilabel
+></term>
+<listitem>
+<para
+>Contém mensagens que você começou a compor, mas que salvou nesta pasta através da opção <menuchoice
+><guimenu
+>Mensagem</guimenu
+><guimenuitem
+>Salvar como rascunho</guimenuitem
+></menuchoice
+>.</para>
+</listitem
+></varlistentry>
+<varlistentry>
+<term
+><guilabel
+>modelos:</guilabel
+></term>
+<listitem>
+<para
+>Esta pasta guarda os seus modelos criados com a opção <menuchoice
+><guimenu
+>Mensagem</guimenu
+><guimenuitem
+>Salvar como modelo</guimenuitem
+></menuchoice
+> na janela do compositor. Veja mais detalhes em <link linkend="new-compose-from-templates"
+>Novos modelos do compositor</link
+>.</para>
+</listitem
+></varlistentry>
+</variablelist>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+<sect2 id="folder-details">
+<title
+>Criando e usando as pastas</title>
+
+<para
+>Organize seus e-mails (&eg;, listas de discussão, contas e recibos, &etc;) criando novas pastas. Para criar uma nova pasta, selecione <menuchoice
+><guimenu
+>Pasta</guimenu
+><guimenuitem
+>Adicionar pasta...</guimenuitem
+></menuchoice
+> ou <guimenuitem
+>Adicionar pasta...</guimenuitem
+> no menu de contexto do &RMB;. Uma janela será exibida. Digite o nome da nova pasta na caixa de texto. Você pode personalizar totalmente cada pasta (&ie;, visualizações, respostas, &etc;) selecionando a pasta que deseja modificar no painel de pastas e, em seguida, escolhendo <guimenuitem
+>Propriedades da pasta</guimenuitem
+> no menu de contexto do &RMB;. Consulte <link linkend="folders-properties-window"
+>Propriedades das pastas</link
+> para obter detalhes.</para>
+
+<para
+>Para mover as mensagens de uma pasta para outra, selecione as mensagens que deseja mover e clique em <keycap
+>M</keycap
+> ou selecione <menuchoice
+><guimenu
+>Mensagem</guimenu
+><guimenuitem
+>Mover mensagem para... &gt;</guimenuitem
+></menuchoice
+>. Irá aparecer uma lista com as pastas; selecione a pasta na lista para onde deseja mover as mensagens. As mensagens podem também ser movidas se arrastá-las da lista de mensagens para uma pasta na lista de pastas, ou usando o menu de contexto invocado com o &RMB;.</para>
+
+<para
+>Se tiver pastas que sejam acessadas com frequência, você pode adicioná-las no painel das suas pastas favoritas (acima da lista de pastas). Adicione-as através do menu de contexto do &RMB; usando a opção <guimenuitem
+>Adicionar nas pastas favoritas</guimenuitem
+>.</para>
+
+<para
+>Você pode criar uma pasta virtual com parâmetros de pesquisa acessando <menuchoice
+><guimenu
+>Ferramentas</guimenu
+> <guimenuitem
+>Localizar mensagens...</guimenuitem
+></menuchoice
+>, ou usando o atalho de teclado <keycap
+>S</keycap
+>. Insira seus parâmetros de pesquisa na caixa de diálogo. Nomeie sua pesquisa com a caixa de texto <guilabel
+>Nome da pasta de pesquisa:</guilabel
+>, &eg;, <replaceable
+>emails com a palavra Blog</replaceable
+>. Clique no botão <guibutton
+>Pesquisar</guibutton
+>. Agora selecione o botão <guibutton
+>Abrir pasta de pesquisa</guibutton
+>. Uma pasta de resultados será aberta, localizada na parte inferior do painel de pastas. (Por padrão, cada nova pesquisa é nomeada como "Última pesquisa". Você pode salvar parâmetros de pesquisa específicos atribuindo um nome especial, conforme descrito acima.)</para>
+
+<para
+>A criação de filtros para mover automaticamente as mensagens para pastas específicas é uma ótima maneira de organizar as mensagens por listas de e-mails, remetente, assunto, &etc; Consulte mais detalhes na seção <link linkend="filters"
+>Filtros</link
+>.</para>
+
+<para
+>Se você receber e-mails de uma fonte confiável (&eg;, um blog no qual você se inscreveu) que estejam formatados em &HTML; e você quiser habilitar a visualização em &HTML; apenas para esses e-mails, você pode criar uma nova pasta, configurar um <link linkend="filters"
+>filtro</link
+> para colocar todos os e-mails do blog na nova pasta, selecionar a pasta e, em seguida, escolher <menuchoice
+><guimenu
+>Pasta</guimenu
+><guimenuitem
+>Formato padrão da mensagem &gt;</guimenuitem
+> <guimenuitem
+>Preferir &HTML; ao texto simples</guimenuitem
+></menuchoice
+>.</para>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+
+<para
+>Algumas ações comuns com pastas são</para>
+<variablelist>
+<varlistentry>
+<term
+><menuchoice
+><guimenu
+>Pasta</guimenu
+><guimenuitem
+>Mover todas as mensagens para o lixo</guimenuitem
+></menuchoice
+></term>
+<listitem>
+<para
+><action
+>Move</action
+> todas as suas mensagens na pasta selecionada para a pasta lixo.</para>
+</listitem
+></varlistentry>
+<varlistentry>
+<term
+><menuchoice
+><guimenu
+>Pasta</guimenu
+><guimenuitem
+>Arquivar pasta</guimenuitem
+></menuchoice
+></term>
+<listitem>
+<para
+><action
+>Cria um arquivo</action
+> como o conteúdo da pasta. Consulte mais detalhes em <ulink url="folder-archive"
+>Arquivar pasta</ulink
+>.</para>
+</listitem
+></varlistentry>
+<varlistentry>
+<term
+><menuchoice
+><guimenu
+>Pasta</guimenu
+><guimenuitem
+>Excluir pasta</guimenuitem
+></menuchoice
+></term>
+<listitem>
+<para
+><action
+>Remove uma pasta</action
+>, bem como todas as suas mensagens e subpastas.</para>
+</listitem
+></varlistentry>
+<varlistentry>
+<term
+><menuchoice
+><guimenu
+>Pasta</guimenu
+> <guimenuitem
+>Remover mensagens duplicadas</guimenuitem
+></menuchoice
+></term>
+<listitem>
+<para
+><action
+>Pesquisa</action
+> na pasta selecionada por e-mails duplicados e os <action
+>exclui</action
+>.</para>
+</listitem
+></varlistentry>
+</variablelist>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+</sect2>
+
+<sect2 id="folders-properties-window">
+<title
+>Propriedades da pasta</title>
+<screenshot>
+<screeninfo
+>Exemplo de propriedades de pasta</screeninfo>
+  <mediaobject>
+    <imageobject>
+      <imagedata fileref="folder-properties.png" format="PNG"/>
+    </imageobject>
+    <textobject>
+      <phrase
+>Exemplo de propriedades de pasta</phrase>
+    </textobject>
+    <caption>
+      <para
+>A janela de propriedades da pasta</para>
+    </caption>
+  </mediaobject>
+</screenshot>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+<para
+>A janela de <guilabel
+>Propriedades da pasta</guilabel
+> permite-lhe especificar todas as suas propriedades. Lembre-se de que a maioria das propriedades só estão disponíveis para as suas próprias pastas e não para as pastas padrão, como a <guilabel
+>caixa de entrada</guilabel
+> &etc; As seis pastas padrão não podem ser renomeadas.</para>
+
+<sect3 id="folders-properties-general">
+<title
+>Aba Geral</title>
+<para
+>Se você precisa renomear uma pasta, altere a entrada no campo <guilabel
+>Nome:</guilabel
+>.</para>
+
+<para
+>A opção <guilabel
+>Atuar no e-mail novo/não lido desta pasta</guilabel
+> é ativada por padrão para pastas novas. Isso permite notificações sobre novos e-mails que chegam na pasta. Desmarque esta opção em pastas como SPAM e Lixeira, para as quais você não deseja receber notificações.</para>
+<para
+>Marque <guilabel
+>Manter respostas nesta pasta</guilabel
+> se desejar que as respostas a essas mensagens sejam armazenadas nesta pasta em vez da pasta de e-mails enviados padrão configurada.</para>
+
+<para
+>Assinale <guilabel
+>Ocultar esta pasta na janela de seleção de pastas</guilabel
+> se você não quer que esta pasta seja exibida nas janelas de seleção de pastas como a janela <guimenuitem
+>Ir para a pasta</guimenuitem
+> e <guimenuitem
+>Mover mensagem para</guimenuitem
+>.</para>
+
+<para
+>Por padrão, as novas pastas usam a identidade padrão. Se você deseja associar uma pasta com uma identidade diferente, desmarque a opção <guilabel
+>Usar a identidade padrão</guilabel
+> e selecione uma nova na lista <guilabel
+>Identidade do remetente</guilabel
+>. Veja mais informações sobre identidades na <link linkend="configure-identity"
+>Configuração de identidades</link
+>. As respostas às mensagens enviadas diretamente para você ainda irão usar por padrão o endereço <quote
+>Para</quote
+> da mensagem, se for encontrada uma identidade apropriada.</para>
+
+<!-- <para
+>If you have groupware, you can change the contents &eg; calendar, notes, &etc; of the folder in the
+<guilabel
+>Folder contents:</guilabel
+> drop down box.</para>
+
+<para
+>If you share the folder with other users, you can <guilabel
+>Share unread state with all users</guilabel
+> which will show the same unread state for all users.</para>
+<informalexample
+><para
+>For example, a ticket system that all emails must be read and multiple users are responsible for reading unread tickets.</para
+></informalexample
+> -->  <!-- I cannot find any "groupware" functionality in kmail. @dcb2020291 -->
+</sect3>
+
+<sect3 id="folders-properties-view">
+<title
+>Aba Exibir</title>
+<para
+>A opção <guilabel
+>Usar ícones personalizados</guilabel
+> permite-lhe escolher ícones que sejam diferentes do padrão na lista de pastas.</para>
+<para
+>Com a lista <guilabel
+>Mostrar colunas</guilabel
+>, você poderá definir as colunas visíveis no painel de cabeçalhos para Padrão, Remetente ou Destinatário. Isso é útil se você usar uma pasta personalizada para salvar as suas próprias mensagens enviadas.</para>
+<para
+>Na seção <guilabel
+>Lista de mensagens</guilabel
+> você pode selecionar e configurar um <guilabel
+>Agrupamento</guilabel
+> e <guilabel
+>Tema</guilabel
+> para esta pasta diferente do padrão configurado nas opções do &kmail;. Para mais detalhes, veja a aba <link linkend="configure-appearance-message-list"
+>Lista de mensagens</link
+> na página <guilabel
+>Aparência</guilabel
+>.</para>
+<para
+>A seção <guilabel
+>Formato padrão da mensagem</guilabel
+> permite que você escolha entre exibições em texto simples e em &HTML; para mensagens nesta pasta.</para>
+</sect3>
+
+<sect3 id="folders-properties-retrieval">
+<title
+>Aba Recepção</title>
+<para
+>Se tiver uma conta que não recebe muitos e-mails e onde você não quer que o &kmail; consulte o servidor com frequência, poderá desmarcar a opção <guilabel
+>Usar as opções da pasta ou da conta principal</guilabel
+> e definir um intervalo mais longo no campo <guilabel
+>Sincronizar automaticamente após:</guilabel
+>.</para>
+<para
+>Nas <guilabel
+>Opções de recepção</guilabel
+>, você poderá mudar a opção <guilabel
+>Sempre obter as mensagens completas</guilabel
+> para <guilabel
+>Obter conteúdo das mensagens por solicitação</guilabel
+> se tiver uma conexão lenta. Você pode definir quanto tempo a mensagem permanecerá a nível local no campo a seguir. </para>
+</sect3>
+
+<sect3 id="folders-properties-templates">
+<title
+>Aba Modelos</title>
+<para
+>Nesta aba você pode definir modelos específicos por página para suas pastas personalizadas. Para mais detalhes veja a aba <link linkend="configure-composer-standard-templates"
+>Modelos padrão</link
+> na página <guilabel
+>Compositor</guilabel
+>. </para>
+</sect3>
+
+<sect3 id="folders-properties-expiry">
+<title
+>Aba Expiração</title>
+<para
+>Nesta aba, você pode configurar a limpeza ou exclusão automática das mensagens. Assinale a opção se quiser expirar automaticamente as mensagens lidas ou não lidas, respectivamente. Defina o número de dias no campo incremental. Se não quiser excluir as mensagens de forma permanente, poderá atribuir uma pasta para onde elas serão movimentadas, no campo de texto <guilabel
+>Mover mensagens expiradas para:</guilabel
+> ou na janela de seleção de pastas. Assim que tiver revisto as mensagens e quiser excluí-las de forma permanente, você poderá ir para as opções de expiração da pasta, da pasta que você escolheu, e marcar a opção <guilabel
+>Excluir permanentemente mensagens expiradas</guilabel
+>, clicando depois na opção <guibutton
+>Salvar as configurações e expirar agora</guibutton
+>. </para>
+<warning
+><para
+>As mensagens que são apagadas ao serem expiradas não podem ser recuperadas, por isso cuidado com esta configuração.</para
+></warning>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+</sect3>
+
+<sect3 id="folders-properties-mailinglist">
+<title
+>Aba Lista de discussão</title>
+
+<para
+>Se você vai usar a pasta para uma lista de discussão, abra a janela <guilabel
+>Propriedades da pasta de lista de discussão</guilabel
+> a partir do menu <menuchoice
+><guimenu
+>Pasta</guimenu
+> <guimenuitem
+>Gerenciamento de listas de discussão</guimenuitem
+></menuchoice
+>. Então você deverá assinalar a opção <guilabel
+>A pasta contém uma lista de discussão</guilabel
+> para associar esta pasta à lista de discussão propriamente dita. A seguir, deverá clicar no botão <guilabel
+>Detectar automaticamente</guilabel
+>. O &kmail; irá então tentar adivinhar algumas informações sobre a lista de discussão da mensagem selecionada. Se o &kmail; não conseguir determinar alguns endereços, então você poderá adicionar a informação que falta manualmente. Para fazer isso, selecione primeiro o <guilabel
+>Tipo de endereço</guilabel
+> para o qual deseja adicionar um endereço. Você poderá optar entre cinco opções.</para>
+<variablelist>
+<varlistentry id="folders-properties-mailinglist-post">
+<term
+><guilabel
+>Enviar na lista</guilabel
+></term>
+<listitem>
+<para
+>Este endereço é usado para enviar as mensagens para a lista de discussão. Isto é normalmente um endereço de e-mail.</para>
+</listitem
+></varlistentry>
+<varlistentry id="folders-properties-mailinglist-subscribe">
+<term
+><guilabel
+>Inscrever-se na lista</guilabel
+></term>
+<listitem>
+<para
+>Este endereço é usado para se inscrever na lista de discussão. Isto poderá ser um endereço de e-mail ou de um site.</para>
+</listitem
+></varlistentry>
+<varlistentry id="folders-properties-mailinglist-unsubscribe">
+<term
+><guilabel
+>Cancelar inscrição na lista</guilabel
+></term>
+<listitem
+><para
+>Este endereço é usado para cancelar a inscrição da lista de discussão. Poderá ser um endereço de e-mail ou de um site.</para>
+</listitem
+></varlistentry>
+<varlistentry id="folders-properties-mailinglist-archive">
+<term
+><guilabel
+>Listar arquivos</guilabel
+></term>
+<listitem
+><para
+>Este é o endereço do arquivo da lista de discussão. Isto é normalmente um endereço de um site.</para>
+</listitem
+></varlistentry>
+<varlistentry id="folders-properties-mailinglist-help">
+<term
+><guilabel
+>Ajuda da Lista</guilabel
+></term>
+<listitem>
+<para
+>Este endereço é usado para pedir ajuda para esta lista de discussão. Isto é normalmente um endereço de e-mail.</para>
+</listitem
+></varlistentry>
+</variablelist>
+
+<para
+>Depois de selecionar o <guilabel
+>Tipo de endereço</guilabel
+> apropriado, insira o endereço de e-mail ou do site e clique em <guilabel
+>Adicionar</guilabel
+>. Com o <guilabel
+>Remover</guilabel
+>, você poderá remover os endereços.</para>
+
+<para
+>Se todos os endereços tiverem sido adicionados, você poderá executar uma ação, &eg;, ir aos arquivos da lista, se selecionar o <guilabel
+>Tipo de endereço</guilabel
+> apropriado e clicar em <guilabel
+>Invocar manipulador</guilabel
+>. Se existir um endereço de e-mail e de um site para a ação desejada, então você terá de selecionar a <guilabel
+>Manipulador preferido</guilabel
+> antes de clicar em <guilabel
+>Invocar manipulador</guilabel
+>. Selecione o <guilabel
+>KMail</guilabel
+> se desejar enviar uma mensagem para o endereço de e-mail ou selecione o <guilabel
+>Navegador</guilabel
+> se quiser ir ao site.</para>
+
+<para
+>Você também pode enviar uma nova mensagem para a lista de discussão através de <menuchoice
+><guimenu
+>Mensagem</guimenu
+><guimenuitem
+>Nova mensagem para a lista de discussão...</guimenuitem
+></menuchoice
+> (em vez de <guilabel
+>Invocar manipulador</guilabel
+>).</para>
+</sect3>
+
+<sect3 id="folders-properties-shortcut">
+<title
+>Aba Atalho</title>
+<para
+>Você pode definir uma tecla de atalho para acessar a pasta.</para>
+</sect3>
+
+<sect3 id="folders-properties-maintainance">
+<title
+>Aba Manutenção</title>
+<para
+>Esta aba mostra uma visão geral sobre o tipo de pasta e seu tamanho, número de mensagens lidas e não lidas na pasta e permite que você ative a indexação de texto.</para>
+</sect3>
+
+<sect3 id="folders-properties-quota">
+<title
+>Aba Cota (apenas &IMAP;)</title>
+<para
+>Esta aba mostrará quanto espaço foi alocado para sua conta &IMAP; pelo servidor, e também quanto do espaço alocado você está usando atualmente. </para>
+</sect3>
+
+<sect3 id="folders-properties-acl">
+<title
+>Aba Controle de acesso (apenas &IMAP;)</title>
+<para
+>Aqui você pode gerenciar listas de controle de acesso (&acl;s) de pastas &IMAP;.</para>
+<note
+><para
+>O servidor &IMAP; deverá ter uma &acl; configurada ao nível do usuário e ativa para que esta aba fique visível.</para
+></note>
+<para
+>A &acl; ativa atualmente é mostrada na lista. Ela consiste de pares de <guilabel
+>IDs de usuário</guilabel
+> e de <guilabel
+>Permissões</guilabel
+> concedidas aos usuários identificados por esses <guilabel
+>IDs de usuário</guilabel
+>.<footnote
+><para
+> Lembre-se de que um único <guilabel
+>ID de usuário</guilabel
+> poderá referir-se a mais de um usuário. Dependendo do servidor &IMAP; e da sua configuração, poderão existir IDs de usuário que correspondam a grupos de usuários, usuários anônimos ou qualquer usuário. Consulte o manual da sua implementação específica do servidor &IMAP; para mais informações.</para
+> </footnote
+> As &acl;s são definidas ao nível da pasta.</para>
+ <note
+><para
+>Como todo o resto, ao usar o <emphasis
+>&IMAP; desconectado</emphasis
+>, você precisa sincronizar-se com o servidor para que as alterações sejam transferidas para o mesmo.</para
+></note>
+<para
+>As &acl;s de &IMAP; definem um conjunto de permissões precisas que você poderá conceder ou negar a outros usuários. Para esclarecer a situação, o &kmail; irá apresentá-las nas seguintes cinco categorias que você poderá escolher (veja em <xref linkend="table-acl-summary"/> os detalhes se já conhecer as &acl;s do &IMAP;).</para>
+<variablelist>
+<varlistentry id="folders-properties-acl-none">
+<term
+><guilabel
+>Nenhum</guilabel
+></term>
+<listitem>
+<para
+>Nega aos usuários identificados pelo <guilabel
+>ID do usuário</guilabel
+> quaisquer direitos. Esta é também a opção padrão para os usuários que não estejam explicitamente (ou implicitamente, dentro de um grupo) listados na &acl;. Estes usuários não irão ver esta pasta na lista de pastas do &IMAP; apresentadas a eles pelos seus respectivos clientes.</para>
+</listitem
+></varlistentry>
+<varlistentry id="folders-properties-acl-read">
+<term
+><guilabel
+>Leitura</guilabel
+></term>
+<listitem>
+<para
+>Concede aos usuários identificados pelo <guilabel
+>ID do Usuário</guilabel
+> direitos de leitura. Isto inclui também a possibilidade dos seus clientes de e-mail conseguirem marcar as mensagens como lidas e armazenar esta informação no servidor. <footnote
+> <para
+>Cada usuário tem a sua própria lista de mensagens lidas, como tal, nenhuma das suas mensagens não lidas irá aparecer de repente como lida, só porque alguém já a leu.</para>
+</footnote>
+</para>
+<para
+>Estes usuários irão ver esta pasta na lista de pastas de &IMAP; apresentadas nos seus clientes.</para>
+<para
+>Utilize isto para criar uma pasta compartilhada que os outros podem ler, mas não modificar.</para>
+<informalexample>
+<para
+>Se você fosse o editor de um boletim de notícias de uma empresa, poderia criar um pasta com a finalidade de distribuir o boletim, atribuir a todos permissões de leitura e gravar o boletim para esta pasta em vez de enviá-lo por e-mail para todo mundo.</para>
+</informalexample>
+</listitem
+></varlistentry>
+<varlistentry id="folders-properties-acl-append">
+<term
+><guilabel
+>Anexar</guilabel
+></term>
+<listitem>
+<para
+>(também conhecido como <guilabel
+>Enviar</guilabel
+>)</para>
+<para
+>Concede aos usuários identificados pelo <guilabel
+>ID do Usuário</guilabel
+> direitos de leitura (ler acima) e de publicação nesta pasta.</para>
+<para
+>Utilize isto para criar uma pasta compartilhada que os outros podem ler e para onde podem enviar mensagens, mas que não podem modificar.</para>
+<informalexample>
+<para
+>Se você quisesse criar um fórum de discussão a nível da organização, em vez de usar um formulário na Web ou um servidor de Usenet privado da companhia, você poderia criar um conjunto de pastas (uma por tópico) e dar permissões a todos para ler e publicar. Em vez de publicar num servidor de &nntp; ou escrever as suas mensagens num formulário, as pessoas iriam então escrever mensagens e guardá-las na pasta que se adequasse ao tópico da mensagem.</para>
+</informalexample>
+</listitem
+></varlistentry>
+<varlistentry id="folders-properties-acl-write">
+<term
+><guilabel
+>Gravar</guilabel
+></term>
+<listitem>
+<para
+>Concede aos usuários identificados pelo <guilabel
+>ID do Usuário</guilabel
+> direitos de leitura, de publicação (ler acima) e de escrita nesta pasta.</para>
+<para
+>O direito de escrever numa pasta inclui a remoção de mensagens, a criação de subpastas e o armazenamento de outros atributos além dos lida/não lida no servidor (&eg; respondida).</para>
+<para
+>Use isto para criar uma pasta compartilhada sobre a qual todas as pessoas tenham os mesmos direitos (ou quase, veja em <xref linkend="folders-properties-acl-all"/>).</para>
+<informalexample>
+<para
+>No exemplo <xref linkend="folders-properties-acl-append"/>, você poderá atribuir permissões de escrita a um grupo de pessoas que atuem como moderadores, os quais serão então capazes de remover publicações fora do tópico e criar pastas de subtópicos para as pastas com grande movimento.</para>
+</informalexample>
+</listitem
+></varlistentry>
+<varlistentry id="folders-properties-acl-all">
+<term
+><guilabel
+>Todos</guilabel
+></term>
+<listitem>
+<para
+>Concede aos usuários identificados pelo <guilabel
+>ID do Usuário</guilabel
+> direitos de leitura, de publicação, de escrita (ler acima) e de administração, &ie; o direito a modificar a &acl; desta pasta.</para>
+<para
+>Este é o conjunto de direitos padrão para o dono de uma pasta.</para>
+</listitem
+></varlistentry>
+</variablelist>
+<para
+><xref linkend="table-acl-summary"/> sumariza os direitos &acl; de &IMAP; associados a cada nível de permissão.</para>
+<table id="table-acl-summary">
+<title
+>Sumário dos Direitos &acl;</title>
+          <tgroup cols="6">
+            <thead>
+              <row>
+                <entry
+>Direito &acl;</entry>
+                <entry
+><xref linkend="folders-properties-acl-none"/></entry>
+                <entry
+><xref linkend="folders-properties-acl-read"/></entry>
+                <entry
+><xref linkend="folders-properties-acl-append"/></entry>
+                <entry
+><xref linkend="folders-properties-acl-write"/></entry>
+                <entry
+><xref linkend="folders-properties-acl-all"/></entry>
+              </row>
+            </thead>
+            <!--tfoot/-->
+            <tbody>
+              <row>
+                <entry
+>Procurar</entry>
+                <entry
+></entry>
+                <entry
+>x</entry>
+                <entry
+>x</entry>
+                <entry
+>x</entry>
+                <entry
+>x</entry>
+              </row>
+              <row>
+                <entry
+>Leitura</entry>
+                <entry
+></entry>
+                <entry
+>x</entry>
+                <entry
+>x</entry>
+                <entry
+>x</entry>
+                <entry
+>x</entry>
+              </row>
+              <row>
+                <entry
+>Gravar Visto</entry>
+                <entry
+></entry>
+                <entry
+>x</entry>
+                <entry
+>x</entry>
+                <entry
+>x</entry>
+                <entry
+>x</entry>
+              </row>
+              <row>
+                <entry
+>Inserir</entry>
+                <entry
+></entry>
+                <entry
+></entry>
+                <entry
+>x</entry>
+                <entry
+>x</entry>
+                <entry
+>x</entry>
+              </row>
+              <row>
+                <entry
+>Enviar</entry>
+                <entry
+></entry>
+                <entry
+></entry>
+                <entry
+>x</entry>
+                <entry
+>x</entry>
+                <entry
+>x</entry>
+              </row>
+              <row>
+                <entry
+>Bandeiras de Escrita</entry>
+                <entry
+></entry>
+                <entry
+></entry>
+                <entry
+></entry>
+                <entry
+>x</entry>
+                <entry
+>x</entry>
+              </row>
+              <row>
+                <entry
+>Criar</entry>
+                <entry
+></entry>
+                <entry
+></entry>
+                <entry
+></entry>
+                <entry
+>x</entry>
+                <entry
+>x</entry>
+              </row>
+              <row>
+                <entry
+>Excluir</entry>
+                <entry
+></entry>
+                <entry
+></entry>
+                <entry
+></entry>
+                <entry
+>x</entry>
+                <entry
+>x</entry>
+              </row>
+              <row>
+                <entry
+>Administrar</entry>
+                <entry
+></entry>
+                <entry
+></entry>
+                <entry
+></entry>
+                <entry
+></entry>
+                <entry
+>x</entry>
+              </row>
+            </tbody>
+          </tgroup>
+        </table>
+</sect3>
+
+</sect2>
+</sect1>
+
+<sect1 id="filters">
+<title
+>Filtros de Mensagens</title>
+<anchor id="filters-id"/>
+<screenshot>
+<screeninfo
+>A janela Filtro</screeninfo>
+  <mediaobject>
+    <imageobject>
+      <imagedata fileref="filter-dialog.png" format="PNG"/>
+    </imageobject>
+    <textobject>
+      <phrase
+>A janela Filtro</phrase>
+    </textobject>
+    <caption>
+      <para
+>A janela de criação de filtro</para>
+    </caption>
+  </mediaobject>
+</screenshot>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+
+<para
+>Depois de usar um pouco o &kmail;, você poderá concluir que terá alguns problemas para ordenar as mensagens novas na sua caixa de entrada à medida que vão chegando. Os filtros permitem-lhe efetuar automaticamente certas ações nas mensagens recebidas e efetuar manualmente as ações nas mensagens selecionadas de uma pasta.</para>
+
+<para
+>Filtros consistem em critérios de filtragem, cujas regras são usadas para determinar se este filtro deve ser aplicado a uma determinada mensagem, e uma lista de ações de filtro, que descrevem o que deve ser feito com a mensagem se o padrão de pesquisa corresponder.</para>
+
+<note
+><para
+>Os filtros são processados um após o outro, começando com o primeiro filtro da lista. O primeiro cujo padrão corresponder à mensagem indicada é executado; você pode configurar para que os filtros restantes também sejam processados, mas o padrão é interromper o processamento no primeiro filtro correspondente. </para
+></note>
+
+<para
+>Normalmente, os filtros são usados nas mensagens recebidas, mas também podem ser aplicados às mensagens enviadas ou a qualquer mensagem arbitrária ou grupo de mensagens. Para filtrar seletivamente as mensagens, selecione as mensagens que deseja filtrar na lista de mensagens e clique em <keycombo action="simul"
+>&Ctrl;<keycap
+>J</keycap
+> </keycombo
+> ou selecione <menuchoice
+><guimenu
+>Mensagem</guimenu
+> <guimenuitem
+>Aplicar filtro</guimenuitem
+></menuchoice
+>. Isto irá aplicar todos os filtros (os que foram marcados para a filtragem manual no <link linkend="filter-dialog"
+>diálogo avançado do filtro</link
+>) nessas mensagens.</para>
+
+<sect2 id="filter-quick">
+<title
+>Criação rápida de filtros</title>
+
+<para
+>Existem dois métodos para criação de um filtro; o método rápido é usar <menuchoice
+><guimenu
+>Mensagem</guimenu
+><guimenuitem
+>Criar filtro</guimenuitem
+></menuchoice
+> e selecione um critério no submenu. Isto irá invocar a janela de filtro e irá apresentar-lhe um novo filtro com a primeira regra do padrão de procura e a primeira ação (<guilabel
+>Mover para pasta</guilabel
+>) pré-definidas. Na maioria dos casos, tudo o que terá a fazer é selecionar a pasta para onde a mensagem deverá ser movida, mas você poderá editar o filtro como desejar.</para>
+
+<para
+>Ao criar um filtro nas mensagens das listas de discussão, este método irá tentar encontrar um critério que identifique de maneira única as mensagens provenientes dessa lista. Se ele conseguir, o nome da lista irá aparecer na opção do menu <menuchoice
+><guimenu
+>Mensagem</guimenu
+><guisubmenu
+>Criar filtro</guisubmenu
+><guimenuitem
+>Filtro na lista de discussão...</guimenuitem
+></menuchoice
+>.</para>
+
+<para
+>O segundo método é construir manualmente um filtro do zero, invocando o diálogo do filtro através da opção <menuchoice
+><guimenu
+>Configurações</guimenu
+><guimenuitem
+>Configurar filtros...</guimenuitem
+></menuchoice
+> A janela de filtros é descrita em detalhes na subseção seguinte.</para>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+</sect2>
+
+<sect2 id="filter-dialog">
+<title
+>A janela Filtro</title>
+<anchor id="filter-dialog-id"/>
+
+<para
+>Esta janela permite-lhe gerenciar e editar sua lista de filtros.</para>
+
+<para
+>Você poderá acessá-la em <menuchoice
+><guimenu
+>Mensagem</guimenu
+><guisubmenu
+>Criar filtro</guisubmenu
+></menuchoice
+> ou <menuchoice
+><guimenu
+>Configurações</guimenu
+><guimenuitem
+>Configurar filtros...</guimenuitem
+></menuchoice
+></para>
+
+<para
+>A janela está dividida em três seções principais nas abas <guilabel
+>Geral</guilabel
+> e <guilabel
+>Avançado</guilabel
+>.</para>
+<variablelist>
+<varlistentry>
+<term
+><guilabel
+>Filtros disponíveis</guilabel
+></term>
+<listitem
+><para
+>Este grupo contém a lista dos filtros e alguns botões de ações para modificá-los, nomeadamente: criar filtros novos; movê-los para cima ou para baixo na lista; copiar um deles; apagá-los ou mudar o seu nome. Se você selecionar um filtro da lista, as suas propriedades são apresentadas do lado direito do janela.</para
+></listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Critérios do filtro</guilabel
+></term
+> <listitem
+><para
+>Neste grupo, você poderá editar o padrão a que as mensagens deverão corresponder para que o filtro seja aplicado nelas. Você poderá selecionar se todas as regras deverão ser cumpridas ou se apenas uma delas é suficiente. Veja os <link linkend="filter-criteria"
+>Padrões de procura</link
+> abaixo para uma descrição detalhada de cada tipo de regra de procura.</para>
+
+<para
+>Você poderá clicar no botão <guibutton
+>&nbsp;&plus;&nbsp;</guibutton
+> para adicionar mais uma regra extra (inicialmente vazia) se você quiser definir padrões mais complexos, e no botão <guibutton
+>&nbsp;&minus;&nbsp;</guibutton
+> para remover a regra selecionada. O botão <guibutton
+>Limpar</guibutton
+> apaga o padrão, &ie;, remove todas regras, exceto uma, e a redefine.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Ações do filtro</guilabel
+></term
+> <listitem
+><para
+>Neste grupo, você poderá editar a lista de ações que são aplicadas a todas as mensagens que corresponderem ao critério definido pelo filtro. Veja as <link linkend="filter-action"
+>Ações do filtro</link
+> abaixo para uma descrição mais detalhada de cada tipo de ação.</para>
+
+<para
+>Você poderá clicar em <guibutton
+>&nbsp;&plus;&nbsp;</guibutton
+> para obter uma ação nova e em branco (se quiser definir mais de uma ação) e em <guibutton
+>&nbsp;&minus;&nbsp;</guibutton
+> para remover a ação selecionada. O <guibutton
+>Limpar</guibutton
+> apaga a lista, &ie;, remove todas as ações, exceto uma, e redefine esta ação.</para>
+</listitem>
+</varlistentry>
+
+<varlistentry>
+<term
+><guilabel
+>Opções avançadas</guilabel
+></term>
+
+<listitem>
+
+<para
+>Neste grupo, você poderá definir algumas opções avançadas para os filtros, de modo a refinar a sua filtragem.</para>
+
+<para
+>Usando a primeira fila de opções, você poderá definir como o filtro é aplicado: a opção <guilabel
+>Aplicar este filtro às mensagens recebidas</guilabel
+> significa que o filtro é aplicado às mensagens logo que você as recebe (&ie;, no <guiicon
+><inlinemediaobject
+><imageobject
+><imagedata fileref="mail-receive.png" format="PNG"/></imageobject
+></inlinemediaobject
+>Verificar e-mails</guiicon
+>). O filtro pode ser aplicado a todas as mensagens, a todas contas IMAP online ou a uma seleção de contas de e-mail.</para>
+<para
+>A opção <guilabel
+>Aplicar este filtro às mensagens enviadas</guilabel
+> significa que o filtro é aplicado às mensagens logo que você as envia e a opção <guilabel
+>Aplicar este filtro na filtragem manual</guilabel
+> controla se deve aplicar este filtro, quando a filtragem for explicitamente selecionada (&ie;, através de <menuchoice
+><guimenu
+>Mensagem</guimenu
+> <guimenuitem
+>Aplicar filtro</guimenuitem
+></menuchoice
+>.)</para>
+<para
+>Se a opção <guilabel
+>Aplicar este filtro às mensagens enviadas</guilabel
+> estiver selecionada, o filtro será acionado <emphasis
+>após</emphasis
+> o envio da mensagem e somente afetará a cópia local. Se a cópia do destinatário também precisar ser modificada, use a opção <guilabel
+>Aplicar este filtro antes de enviar mensagens</guilabel
+>. </para>
+<para
+>A opção <guilabel
+>Se este filtro corresponder, parar o processamento aqui</guilabel
+> controla se os filtros após o atual serão aplicados, se o mesmo for correspondente.</para>
+
+<para
+>Se a opção <guilabel
+>Adicionar este filtro ao menu Aplicar filtro</guilabel
+> for selecionada, este filtro será inserido na opção <menuchoice
+><guimenu
+>Mensagem</guimenu
+> <guimenuitem
+>Aplicar filtro</guimenuitem
+></menuchoice
+>. Você pode então aplicar este filtro único a uma mensagem ou a um conjunto de mensagens. Se selecionar esta opção, você pode opcionalmente selecionar um atalho de teclado e inserir um ícone especial para invocar este filtro na barra de ferramentas.</para>
+
+<para
+>Outra forma de aplicar filtros é usar a opção de menu <menuchoice
+><guimenu
+>Mensagem</guimenu
+> <guimenuitem
+>Aplicar filtro</guimenuitem
+></menuchoice
+>, que aplica <emphasis
+>todos</emphasis
+> os filtros – um após o outro – até que todos sejam usados ​​ou um dos filtros correspondentes especifique a opção <guilabel
+>Se este filtro corresponder, parar o processamento aqui</guilabel
+>.</para>
+
+</listitem>
+</varlistentry>
+</variablelist>
+
+<note
+><para
+>Os filtros serão nomeados automaticamente, a menos que você altere o nome explicitamente com o botão <guibutton
+><inlinemediaobject
+><imageobject
+><imagedata fileref="document-edit.png" format="PNG"/> </imageobject
+></inlinemediaobject
+>Renomear...</guibutton
+>. O diálogo assume que deverá continuar a dar nomes automáticos ao filtro, desde que o nome do filtro comece com <quote
+>&lt;</quote
+>. </para>
+
+<para
+>Se você aplicar alterações aos filtros, através do <guibutton
+>OK</guibutton
+> ou do <guibutton
+>Aplicar</guibutton
+>, só os filtros válidos são de fato copiados para o gerenciador interno de filtros.</para>
+
+<para
+>De mesma forma, as regras e ações vazias são removidas das listas de padrões e ações respectivamente, antes do filtro ser salvo.</para>
+</note>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+</sect2>
+
+<sect2 id="filter-criteria">
+<title
+>Padrões de procura</title>
+
+<para
+>A utilização mais comum dos filtros é filtrar pelo remetente das mensagens. Isto pode ser feito se escolher <guilabel
+>De</guilabel
+>. Uma boa aposta para uma lista de discussão seria <guilabel
+>Todos os destinatários</guilabel
+>, mas existem outros critérios que um filtro poderá procurar (lembre-se que todos os padrões são interpretados sem distinção de maiúsculas ou minúsculas).</para>
+
+<variablelist>
+<varlistentry>
+<term
+><guilabel
+>Mensagem completa</guilabel
+></term>
+<listitem>
+<para
+>Procura na mensagem inteira (&ie;, nos cabeçalhos, corpo e anexos, se existirem).</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Corpo da mensagem</guilabel
+></term>
+<listitem>
+<para
+>Procura no corpo da mensagem (&ie;, a mensagem inteira, exceto os cabeçalhos).</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Em algum lugar no cabeçalho</guilabel
+></term>
+<listitem>
+<para
+>Procura em todos os cabeçalhos da mensagem.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Todos os destinatários</guilabel
+></term>
+<listitem>
+<para
+>Procura nos campos <quote
+>Para</quote
+> e <quote
+>Cc</quote
+> do cabeçalho da mensagem.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Tamanho em bytes</guilabel
+></term>
+<listitem>
+<para
+>Define os limites inferior e superior do tamanho da mensagem.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Idade em dias</guilabel
+></term>
+<listitem>
+<para
+>Define os limites inferior e superior da idade da mensagem.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Status da mensagem</guilabel
+></term>
+<listitem>
+<para
+>Define restrições ao status da mensagem (Importante / Lida / Não lida / &etc; veja <menuchoice
+><guimenu
+>Mensagem</guimenu
+><guimenuitem
+>Marcar mensagem &gt;</guimenuitem
+></menuchoice
+>).</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Marca de mensagem</guilabel
+></term>
+<listitem>
+<para
+>Verifica mensagens marcadas. Consulte <menuchoice
+><guimenu
+>Mensagem</guimenu
+><guimenuitem
+>Marcar mensagem &gt;</guimenuitem
+></menuchoice
+>.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Criptografia</guilabel
+></term>
+<listitem>
+<para
+>Verifica mensagens criptografadas.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+    <term
+>Qualquer outro valor (<guilabel
+>De</guilabel
+>, <guilabel
+>Para</guilabel
+>, <guilabel
+>Data</guilabel
+>, &etc;)</term>
+<listitem>
+<para
+>Pesquisa o campo de cabeçalho com esse nome.</para>
+</listitem>
+</varlistentry>
+</variablelist>
+
+<para
+>A lista de regras possíveis depende do que selecionou na primeira lista. As regras disponíveis são:</para>
+
+<informaltable>
+<tgroup cols="3">
+<thead>
+<row>
+<entry
+>Regra</entry>
+<entry
+>Disponível para</entry>
+<entry
+>Descrição</entry>
+</row>
+</thead>
+<tbody>
+<row>
+<entry
+><guilabel
+>contém</guilabel
+>/<guilabel
+>não contém</guilabel
+></entry>
+<entry
+>todos os itens de procura textuais</entry>
+<entry
+>Corresponde se o item procurado contém (ou não) o texto fornecido.</entry>
+</row>
+<row>
+<entry
+><guilabel
+>igual</guilabel
+>/<guilabel
+>diferente</guilabel
+></entry>
+<entry
+>a maioria dos itens textuais</entry>
+<entry
+>Corresponde se o item procurado é igual (ou não) ao texto indicado.</entry>
+</row>
+<row>
+<entry
+><guilabel
+>inicia com</guilabel
+>/<guilabel
+>não inicia com</guilabel
+></entry>
+<entry
+>a maioria dos itens textuais</entry>
+<entry
+>Corresponde se o item pesquisado começar com (ou não começar com) o texto fornecido.</entry>
+</row>
+<row>
+<entry
+><guilabel
+>termina com</guilabel
+>/<guilabel
+>não termina com</guilabel
+></entry>
+<entry
+>a maioria dos itens textuais</entry>
+<entry
+>Corresponde se o item pesquisado terminar (ou não terminar) com o texto fornecido.</entry>
+</row>
+<row>
+<entry
+><guilabel
+>corresponde à expressão regular.</guilabel
+>/<guilabel
+>não corresponde à expressão regular.</guilabel
+></entry>
+<entry
+>todos os itens de procura textuais</entry>
+<entry
+>Corresponde se parte do item procurado fizer correspondência à expressão regular indicada (ou não). Se o editor de expressões regulares estiver instalado, então poderá editar a expressão regular ao clicar no botão <guilabel
+>Editar...</guilabel
+>.</entry>
+</row>
+<row>
+<entry
+><guilabel
+>tem anexos</guilabel
+>/<guilabel
+>não tem anexos</guilabel
+></entry>
+<entry
+><guilabel
+>Mensagem completa</guilabel
+></entry>
+<entry
+>Corresponde se a mensagem contiver algum anexo (ou se não contiver nenhum).</entry>
+</row>
+<!-- <row>
+<entry
+><guilabel
+>is in address book</guilabel
+>/<guilabel
+>is not in address book</guilabel
+></entry>
+<entry
+>most textual search items</entry>
+<entry
+>Matches if the searched item contains an address that is in your address
+book (or if the searched items contains only unknown addresses). Of course,
+this rule only makes sense for address fields like From or
+<guilabel
+>&lt;recipients&gt;</guilabel
+></entry>
+</row
+> --> <!-- Can't find this anywhere. @dcb2020292. -->
+<!-- <row>
+<entry
+><guilabel
+>is in category</guilabel
+>/<guilabel
+>is not in category</guilabel
+></entry>
+<entry
+>most textual search items</entry>
+<entry
+>Matches if the searched item contains an address that is in the
+specified category in your address book (or if the searched item contains
+no address that is in the specified category). Again, this rule only makes
+sense for address fields.</entry>
+</row
+> --> <!-- Can't find this anywhere. @dcb2020292. -->
+<row>
+<entry
+><guilabel
+>é igual a</guilabel
+>/<guilabel
+>é diferente de</guilabel
+></entry>
+<entry
+>itens de procura numéricos</entry>
+<entry
+>Corresponde se o valor do item de procura é igual (ou não) ao valor indicado.</entry>
+</row>
+<row>
+<entry
+><guilabel
+>é menor que</guilabel
+></entry>
+<entry
+>itens de procura numéricos</entry>
+<entry
+>Corresponde se o valor do item de procura é menor que o valor indicado.</entry>
+</row>
+<row>
+<entry
+><guilabel
+>é maior que</guilabel
+></entry>
+<entry
+>itens de procura numéricos</entry>
+<entry
+>Corresponde se o valor do item de procura é maior que o valor indicado.</entry>
+</row>
+<row>
+<entry
+><guilabel
+>é menor ou igual a</guilabel
+></entry>
+<entry
+>itens de procura numéricos</entry>
+<entry
+>Corresponde se o valor do item de procura é menor ou igual ao valor indicado.</entry>
+</row>
+<row>
+<entry
+><guilabel
+>é maior ou igual a</guilabel
+></entry>
+<entry
+>itens de procura numéricos</entry>
+<entry
+>Corresponde se o valor do item de procura é maior ou igual ao valor indicado.</entry>
+</row>
+<row>
+<entry
+><guilabel
+>está</guilabel
+>/<guilabel
+>não está</guilabel
+></entry>
+<entry
+><guilabel
+>Status da mensagem</guilabel
+></entry>
+<entry
+>Corresponde se a mensagem tiver (ou não) o estado especificado.</entry>
+</row>
+<row>
+<entry
+><guilabel
+>é depois de</guilabel
+>/<guilabel
+>é antes ou igual a</guilabel
+></entry>
+<entry
+>Cabeçalho de <guilabel
+>Data</guilabel
+></entry>
+<entry
+>Corresponde se a mensagem foi enviada após (ou não após) a data especificada.</entry>
+</row>
+<row>
+<entry
+><guilabel
+>é antes de</guilabel
+>/<guilabel
+>é depois ou igual a</guilabel
+></entry>
+<entry
+>Cabeçalho de <guilabel
+>Data</guilabel
+></entry>
+<entry
+>Corresponde se a mensagem foi enviada antes (ou não antes) a data especificada.</entry>
+</row>
+</tbody>
+</tgroup>
+</informaltable>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+</sect2>
+
+<sect2 id="filter-action">
+<title
+>Ação do filtro</title>
+
+<para
+>A utilização mais comum dos filtros é organizar as mensagens recebidas em certas pastas; isto poderá ser feito com a opção <guilabel
+>Mover para pasta</guilabel
+>. Aqui está uma lista com todas as ações possíveis.</para>
+
+<variablelist>
+<varlistentry>
+<term
+><guilabel
+>Mover para a pasta</guilabel
+></term>
+<listitem>
+<para
+>Isto irá enviar a mensagem para outra pasta, removendo-a da sua pasta atual.</para>
+<!-- fixme: still correct? --><!-- This works in version 5.14.2. Tested @dcb2020293. -->
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Copiar para a pasta</guilabel
+></term>
+<listitem>
+<para
+>Isto irá copiar a mensagem para outra pasta, deixando a mensagem na sua pasta atual.</para>
+<!-- <note
+><para
+>You currently cannot use &IMAP;
+folders as a target.</para
+></note
+> --><!-- This works in version 5.14.2. Tested @dcb2020293. -->
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Definir identidade para</guilabel
+></term>
+<listitem>
+<para
+>Isto irá configurar a identidade que será usada se responder a esta mensagem.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Marcar como</guilabel
+></term>
+<listitem>
+<para
+>Isto permite-lhe marcar a mensagem como lida ou importante, mas também como reencaminhada, respondida, &etc;</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Adicionar etiqueta</guilabel
+></term>
+<listitem>
+<para
+>Isso adicionará uma etiqueta à mensagem. Você pode escolher em uma lista de todas as etiquetas que foram definidas.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Enviar MDN falso</guilabel
+></term>
+<listitem>
+<para
+>Isto irá enviar uma notificação de entrega de mensagem falsa (&ie; uma confirmação de leitura) para o remetente da mensagem.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Definir transporte para</guilabel
+></term>
+<listitem>
+<para
+>Isto irá configurar o método de transporte (&eg;, &SMTP;) que será usado quando você responder à mensagem. Você pode escolher em uma lista de todas as suas contas de envio de e-mail.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Definir responder para</guilabel
+></term>
+<listitem
+><para
+>Isto irá modificar o campo <guilabel
+>Responder para</guilabel
+> desta mensagem. Poderá ser útil para as listas de discussão que definam automaticamente um endereço de resposta que não lhe agrade.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Encaminhar para</guilabel
+></term>
+<listitem
+><para
+>Isto irá encaminhar a mensagem integrada (&ie;, como se você tivesse selecionado <menuchoice
+><guimenu
+>Mensagem</guimenu
+><guimenuitem
+>Encaminhar</guimenuitem
+><guimenuitem
+>Integrada...</guimenuitem
+></menuchoice
+>) para outro endereço de e-mail. Você pode selecionar o modelo a ser usado no encaminhamento se este filtro o tiver definido. Se o &kaddressbook; estiver instalado, você poderá escolher o endereço <quote
+>Encaminhar para</quote
+> em uma janela pop-up.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Redirecionar para</guilabel
+></term>
+<listitem
+><para
+>Isso redirecionará a mensagem exatamente como está para outro endereço de e-mail. Se o &kaddressbook; estiver instalado, você poderá escolher o endereço <quote
+>Redirecionar para</quote
+> em uma janela pop-up.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Confirmar entrega</guilabel
+></term>
+<listitem
+><para
+>Irá retornar uma mensagem ao remetente que verifica a entrega bem-sucedida da mensagem, caso o remetente tenha solicitado isso.</para>
+<para
+>Esta ação permite-lhe selecionar quem irá receber suas confirmações de entrega. Ainda que você possa ativar globalmente o envio de confirmações na janela <guilabel
+>Configurar &kmail;...</guilabel
+> (na página <link linkend="configure-security"
+><guilabel
+>Segurança</guilabel
+></link
+>), recomendamos que não as envie para todo mundo, pois isso facilita muito o rastreamento de mensagens de spam para os spammers.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Executar comando</guilabel
+> (para usuários avançados somente)</term>
+<listitem>
+<para
+>Isto irá executar um programa, mas não irá modificar a mensagem. Especifique a localização completa do programa que deseja executar; o &kmail; irá então ficar bloqueado até que o programa termine. Se você deseja que o &kmail; não fique bloqueado adicione '&amp;' ao comando. Você poderá alimentar o programa com os componentes da mensagem um por um: <symbol
+>&percnt;0</symbol
+>, <symbol
+>&percnt;1</symbol
+>, &etc; correspondem aos arquivos que representam os componentes da mensagem; para as mensagens normais o <symbol
+>&percnt;0</symbol
+> é a mensagem em texto simples, o <symbol
+>&percnt;1</symbol
+> é o primeiro anexo e assim por diante. Adicionalmente, a mensagem completa é transferida para o <acronym
+>stdin</acronym
+> do programa; da mesma forma, todas as ocorrências de <symbol
+>&percnt;{foo}</symbol
+> são substituídas pelo conteúdo do cabeçalho foo. Se você precisar identificar a mensagem pelo seu local de armazenamento no Akonadi, você pode usar as chaves %{itemid} ou o %{itemurl} para isso.</para>
+
+<!-- fixme: still correct? --><!-- I think so. But not yet tested. @dcb2020293 -->
+<warning
+><para
+>Isto só funciona atualmente se a mensagem tiver <emphasis
+>pelo menos um</emphasis
+> anexo. Se não, nem mesmo o <symbol
+>&percnt;0</symbol
+> irá funcionar!</para
+></warning>
+
+<tip
+><para
+>Você poderá indicar aqui comandos arbitrariamente complexos, uma vez que o &kmail; usa uma sublinha de comando para executar este comando, como tal, até mesmo este comando irá funcionar (dentro dos seus limites): <userinput
+><command
+>uudecode</command
+> <option
+>-o</option
+> <parameter
+>$(mktemp kmail-uudescodificado.XXXXXX)</parameter
+> &amp;&amp; <command
+>echo</command
+> <parameter
+>$'\a'</parameter
+></userinput
+></para
+></tip>
+<!-- fixme: is this uudecode tip useless now?? -->
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Enviar Para</guilabel
+></term>
+<listitem>
+<para
+>Isto irá passar a mensagem para um programa: se o programa devolver algum texto de resultado, a mensagem inteira (incluindo os cabeçalhos) será substituída por este texto; se o programa não devolver nenhum resultado ou sair com um código de erro diferente de 0 (o que corresponde a um erro), a mensagem não será alterada. Indique a localização completa do programa. As mesmas substituições (<symbol
+>&percnt;n</symbol
+>, <symbol
+>&percnt;{foo}</symbol
+> que vom o <guilabel
+>Executar comando</guilabel
+> podem ser realizadas na linha de comando.</para>
+<para
+>Tanto o assistente anti-spam quanto o assistente antivírus usam a ação <quote
+>Pipe through</quote
+> para verificar spam/malware. Os programas anti-spam e antivírus mais comuns retornam a mensagem e inserem um registro de cabeçalho extra, caso spam (ou um vírus) seja detectado.</para>
+<warning
+><para
+>Tenha cuidado com esta ação, pois ela pode danificar suas mensagens se o programa de filtro retornar lixo ou linhas extras.</para
+></warning>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Remover cabeçalho</guilabel
+></term>
+<listitem>
+<para
+>Irá remover todos os campos de cabeçalhos com o nome indicado pela mensagem. Isto é usado principalmente para remover cabeçalhos <quote
+>Reply-To:</quote
+> inválidos.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Adicionar cabeçalho</guilabel
+></term>
+<listitem>
+<para
+>Se este campo ainda não estiver presente, isto irá adicionar um novo cabeçalho com o nome e valor indicados à mensagem. Se já existir um campo do cabeçalho com esse nome, ele é sobreposto com o valor indicado. Se já existirem vários cabeçalhos com esse nome (&eg;, os cabeçalhos <quote
+>Recebido:</quote
+>), é sobreposto um deles arbitrariamente e os outros são mantidos inalterados -- esta é uma limitação conhecida. Você poderá desejar combinar este filtro com o <guilabel
+>Remover cabeçalho</guilabel
+> acima para se certificar que não existem mais cabeçalhos com esse nome na mensagem.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Reescrever cabeçalho</guilabel
+></term>
+<listitem>
+<para
+>Irá pesquisar o campo do cabeçalho indicado, modificar o seu conteúdo e escrevê-lo de volta. O texto da procura é sempre interpretado como uma expressão regular com distinção de maiúsculas. O texto de substituição é inserido literalmente, exceto no caso das ocorrências de <userinput
+>\n</userinput
+>, <userinput
+>$n</userinput
+> e <userinput
+>${nn}</userinput
+>, onde o <userinput
+>n</userinput
+> é um número positivo (um único algarismo, exceto no terceiro formato) ou <userinput
+>0</userinput
+>. Estes formatos são interpretados como referências anteriores a subsequências de texto delimitadas entre parênteses no texto da procura.</para
+><para
+>As restrições análogas da ação <guilabel
+>Adicionar cabeçalho</guilabel
+> aplicam-se também aqui.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Tocar som</guilabel
+></term>
+<listitem>
+<para
+>Irá reproduzir o som especificado. Um botão de navegação permite que você escolha um arquivo de som pré-gravado (&eg;, .wav).</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Adicionar ao livro de endereços</guilabel
+></term>
+<listitem>
+<para
+>Se o &kaddressbook; estiver instalado, esta ação permitirá que você especifique qual cabeçalho verificar (De, Para, Cc ou Cco), qual etiqueta atribuir, se houver, e em qual catálogo de endereços nomeado armazenar os endereços.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Excluir mensagem</guilabel
+></term>
+<listitem>
+<para
+>Exclui a(s) mensagem(ns) selecionada(s). Use esta opção com cautela. Mensagens excluídas não podem ser recuperadas.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Limpar o status</guilabel
+></term>
+<listitem>
+<para
+>Esta ação é o inverso de <guilabel
+>Marcar como</guilabel
+>, acima. Em vez de marcar a mensagem selecionada como importante, lida, &etc;, esta ação irá limpar o sinalizador especificado.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Criptografar</guilabel
+></term>
+<listitem>
+<para
+>Criptografará a(s) mensagem(ns) selecionada(s) com a chave pública especificada. Você pode escolher entre quaisquer pares de chaves pública/privada salvos em seu chaveiro.</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+><guilabel
+>Descriptografar</guilabel
+></term>
+<listitem>
+<para
+>Descriptografará as mensagens selecionadas. Use esta ação com cautela. O &kmail; descriptografará as mensagens automaticamente quando você as abrir para visualização, então você provavelmente não precisa usar esta ação.</para>
+</listitem>
+</varlistentry>
+</variablelist>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+</sect2>
+
+<sect2 id="filter-examples">
+<title
+>Exemplos de filtros</title>
+
+<para
+>O &kmail; ainda não realça ou marca os e-mails que tenham um cabeçalho extra de <replaceable
+>Prioridade:</replaceable
+>. Se quiser marcar todas as mensagens <quote
+>urgentes</quote
+> como sendo <emphasis
+>importantes</emphasis
+>, pode usar um filtro:</para>
+
+<procedure>
+<title
+>Marcar as mensagens urgentes como <emphasis
+>importantes</emphasis
+></title>
+<step>
+<para
+>Abra o janela <menuchoice
+><guimenu
+>Configurações</guimenu
+><guimenuitem
+>Configurar filtros...</guimenuitem
+></menuchoice
+> e clique no ícone <guiicon
+><inlinemediaobject
+><imageobject
+><imagedata fileref="document-new.png" format="PNG"/> </imageobject
+></inlinemediaobject
+> Novo</guiicon
+> na lista de <guilabel
+>Filtros disponíveis</guilabel
+> abaixo.</para>
+</step>
+<step>
+<para
+>Na área dos <guilabel
+>Critérios do filtro</guilabel
+>, selecione <guilabel
+>Em algum lugar no cabeçalho</guilabel
+> e <guilabel
+>contém</guilabel
+> nas listas e digite <userinput
+>Prioridade</userinput
+> no campo de texto. Selecione o mesmo critério para a próxima linha e digite <userinput
+>urgente</userinput
+> no campo de texto da segunda lista.</para>
+<para
+>Como tal, o seu filtro corresponderá a todas as mensagens que contenham um campo do cabeçalho <quote
+>Priority: urgent</quote
+>.</para>
+</step>
+<step>
+<para
+>Passe para a área <guilabel
+>Ações do filtro</guilabel
+>. Selecione <guilabel
+>Marcar como</guilabel
+> na primeira lista, de modo que uma nova lista de marcação seja mostrada à direita. Selecione a opção <guilabel
+>Importante</guilabel
+> nessa lista.</para>
+</step>
+<step>
+<para
+>Considerando que você deseja que este filtro <emphasis
+>não</emphasis
+> impeça as outras regras de filtragem de mensagens de serem aplicadas, <emphasis
+>desmarque</emphasis
+> cuidadosamente a opção <guilabel
+>Se este filtro corresponder, parar o processamento aqui</guilabel
+> na aba <quote
+>Avançado</quote
+>.</para>
+</step>
+<step>
+<para
+>Clique em <guibutton
+>OK</guibutton
+>, e está feito.</para>
+<para
+>Lembre-se de mover a entrada do filtro <quote
+>Priority: urgent</quote
+> para o topo da lista de <guilabel
+>Filtros disponíveis</guilabel
+>, a cada vez em que tenha adicionado outro filtro, para que o seu filtro seja sempre aplicado em primeiro lugar no fluxo de filtragem.</para>
+</step>
+</procedure>
+
+<para
+>Se você estiver inscrito na Lista (geral) do &kde;, você poderia criar uma pasta para a lista (vamos chamá-la de <replaceable
+>Geral do KDE</replaceable
+>) e usar um filtro para transferir automaticamente as mensagens novas da minha caixa de entrada para a pasta <replaceable
+>Geral do KDE</replaceable
+> se forem da lista do &kde;:</para>
+
+<procedure>
+<title
+>Filtrando uma lista de discussão</title>
+<step>
+<para
+>Verifique se o <menuchoice
+><guimenu
+>Mensagem</guimenu
+><guisubmenu
+>Criar filtro</guisubmenu
+><guimenuitem
+>Filtro na lista de discussão...</guimenuitem
+></menuchoice
+> consegue identificar a lista de discussão (o nome da lista irá aparecer, nesse caso, no item do menu); neste caso, isto funciona e será apresentado um filtro <quote
+>Id da lista <guilabel
+>contém</guilabel
+> &lt;kde.kde.org&gt;</quote
+> pré-definido. Então selecione a pasta de destino desejada no menu de pastas do grupo da <guilabel
+>Ação do filtro</guilabel
+> e é tudo!</para>
+
+<para
+>Se isto não funcionar, pense numa forma única de identificar as mensagens que deseja filtrar. A propriedade (quase) única das minhas mensagens da lista do &kde; é que elas contém sempre <quote
+>kde@kde.org</quote
+> nos campos <guilabel
+>Para:</guilabel
+> ou <guilabel
+>Cc:</guilabel
+>. Isso não é perfeito, porque falha nas mensagens com publicações cruzadas.</para>
+</step>
+<step>
+<para
+>Selecione <menuchoice
+><guimenu
+>Configurações</guimenu
+><guimenuitem
+>Configurar filtros...</guimenuitem
+></menuchoice
+>.</para>
+</step>
+<step>
+<para
+>Pressione o botão <guibutton
+><inlinemediaobject
+><imageobject
+><imagedata fileref="document-new.png" format="PNG"/></imageobject
+></inlinemediaobject
+></guibutton
+> para criar um filtro vazio. Ele aparecerá como <guilabel
+>&lt;unknown&gt;</guilabel
+>.</para>
+</step>
+<step>
+<para
+>Na área dos <guilabel
+>Critérios do filtro</guilabel
+>, selecione <guilabel
+>Todos os destinatários</guilabel
+> na primeira lista, <guilabel
+>contém</guilabel
+> na segunda lista e escreva <userinput
+>kde@kde.org</userinput
+> no campo de texto.</para>
+</step>
+<step>
+<para
+>Passe para a seção <guilabel
+>Ações do Filtro</guilabel
+>. Selecione <guilabel
+>Mover para a pasta</guilabel
+> na primeira lista. Clique no ícone de pasta e uma janela contendo uma lista de pastas aparecerá. Selecione a pasta para onde deseja transferir as mensagens filtradas. Para este exemplo, você iria selecionar a <guilabel
+>Geral do KDE</guilabel
+> nessa lista.</para>
+</step>
+</procedure>
+
+<para
+>Você poderá concluir que irá necessitar de usar critérios mais poderosos para filtrar convenientemente as suas mensagens; por exemplo, você poderá apenas filtrar as mensagens da Lista do &kde; que são escritas pelo seu amigo <replaceable
+>Pedro Morais &lt;pm@exemplo.com&gt;</replaceable
+>. Aqui é onde o resto da seção de critérios começa a funcionar:</para>
+
+<procedure>
+<title
+>Extendendo o filtro</title>
+<step>
+<para
+>Abra a janela para <guilabel
+>Configurar os Filtros...</guilabel
+> e selecione o filtro que criou.</para>
+</step>
+<step>
+<para
+>Uma vez que deseja filtrar todas as mensagens que possuem <replaceable
+>kde@kde.org</replaceable
+> nos campos <guilabel
+>Para:</guilabel
+> ou <guilabel
+>Cc:</guilabel
+> <emphasis
+>e</emphasis
+> que sejam do Pedro, assinale o botão de opção <guibutton
+>Coincidir com todos os seguintes</guibutton
+>.</para>
+</step>
+<step>
+<para
+>Depois, vá para a segunda regra de pesquisa e selecione o seguinte nas listas respectivas: <guilabel
+>De</guilabel
+>, <guilabel
+>contém</guilabel
+>. Em seguida, digite <userinput
+>pm@exemplo.com</userinput
+> no campo de texto.</para>
+</step>
+</procedure>
+
+<para
+>Você agora tem um filtro que transfere todas as mensagens da Lista do &kde; que são do <userinput
+>pm@exemplo.com</userinput
+>.</para>
+<para
+>&nbsp;</para
+> <!-- whitespace -->
+<!-- fixme: trigger with ctrl-j or whenever new mail arrives (unless
+<guilabel
+>Advanced Options</guilabel
+> are changed. -->
+</sect2>
+
+<sect2 id="filter-optimization">
+<title
+>Otimização de filtros</title>
+
+<para
+>É importante saber que, por exemplo, a ordem dos filtros tem um impacto na velocidade do processo de filtragem. Aqui estão algumas ideias que poderão ajudar a melhorar esse processo. </para>
+
+<variablelist>
+<varlistentry>
+<term
+>Pare o processamento do filtro o mais cedo possível:</term>
+<listitem>
+<para
+>Se souber que um filtro processa finalmente uma determinada classe de mensagens, por favor assinale a opção <guilabel
+>Se este filtro corresponder, parar aqui o processamento</guilabel
+> para o filtro. Isto irá evitar a avaliação das regras dos filtros subsequentes. (Veja as opções avançadas no <link linkend="filter-dialog-id"
+>Diálogo de Filtros</link
+>).</para>
+<para
+>Um exemplo é a filtragem de mensagens das listas de discussão através do cabeçalho List-Id em pastas separadas. Se tiver concluído que uma mensagem veio da lista A significa que você poderá evitar a validação do próximo filtro para as mensagens da lista B. </para>
+</listitem>
+</varlistentry>
+
+<varlistentry>
+<term
+>Considere os custos da avaliação das regras do filtro:</term>
+<listitem>
+<para
+>O tempo necessário para avaliar a regra de um filtro depende da forma como a regra é organizada. Em particular, a pesquisa por uma subsequência de texto com a operação <guilabel
+>contém</guilabel
+> é mais rápida que uma correspondência de padrões com a operação <guilabel
+>corresponde à expressão regular</guilabel
+>. </para>
+<para
+>Outra dependência é a quantidade de dados usados para a avaliação de uma regra de filtragem. Se a regra se baseia num cabeçalho da mensagem, a sua avaliação deverá ser normalmente mais rápida do que a avaliação de uma regra com base na mensagem completa. </para>
+<para
+>Você deverá tentar manter as regras do filtro o mais simples possível. </para>
+</listitem>
+</varlistentry>
+
+
+<varlistentry>
+<term
+>Verifique a ordem dos seus filtros:</term>
+<listitem>
+<para
+>Todas as diferentes ações têm uma complexidade diferente. As ações de filtragem mais dispendiosas são <guilabel
+>Enviar através</guilabel
+> e <guilabel
+>Executar comando</guilabel
+>, porque ambas necessitam de programas externos para serem executadas. A criação de filtros que contenham estas ações após outros filtros poderá reduzir o número de vezes que são necessárias ações complexas, o que é útil se a lógica do filtro permitir.</para>
+<para
+>Um exemplo é a filtragem de mensagens de uma lista de discussão e a detecção de lixo (spam). Para a detecção de lixo, você irá usar normalmente uma ferramenta externa através de uma ação <guilabel
+>Enviar para</guilabel
+>. A filtragem das mensagens da lista de discussão é feita com o cabeçalho List-Id. Se não quiser validar as mensagens da lista de discussão também, é melhora usar o filtro para as mensagens da lista de discussão antes do filtro para a detecção de lixo. Desta forma, você evita a verificação dispendiosa e lenta de lixo eletrônico sobre todas as mensagens que foram identificadas como pertencentes à lista. </para>
+</listitem>
+</varlistentry>
+</variablelist>
+</sect2>
+
+<sect2 id="filter-logging">
+<title
+>Registro de Filtros</title>
+<para
+>Se quiser verificar se os seus filtros funcionam como é pretendido, você poderá abrir um visualizador do registro de filtros com a opção <menuchoice
+><guimenu
+>Ferramentas</guimenu
+> <guimenuitem
+>Visualizador do Registro dos Filtros...</guimenuitem
+></menuchoice
+>. </para>
+<para
+>No visualizador, você poderá configurar o registro do processamento do filtro. Você poderá controlar o nível de detalhe do registro, limitar o tamanho do registro, e salvá-lo num arquivo. Este registro poderá fornecer informações valiosas se você precisar de melhorar suas regras de filtragem. </para>
+</sect2>
+</sect1>
+
+<sect1 id="backups">
+<title
+>Fazendo cópia de segurança do &kmail;</title>
+<para
+>Esta seção descreve várias soluções de cópias de segurança dentro do &kmail;.</para>
+<sect2 id="archiving">
+<title
+>Arquivamento</title>
+<variablelist>
+<varlistentry id="folder-archive">
+<term
+><menuchoice
+><guimenu
+>Pasta</guimenu
+><guimenuitem
+>Arquivar pasta...</guimenuitem
+></menuchoice
+></term>
+<listitem>
+<para
+>Esta funcionalidade também está disponível através da opção <guimenuitem
+>Arquivar pasta...</guimenuitem
+>, do menu de contexto aberto com o &RMB;. Isto irá <action
+>abrir uma caixa de diálogo</action
+> que permite-lhe criar um único arquivo com o conteúdo da pasta selecionada.</para>
+<para
+>O campo <guilabel
+>Pasta:</guilabel
+> mostra a pasta selecionada; caso queira alterar a pasta que será arquivada, clique ícone da mesma. A lista <guilabel
+>Formato:</guilabel
+> permite-lhe escolher um formato (as opções são: zip, tar, tar.bz2 e tar.gz). Se quiser alterar o nome ou local padrão, clique na pasta no fim do <guilabel
+>Arquivamento</guilabel
+>.</para>
+ <para
+>Assinale a opção <guilabel
+>Excluir a pasta e subpastas após a conclusão</guilabel
+> se desejar que tudo o que foi arquivado seja excluído do banco de dados do &kmail; após a arquivamento ter sido salvo. Por padrão, todas as subpastas serão arquivadas. Desmarque a opção <guilabel
+>Arquivar todas as subpastas</guilabel
+> se quiser que somente a pasta pai seja arquivada.</para>
+</listitem
+></varlistentry>
+<varlistentry id="auto-archive">
+<term
+><menuchoice
+><guimenu
+>Configurações</guimenu
+><guimenuitem
+>Configurar o arquivamento automático...</guimenuitem
+></menuchoice
+></term>
+<listitem>
+<para
+>Esta é uma ferramenta poderosa que pode ser usada para auxiliar a realização de cópias de segurança dos seus e-mails. Para mais detalhes, consulte <ulink url="help:/akonadi_archivemail_agent"
+>Arquivamento automático</ulink
+>.</para>
+</listitem>
+</varlistentry>
+<!-- <varlistentry id="archive-folder">
+<term
+><menuchoice
+><guimenu
+>Settings</guimenu
+><guimenuitem
+>Configure Folder Archive Agent...</guimenuitem
+></menuchoice
+></term>
+<listitem>
+<para
+>This feature allows you to archive single emails to a specified folder.</para>
+<para
+>Folder Archive can be enabled on a per account basis to allow you to archive individual emails through the right click menu.</para>
+<screenshot>
+<screeninfo
+>Screenshot of Folder Archive</screeninfo>
+  <mediaobject>
+    <imageobject>
+      <imagedata fileref="folderarchiveagent.png" format="PNG"/>
+    </imageobject>
+  </mediaobject>
+</screenshot>
+<para
+>Folder Archive is used to archive single emails to a specified folder. For instance, you need to archive all of
+those pesky bill receipts in one place. Folder Archive can easily accommodate those needs. <action
+>Start by
+using <menuchoice
+><guimenu
+>Settings</guimenu
+><guimenuitem
+>Configure Folder Archive Agent...</guimenuitem
+></menuchoice>
+in &kmail;'s reader window to open a dialog to set up the folder archive agent.</action>
+</para>
+
+<para
+>This dialog will have a tab for each of your configured accounts including Local Folders and you will need to configure all accounts that you wish to
+use this feature with. The first option allows you to enable/disable the folder archive agent. It is disabled by default, to enable check the <guilabel
+>Enable</guilabel>
+checkbox. You can set the location of your Archive folder by clicking the folder icon next to
+<guilabel
+>Folder:</guilabel
+> and selecting the folder you wish to use. For example, you could create
+a folder called <quote
+>bill receipts</quote
+> by clicking the <guibutton
+>New Subfolder...</guibutton
+> and typing <userinput
+>bill receipts</userinput
+> in
+the dialog. You may choose a folder location anywhere, &eg;.. a folder in your <quote
+>Local Folders</quote
+> or on your &IMAP; server.</para>
+<para>
+You have several choices on how the emails will be archived:
+</para>
+<variablelist id="archivefolder-options">
+  <varlistentry>
+  <term
+><guilabel
+>Unique folder</guilabel
+></term>
+  <listitem
+><para
+>Uses the selected folder sorted by date.</para
+></listitem>
+  </varlistentry>
+  <varlistentry>
+  <term
+><guilabel
+>Folder by months</guilabel
+></term>
+  <listitem
+><para
+>Creates new folders inside the selected folder by months.</para
+></listitem>
+  </varlistentry>
+  <varlistentry>
+  <term
+><guilabel
+>Folder by years</guilabel
+></term>
+  <listitem
+><para
+>Creates new folders inside the selected folder by years.</para
+></listitem>
+  </varlistentry>
+</variablelist>
+<para>
+Now when you receive a bill receipt, &RMB; the email and select <guimenuitem
+>Archive</guimenuitem
+> from the menu. The email will be archived
+into your configured archive folder for easy viewing later on.
+</para>
+</listitem>
+</varlistentry
+> --><!-- This feature is no longer available. @dcb2020295 -->
+</variablelist>
+</sect2>
+<sect2 id="exporting">
+<title
+>Exportando</title>
+<variablelist>
+<varlistentry id="settingsexport">
+<term
+><menuchoice
+><guimenu
+>Ferramentas</guimenu
+><guimenuitem
+>Importar/Exportar dados do &kmail;...</guimenuitem
+></menuchoice
+></term>
+<listitem>
+<para
+>Esta funcionalidade permite-lhe exportar as configurações e os e-mails locais em um arquivo compactado. Para mais detalhes, consulte <ulink url="help:/pimdataexporter"
+>exportador de dados pim</ulink
+>.</para>
+</listitem>
+</varlistentry>
+</variablelist>
+</sect2>
+</sect1>
+<sect1 id="import-restore">
+<title
+>Restaurar e importar no &kmail;</title>
+<para
+>Esta seção descreve a restauração de cópias de segurança e importação de dados no &kmail;.</para>
+
+<sect2 id="restore">
+<title
+>Restaurar os e-mails e definições a partir de cópias de segurança</title>
+<variablelist>
+<varlistentry id="settingsimport">
+<term
+><menuchoice
+><guimenu
+>Ferramentas</guimenu
+><guimenuitem
+>Exportar dados do &kmail;...</guimenuitem
+></menuchoice
+></term>
+<listitem>
+<para
+>Se você usou o exportador de dados PIM para criar uma cópia de segurança dos seus e-mails e/ou configurações locais, use-o novamente para restaurar os dados de volta para o &kmail;. Para mais detalhes, consulte <ulink url="help:/pimdataexporter"
+>Exportador de dados PIM</ulink
+>.</para>
+</listitem
+></varlistentry>
+</variablelist>
+</sect2>
+
+<sect2 id="importing-options">
+<title
+>Opções de importação no &kmail;</title>
+
+<para
+>O &kmail; tem um assistente de importação para tornar mais simples a transição de outro aplicativo de e-mail. </para>
+
+<variablelist>
+<varlistentry id="importing-import-wizard">
+<term
+><menuchoice
+><guimenu
+>Ferramentas</guimenu
+> <guimenuitem
+>Importar de outro cliente de e-mail...</guimenuitem
+> </menuchoice
+></term>
+<listitem>
+<para
+>Isso inicia o assistente de importação e tenta detectar automaticamente dados de outro aplicativo de e-mail. Caso os dados de e-mail que você deseja importar não sejam encontrados, use a opção de <guilabel
+>Seleção manual</guilabel
+>.</para>
+</listitem>
+</varlistentry>
+
+<varlistentry id="importing-import-manual">
+<term
+><menuchoice
+><guimenu
+>Arquivo</guimenu
+><guimenuitem
+><inlinemediaobject
+><imageobject
+><imagedata fileref="document-import.png" format="PNG"/> </imageobject
+></inlinemediaobject
+> Importar mensagens...</guimenuitem
+></menuchoice
+></term>
+<listitem>
+<para
+>Inicia o assistente de importação e permite que você selecione manualmente os dados desejados.</para
+></listitem>
+</varlistentry>
+</variablelist>
+
+<para
+>Por favor, leia a documentação <ulink url="help:/importwizard"
+>Assistente de Importação</ulink
+>para detalhes. </para>
+
+</sect2>
+
+</sect1>
+<sect1 id="multiple-accounts">
+<title
+>Usar Várias Contas</title>
+
+<para
+>As várias contas são usadas para verificar as mensagens em mais de um endereço de e-mail e/ou servidor. Selecione a opção <menuchoice
+><guimenu
+>Configurações</guimenu
+> <guimenuitem
+><inlinemediaobject
+><imageobject
+><imagedata fileref="configurebutton.png" format="PNG"/> </imageobject
+></inlinemediaobject
+> Configurar &kmail;...</guimenuitem
+></menuchoice
+> e clique na página <guilabel
+>Contas</guilabel
+> para adicionar ou alterar a sua configuração de contas. Veja a seção do <link linkend="getting-started"
+>Iniciando o Uso</link
+> para mais informações sobre as opções da página <guilabel
+>Contas</guilabel
+>.</para>
+
+<para
+>Para verificar as mensagens de uma conta em particular, use o submenu <menuchoice
+><guimenu
+>Arquivo</guimenu
+><guimenuitem
+><inlinemediaobject
+> <imageobject
+><imagedata fileref="mail-receive.png" format="PNG"/> </imageobject
+></inlinemediaobject
+> Verificar e-mail em</guimenuitem
+></menuchoice
+> para selecionar a conta a pesquisar. Você poderá também clicar com o &LMB; no ícone <guiicon
+><inlinemediaobject
+> <imageobject
+><imagedata fileref="mail-receive.png" format="PNG"/> </imageobject
+></inlinemediaobject
+> Verificar e-mail</guiicon
+> (na barra de ferramentas), durante algum tempo, para obter uma lista de contas.</para>
+
+</sect1>
+
+<sect1 id="pgp">
+<!-- This section is from Andreas Gungl, 2000-05-21, updated 2002-10-06 by Ingo Kloecker -->
+<!-- Edited and modified by D. Bryant 2020-10-22. -->
+<title
+>Assinando e criptografando mensagens com o <application
+>GnuPG</application
+></title>
+
+<!--
+<note
+><para
+>There have been major changes in the way &kmail; handles
+signing/encryption. The following introduction applies to the previous
+version of &kmail;. You can still read the introduction to get an overview
+about how to sign/encrypt messages, but the details, especially those of
+the configuration, will differ.</para
+></note>
+-->
+<para
+>Esta é uma breve introdução à configuração do suporte do &kmail; ao <application
+>GnuPG</application
+> (<application
+>&GNU; Privacy Guard</application
+>); ela dá também algumas sugestões sobre a utilização do <application
+>GnuPG</application
+>. É escrito para as pessoas que são principiantes nesta área; se você estiver familiarizado com a utilização do <application
+>GnuPG</application
+>, você poderá saltar a maior parte destes passos.</para>
+
+<para
+>Verifique também, por favor, as <link linkend="pgp-faq"
+>&FAQ; sobre o <application
+>GnuPG</application
+></link
+>.</para>
+
+<warning
+><para
+>Os anexos não serão assinados/criptografados se você estiver usando o suporte de OpenPGP incorporado. Para assinar/criptografar os anexos, você terá de instalar o GnuPG e algumas bibliotecas necessárias. Aí, poderá decidir, para cada anexo, se deseja criptografá-lo ou não. </para
+></warning>
+
+<!-- <warning
+><para
+>&kmail; has to rely on <application
+>GnuPG</application
+>'s
+output; this output is often different between different versions of
+<application
+>GnuPG</application
+>, so it is important that you test if encryption
+really works with your setup before you start using it seriously. &kmail; might
+<emphasis
+>not</emphasis
+> warn you if something fails - enable
+<guilabel
+>Show signed/encrypted text
+after composing</guilabel
+>.  </para
+></warning
+> --><!-- Removing this warning ... GnuPG is stable now. @dcb2020295 -->
+
+<para
+>Para configurar e usar o suporte do <application
+>GnuPG</application
+> no &kmail; é necessário ter o <application
+>GnuPG</application
+> instalado e configurado convenientemente. Claro que não é possível dar-lhe aqui uma introdução completa ao <application
+>GnuPG</application
+>. Iremos apenas mencionar os passos que você terá de fazer para colocar o <application
+>GnuPG</application
+> funcionando. Para mais detalhes, você deverá dar uma olhada no <ulink url="https://www.gnupg.org/docs.html#guides"
+>Manual de Privacidade da &GNU;</ulink
+>.</para>
+
+<para
+>É com certeza uma boa ideia estudar a documentação do GnuPG, assim como uma introdução à criptografia por chave pública. Desta maneira você poderá aprender bastante sobre os conceitos básicos que o ajudarão a compreender o que acontece. Também são discutidos na documentação vários tópicos relacionados com a segurança.</para>
+
+<sect2 id="pgp-preconditions">
+<title
+>Pré-condições</title>
+
+<para
+>O &kmail; espera que o executável do seu <application
+>GnuPG</application
+> se chame <command
+>gpg</command
+>. Se não for este o caso, basta criar uma ligação simbólica.</para>
+
+<para
+>Se você ainda não fez isso, você terá que criar um par de chaves (chave pública e privada) para a sua identidade. Você pode fazer isto usando o &kgpg;, o &kleopatra; ou usando a linha de comando: <userinput
+><command
+>gpg</command
+> <option
+>--gen-key</option
+></userinput
+>. Ou você pode pedir ao &kmail; para criar um novo par de chaves quando você criar uma nova conta de e-mail. A identidade (normalmente o seu nome seguido do seu endereço de e-mail entre sinais de menor e maior, como <userinput
+>José da Silva &lt;jose@exemplo.com&gt;</userinput
+>) e a senha são importantes para a cooperação entre o &kmail; e o <application
+>GnuPG</application
+>.</para>
+
+</sect2>
+
+<sect2 id="pgp-settings">
+<title
+>Configurações relacionadas com o <application
+>GnuPG</application
+> no &kmail;</title>
+
+<para
+>Selecione a aba <guilabel
+>Composição</guilabel
+> na página de configuração da <guilabel
+>Segurança</guilabel
+>. Nela, você irá encontrar as seguintes opções:</para>
+
+<variablelist>
+<!-- not in 2.0.96?
+<varlistentry>
+<term
+><guilabel
+>Encryption tool</guilabel
+></term>
+<listitem>
+<para
+>Here you can choose if you want to use <application
+>PGP</application
+>,
+<application
+>GnuPG</application
+> or no encryption
+software at all; of course, the program you select has to be
+installed on your system (it is also important to select the correct
+version.)</para>
+</listitem>
+</varlistentry>
+    --><!-- Gpg is used by default. @dcb2020296. -->
+
+<varlistentry>
+<term
+><guilabel
+>Sempre incluir o certificado da minha própria identidade ao criptografar e-mails</guilabel
+></term>
+<listitem>
+<para
+>Se esta opção estiver desligada e você quiser enviar uma mensagem criptografada para alguém, então você não poderá mais ler esta mensagem depois de compô-la e criptografá-la. Ative esta opção para manter as mensagens criptografadas legíveis para você também.</para>
+</listitem>
+</varlistentry>
+
+<varlistentry>
+<term
+><guilabel
+>Armazenar as mensagens criptografadas enviadas</guilabel
+></term>
+<listitem>
+<para
+>Quando esta opção estiver selecionada, as mensagens enviadas serão armazenadas criptografadas, tal como foram enviadas. Isso não é recomendado, pois você não poderá mais ler as mensagens se um certificado necessário expirar. (Observe que as chaves GPG geralmente não expiram; esta precaução é relevante principalmente para usuários de certificados x.509.)</para>
+</listitem>
+</varlistentry>
+
+<varlistentry>
+<term
+><guilabel
+>Sempre mostrar as chaves de criptografia para aprovação</guilabel
+></term>
+<listitem>
+<para
+>Isto irá abrir sempre uma janela que lhe permite escolher as chaves usadas para cada destinatário quando estiver enviando uma mensagem criptografada. Se esta opção estiver desligada, o &kmail; irá mostrar esta janela apenas se não conseguir achar uma chave para um destinatário ou quando existirem preferências de criptografia em conflito ou indefinidas.</para>
+</listitem>
+</varlistentry>
+
+<varlistentry>
+<term
+><guilabel
+>Ao salvar como rascunho, sempre assine/criptografe conforme indicado</guilabel
+></term>
+<listitem
+><para
+>Se esta opção estiver ativada, o &kmail; irá criptografar (e/ou assinar) automaticamente as mensagens que você salvar na pasta <guilabel
+>rascunhos</guilabel
+> (quando você especificar assinatura/criptografia).</para
+></listitem>
+</varlistentry>
+
+<varlistentry>
+<term
+><guilabel
+>Mostrar o indicador de assinatura/criptografia no editor</guilabel
+></term>
+<listitem
+><para
+>Se esta opção estiver ativada, o &kmail; exibirá um indicador na janela do compositor para informá-lo de que esta mensagem será assinada/criptografada sempre que isso ocorrer.</para
+></listitem>
+</varlistentry>
+
+</variablelist>
+
+<para
+>Agora que configurou a ferramenta de criptografia, você tem que dizer ao &kmail; qual chave de OpenPGP deseja usar para assinar e para criptografar as mensagens. Para fazer isso, vá para a <link linkend="configure-identity"
+>Configuração das Identidades</link
+> e indique a chave a ser usada na aba <guilabel
+>Criptografia</guilabel
+> da configuração da identidade.</para>
+
+<para
+>Agora você será capaz de assinar as mensagens enviadas. Para permitir às pessoas enviarem mensagens criptografadas para você e para deixá-las verificar a sua assinatura, você precisa enviar-lhes a sua chave pública ou enviar a sua chave pública para um servidor de chaves de <application
+>GnuPG</application
+> público (para as que as pessoas possam obter a sua chave a partir daí). Para enviar as mensagens criptografadas para outras pessoas ou para verificar as mensagens assinadas por elas, você também precisa das chaves públicas delas. Você poderá pesquisar por chaves públicas num servidor público de chaves de <application
+>GnuPG</application
+>. Ou você pode pedir a seus amigos que lhes enviem uma ou mais de suas chaves públicas.</para>
+
+</sect2>
+
+<sect2 id="pgp-sign-your-messages">
+<title
+>Assinar suas mensagens</title>
+
+<para
+>Componha sua mensagem normalmente na janela do compositor. Antes de enviar a mensagem, marque o ícone <guibutton
+><inlinemediaobject
+> <imageobject
+><imagedata fileref="document-edit.png" format="PNG"/> </imageobject
+></inlinemediaobject
+> Assinar</guibutton
+> na barra de ferramentas da janela de composição, ou selecione <menuchoice
+> <guimenu
+>Opções</guimenu
+><guimenuitem
+><inlinemediaobject
+><imageobject
+> <imagedata fileref="document-edit.png" format="PNG"/></imageobject
+> </inlinemediaobject
+> Assinar mensagem</guimenuitem
+></menuchoice
+>. Em seguida, você poderá enviar a mensagem. A identidade que você está usando para escrever a mensagem atual precisa estar conectada a uma <guilabel
+>chave OpenPGP</guilabel
+> na seção <guilabel
+>Identidade</guilabel
+> da janela <guilabel
+>Configurar</guilabel
+>. Para assinar a mensagem, o &kmail; precisa da sua senha <application
+>GnuPG</application
+>. Você pode ser solicitado a fornecê-la ou, se já a tiver fornecido ao &kmail;, a mensagem será assinada automaticamente.</para>
+
+</sect2>
+
+<sect2 id="pgp-encrypt-your-messages">
+<title
+>Criptografar suas mensagens</title>
+
+<para
+>Para enviar uma mensagem criptografada para alguém cuja chave pública esteja em seu chaveiro GPG, basta criar a mensagem na janela do compositor. Antes de enviar a mensagem, marque a opção <guibutton
+><inlinemediaobject
+><imageobject
+> <imagedata fileref="document-decrypt.png" format="PNG"/> </imageobject
+></inlinemediaobject
+> Criptografar</guibutton
+> na barra de ferramentas da janela do compositor (ou selecione <menuchoice
+> <guimenu
+>Opções</guimenu
+><guimenuitem
+><inlinemediaobject
+><imageobject
+> <imagedata fileref="document-decrypt.png" format="PNG"/> </imageobject
+></inlinemediaobject
+> Criptografar mensagem</guimenuitem
+></menuchoice
+>). Em seguida, envie a mensagem.</para>
+
+<para
+>Se você selecionou o botão <guibutton
+><inlinemediaobject
+><imageobject
+> <imagedata fileref="document-decrypt.png" format="PNG"/> </imageobject
+></inlinemediaobject
+> Criptografar</guibutton
+> e o &kmail; não conseguir encontrar uma chave correspondente para um destinatário, ele permitirá que você modifique seu chaveiro antes de tentar novamente. Se o &kmail; encontrar mais de uma chave confiável para um destinatário, ele exibirá uma lista contendo todas as chaves correspondentes para este destinatário. Em ambos os casos, você pode selecionar a(s) chave(s) que devem ser usadas para criptografar esta mensagem para o destinatário em questão.</para>
+
+<para
+>Se você estiver usando uma chave pela primeira vez, se houver preferências de criptografia conflitantes ou se a opção <guilabel
+>Sempre mostrar as chaves de criptografia para aprovação</guilabel
+> estiver selecionada na seção <guilabel
+>Segurança</guilabel
+> da janela de configuração do &kmail;, a janela <guilabel
+>Aprovação da chave de criptografia</guilabel
+> será exibida. Você pode selecionar chaves diferentes para os destinatários e definir a <guilabel
+>Preferência de criptografia</guilabel
+> para cada destinatário. A opção <guilabel
+>Criptografar sempre que a criptografia for possível</guilabel
+> (na aba <guilabel
+>Criptografia</guilabel
+> da janela <menuchoice
+><guimenu
+>Configurações</guimenu
+><guimenuitem
+>Configurar &kmail;...</guimenuitem
+></menuchoice
+>), criptografará automaticamente sua mensagem se houver uma chave confiável para cada destinatário.</para>
+
+<para
+>Como foi mencionado acima, você não será capaz de ler as suas próprias mensagens criptografadas que enviou se não tiver assinalado a opção <guilabel
+>Quando criptografar os e-mails, sempre criptografar para o certificado da minha própria identidade</guilabel
+> da página de <guilabel
+>Segurança</guilabel
+> da configuração.</para>
+
+</sect2>
+
+<sect2 id="pgp-send-your-public-key">
+<title
+>Enviar sua Chave Pública</title>
+
+<para
+>Prepare uma mensagem para a pessoa para quem deseja enviar a sua chave pública. Depois escolha, no menu da janela do compositor, a opção <menuchoice
+><guimenu
+>Anexar</guimenu
+><guimenuitem
+>Anexar chave pública</guimenuitem
+></menuchoice
+>. Isto irá anexar sua chave pública - a que você está usando atualmente - à mensagem.</para>
+
+<para
+>Lembre-se de que não é totalmente seguro apenas assinar a mensagem para garantir que o destinatário receba a chave correta. Pode haver (possivelmente) um ataque "homem no meio": alguém pode interceptar sua mensagem, alterar a chave anexada e, em seguida, assinar a mensagem com essa outra chave. O destinatário deve verificar a chave anexada comparando a impressão digital da chave com a que ele recebeu de você de forma segura. Como alternativa, basta pedir a ele que use a chave que recebeu para compor e enviar uma mensagem criptografada de volta para você. Se sua chave secreta descriptografar essa mensagem, ele terá uma cópia da sua chave pública. Consulte a documentação do <application
+>GnuPG</application
+> para obter mais detalhes.</para>
+
+</sect2>
+
+<sect2 id="pgp-you-received-an-encrypted-message">
+<title
+>Você recebeu uma mensagem criptografada</title>
+
+<para
+>Tudo o que tem que fazer é selecionar a mensagem no &kmail;. Será pedida a sua senha. Então, o &kmail; irá tentar descriptografar a mensagem e mostrar-lhe o texto simples se a mensagem foi criptografada com a sua chave pública. Caso contrário, você não será capaz de lê-la. Por padrão, o &kmail; guarda as mensagens criptografadas, por isso ninguém conseguirá ler estas mensagens sem conhecer a sua senha de criptografia ou, no mínimo, sua senha de login.</para>
+
+</sect2>
+
+<sect2 id="pgp-receiving-a-public-key">
+<title
+>Recebendo uma chave pública</title>
+
+<para
+>Você poderá receber uma chave pública como anexo ou via HTTP, FTP ou um disquete. Antes de poder usar esta chave para criptografar uma mensagem para o dono da chave, você deverá verificá-la (analisar a sua impressão digital ou ver as assinaturas de confiança); aí, você poderá adicionar esta chave ao seu chaveiro público se digitar <userinput
+><command
+>gpg</command
+> <option
+>--import</option
+> <replaceable
+>arquivo</replaceable
+></userinput
+> na linha de comando. Se a chave não estiver certificada com uma assinatura de confiança, você não poderá usá-la para criptografar as mensagens, a menos que tenha assinado a chave com a sua própria chave. </para>
+
+</sect2>
+
+</sect1>
+
+<sect1 id="the-anti-spam-wizard">
+<title
+>O assistente de anti-spam</title>
+
+<sect2 id="spam-wizard-basics">
+<title
+>Fundamentos</title>
+
+<para
+>O &kmail; não tem uma solução de detecção de lixo incorporada: os desenvolvedores acreditam que o uso de ferramentas externas especializadas é a melhor abordagem. O &kmail; usa estas ferramentas através da sua arquitetura de filtros flexível. O assistente de anti-spam ajuda-o na configuração inicial do filtro. </para>
+
+<variablelist>
+<varlistentry>
+<term
+>O que o assistente poderá fazer por você?</term>
+<listitem>
+<para
+>Ele irá fornecer-lhe algumas opções sobre como deseja que a filtragem de lixo seja feita. Depois disso, irá criar automaticamente as regras de filtragem apropriadas. </para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+>Quais são as limitações do assistente?</term>
+<listitem>
+<para
+>Tudo o que ele pode fazer é configurar os filtros para você; ele fornecerá uma configuração padrão. Modificações manuais que foram aplicadas a filtros anti-spam existentes não são reconhecidas. Em vez disso, esses filtros são sobrescritos pelo assistente. </para>
+</listitem>
+</varlistentry>
+</variablelist>
+
+<para
+>Você pode ativar o assistente através de <menuchoice
+><guimenu
+>Ferramentas</guimenu
+> <guisubmenu
+>Assistente anti-spam...</guisubmenu
+></menuchoice
+>. Se esta opção não estiver disponível, clique em <menuchoice
+><guimenu
+>Configurações</guimenu
+><guisubmenu
+>Configurar &kmail;...</guisubmenu
+><guimenuitem
+>Plugins</guimenuitem
+></menuchoice
+> e marque a caixa ao lado de <guilabel
+>Anti-spam</guilabel
+>. Você será solicitado a reiniciar o &kmail;; ao fazer isso, o assistente aparecerá no menu <guilabel
+>Ferramentas</guilabel
+>.</para>
+
+<para
+>O assistente pesquisa por ferramentas anti-spam conhecidas em seu computador. É também possível usar os resultados da verificação de spam do seu provedor pela avaliação das informações do cabeçalho que foram adicionadas às mensagens. Você pode deixar o assistente preparar o &kmail; para usar uma ou mais ferramentas ao mesmo tempo. No entanto, observe que as operações das ferramentas anti-spam normalmente consumem tempo. O &kmail; pode parecer congelado durante a pesquisa por mensagens de spam, podendo encontrar problemas com a responsividade do &kmail;. Considere a exclusão das regras de filtragem criadas pelo assistente se a filtragem tornar-se muito lenta. (Este era um problema com hardware mais antigo. Provavelmente não afetará máquinas mais modernas.)</para>
+<para
+>Seguem algumas observações sobre algumas ferramentas anti-spam.</para>
+
+<variablelist>
+<varlistentry>
+  <term
+>Bogofilter</term>
+<listitem>
+<para
+>O Bogofilter é um filtro bayesiano, o que significa que sua detecção de spam se baseia em uma fase inicial de treinamento. Por outro lado, ele é uma ferramenta bem rápida. Por isso é recomendado para pessoas que desejem principalmente ter uma rápida detecção de spam, e que não se preocupem com um pouco de treinamento inicial, antes da taxa de detecção aumentar significativamente. </para>
+</listitem>
+</varlistentry>
+<varlistentry>
+  <term
+>SpamAssassin</term>
+<listitem>
+<para
+>O SpamAssassin é uma ferramenta muito complexa para combate ao spam. Apesar do seu comportamento depender pesadamente de sua configuração, ela pode detectar spam muito bem, sem qualquer treinamento. No entanto, pesquisar uma mensagem leva um pouco mais de tempo, se comparado com os filtros puramente bayesianos. Digamos que ele não é a ferramenta para pessoas sem algum conhecimento básico sobre as capacidades do SpamAssassin. </para>
+</listitem>
+</varlistentry>
+<varlistentry>
+  <term
+>Annoyance Filter</term>
+<listitem>
+<para
+>Apesar de não ser frequentemente usado algumas distribuições o disponibilizam. Ele é claramente uma ferramenta para especialistas. </para>
+</listitem>
+</varlistentry>
+<varlistentry>
+  <term
+>Filtro de Spam GMX</term>
+<listitem>
+<para
+>Se você obtém seus e-mails através do provedor GMX freemail, suas mensagens já passaram por verificação de spam. O resultado deste processo é documentado em um campo especial do cabeçalho de cada mensagem. É possível usar o conteúdo deste campo de cabeçalho para filtrar spam. Há muito pouca lentidão na filtragem quando esta ferramenta é usada, pois as mensagens já foram processadas pelo servidor de e-mail externo. </para>
+</listitem>
+</varlistentry>
+</variablelist>
+
+
+</sect2>
+
+<sect2 id="spam-wizard-advanced">
+<title
+>Avançado</title>
+
+<para
+>O &kmail; pode usar várias ferramentas externas para detectar mensagens de spam; ele tentará procurar automaticamente quais ferramentas estão instaladas no seu sistema e irá mostrá-las em uma lista. A lista será ordenada pela velocidade média do processo de filtragem das ferramentas. Você poderá marcar as ferramentas que deseja usar no &kmail; para detecção de spam. Se você quiser mais opções, basta fechar o assistente, instalar uma nova ferramenta e, em seguida, reiniciar o assistente. </para>
+
+<para
+>Se tiver marcado pelo menos uma ferramenta, o &kmail; será capaz de fornecer filtros que permitem a classificação das mensagens como spam ou não-spam. Ele também fornecerá ações para permitir-lhe a classificação manual das mensagens. Estas ações estarão disponíveis através do menu<menuchoice
+><guimenu
+>Mensagem</guimenu
+><guisubmenu
+>Aplicar filtro &gt;</guisubmenu
+></menuchoice
+> e por meio de um par de ícones da barra de ferramentas. Se alguma das ferramentas selecionadas suportarem filtragem Bayesian (&ie;, um método para detecção de spam, baseado em análise estatística das mensagens), estas mensagens não serão apenas marcadas, mas também transferidas para as ferramentas, de modo que aprendam e possam melhorar as taxas de detecção. </para>
+
+<para
+>Na segunda página, você poderá selecionar algumas ações adicionais a serem realizadas no &kmail;, relacionadas às mensagens de spam: se quiser que as mensagens detectadas como spam sejam movidas para certa pasta, selecione a pasta apropriada e marque a opção <guilabel
+>Mover spam conhecido para:</guilabel
+>; se as mensagens detectadas como spam devem ser adicionalmente marcadas como lidas, marque a opção <guilabel
+>Marcar como lidas as mensagens de spam detectadas</guilabel
+>. </para>
+
+<para
+>Selecionando pelo menos uma das ferramentas disponíveis, será possível concluir a configuração do assistente de filtragem. O assistente não levará em consideração nenhum filtro que já existe, mas adicionará novos filtros ou atualizará os existentes. Em qualquer caso, você pode verificar o resultado deste processo na <link linkend="filter-dialog"
+>Janela do filtro</link
+>. O assistente também criará botões na barra de ferramentas para marcar as mensagens como spam ou não-spam. Lembre-se de que a classificação de mensagens como spam irá também mover essas mensagens para a pasta especificada para as mensagens de spam, caso tenha selecionado a opção <quote
+>spam</quote
+>. </para>
+
+</sect2>
+
+<sect2 id="spam-wizard-details">
+<title
+>Mais alguns detalhes para os usuários avançados</title>
+
+<para
+>O assistente usa a informação gravada num arquivo de configuração especial chamado <filename
+>kmail.antispamrc</filename
+> (gravado no diretório de configuração global e local do &kde;). Ele irá verificar primeiro o arquivo de configuração global e depois o local. Se o arquivo de configuração local contiver uma entrada com um número de versão mais recente, os dados de configuração do arquivo local (para essa ferramenta) serão usados, permitindo que administradores e usuários atualizem a configuração do assistente. </para>
+
+<para
+>A detecção local de mensagens com spam é obtida com a criação de ações <guilabel
+>Enviar através</guilabel
+>, por ferramenta, dentro de um filtro especial. Outro filtro contém as regras para verificar as mensagens com spam detectadas e as ações para marcá-las e (opcionalmente, dependendo da escolha no assistente) movê-las para uma pasta. Ambos os filtros são configurados para serem aplicados nas mensagens recebidas e na filtragem manual. </para>
+
+<para
+>São necessários dois filtros para a classificação das mensagens como spam ou não-spam. Eles contêm ações para marcar as mensagens apropriadamente. Como mencionado acima, o filtro para classificação como spam tem outra ação adicional para mover as mensagens para uma pasta predefinida. Se as ferramentas selecionadas suportarem a filtragem Bayesiana, o assistente irá criar ações de filtragem adicionais para passar as mensagens para as ferramentas (via <guilabel
+>Executar comando</guilabel
+>) no modo de aprendizagem apropriado. </para>
+
+<para
+>Se você deseja ajustar o processo de filtragem, você deve estar interessado no capítulo sobre <link linkend="filter-optimization"
+>Otimização de Filtros</link
+>.</para>
+
+</sect2>
+
+</sect1>
+
+<sect1 id="the-anti-virus-wizard">
+<title
+>O Assistente de antivírus</title>
+
+<sect2 id="virus-wizard-basics">
+<title
+>Fundamentos</title>
+
+<para
+>O &kmail; não tem uma solução de detecção de vírus incorporada: os desenvolvedores acreditam que o uso de ferramentas externas especializadas é a melhor abordagem. O &kmail; usa estas ferramentas através da sua arquitetura de filtros flexível. O assistente de antivírus ajuda-o na configuração inicial do filtro. </para>
+
+<variablelist>
+<varlistentry>
+<term
+>O que o assistente poderá fazer por você?</term>
+<listitem>
+<para
+>Ele fornece-lhe algumas opções sobre como deseja que a filtragem de vírus seja feita. Depois disso, irá criar automaticamente as regras de filtragem apropriadas. </para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term
+>Quais são as limitações do assistente?</term>
+<listitem>
+<para
+>Tudo o que ele pode fazer é configurar os filtros para você; ele fornecerá uma configuração padrão. Modificações manuais que foram aplicadas a filtros antivírus existentes não são reconhecidas. Em vez disso, esses filtros são sobrescritos pelo assistente. </para>
+</listitem>
+</varlistentry>
+</variablelist>
+
+<para
+>Você pode ativar o assistente através de <menuchoice
+><guimenu
+>Ferramentas</guimenu
+> <guisubmenu
+>Assistente antivírus...</guisubmenu
+></menuchoice
+>. Se esta opção não estiver disponível, clique em <menuchoice
+><guimenu
+>Configurações</guimenu
+><guisubmenu
+>Configurar &kmail;...</guisubmenu
+><guimenuitem
+>Plugins</guimenuitem
+></menuchoice
+> e marque a caixa ao lado de <guilabel
+>Antivírus</guilabel
+>. Você será solicitado a reiniciar o &kmail;; ao fazer isso, o assistente aparecerá no menu <guilabel
+>Ferramentas</guilabel
+>.</para>
+
+</sect2>
+
+<sect2 id="virus-wizard-advanced">
+<title
+>Avançado</title>
+
+<para
+>O assistente de antivírus funciona exatamente como o <link linkend="the-anti-spam-wizard"
+>Assistente anti-spam</link
+>. O &kmail; pode usar diversas ferramentas externas para detectar mensagens que contenham vírus. Ele determinará quais dessas ferramentas estão instaladas no seu sistema e mostrará os resultados da pesquisa. Você pode marcar as ferramentas que deseja que o &kmail; use para detecção de vírus. Se quiser mais opções, basta fechar o assistente, instalar uma nova ferramenta e reiniciar o assistente. </para>
+
+<para
+>Se você escolheu pelo menos uma ferramenta, será possível selecionar as ações a serem feitas no &kmail;, relacionadas às mensagens com vírus. Para que o &kmail; detecte as mensagens com vírus, você deverá assinalar a opção <guilabel
+>Verificar mensagens usando as ferramentas antivírus</guilabel
+>. Se quiser que as mensagens infectadas por um vírus sejam movidas para uma determinada pasta, selecione a pasta apropriada e assinale a opção <guilabel
+>Mover mensagens detectadas com vírus detectadas para a pasta selecionada</guilabel
+>. Se as mensagens detectadas com vírus deverão ser adicionalmente marcadas como lidas, então marque a opção <guilabel
+>Marcar adicionalmente as mensagens com vírus como lidas</guilabel
+>. </para>
+
+<para
+>Selecionando pelo menos uma destas opções será possível finalizar a configuração do assistente de filtragem. O assistente não irá considerar nenhuma regra de filtragem existente, mas adicionará novas regras. Em qualquer caso, você pode verificar o resultado deste processo na <link linkend="filter-dialog"
+>Janela do filtro</link
+>. </para>
+
+</sect2>
+
+<sect2 id="virus-wizard-details">
+<title
+>Detalhes</title>
+
+<para
+>O assistente usa a informação gravada num arquivo de configuração especial chamado <filename
+>kmail.antivirusrc</filename
+> (gravado no diretório de configuração global e local do &kde;). Se o arquivo de configuração local contiver uma entrada com um número de versão mais recente, os dados de configuração do arquivo local (para essa ferramenta) serão usados, permitindo que administradores e usuários atualizem a configuração do assistente. </para>
+
+<para
+>A detecção local de mensagens com vírus é obtida com a criação de ações <guilabel
+>Enviar através</guilabel
+>, por ferramenta, dentro de um filtro especial. Outro filtro contém as regras para verificar as mensagens infectadas e as ações para marcá-las e (opcionalmente, dependendo da escolha no assistente) movê-las para uma pasta. Ambos os filtros são configurados para serem aplicados nas mensagens recebidas e na filtragem manual. </para>
+
+</sect2>
+
+</sect1>
+
+</chapter>

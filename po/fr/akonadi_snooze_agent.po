@@ -1,0 +1,100 @@
+# SPDX-FileCopyrightText: 2026 Xavier Besnard <xavier.besnard@kde.org>
+msgid ""
+msgstr ""
+"Project-Id-Version: kmail\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-11-05 00:56+0000\n"
+"PO-Revision-Date: 2026-10-28 09:10+0100\n"
+"Last-Translator: Xavier Besnard <xavier.besnard@kde.org>\n"
+"Language-Team: fr\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"X-Generator: Lokalize 26.08.1\n"
+
+#: snoozeagent.cpp:38
+#, kde-format
+msgid "Snooze Agent"
+msgstr "Agent de répétition"
+
+#: snoozeagent.cpp:172
+#, kde-format
+msgid "Snoozed"
+msgstr "Mis en sommeil"
+
+#: snoozeconfigurewidget.cpp:54
+#, kde-format
+msgctxt "@action:button"
+msgid "Remove"
+msgstr "Supprimer"
+
+#: snoozeconfigurewidget.cpp:55
+#, kde-format
+msgctxt "@action:button"
+msgid "Wake Up Now"
+msgstr "Se réveiller maintenant"
+
+#: snoozeconfigurewidget.cpp:64
+#, kde-format
+msgctxt "@title:column send mail from"
+msgid "From"
+msgstr "De"
+
+#: snoozeconfigurewidget.cpp:65
+#, kde-format
+msgctxt "@title:column mail subject"
+msgid "Subject"
+msgstr "Objet"
+
+#: snoozeconfigurewidget.cpp:66
+#, kde-format
+msgctxt "@title:column when the message comes back"
+msgid "Wake Up"
+msgstr "Se réveiller"
+
+#: snoozeconfigurewidget.cpp:136
+#, kde-format
+msgid ""
+"Do you want to unsnooze the selected message?\n"
+"It will come back without notification."
+msgid_plural ""
+"Do you want to unsnooze the %1 selected messages?\n"
+"They will come back without notification."
+msgstr[0] ""
+"Voulez-vous annuler le rappel automatique du message sélectionné ? \n"
+"Il sera représenté sans notification."
+msgstr[1] ""
+"Voulez-vous annuler le rappel automatique des %1 messages sélectionnés ? \n"
+"Ils seront représentés sans notification."
+
+#: snoozeconfigurewidget.cpp:139
+#, kde-format
+msgctxt "@title:window"
+msgid "Unsnooze Messages"
+msgstr "Annuler la répétition des messages"
+
+#: snoozeconfigurewidget.cpp:140
+#, kde-format
+msgctxt "@action:button"
+msgid "Unsnooze"
+msgstr "Réveiller"
+
+#: snoozeconfigurewidget.cpp:177
+#, kde-format
+msgctxt "@action"
+msgid "Show Message"
+msgstr "Afficher le message"
+
+#: snoozeconfigurewidget.cpp:180
+#, kde-format
+msgctxt "@action"
+msgid "Wake Up Now"
+msgstr "Se réveiller maintenant"
+
+#: snoozeconfigurewidget.cpp:182
+#, kde-format
+msgctxt "@action"
+msgid "Unsnooze"
+msgstr "Réveiller"

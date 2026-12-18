@@ -1,0 +1,110 @@
+# Chinese translations for kmail package
+# kmail 套件的正體中文翻譯.
+# Copyright (C) 2019 This file is copyright:
+# This file is distributed under the same license as the kmail package.
+# Automatically generated, 2019.
+#
+# SPDX-FileCopyrightText: 2023-2026 Kisaragi Hiu <mail@kisaragi-hiu.com>
+msgid ""
+msgstr ""
+"Project-Id-Version: kmail\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-12-06 01:08+0000\n"
+"PO-Revision-Date: 2026-08-04 08:08+0900\n"
+"Last-Translator: Kisaragi Hiu <mail@kisaragi-hiu.com>\n"
+"Language-Team: Traditional Chinese <zh-l10n@lists.slat.org>\n"
+"Language: zh_TW\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Lokalize 26.11.70\n"
+
+#, kde-format
+msgctxt "NAME OF TRANSLATORS"
+msgid "Your names"
+msgstr "Kisaragi Hiu"
+
+#, kde-format
+msgctxt "EMAIL OF TRANSLATORS"
+msgid "Your emails"
+msgstr "mail@kisaragi-hiu.com"
+
+#: main.cpp:30 main.cpp:32
+#, kde-format
+msgid "KMail Assistant for refreshing settings"
+msgstr "用來重新整理設定的 KMail 助理"
+
+#: main.cpp:34
+#, kde-format
+msgid "© 2019-2026 Laurent Montel <montel@kde.org>"
+msgstr "© 2019-2026 Laurent Montel <montel@kde.org>"
+
+#: main.cpp:35
+#, kde-format
+msgctxt "@info:credit"
+msgid "Laurent Montel"
+msgstr "Laurent Montel"
+
+#: main.cpp:35
+#, kde-format
+msgid "Author"
+msgstr "作者"
+
+#: refreshsettingsassistant.cpp:23
+#, kde-format
+msgctxt "@title:window"
+msgid "KMail Refresh Settings"
+msgstr "KMail 重新整理設定"
+
+#: refreshsettingsassistant.cpp:41
+#, kde-format
+msgid "Warning"
+msgstr "警告"
+
+#: refreshsettingsassistant.cpp:45
+#, kde-format
+msgid "Clean up Settings"
+msgstr "清理設定"
+
+#: refreshsettingsassistant.cpp:49
+#, kde-format
+msgid "Finish"
+msgstr "完成"
+
+#: refreshsettingscleanuppage.cpp:24
+#, kde-format
+msgctxt "@action:button"
+msgid "Clean"
+msgstr "清理"
+
+#: refreshsettingscleanuppage.cpp:57
+#, kde-format
+msgid "Remove obsolete \"TipOfDay\" settings: Done"
+msgstr "移除過時的「每日小祕訣」設定：完成"
+
+#: refreshsettingscleanuppage.cpp:73
+#, kde-format
+msgid "Delete Dialog settings in file `%1`: Done"
+msgstr "刪除檔案 `%1` 中的對話框設定：完成"
+
+#: refreshsettingscleanuppage.cpp:89
+#, kde-format
+msgid "Delete Filters settings in file `%1`: Done"
+msgstr "刪除檔案 `%1` 中的過濾器設定：完成"
+
+#: refreshsettingscleanuppage.cpp:109
+#, kde-format
+msgid "Clean Folder Settings in setting file `%1`: Done"
+msgstr "清理設定檔案 `%1` 中的資料夾設定：完成"
+
+#: refreshsettingscleanuppage.cpp:162
+#, kde-format
+msgid "Clean Dialog Size in setting file `%1`: Done"
+msgstr "清理設定檔案 `%1` 中的對話框大小：完成"
+
+#: refreshsettingsfirstpage.cpp:20
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Please close KMail/Kontact before using it."
+msgstr "請先關閉 KMail 和 Kontact 再使用它。"

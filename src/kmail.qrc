@@ -1,0 +1,8 @@
+<RCC>
+    <qresource prefix="/kxmlgui5/kmail2">
+        <file>kmail_part.rc</file>
+        <file>kmcomposerui.rc</file>
+        <file>kmmainwin.rc</file>
+        <file>kmreadermainwin.rc</file>
+    </qresource>
+</RCC>

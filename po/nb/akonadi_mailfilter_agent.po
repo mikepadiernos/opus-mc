@@ -1,0 +1,209 @@
+# Translation of akonadi_mailfilter_agent to Norwegian Bokmål
+#
+# Bjørn Steensrud <bjornst@skogkatt.homelinux.org>, 2011, 2012, 2013, 2015.
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-12-05 18:52+0000\n"
+"PO-Revision-Date: 2015-02-07 19:02+0100\n"
+"Last-Translator: Bjørn Steensrud <bjornst@skogkatt.homelinux.org>\n"
+"Language-Team: Norwegian Bokmål <l10n-no@nuug.no>\n"
+"Language: nb\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: Lokalize 1.5\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Environment: kde\n"
+"X-Accelerator-Marker: &\n"
+"X-Text-Markup: kde4\n"
+
+#: filterlogdialog.cpp:48
+#, kde-format
+msgctxt "@action:button"
+msgid "Share…"
+msgstr ""
+
+#: filterlogdialog.cpp:50
+#, kde-format
+msgctxt "@title:window"
+msgid "Filter Log Viewer"
+msgstr ""
+
+#: filterlogdialog.cpp:72
+#, fuzzy, kde-format
+msgctxt "@option:check"
+msgid "&Log filter activities"
+msgstr "&Logg filteraktiviteter"
+
+#: filterlogdialog.cpp:77
+#, kde-format
+msgid ""
+"You can turn logging of filter activities on and off here. Of course, log "
+"data is collected and shown only when logging is turned on. "
+msgstr ""
+"Her kan du slå av og på logging av filteraktiviteter. Loggdata blir "
+"naturligvis bare samlet og vist hvis logging er slått på."
+
+#: filterlogdialog.cpp:98
+#, kde-format
+msgid "Logging Details"
+msgstr "Loggedetaljer"
+
+#: filterlogdialog.cpp:105
+#, fuzzy, kde-format
+msgctxt "@option:check"
+msgid "Log pattern description"
+msgstr "Beskrivelse av loggmønster"
+
+#: filterlogdialog.cpp:110
+#, fuzzy, kde-format
+msgctxt "@option:check"
+msgid "Log filter &rule evaluation"
+msgstr "Logg behandling av filter&regler"
+
+#: filterlogdialog.cpp:115
+#, kde-format
+msgid ""
+"You can control the feedback in the log concerning the evaluation of the "
+"filter rules of applied filters: having this option checked will give "
+"detailed feedback for each single filter rule; alternatively, only feedback "
+"about the result of the evaluation of all rules of a single filter will be "
+"given."
+msgstr ""
+"Du kan styre tilbakemeldingene i loggen om hvordan reglene i de anvendte "
+"filtrene brukes: hvis dette er slått på blir det gitt detaljert informasjon "
+"om hver enkelt filterregel, ellers blir det bare meldt om resultatet av alle "
+"regler i hvert enkelt filter."
+
+#: filterlogdialog.cpp:122
+#, fuzzy, kde-format
+msgctxt "@option:check"
+msgid "Log filter pattern evaluation"
+msgstr "Logg behandling av filtermønstre"
+
+#: filterlogdialog.cpp:127
+#, fuzzy, kde-format
+msgctxt "@option:check"
+msgid "Log filter actions"
+msgstr "Logg filterhandlinger"
+
+#: filterlogdialog.cpp:137
+#, fuzzy, kde-format
+msgctxt "@label:textbox"
+msgid "Log size limit:"
+msgstr "Maksimal størrelse for loggen:"
+
+#: filterlogdialog.cpp:145
+#, kde-format
+msgid " KB"
+msgstr " KB"
+
+#: filterlogdialog.cpp:146
+#, kde-format
+msgctxt "@label:spinbox Set the size of the logfile to unlimited."
+msgid "unlimited"
+msgstr "ubegrenset"
+
+#: filterlogdialog.cpp:149
+#, kde-format
+msgid ""
+"Collecting log data uses memory to temporarily store the log data; here you "
+"can limit the maximum amount of memory to be used: if the size of the "
+"collected log data exceeds this limit then the oldest data will be discarded "
+"until the limit is no longer exceeded. "
+msgstr ""
+"Det brukes minne for å lagre loggdata midlertidig, her kan du begrense hvor "
+"mye minne som skal brukes: hvis de innsamlede loggdata går ut over denne "
+"størrelsen blir de eldste dataene slettet til grensen ikke er overskredet "
+"lenger. "
+
+#: filterlogdialog.cpp:335
+#, kde-format
+msgid ""
+"Could not write the file %1:\n"
+"\"%2\" is the detailed error description."
+msgstr ""
+"Klarte ikke skrive fila %1:\n"
+"«%2» er detaljert feilbeskrivelse."
+
+#: filterlogdialog.cpp:339
+#, fuzzy, kde-format
+msgctxt "@title:window"
+msgid "KMail Error"
+msgstr "KMail-feil"
+
+#: filtermanager.cpp:97
+#, kde-format
+msgid "Filtering message %1 of %2"
+msgstr "Filtrerer melding %1 av %2"
+
+#: filtermanager.cpp:182
+#, kde-format
+msgid "Error applying mail filter move"
+msgstr "Feil mens e-postfilter flytt ble brukt"
+
+#: filtermanager.cpp:190
+#, kde-format
+msgid "Error applying mail filter delete"
+msgstr "Feil mens e-postfilter slett ble brukt"
+
+#: filtermanager.cpp:198
+#, kde-format
+msgid "Error applying mail filter modifications"
+msgstr "Feil under endring av e-postfilteret"
+
+#: filtermanager.cpp:215
+#, kde-format
+msgid "<b>Evaluating filter rules:</b> "
+msgstr "<b>Bruker filterregler:</b>"
+
+#: filtermanager.cpp:222
+#, kde-format
+msgid "<b>Filter rules have matched.</b>"
+msgstr "<b>Filterregler fant et treff.</b>"
+
+#: filtermanager.cpp:250
+#, kde-format
+msgid "<b>Begin filtering on message \"%1\" from \"%2\" at \"%3\" :</b>"
+msgstr "<b>Begynn filtrering på melding «%1» fra «%2» på «%3» :</b>"
+
+#: filtermanager.cpp:583 mailfilteragent.cpp:222
+#, kde-format
+msgid "Filtering messages"
+msgstr "Filtrerer meldinger"
+
+#: mailfilteragent.cpp:92
+#, kde-format
+msgid "Starting"
+msgstr ""
+
+#: mailfilteragent.cpp:114
+#, kde-format
+msgctxt "Notification when the filter log was enabled"
+msgid "Mail Filter Log Enabled"
+msgstr "E-post filterlogg slått på"
+
+#: mailfilteragent.cpp:116
+#, kde-format
+msgid "Show Log"
+msgstr ""
+
+#: mailfilteragent.cpp:183
+#, kde-format
+msgid "Ready"
+msgstr "Klar"
+
+#: mailfilteragent.cpp:270
+#, kde-format
+msgid "Filtering in %1"
+msgstr "Filtrering i %1"
+
+#: mailfilteragent.cpp:393
+#, fuzzy, kde-format
+#| msgid "Filtering messages"
+msgid "Finished filtering, %1 message processed"
+msgid_plural "Finished filtering, %1 messages processed"
+msgstr[0] "Filtrerer meldinger"
+msgstr[1] "Filtrerer meldinger"
