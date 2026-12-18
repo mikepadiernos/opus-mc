@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: none
+# SPDX-License-Identifier: BSD-3-Clause
+set -euo pipefail
+
+fail() {
+    printf 'opus-mc: %s\n' "$*" >&2
+    exit 1
+}
+
+prefix="$(dirname -- "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")")"
+payload="$prefix/lib/opus-mc"
+export OPUS_MC_PROFILE_ROOT="${OPUS_MC_PROFILE_ROOT:-${XDG_DATA_HOME:-$HOME/.local/share}/opus-mc}"
+[[ "$OPUS_MC_PROFILE_ROOT" == /* ]] || fail "OPUS_MC_PROFILE_ROOT must be an absolute path"
+OPUS_MC_PROFILE_ROOT="$(realpath -m -- "$OPUS_MC_PROFILE_ROOT")"
+
+for tool in dbus-run-session dbus-send flock akonadictl sha256sum; do
+    command -v "$tool" >/dev/null || fail "required runtime tool is missing: $tool"
+done
+[[ -x "$payload/bin/kmail" && -x "$payload/libexec/opus-mc-session" ]] ||
+    fail "private installation is incomplete: $payload"
+
+export XDG_CONFIG_HOME="$OPUS_MC_PROFILE_ROOT/config"
+export XDG_DATA_HOME="$OPUS_MC_PROFILE_ROOT/data"
+export XDG_CACHE_HOME="$OPUS_MC_PROFILE_ROOT/cache"
+export XDG_STATE_HOME="$OPUS_MC_PROFILE_ROOT/state"
+umask 077
+mkdir -p -- "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$XDG_STATE_HOME"
+
+profile_hash="$(printf '%s' "$OPUS_MC_PROFILE_ROOT" | sha256sum)"
+export AKONADI_INSTANCE="opus-mc-${profile_hash:0:16}"
+export PATH="$payload/bin:$PATH"
+export XDG_DATA_DIRS="$payload/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export XDG_CONFIG_DIRS="$payload/etc/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
+export QT_PLUGIN_PATH="$payload/lib/qt6/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
+export LD_LIBRARY_PATH="$payload/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+unset SESSION_MANAGER DBUS_STARTER_ADDRESS DBUS_STARTER_BUS_TYPE
+
+exec 9>"$XDG_STATE_HOME/launcher.lock"
+if flock --nonblock --conflict-exit-code 73 9; then
+    :
+else
+    status=$?
+    ((status == 73)) || fail "could not lock the profile"
+    [[ -s "$XDG_STATE_HOME/session-bus" ]] ||
+        fail "already running but not ready; retry after the opus-mc window opens"
+    IFS= read -r DBUS_SESSION_BUS_ADDRESS <"$XDG_STATE_HOME/session-bus"
+    export DBUS_SESSION_BUS_ADDRESS
+    if ! owner="$(dbus-send --session --dest=org.freedesktop.DBus --type=method_call \
+        --print-reply --reply-timeout=2000 /org/freedesktop/DBus \
+        org.freedesktop.DBus.NameHasOwner string:org.kde.kmail 9>&-)"; then
+        fail "already running but its private session is unavailable; retry after restarting opus-mc"
+    fi
+    [[ "$owner" == *"boolean true"* ]] ||
+        fail "already running but not ready; retry after the opus-mc window opens"
+    exec "$payload/bin/kmail" "$@" 9>&-
+fi
+
+dbus-run-session -- "$payload/libexec/opus-mc-session" "$@"
