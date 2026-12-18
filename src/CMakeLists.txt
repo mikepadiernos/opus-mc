@@ -495,6 +495,7 @@ target_link_libraries(
     PRIVATE
         KF6::KCMUtils
         KF6::I18n
+        KF6::WidgetsAddons
         KF6::SonnetUi
         KPim6::Gravatar
         KF6::Mime

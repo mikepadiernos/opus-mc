@@ -303,6 +303,8 @@ public:
         }
         const QString title = index.data(Qt::DisplayRole).toString();
         section->toggle->setText(title);
+        section->toggle->setShortcut({});
+        section->toggle->setIcon(model->sourceModel()->data(model->mapToSource(index), Qt::DecorationRole).value<QIcon>());
         section->toggle->counts = model->countsText(index);
         section->toggle->setAccessibleName(title + u' ' + section->toggle->counts);
         section->toggle->setToolTip(title + u'\n' + section->toggle->counts);
