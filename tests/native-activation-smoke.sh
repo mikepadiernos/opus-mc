@@ -33,6 +33,7 @@ BUS
         XDG_CACHE_HOME="$tmp/cache" XDG_STATE_HOME="$tmp/state" XDG_RUNTIME_DIR="$tmp/runtime" \
         XDG_CONFIG_DIRS="$tmp/empty-config" XDG_DATA_DIRS=/usr/local/share:/usr/share \
         QT_QPA_PLATFORM=offscreen QTWEBENGINE_DISABLE_SANDBOX=1 \
+        OPUS_MC_SESSION_MODE=private \
         AKONADI_INSTANCE=opus-mc-0123456789abcdef \
         dbus-run-session --config-file="$tmp/bus.conf" -- \
         bash "${BASH_SOURCE[0]}" --isolated-bus "$binary" "$tmp"

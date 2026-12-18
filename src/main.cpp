@@ -39,6 +39,8 @@
 
 #include <KStyleManager>
 
+#include "runtimeisolation.h"
+
 using namespace Qt::Literals::StringLiterals;
 
 //-----------------------------------------------------------------------------
@@ -73,6 +75,11 @@ void OpusMCApplication::activate(const QStringList &args, const QString &working
 
 int main(int argc, char *argv[])
 {
+    const auto runtimeError = OpusMC::verifyRuntimeIsolation();
+    if (!runtimeError.isEmpty()) {
+        qCritical().noquote() << runtimeError;
+        return 1;
+    }
     KIconTheme::initTheme();
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts, true);
     // Necessary for "cid" support in kmail.

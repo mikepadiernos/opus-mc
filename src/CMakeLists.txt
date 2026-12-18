@@ -649,6 +649,15 @@ endif()
 
 ########### KMail executable ###############
 
+add_library(opusmcruntimeisolation STATIC runtimeisolation.cpp runtimeisolation.h)
+target_include_directories(opusmcruntimeisolation PRIVATE "${PROJECT_SOURCE_DIR}/packaging/runtime")
+target_link_libraries(opusmcruntimeisolation PUBLIC Qt6::Core PRIVATE KPim6::MailTransport KPim6::GAPICore qt6keychain ${CMAKE_DL_LIBS})
+
+add_executable(opus-mc-runtime-check "${PROJECT_SOURCE_DIR}/packaging/runtime/check.cpp")
+target_include_directories(opus-mc-runtime-check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(opus-mc-runtime-check PRIVATE opusmcruntimeisolation)
+install(TARGETS opus-mc-runtime-check DESTINATION ${KDE_INSTALL_LIBEXECDIR})
+
 set(kmail_SRCS
     main.cpp
     applicationactivation.cpp
@@ -674,6 +683,7 @@ if(ENABLE_PCH)
 endif()
 target_link_libraries(
     kmail
+    opusmcruntimeisolation
     Qt::Widgets
     Qt::DBus
     kmailprivate
