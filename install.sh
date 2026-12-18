@@ -519,6 +519,7 @@ install_project() {
         die "private runtime staging failed"
     fi
     [[ -f "$BUILD_DIR/runtime/install_manifest_OpusRuntime.txt" ]] || die "private runtime install manifest is missing"
+    # CMake manifests may lack a final newline; keep the two path lists separate.
     printf '\n' >>"$BUILD_DIR/install_manifest.txt"
     cat "$BUILD_DIR/runtime/install_manifest_OpusRuntime.txt" >>"$BUILD_DIR/install_manifest.txt"
     validate_manifest "$BUILD_DIR/install_manifest.txt" 1
