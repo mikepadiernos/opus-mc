@@ -1,23 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <!-- SPDX-FileCopyrightText: 2026 Opus MC contributors -->
   <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
-  <defs>
-    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
-      <stop stop-color="#ffffff"/>
-      <stop offset="1" stop-color="#d8eefa"/>
-    </linearGradient>
-  </defs>
-  <path d="M12 98L128 32l116 66v122a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4z" fill="#3daee9"/>
-  <path d="M12 98L128 32l116 66v122a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4z" fill="#000000" fill-opacity=".26"/>
-  <path d="M34 61a5 5 0 0 1 5-5h178a5 5 0 0 1 5 5v103H34z" fill="url(#paper)"/>
-  <path d="M12 98l116 36 116-36v122a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4z" fill="#3daee9"/>
-  <path d="M14 100.5l114 35.5 114-35.5" fill="none" stroke="#ffffff" stroke-opacity=".4" stroke-width="3" stroke-linejoin="round"/>
-  <g fill="none" stroke="#ffffff" stroke-width="4.5" transform="translate(19.2 47.25) scale(.85)">
-    <circle cx="128" cy="155" r="44"/>
-    <circle cx="144.81" cy="155" r="27.19"/>
-    <circle cx="144.81" cy="165.39" r="16.80"/>
-    <circle cx="138.39" cy="165.39" r="10.38"/>
-    <circle cx="138.39" cy="161.43" r="6.42"/>
-    <circle cx="140.84" cy="161.43" r="3.97"/>
-  </g>
+  <path d="M16 32h224v24l-112 24L16 56z" fill="#3daee9"/>
+  <path d="M16 72l112 24 112-24v152H16zM128 112a48 48 0 1 0 0 96a48 48 0 1 0 0-96zm0 24a24 24 0 1 1 0 48a24 24 0 1 1 0-48z" fill-rule="evenodd" fill="#3daee9"/>
 </svg>
