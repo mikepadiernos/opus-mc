@@ -111,7 +111,8 @@ authoritative for fork issue status.
   [normal-session acceptance gates](development/architecture.md#remaining-normal-session-gate):
   real named backends/accounts, native Wayland and Plasma-panel integration,
   notifications, token refresh, and safe expansion beyond approved providers.
-  Branding assets remain separately unfinished.
+  The application icon is in place; a logo and the remaining inherited icons are
+  separately unfinished.
 - **Verify:** Build and run without KMail, Kontact, or KOrganizer installed,
   allowing independently packaged KDE libraries/backends. Exercise enabled PIM
   features in Opus MC, then verify coexistence, native desktop services, and
@@ -126,8 +127,8 @@ authoritative for fork issue status.
 - **Tracking:** [#48](https://github.com/mikepadiernos/opus-mc/issues/48).
 - **Current implementation:** The installer has opt-in `--default-mail`,
   discoverable desktop registration, scoped preference restoration, and
-  active-profile forwarding in either session mode. Isolated installer and default-selection
-  tests use synthetic application payloads.
+  active-profile forwarding in either session mode. Isolated installer and
+  default-selection tests use synthetic application payloads.
 - **Remaining work:** Verify full-client compose delivery and the Plasma
   default-applications UI in a disposable desktop session. The released PIM
   build-version mismatch is resolved; this does not establish runtime mail or
