@@ -1,0 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 Opus MC contributors
+SPDX-License-Identifier: GPL-2.0-or-later
+-->
+<RCC>
+    <qresource prefix="/icons">
+        <file alias="io.github.mikepadiernos.opus-mc.svg">icons/sc-apps-io.github.mikepadiernos.opus-mc.svg</file>
+    </qresource>
+</RCC>

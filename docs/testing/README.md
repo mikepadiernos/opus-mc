@@ -38,22 +38,24 @@ profiles, KMail sentinels, queued startup requests, literal arguments, working
 directories, activation tokens, and explicit forwarding failure.
 `agentactivationtest` runs the real snooze/follow-up callback code in worker
 processes and checks profile routing, unavailable/rejected requests, and no
-native KMail calls.
-`messageformattabbartest` covers default-first ordering, pointer and keyboard
-selection, silent programmatic updates, calendar tabs, dark-accent rendering,
-and right-to-left layout. An opt-in local protocol fixture stack is documented
-in [Local integration services](local-services.md); it does not yet provide
-automated application-level coverage.
+native KMail calls. `messageformattabbartest` covers default-first ordering,
+pointer and keyboard selection, silent programmatic updates, calendar tabs,
+dark-accent rendering, and right-to-left layout. An opt-in local protocol
+fixture stack is documented in [Local integration services](local-services.md);
+it does not yet provide automated application-level coverage.
 
 `folderaccordiontest` exercises a real Qt tree with synthetic Akonadi collection
 metadata: pinned ordering without localized-name matching, reversible mode and
 native delegate/column restoration, stable selection, pointer and keyboard
 disclosure, leaf-mailbox access, account-only drag/keyboard ordering, Local
-visibility, live and filtered aggregate counts, saved preferences and expansion,
-large fonts, right-to-left rendering, and accessible expanded state. It does not
-connect to a mail server or read a real profile. Live account refresh, a
-screen-reader session, and a manual Plasma light/dark/high-contrast review remain
-unverified.
+visibility, live and filtered aggregate counts, exclusive expansion, available
+height on resize, fixed headers during native folder overflow, active-section
+migration and filtering, deferred startup selection, Akonadi folder-tree
+current-folder and item-fetch notifications, classic
+startup/restoration, large fonts, right-to-left rendering, and accessible
+expanded state. It does not connect to a mail server or read a real profile.
+Live account refresh, a screen-reader session, and a manual Plasma
+light/dark/high-contrast review remain unverified.
 
 ## Setup and execution
 
@@ -122,13 +124,13 @@ timeout 90 bash tests/global-menu-smoke.sh \
 The menu check requires installed `kwin_wayland`, Xwayland, and Plasma Qt
 integration. It starts a disposable headless compositor and X server, not a
 window in the user's desktop. It verifies actual registrar registration, menu
-layout export, and a visible/enabled toolbar action's changed check state through
-the compiled client. It also switches **Accordion Folder List** off through the
-exported menu and checks the saved classic-view preference. Qt's offscreen
-platform cannot exercise this exporter, and
-Qt 6.12's `GetProperty` is unimplemented; the check uses `GetLayout`.
-The backend is deliberately disabled and the client is terminated after the
-menu assertion, so this is not clean shutdown or real mail acceptance.
+layout export, and a visible/enabled toolbar action's changed check state
+through the compiled client. It also switches **Accordion Folder List** off
+through the exported menu and checks the saved classic-view preference. Qt's
+offscreen platform cannot exercise this exporter, and Qt 6.12's `GetProperty` is
+unimplemented; the check uses `GetLayout`. The backend is deliberately disabled
+and the client is terminated after the menu assertion, so this is not clean
+shutdown or real mail acceptance.
 
 The runtime tests run actual library jobs against a synthetic in-memory wallet
 on an activation-disabled bus. They cover profile/native read/write/delete
@@ -215,8 +217,8 @@ The subsequent desktop-runtime work fixes a configure error caused by mixing
 plain and keyword `target_link_libraries` signatures. The original installer
 tree passes configuration and a full Release build, including pinned private
 dependencies. Actual staged artifacts pass the namespace preflight and reject
-unpatched libraries; the original real installer manifest is restored after
-the check. The runtime, metadata-policy, installer, and headless real-client
+unpatched libraries; the original real installer manifest is restored after the
+check. The runtime, metadata-policy, installer, and headless real-client
 global-menu checks above pass. Real accounts, live panel/native Wayland
 integration, and clean-package standalone acceptance remain separate gates.
 

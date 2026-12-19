@@ -668,10 +668,10 @@ set(kmail_SRCS
     main.cpp
     applicationactivation.cpp
     applicationactivation.h
+    applicationicon.qrc
     ${kmail_debugcategory_SRCS}
 )
-file(GLOB ICONS_SRCS "${CMAKE_CURRENT_SOURCE_DIR}/icons/*-apps-kmail.png")
-ecm_add_app_icon(kmail_SRCS ICONS ${ICONS_SRCS})
+ecm_add_app_icon(kmail_SRCS ICONS "${CMAKE_CURRENT_SOURCE_DIR}/icons/sc-apps-io.github.mikepadiernos.opus-mc.svg")
 add_executable(kmail ${kmail_SRCS})
 set_target_properties(kmail PROPERTIES OUTPUT_NAME opus-mc)
 
