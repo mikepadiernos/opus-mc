@@ -18,6 +18,7 @@
 #include <TextAddonsWidgets/NeedUpdateVersionUtils>
 #include <TextAddonsWidgets/NeedUpdateVersionWidget>
 
+#include <KConfig>
 #include <KConfigGroup>
 #include <KToolBar>
 #include <QStatusBar>
@@ -123,12 +124,12 @@ KMMainWin::KMMainWin(QWidget *)
 
     KStandardActions::quit(this, &KMMainWin::slotQuit, actionCollection());
     createGUI(u"kmmainwin.rc"_s);
-    applyDefaultMainToolBarPlacement();
 
     // must be after createGUI, otherwise e.g toolbar settings are not loaded
     setStateConfigGroup(u"Main Window"_s);
     // The next line implicitly calls applyMainWindowSettings(stateConfigGroup())
     setAutoSaveSettings(stateConfigGroup(), true);
+    applyDefaultMainToolBarPlacement();
 
     connect(PimCommon::BroadcastStatus::instance(), &PimCommon::BroadcastStatus::statusMsg, this, &KMMainWin::displayStatusMessage);
 
@@ -261,7 +262,6 @@ void KMMainWin::slotUpdateGui()
     mKMMainWidget->clearPluginActions();
 
     createGUI(u"kmmainwin.rc"_s);
-    applyDefaultMainToolBarPlacement();
     applyMainWindowSettings(stateConfigGroup());
 
     // plug dynamically created actions again
@@ -272,11 +272,18 @@ void KMMainWin::slotUpdateGui()
 
 void KMMainWin::applyDefaultMainToolBarPlacement()
 {
-    // Must run before applyMainWindowSettings(): the saved placement of the
-    // main toolbar overrides this default for existing profiles.
+    // Runs once per profile, after the saved window state is restored, so the
+    // left default replaces the top placement saved before this default existed.
+    // Later placements are saved normally and are not applied again.
+    KConfigGroup grp = stateConfigGroup();
+    if (grp.readEntry(u"MainToolBarLeftDefaultApplied"_s, false)) {
+        return;
+    }
     if (auto mainToolBar = toolBar(u"mainToolBar"_s)) {
         addToolBar(Qt::LeftToolBarArea, mainToolBar);
     }
+    grp.writeEntry(u"MainToolBarLeftDefaultApplied"_s, true);
+    grp.config()->sync();
 }
 
 void KMMainWin::setupStatusBar()
