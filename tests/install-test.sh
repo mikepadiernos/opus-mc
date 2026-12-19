@@ -107,6 +107,14 @@ CHECK
     chmod +x "$DESTDIR$prefix/libexec/opus-mc-runtime-check"
     # CMake manifests do not end with a newline.
     printf '%s\n%s' "$prefix/bin/opus-mc" "$prefix/libexec/opus-mc-runtime-check" >"$build_dir/install_manifest.txt"
+    for icon in 16x16/apps/io.github.mikepadiernos.opus-mc.svg 22x22/apps/io.github.mikepadiernos.opus-mc.svg \
+        32x32/apps/io.github.mikepadiernos.opus-mc.svg scalable/apps/io.github.mikepadiernos.opus-mc.svg \
+        scalable/apps/io.github.mikepadiernos.opus-mc-symbolic.svg; do
+        [[ "${MOCK_MISSING_ICON:-}" != "$icon" ]] || continue
+        mkdir -p "$(dirname -- "$DESTDIR$prefix/share/icons/hicolor/$icon")"
+        printf '<svg>%s</svg>\n' "$icon" >"$DESTDIR$prefix/share/icons/hicolor/$icon"
+        printf '\n%s' "$prefix/share/icons/hicolor/$icon" >>"$build_dir/install_manifest.txt"
+    done
     if [[ "${MOCK_BAD_INSTALL:-0}" == 1 ]]; then
         mkdir -p "$DESTDIR/etc"
         printf 'must remain staged\n' >"$DESTDIR/etc/opus-mc-test"
@@ -186,6 +194,9 @@ prefix="$tmp/install prefix"
 payload="$prefix/lib/opus-mc"
 desktop_id=io.github.mikepadiernos.opus-mc.desktop
 desktop="$prefix/share/applications/$desktop_id"
+app_icon=io.github.mikepadiernos.opus-mc
+app_icons=("16x16/apps/$app_icon.svg" "22x22/apps/$app_icon.svg" "32x32/apps/$app_icon.svg"
+    "scalable/apps/$app_icon.svg" "scalable/apps/$app_icon-symbolic.svg")
 mkdir -p "$prefix/bin" "$prefix/share/applications" "$tmp/home/.config"
 printf 'native kmail\n' >"$prefix/bin/kmail"
 printf 'native desktop\n' >"$prefix/share/applications/org.kde.kmail2.desktop"
@@ -243,6 +254,11 @@ contains "$prefix/share/applications/org.kde.kmail2.desktop" 'native desktop'
 contains "$desktop" 'Name=Plasma Opus Mail Client'
 desktop-file-validate "$desktop"
 contains "$desktop" 'MimeType=x-scheme-handler/mailto;'
+grep -Fxq "Icon=$app_icon" "$desktop"
+for icon in "${app_icons[@]}"; do
+    contains "$prefix/share/icons/hicolor/$icon" "<svg>$icon</svg>"
+    grep -Fxq -- "$prefix/share/icons/hicolor/$icon" "$tmp/build/install_manifest.txt"
+done
 [[ ! -e "$tmp/home/.local/state/opus-mc/default-mail.json" ]]
 [[ ! -e "$tmp/home/.config/mimeapps.list" ]]
 
@@ -497,12 +513,22 @@ contains <(printf '%s' "$output") 'Configuration succeeded'
 output="$(run "$tmp/build" --uninstall)"
 contains <(printf '%s' "$output") 'installed files'
 [[ ! -e "$prefix/bin/opus-mc" && ! -e "$payload/bin/opus-mc" && ! -e "$desktop" ]]
+for icon in "${app_icons[@]}"; do
+    [[ ! -e "$prefix/share/icons/hicolor/$icon" ]]
+done
 [[ ! -e "$tmp/home/.local/share/applications/$desktop_id" ]]
 [[ ! -e "$tmp/home/.local/state/opus-mc/default-mail.json" ]]
 contains "$prefix/bin/kmail" 'native kmail'
 contains "$prefix/share/applications/org.kde.kmail2.desktop" 'native desktop'
 contains "$tmp/home/.config/kmail2rc" 'native profile'
 contains "$profile/config/kmail2rc" 'opus profile'
+
+if output="$(MOCK_MISSING_ICON="scalable/apps/$app_icon.svg" run "$tmp/build" --prefix "$prefix" 2>&1)"; then
+    printf 'installer unexpectedly accepted a payload without the application icon\n' >&2
+    exit 1
+fi
+contains <(printf '%s' "$output") "application icon is missing from the staged payload: scalable/apps/$app_icon.svg"
+[[ ! -e "$prefix/bin/opus-mc" && ! -e "$desktop" ]]
 
 output="$(run "$tmp/build" --prefix "$prefix")"
 [[ -x "$prefix/bin/opus-mc" ]]
@@ -593,12 +619,17 @@ printf 'desktop launched\n' >"$MOCK_DESKTOP_LOG"
 printf 'arg=%s\n' "$@" >>"$MOCK_DESKTOP_LOG"
 APP
 printf 'fixture desktop\n' >"$tmp/source/native.desktop"
+printf '<svg/>\n' >"$tmp/source/icon.svg"
 cat >"$tmp/source/CMakeLists.txt" <<'CMAKE'
 cmake_minimum_required(VERSION 3.30)
 project(installer_fixture NONE)
 install(PROGRAMS app DESTINATION bin RENAME opus-mc)
 install(PROGRAMS runtime-check DESTINATION libexec RENAME opus-mc-runtime-check)
 install(FILES native.desktop DESTINATION share/applications RENAME org.kde.kmail2.desktop)
+foreach(size 16x16 22x22 32x32 scalable)
+    install(FILES icon.svg DESTINATION share/icons/hicolor/${size}/apps RENAME io.github.mikepadiernos.opus-mc.svg)
+endforeach()
+install(FILES icon.svg DESTINATION share/icons/hicolor/scalable/apps RENAME io.github.mikepadiernos.opus-mc-symbolic.svg)
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/libfixture.so.1" "fixture library\n")
 file(CREATE_LINK libfixture.so.1 "${CMAKE_CURRENT_BINARY_DIR}/libfixture.so" SYMBOLIC)
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/libfixture.so"
@@ -610,6 +641,9 @@ desktop_env "$tmp/source/install.sh" --build-dir "$tmp/real-build" \
 [[ -L "$fixture_prefix/lib/opus-mc/lib/libfixture.so" ]]
 [[ -x "$fixture_prefix/bin/opus-mc" ]]
 desktop-file-validate "$fixture_prefix/share/applications/$desktop_id"
+for icon in "${app_icons[@]}"; do
+    [[ -f "$fixture_prefix/share/icons/hicolor/$icon" ]]
+done
 desktop_env env PATH="$tmp/bin:$PATH" MOCK_AKONADI_LOG="$akonadi_log" \
     MOCK_DESKTOP_LOG="$tmp/desktop-log" OPUS_MC_PROFILE_ROOT="$tmp/desktop-profile" \
     dbus-run-session -- gio launch "$fixture_prefix/share/applications/$desktop_id"
@@ -631,7 +665,8 @@ contains "$tmp/desktop-log" 'arg=mailto:integration@example.test?subject=100%25'
 flock --wait 5 "$tmp/desktop-profile/state/launcher.lock" true
 output="$(desktop_env "$tmp/source/install.sh" --build-dir "$tmp/real-build" \
     --uninstall)"
-if [[ -e "$fixture_prefix/bin/opus-mc" || -e "$fixture_prefix/lib/opus-mc/lib/libfixture.so" ]]; then
+if [[ -e "$fixture_prefix/bin/opus-mc" || -e "$fixture_prefix/lib/opus-mc/lib/libfixture.so" ||
+    -e "$fixture_prefix/share/icons/hicolor/scalable/apps/$app_icon.svg" ]]; then
     printf 'real-CMake uninstall left installed files behind: %s\n' "$output" >&2
     cat "$tmp/real-build/install_manifest.txt" >&2
     exit 1

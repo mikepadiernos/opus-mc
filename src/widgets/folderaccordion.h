@@ -18,7 +18,7 @@ class FolderAccordion final : public QObject
 {
     Q_OBJECT
 public:
-    /** Installs one presentation proxy before consumers connect to the view. */
+    /** Installs one presentation proxy; the view must belong to a box layout. */
     explicit FolderAccordion(QTreeView *view, const KConfigGroup &config);
     ~FolderAccordion() override;
 
