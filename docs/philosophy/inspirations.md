@@ -434,7 +434,9 @@ are candidates to verify, not Opus MC requirements.
 - Settings schema with tests (#553): [R09](#r09-reversible-workspace-customization)
   and M00.
 - Vim-style keys (#437, #438): h/j/k/l navigation is already in M07. Key-hint
-  discovery is not in M07 as reviewed and remains a candidate.
+  discovery is now in M07's thread and selection bullet
+  ([#87](https://github.com/mikepadiernos/opus-mc/issues/87)). Expand, collapse,
+  and Select All are inherited; verify before adding them again.
 
 ### Milestone carryover assessment
 
