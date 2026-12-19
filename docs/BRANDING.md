@@ -22,14 +22,14 @@ assets or identifiers that remain from upstream KMail.
 
 ## Mark
 
-The mark is an open envelope carrying the Plasma Opus golden spiral of nested
-circles, the same spiral that `opus-fm` places on its folder. The envelope back,
-letter, and front pocket follow the layers of the `opus-fm` folder: a darkened
-back, a white sheet, and a front panel with a soft highlight along its edge.
+The mark is a flat envelope glyph: a closed flap separated from the pocket by a
+thin V-shaped gap, with the Plasma Opus ring and centre dot cut out of the
+pocket. It mirrors the `opus-fm` symbolic folder glyph, which uses the same
+ring.
 
-The envelope is always Breeze blue (`#3daee9`), whatever the desktop accent; the
-letter and spiral are white. The icon name matches the desktop ID, so the Breeze
-`kmail` icon cannot shadow it.
+The application icon is always Breeze blue (`#3daee9`), whatever the desktop
+accent, and the cut-out ring shows the background through it. The icon name
+matches the desktop ID, so the Breeze `kmail` icon cannot shadow it.
 
 ## Assets
 
@@ -54,11 +54,9 @@ builds convert the scalable icon when `ksvg2icns` is available.
 
 Each variant has the same height as the matching `opus-fm` icon (12 px at 16 px,
 16 px at 22 px, 24 px at 32 px, and 192 px at 256 px), so the suite lines up
-side by side. The small sizes simplify the spiral to rings that stay legible on
-the pixel grid. The symbolic icon mirrors the `opus-fm` symbolic folder: a solid
-closed envelope whose flap is separated from the pocket by a gap, with the ring
-cut out of the pocket. It uses `ColorScheme-Text`, so it follows light and dark
-palettes.
+side by side. The 22 and 32 px icons are drawn on their own pixel grids rather
+than scaled from 16 px. The symbolic icon is the same glyph using
+`ColorScheme-Text`, so it follows light and dark palettes.
 
 Other icons, including agent, tray, and splash-page icons, are inherited from
 upstream KMail and remain subject to their original licensing and artwork
