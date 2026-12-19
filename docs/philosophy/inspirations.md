@@ -5,9 +5,11 @@
 [![Interface design](https://img.shields.io/badge/design-interface-3daee9?style=flat-square)](design.md)
 
 Initial sources reviewed 2026-12-17; Claws Mail and the expanded mail/milestone
-review below were reviewed 2026-12-18. These sources inform design proposals for
-Plasma Opus Mail Client; they are not feature-parity requirements or claims
-about this fork's current behavior.
+review below were reviewed 2026-12-18. The Plasma Impresario mail-operation,
+sync, and link-safety candidates and the Trojitá network-behavior candidates
+were reviewed 2026-12-19. These sources inform design proposals for Plasma Opus
+Mail Client; they are not feature-parity requirements or claims about this
+fork's current behavior.
 
 > [!NOTE]
 >
@@ -27,6 +29,7 @@ about this fork's current behavior.
 - [eM Client](#em-client--notes-and-task-workflows)
 - [Kontact](#kontact--integrated-kde-pim)
 - [Plasma Impresario](#plasma-impresario-refinements)
+- [Trojitá](#trojitá--network-aware-imap-client-behavior)
 - [Plasma Opus File Manager](#plasma-opus-file-manager--suite-integration)
 - [Design cues for this project](#design-cues-for-this-project)
 - [Adoption rules](#adoption-rules)
@@ -48,9 +51,14 @@ about this fork's current behavior.
   M06. Notes, attachments, task reminders, and agenda.
 - [Kontact](#kontact--integrated-kde-pim): R07 and R08 for M01–M04 and M06–M08.
   KDE PIM workspaces, calendar, and mail handoffs.
-- [Plasma Impresario](#plasma-impresario-refinements): R15–R17 for M01 and M08,
-  plus R11 for M09. Recoverable mail operations, scoped search and message
-  links, mailing-list tools, preview-bound automation, and quiet notifications.
+- [Plasma Impresario](#plasma-impresario-refinements): R15–R17 and R20–R23 for
+  M01 and M08, plus R11 for M09. Recoverable mail operations, scoped search and
+  message links, mailing-list tools, preview-bound automation, quiet
+  notifications, account setup checks, undo for server changes, outgoing-mail
+  and link safety, and sync ordering.
+- [Trojitá](#trojitá--network-aware-imap-client-behavior): R18 and R19 for M01
+  and M07. Network access state, offline start, and capability-gated server and
+  view behavior.
 - [Plasma Opus File Manager](#plasma-opus-file-manager--suite-integration): R09,
   R10, R12, and R13 for M05 and M07–M09. Customization, Plasma colors,
   Activity-linked project context, KDE integration, and evidence-led refinement.
@@ -347,6 +355,87 @@ Audit and reuse existing Qt/KDE/Akonadi paths before creating new services.
 - Evaluate usability, accessibility, reliability, and resource use with
   representative workloads and reproducible acceptance evidence.
 
+#### R20: Account setup verification and discovery
+
+- Check incoming and outgoing settings (connection, TLS, authentication, and
+  folder listing) before saving an account, and name the step that failed so a
+  wrong password, an unreachable server, and a missing permission look
+  different.
+- Show discovered provider settings for review before use. Never silently
+  downgrade TLS or authentication; keep authorization failures actionable
+  through the Global Accounts flow.
+- Report discovered capabilities through the capability record in
+  [R19](#r19-capability-gated-server-behavior-and-submission). Verify whether the
+  inherited account setup already runs these checks before adding any.
+
+#### R21: Undo for server-changing moves and deletes
+
+- Inherited KMail already has undo-send and an undo/redo manager (`undosend/`,
+  `kmundoredomanager`). Audit which move, delete, and flag operations they cover
+  before adding anything; do not propose undo for sending.
+- Where an uncovered server change is reversible, offer undo only within a
+  bounded window and through the same verified server path that made the
+  change. Reversal is a new server change, not a rollback of history.
+- If the change has already completed or the message has moved again, say so
+  and promise no restoration, consistent with R15: cancellation does not roll
+  back completed server changes.
+
+#### R22: Outgoing-mail and link safety
+
+- Strip CR and LF from header values before they reach the wire, so user input
+  cannot inject headers, and generate Message-IDs that include a host name.
+  Check existing KMime handling before adding custom code.
+- Remove Bcc recipients from the copy sent on the wire, but keep them in the
+  Sent copy and drafts.
+- Before opening a link from a message, show its real target. Apply the same
+  preview to list and unsubscribe links described in
+  [R16](#r16-explainable-search-and-reusable-message-context).
+- Create cache and draft files with owner-only permissions (directories 0700,
+  files 0600), and remove temporary copies of opened attachments after a day.
+  This extends the local-cache guidance in
+  [R01](#r01-safe-message-display-and-credential-storage).
+- Verify each item against inherited behavior first; KMime, Akonadi, or the
+  existing composer may already handle some of them.
+
+#### R23: Sync strategy
+
+- Fetch the last 30 days of headers first so the message list becomes usable
+  quickly, then fetch older headers in background batches.
+- Send outbox items and user-initiated changes ahead of background fetches.
+- Keep background batches cancellable and visible through the operations center
+  in [R15](#r15-inspectable-mail-operations-and-delivery-recovery). Under the
+  expensive-connection mode in [R18](#r18-network-access-state-and-offline-start),
+  use smaller batches.
+- Check whether the Akonadi IMAP resource's cache policy can express a header
+  window before changing sync behavior. A resource-level change belongs in KDE
+  PIM, not in the UI.
+
+The R20–R23 candidates come from reviewed Impresario roadmap items M06.05, M10,
+M13.03, and M13.04 (issues #372, #379, #382, #383, and related #373–#375). They
+are candidates to verify, not Opus MC requirements.
+
+#### Smaller Impresario candidates
+
+- Session-end draft save (#468): the baseline already saves drafts when the
+  composer closes (`SaveDraftJob`). Verify whether session end or a crash path
+  also saves.
+- Reply grouping without `References` headers (#369): fold into the threading
+  work in [R16](#r16-explainable-search-and-reusable-message-context).
+- Dark-mode HTML mail with remote content blocked (#370): check against the safe
+  display rules in [R01](#r01-safe-message-display-and-credential-storage).
+- Background-portal autostart (#371): an M00 desktop-integration item.
+- KRunner provider (#354): M08, within the boundaries in
+  [R10](#r10-kde-integration-and-future-suite-boundaries).
+- Task-manager unread count (#471): M08.
+- Mail tabs, off by default (#246, #497): M07. The inherited
+  `MessageFormatTabBar` switches HTML and plain-text formats; it is not a
+  mail-tab feature.
+- Password-store credential backend (#533): an optional M00 credential choice.
+- Settings schema with tests (#553): [R09](#r09-reversible-workspace-customization)
+  and M00.
+- Vim-style keys (#437, #438): h/j/k/l navigation is already in M07. Key-hint
+  discovery is not in M07 as reviewed and remains a candidate.
+
 ### Milestone carryover assessment
 
 Source milestone numbers below belong to the reviewed reference roadmap;
@@ -374,9 +463,13 @@ shared prerequisites; it does not import the source's milestone hierarchy.
 | M15    | Microsoft/PIM     | Defer scope  | Provider slices  |
 
 - Prioritize R15 recovery, then R16 search/context, then R17 automation and
-  notifications under M01. Existing navigation, layout, themes, and workspace
-  plans already cover much of source M02/M08/M09; refine them rather than
-  duplicating their feature lists.
+  notifications under M01. Treat the R22 header, Bcc, and local-file checks as
+  verification gates alongside R15, because they affect correctness and privacy
+  rather than adding workflow. R18 network state, R19 capability handling, R20
+  account checks, R21 undo, and R23 sync ordering follow under M01 once the
+  inherited baseline is audited. Existing navigation, layout, themes, and
+  workspace plans already cover much of source M02/M08/M09; refine them rather
+  than duplicating their feature lists.
 - Carry M12's authorized browse/attach/link/save, permission preview, and
   cancellable transfer flows into optional file-provider handoffs. Do not create
   a second file manager, digital-asset catalog, or synchronization engine; keep
@@ -402,7 +495,8 @@ shared prerequisites; it does not import the source's milestone hierarchy.
 - Do not transplant Trojitá-specific storage/protocol layers, a parallel search
   index, source-specific theme/backend APIs, or broader platform/dependency
   baselines. Preserve this project's KDE Plasma/Arch-family policy and reuse its
-  existing Qt/KDE PIM architecture.
+  existing Qt/KDE PIM architecture. The network-behavior candidates that remain
+  in scope are in the [Trojitá section](#trojitá--network-aware-imap-client-behavior).
 
 ### Plasma Impresario boundary
 
@@ -413,6 +507,76 @@ completion badge proves Opus MC support. Findings and acceptance criteria must
 reflect this project's implemented behavior, supported KDE environment, and
 documented limitations; consider code reuse only after a separate license and
 architecture review.
+
+## Trojitá — network-aware IMAP client behavior
+
+[Trojitá](https://github.com/KDE/trojita) is a Qt IMAP client. Its
+[user specification](https://github.com/KDE/trojita/blob/ad1bb0453163298c75993bf9ac31129d9b264006/docs/user-spec.txt)
+and
+[handbook](https://github.com/KDE/trojita/blob/ad1bb0453163298c75993bf9ac31129d9b264006/docs/index.docbook)
+describe network access modes, per-account offline start, capability handling,
+and server features for large forwards and threads. The handbook is dated 2013
+(version 0.3.92), so treat its behavior as a lead to check against the reviewed
+ref, `ad1bb045`, rather than as current behavior. Trojitá is GPL-licensed with
+CC-BY-SA documentation; use these sources for ideas only, not for code, artwork,
+or text.
+
+### Trojitá recommendations
+
+#### R18: Network access state and offline start
+
+- Offer one explicit network state with online, offline, and expensive-connection
+  choices. Offline uses only local data and still lets users compose and queue
+  mail. Expensive mode limits header and background transfers. A free-access
+  mode may prefetch message bodies. The baseline already has a Work Offline
+  action, network-state handling, and a per-account offline-on-shutdown option
+  (`akonadi_work_offline`, `OfflineOnShutdown`); extend those rather than adding
+  a second state machine. Verify whether the expensive and prefetch distinctions
+  exist; a search of `src/` found neither.
+- Let each account choose whether to start offline, separately from the global
+  state. Show the effective state in the status presentation without implying
+  that one indicator proves every account is synchronized.
+- Keep queued sends across offline periods, as in [R15](#r15-inspectable-mail-operations-and-delivery-recovery).
+  Going offline holds submission; it must not discard it.
+- If a cache-retention option is added (keep all, keep for N days, or none),
+  make the pruning path work and test it before advertising it. The handbook
+  says cache pruning is unimplemented in Trojitá, so treat that as a gap to
+  avoid.
+
+#### R19: Capability-gated server behavior and submission
+
+- Record each account's advertised IMAP capabilities as per-account data, and
+  gate threaded views, server-side threading, and large-forward handling on
+  them. The handbook says threaded view depends on voluntary server extensions,
+  and describes the BURL extension, which sends a message without downloading
+  it first. Verify whether the inherited stack uses server `THREAD` or BURL; a
+  search of `src/` found no hits.
+- Offer a per-account list of advertised capabilities to ignore, for servers
+  that advertise features they do not implement. Report ignored or unavailable
+  features in diagnostics rather than hiding them silently. The handbook calls
+  this a blacklist.
+- Expose view options as M07 settings where the server and folder model support
+  them: hide read messages, show only subscribed folders, and a wide or compact
+  layout choice. Verify inherited coverage first; a search of `src/` found no
+  match for hide-read or subscribed-only folder filtering.
+- Watch, but do not design around, two 2013 individual IETF drafts by
+  Trojitá's author. `draft-kundrat-imap-submit-02` proposes `UID SUBMIT` with a
+  `SUBMIT` capability and result codes; it could inform the submission outcomes
+  in [R15](#r15-inspectable-mail-operations-and-delivery-recovery).
+  `draft-kundrat-incthread-02` proposes incremental threading. Neither is a
+  standard. The server capability lists in Trojitá's `docs/server-capabilities`
+  file do not advertise `SUBMIT` or `INCTHREAD`, so verify server support before
+  any design work.
+
+### Trojitá boundary
+
+Trojitá's IMAP-only, single-account handbook model, its storage and parser
+layers, and its plain-text password storage are not models for this project; see
+the carryover notes above. The handbook records unimplemented cache pruning and
+plain-text password storage, so avoid both. Its feature claims come from a 2013
+handbook and a user specification; verify each against current code before
+treating it as a requirement. Any reuse of its code or documentation needs a
+separate license and architecture review.
 
 ## Plasma Opus File Manager — suite integration
 
