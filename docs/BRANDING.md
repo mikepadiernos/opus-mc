@@ -5,8 +5,8 @@ assets or identifiers that remain from upstream KMail.
 
 > [!NOTE]
 >
-> Rebranding is in progress. The application icon is fork-specific; no fork logo
-> or wordmark exists yet, and other inherited KMail icons remain in use.
+> Rebranding is in progress. The application icon and logos are fork-specific;
+> other inherited KMail icons remain in use.
 
 ## Identity
 
@@ -62,9 +62,36 @@ Other icons, including agent, tray, and splash-page icons, are inherited from
 upstream KMail and remain subject to their original licensing and artwork
 requirements.
 
+## Logo
+
+- **Light backgrounds:**
+  [`assets/plasma-opus-logo.svg`](assets/plasma-opus-logo.svg)
+- **Dark backgrounds:**
+  [`assets/plasma-opus-logo-dark.svg`](assets/plasma-opus-logo-dark.svg)
+
+The logos follow the `opus-fm` logo layout and proportions (768 x 160): the mark
+in `#3daee9` on the left, "Plasma Opus" on the first line and "Mail Client"
+below it. "Plasma" and "Mail Client" use the text colour (`#232629` on light
+backgrounds, `#fcfcfc` on dark ones); "Opus" uses `#3daee9`. Both lines are
+outlined, so the logos render without installed fonts. They are documentation
+and release assets and are not installed.
+
+The README shows the variant that matches the reader's GitHub theme with
+Markdown image fragments (paths relative to the repository root):
+
+```markdown
+![Plasma Opus Mail Client](docs/assets/plasma-opus-logo.svg#gh-light-mode-only)
+![Plasma Opus Mail Client](docs/assets/plasma-opus-logo-dark.svg#gh-dark-mode-only)
+```
+
+> [!IMPORTANT]
+>
+> Keep clear space of at least the envelope flap's height around the logo, and
+> do not recolour, stretch, or re-typeset the wordmark.
+
 The standalone inherited logo is stored at [`assets/logo.png`](assets/logo.png).
-This documentation asset is not a replacement for the application's installed
-icons, which remain in their existing source locations.
+It is the upstream KMail icon, kept as a documentation asset; it does not
+represent Opus MC.
 
 ## Usage
 
@@ -81,7 +108,11 @@ and lifecycle work is tracked in
 
 ## Rights
 
-The application icons are original work licensed under GPL-2.0-or-later and
-carry SPDX headers. The fork otherwise inherits upstream licensing and asset
-rights. Review the [`LICENSES/`](../LICENSES/) directory and source SPDX records
-before redistributing or modifying artwork.
+The application icons and logos are original work licensed under
+GPL-2.0-or-later and carry SPDX headers. The wordmark was set in
+[Noto Sans](https://fonts.google.com/noto/specimen/Noto+Sans) (Regular, Bold,
+and Light) and converted to outlines. Noto Sans is licensed under the SIL Open
+Font License 1.1, which permits using the font to create artwork such as logos;
+the outlined shapes contain no font software. The fork otherwise inherits
+upstream licensing and asset rights. Review the [`LICENSES/`](../LICENSES/)
+directory and source SPDX records before redistributing or modifying artwork.
