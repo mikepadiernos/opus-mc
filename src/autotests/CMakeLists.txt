@@ -53,8 +53,22 @@ target_link_libraries(
 )
 
 add_executable(
+    accentfoldericontest
+    accentfoldericontest.cpp
+    namedtesticon.h
+    ../widgets/accentfoldericon.cpp
+    ../widgets/accentfoldericon.h
+)
+add_test(NAME accentfoldericontest COMMAND accentfoldericontest)
+ecm_mark_as_test(accentfoldericontest)
+target_link_libraries(accentfoldericontest Qt::Test Qt::Widgets)
+
+add_executable(
     folderaccordiontest
     folderaccordiontest.cpp
+    namedtesticon.h
+    ../widgets/accentfoldericon.cpp
+    ../widgets/accentfoldericon.h
     ../widgets/folderaccordion.cpp
     ../widgets/folderaccordion.h
     ../widgets/folderaccordionheader.cpp
