@@ -1,4 +1,6 @@
-# Plasma Opus Mail Client roadmap
+# Plasma Opus Mail Client
+
+## Roadmap
 
 This roadmap defines a proposed sequence for modernizing the KMail-based mail
 client. The [issue tracker](https://github.com/mikepadiernos/opus-mc/issues) and
@@ -21,7 +23,7 @@ completed result of installer isolation. See the
 > workstream. Inspiration links are workflow references, not feature or code
 > cloning specifications; verify each proposal against this project's baseline.
 
-## At a glance
+### At a glance
 
 The status below follows each parent issue on the project board as of
 2026-12-18. M00 precedes the existing M01–M09; all ten parent issues are in
@@ -41,12 +43,12 @@ availability.
 | [M08](#m08-integrations) | Integrations | ![Backlog][backlog] | [#34]  |
 | [M09](#m09-refinements)  | Refinements  | ![Backlog][backlog] | [#35]  |
 
-## Contents
+### Contents
 
 [Milestones](#feature-milestones) | [Decisions](#cross-cutting-decisions) |
 [Tracking](#tracking) | [Related documentation](#related-documentation)
 
-## Feature milestones
+### Feature milestones
 
 Each milestone links to its parent issue and GitHub milestone, followed by its
 scope, tracked work, dependencies, and acceptance criteria. An unchecked item is
@@ -72,7 +74,7 @@ models, asynchronous jobs, and Akonadi storage/synchronization; deliver one
 verified feature workflow at a time rather than introducing a second PIM data
 layer.
 
-### M00: Global
+#### M00: Global
 
 **Project:** [M00 parent issue][#58] |
 [GitHub milestone](https://github.com/mikepadiernos/opus-mc/milestone/10)
@@ -149,7 +151,7 @@ layer.
   not establish unfinished acceptance. See the
   [Global foundation and account contracts](development/feature-services.md#global-foundations-m00).
 
-### M01: Mail
+#### M01: Mail
 
 **Project:** [M01 parent issue][#4] |
 [GitHub milestone](https://github.com/mikepadiernos/opus-mc/milestone/1)
@@ -308,7 +310,7 @@ layer.
 - **Tracker:**
   [Mail milestone](https://github.com/mikepadiernos/opus-mc/milestone/1)
 
-### M02: Calendar
+#### M02: Calendar
 
 **Project:** [M02 parent issue][#2] |
 [GitHub milestone](https://github.com/mikepadiernos/opus-mc/milestone/2)
@@ -373,7 +375,7 @@ layer.
   [Calendar milestone](https://github.com/mikepadiernos/opus-mc/milestone/2);
   [calendar interface planning](https://github.com/mikepadiernos/opus-mc/issues/7).
 
-### M03: Contacts
+#### M03: Contacts
 
 **Project:** [M03 parent issue][#6] |
 [GitHub milestone](https://github.com/mikepadiernos/opus-mc/milestone/3)
@@ -475,7 +477,7 @@ layer.
 - **Tracker:**
   [News milestone](https://github.com/mikepadiernos/opus-mc/milestone/4)
 
-### M05: Notes
+#### M05: Notes
 
 **Project:** [M05 parent issue][#27] |
 [GitHub milestone](https://github.com/mikepadiernos/opus-mc/milestone/6)
@@ -575,7 +577,7 @@ layer.
 - **Tracker:**
   [Tasks milestone](https://github.com/mikepadiernos/opus-mc/milestone/7)
 
-### M07: Workspace
+#### M07: Workspace
 
 **Project:** [M07 parent issue][#3] |
 [GitHub milestone](https://github.com/mikepadiernos/opus-mc/milestone/5)
@@ -668,7 +670,7 @@ layer.
 - **Tracker:**
   [Workspace milestone](https://github.com/mikepadiernos/opus-mc/milestone/5)
 
-### M08: Integrations
+#### M08: Integrations
 
 **Project:** [M08 parent issue][#34] |
 [GitHub milestone](https://github.com/mikepadiernos/opus-mc/milestone/9)
@@ -735,7 +737,7 @@ layer.
 - **Tracker:**
   [Integrations milestone](https://github.com/mikepadiernos/opus-mc/milestone/9)
 
-### M09: Refinements
+#### M09: Refinements
 
 **Project:** [M09 parent issue][#35] |
 [GitHub milestone](https://github.com/mikepadiernos/opus-mc/milestone/8)
@@ -809,7 +811,7 @@ layer.
 - **Tracker:**
   [Refinements milestone](https://github.com/mikepadiernos/opus-mc/milestone/8)
 
-## Cross-cutting decisions
+### Cross-cutting decisions
 
 - Which existing identifiers must remain stable, and which require migration?
 - Which protocols, providers, and optional integrations can be validated without
@@ -819,14 +821,14 @@ layer.
 - What real Plasma sessions, providers, and data migration scenarios are
   required before release claims are made?
 
-## Related documentation
+### Related documentation
 
 [Product scope](philosophy/scope.md) |
 [Inspirations](philosophy/inspirations.md) |
 [Interface design](philosophy/design.md) | [Pending tasks](TODO.md) |
 [Caveats](CAVEATS.md) | [Testing](testing/README.md)
 
-## Tracking
+### Tracking
 
 The [project board](https://github.com/users/mikepadiernos/projects/5) owns work
 status; the parent issues link the scoped sub-issues. Add each new
