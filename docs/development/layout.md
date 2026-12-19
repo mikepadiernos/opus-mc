@@ -108,6 +108,12 @@ These are requirements for the planned Opus MC toolbar. The existing editor is a
 reuse point, not evidence that the full feature-toolbar layout and every
 customization above are already implemented.
 
+**Status:** `KMMainWin` now places `mainToolBar` on the left by default (#81),
+pending build verification. Saved window state is restored afterwards, so an
+existing saved placement takes precedence. Drag-to-dock for all four areas,
+the toolbar editor, placement and button locking, orientation-aware spacers,
+and Restore Default Toolbar are still planned.
+
 ## Control roles
 
 - **Hamburger menu:** exposes application commands and settings, retaining
