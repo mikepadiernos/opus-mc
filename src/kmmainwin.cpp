@@ -123,6 +123,7 @@ KMMainWin::KMMainWin(QWidget *)
 
     KStandardActions::quit(this, &KMMainWin::slotQuit, actionCollection());
     createGUI(u"kmmainwin.rc"_s);
+    applyDefaultMainToolBarPlacement();
 
     // must be after createGUI, otherwise e.g toolbar settings are not loaded
     setStateConfigGroup(u"Main Window"_s);
@@ -260,12 +261,22 @@ void KMMainWin::slotUpdateGui()
     mKMMainWidget->clearPluginActions();
 
     createGUI(u"kmmainwin.rc"_s);
+    applyDefaultMainToolBarPlacement();
     applyMainWindowSettings(stateConfigGroup());
 
     // plug dynamically created actions again
     mKMMainWidget->initializeFilterActions(false);
     mKMMainWidget->tagActionManager()->createActions();
     // FIXME mKMMainWidget->initializePluginActions();
+}
+
+void KMMainWin::applyDefaultMainToolBarPlacement()
+{
+    // Must run before applyMainWindowSettings(): the saved placement of the
+    // main toolbar overrides this default for existing profiles.
+    if (auto mainToolBar = toolBar(u"mainToolBar"_s)) {
+        addToolBar(Qt::LeftToolBarArea, mainToolBar);
+    }
 }
 
 void KMMainWin::setupStatusBar()
