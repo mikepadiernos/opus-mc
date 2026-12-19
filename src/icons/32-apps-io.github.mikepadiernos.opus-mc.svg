@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- SPDX-FileCopyrightText: 2026 Opus MC contributors -->
+  <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+  <path d="M2 4h28v3l-14 3L2 7z" fill="#3daee9"/>
+  <path d="M2 9l14 3 14-3v19H2zM16 14a6 6 0 1 0 0 12a6 6 0 1 0 0-12zm0 3a3 3 0 1 1 0 6a3 3 0 1 1 0-6z" fill-rule="evenodd" fill="#3daee9"/>
+</svg>
