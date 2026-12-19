@@ -9,6 +9,7 @@
 #include <Akonadi/CollectionStatistics>
 #include <Akonadi/CollectionStatisticsDelegate>
 #include <Akonadi/EntityTreeModel>
+#include <Akonadi/EntityTreeView>
 #include <Akonadi/SpecialCollectionAttribute>
 #include <KAcceleratorManager>
 #include <KConfig>
@@ -43,6 +44,31 @@ public:
 
     QTreeView view{this};
     QVBoxLayout layout{this};
+};
+
+class EntityFolderTreePane final : public QWidget
+{
+public:
+    EntityFolderTreePane()
+    {
+        layout.setContentsMargins({});
+        layout.setSpacing(0);
+        layout.addWidget(&view);
+    }
+
+    Akonadi::EntityTreeView view{this};
+    QVBoxLayout layout{this};
+};
+
+class FetchRecordingModel final : public QStandardItemModel
+{
+public:
+    void fetchMore(const QModelIndex &parent) override
+    {
+        fetched.append(parent.data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong());
+    }
+
+    QList<qint64> fetched;
 };
 
 class CollectionItem final : public QStandardItem
@@ -437,6 +463,34 @@ private Q_SLOTS:
         QVERIFY(!view.rootIndex().isValid());
         QTRY_COMPARE(view.rootIndex().data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong(), 4);
         QCOMPARE(view.currentIndex().data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong(), 41);
+    }
+
+    void entityViewStillReportsFolderChanges()
+    {
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
+        FetchRecordingModel source;
+        populate(source);
+        EntityFolderTreePane pane;
+        auto &view = pane.view;
+        view.setModel(&source);
+        KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
+        accordion.refresh();
+        QSignalSpy collectionChanged(&view, qOverload<const Akonadi::Collection &>(&Akonadi::EntityTreeView::currentChanged));
+        // EntityTreeView enables sorting, so locate folders by collection rather than by row.
+        const auto collectionIndex = [&view](qint64 id) {
+            return view.model()
+                ->match(view.model()->index(0, 0), Akonadi::EntityTreeModel::CollectionIdRole, id, 1, Qt::MatchExactly | Qt::MatchRecursive)
+                .value(0);
+        };
+        // KMail loads the message list from this signal, and the folder's items from fetchMore().
+        view.setCurrentIndex(collectionIndex(42));
+        QCOMPARE(collectionChanged.count(), 1);
+        QCOMPARE(collectionChanged.first().first().value<Akonadi::Collection>().id(), 42);
+        QCOMPARE(source.fetched, QList<qint64>{42});
+        view.setCurrentIndex(collectionIndex(11));
+        QCOMPARE(collectionChanged.count(), 2);
+        QCOMPARE(collectionChanged.last().first().value<Akonadi::Collection>().id(), 11);
     }
 
     void exclusiveSectionsFillPane()

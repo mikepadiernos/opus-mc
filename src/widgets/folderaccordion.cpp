@@ -9,6 +9,8 @@
 
 #include <Akonadi/CollectionStatisticsDelegate>
 #include <Akonadi/EntityTreeModel>
+#include <Akonadi/EntityTreeView>
+#include <Akonadi/Item>
 #include <KConfig>
 #include <KConfigGroup>
 #include <KLocalizedString>
@@ -275,8 +277,44 @@ public:
         selection->setModel(model);
         view->setSelectionModel(selection);
         delete generatedSelection;
+        if (auto entityView = qobject_cast<Akonadi::EntityTreeView *>(view)) {
+            relayEntityViewSignals(entityView, selection);
+        }
         selection->select(model->mapSelectionFromSource(selected), QItemSelectionModel::ClearAndSelect);
         selection->setCurrentIndex(model->mapFromSource(current), QItemSelectionModel::NoUpdate);
+    }
+
+    // EntityTreeView::setModel() wires its folder signals to the selection model it generates, which
+    // installModel() discards to keep the existing one. Mirror that wiring: KMail opens a folder's
+    // message list from currentChanged(Collection), and fetchMore() loads the folder's items.
+    static void relayEntityViewSignals(Akonadi::EntityTreeView *entityView, QItemSelectionModel *selection)
+    {
+        QObject::connect(selection, &QItemSelectionModel::currentChanged, entityView, [entityView](const QModelIndex &current) {
+            if (!current.isValid()) {
+                return;
+            }
+            const auto index = current.siblingAtColumn(0);
+            if (const auto collection = index.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>(); collection.isValid()) {
+                Q_EMIT entityView->currentChanged(collection);
+            } else if (const auto item = index.data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>(); item.isValid()) {
+                Q_EMIT entityView->currentChanged(item);
+            }
+        });
+        QObject::connect(selection, &QItemSelectionModel::selectionChanged, entityView, [entityView](const QItemSelection &selected) {
+            for (const auto &range : selected) {
+                if (range.left() > 0) {
+                    continue;
+                }
+                for (int row = range.top(); row <= range.bottom(); ++row) {
+                    if (const auto index = entityView->model()->index(row, 0, range.parent()); index.isValid()) {
+                        entityView->model()->fetchMore(index);
+                    }
+                }
+            }
+            if (selected.size() == 1 && selected.first().top() == selected.first().bottom()) {
+                entityView->scrollTo(selected.first().topLeft(), QAbstractItemView::EnsureVisible);
+            }
+        });
     }
 
     void applyViewPresentation()
