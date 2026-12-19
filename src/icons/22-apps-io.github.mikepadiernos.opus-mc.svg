@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22">
   <!-- SPDX-FileCopyrightText: 2026 Opus MC contributors -->
   <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
-  <path d="M1 8l10-6 10 6v11a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1z" fill="#3daee9"/>
-  <path d="M1 8l10-6 10 6v11a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1z" fill="#000000" fill-opacity=".26"/>
-  <path d="M3 4h16v8H3z" fill="#ffffff"/>
-  <path d="M1 8l10 2.5L21 8v11a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1z" fill="#3daee9"/>
-  <path d="M11 11a4 4 0 1 0 0 8a4 4 0 1 0 0 -8zM11 12.25a2.75 2.75 0 1 1 0 5.5a2.75 2.75 0 1 1 0 -5.5z" fill="#ffffff"/>
-  <circle cx="11.75" cy="15.75" r="1.25" fill="#ffffff"/>
+  <path d="M1 8l10-5 10 5v10a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1z" fill="#3daee9"/>
+  <path d="M1 8l10-5 10 5v10a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1z" fill="#000000" fill-opacity=".26"/>
+  <path d="M3 5h16v7H3z" fill="#ffffff"/>
+  <path d="M1 8l10 1 10-1v10a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1z" fill="#3daee9"/>
+  <path d="M11 10a4 4 0 1 0 0 8a4 4 0 1 0 0 -8zM11 11.25a2.75 2.75 0 1 1 0 5.5a2.75 2.75 0 1 1 0 -5.5z" fill="#ffffff"/>
+  <circle cx="11.75" cy="14.75" r="1.25" fill="#ffffff"/>
 </svg>
