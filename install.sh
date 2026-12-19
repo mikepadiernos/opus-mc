@@ -23,6 +23,9 @@ STAGE_DIR=""
 INSTALL_COPY_STARTED=0
 JOB_MEMORY_KIB=$((1536 * 1024))
 DESKTOP_ID=io.github.mikepadiernos.opus-mc.desktop
+APP_ICON=io.github.mikepadiernos.opus-mc
+APP_ICONS=("16x16/apps/$APP_ICON.svg" "22x22/apps/$APP_ICON.svg" "32x32/apps/$APP_ICON.svg"
+    "scalable/apps/$APP_ICON.svg" "scalable/apps/$APP_ICON-symbolic.svg")
 
 if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
     BLUE=$'\033[34m' BOLD=$'\033[1m' YELLOW=$'\033[33m' RED=$'\033[31m' RESET=$'\033[0m'
@@ -419,16 +422,35 @@ build_project() {
     note "Build succeeded; log: $log"
 }
 
+# Lists the paths the installer publishes outside the private payload.
+launcher_paths() {
+    local icon
+    printf '%s\n' "$PREFIX/bin/opus-mc" "$PREFIX/share/applications/$DESKTOP_ID"
+    for icon in "${APP_ICONS[@]}"; do
+        printf '%s\n' "$PREFIX/share/icons/hicolor/$icon"
+    done
+}
+
+# Succeeds when $1 is one of the launcher paths.
+is_launcher_path() {
+    local launcher
+    while IFS= read -r launcher; do
+        [[ "$1" != "$launcher" ]] || return 0
+    done < <(launcher_paths)
+    return 1
+}
+
 validate_manifest() {
     local manifest="$1" payload_only="${2:-0}" path real_path
     while IFS= read -r path || [[ -n "$path" ]]; do
         [[ -n "$path" ]] || continue
         case "$path" in
             "$PAYLOAD_DIR"/*) ;;
-            "$PREFIX/bin/opus-mc" | "$PREFIX/share/applications/$DESKTOP_ID")
+            *)
+                is_launcher_path "$path" ||
+                    die "refusing to remove manifest path outside the private payload: $path"
                 ((payload_only == 0)) || die "install path outside the private payload: $path"
                 ;;
-            *) die "refusing to remove manifest path outside the private payload: $path" ;;
         esac
         real_path="$(realpath -m -- "$(dirname -- "$path")")/$(basename -- "$path")"
         [[ "$real_path" == "$path" ]] ||
@@ -438,6 +460,19 @@ validate_manifest() {
                 die "install manifest entry is missing from staging: $path"
         fi
     done <"$manifest"
+}
+
+# Publishes the payload's application icons where the desktop resolves launcher icons.
+stage_app_icons() {
+    local icon source target
+    for icon in "${APP_ICONS[@]}"; do
+        source="$STAGE_DIR$PAYLOAD_DIR/share/icons/hicolor/$icon"
+        target="$STAGE_DIR$PREFIX/share/icons/hicolor/$icon"
+        [[ -f "$source" ]] || die "application icon is missing from the staged payload: $icon"
+        mkdir -p "$(dirname -- "$target")"
+        install -m 644 "$source" "$target"
+        printf '%s\n' "$PREFIX/share/icons/hicolor/$icon" >>"$BUILD_DIR/install_manifest.txt"
+    done
 }
 
 stage_launchers() {
@@ -450,7 +485,7 @@ stage_launchers() {
     exec_path="${exec_path//\`/\\\\\`}"
     exec_path="${exec_path//%/%%}"
     printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Plasma Opus Mail Client' \
-        'Comment=Mail client with an independent profile' 'Icon=kmail' \
+        'Comment=Mail client with an independent profile' "Icon=$APP_ICON" \
         "Exec=/usr/bin/env \"$exec_path\" --desktop-launch %u" 'Terminal=false' 'Categories=Qt;KDE;Network;Email;' \
         'MimeType=x-scheme-handler/mailto;' \
         >"$staged_prefix/share/applications/$DESKTOP_ID"
@@ -458,6 +493,7 @@ stage_launchers() {
     printf '\n%s\n' "$PREFIX/bin/opus-mc" "$PREFIX/share/applications/$DESKTOP_ID" \
         "$PAYLOAD_DIR/libexec/opus-mc-session" "$PAYLOAD_DIR/libexec/opus-mc-runtime-data" "$PAYLOAD_DIR/.opus-mc-installer" \
         >>"$BUILD_DIR/install_manifest.txt"
+    stage_app_icons
 }
 
 cleanup_stage() {
@@ -495,12 +531,12 @@ remove_obsolete_payloads() {
 
 install_project() {
     local log="$LOG_DIR/install.log" path
-    for path in "$PAYLOAD_DIR" "$PREFIX/bin/opus-mc" "$PREFIX/share/applications/$DESKTOP_ID"; do
+    while IFS= read -r path; do
         if [[ -e "$path" || -L "$path" ]]; then
             [[ -f "$PAYLOAD_DIR/.opus-mc-installer" && -f "$BUILD_DIR/install_manifest.txt" ]] ||
                 die "refusing to overwrite an untracked installation: $path"
         fi
-    done
+    done < <(printf '%s\n' "$PAYLOAD_DIR" && launcher_paths)
     if [[ -f "$BUILD_DIR/install_manifest.txt" ]]; then
         validate_manifest "$BUILD_DIR/install_manifest.txt"
     fi

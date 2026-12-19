@@ -91,7 +91,7 @@ int main(int argc, char *argv[])
 
     OpusMCApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("kmail"_ba);
-    app.setWindowIcon(QIcon::fromTheme(u"kmail"_s));
+    app.setWindowIcon(QIcon::fromTheme(u"io.github.mikepadiernos.opus-mc"_s, QIcon(u":/icons/io.github.mikepadiernos.opus-mc.svg"_s)));
 
     KStyleManager::initStyle();
 
