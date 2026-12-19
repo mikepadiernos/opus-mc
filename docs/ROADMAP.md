@@ -188,6 +188,19 @@ layer.
     [R17](philosophy/inspirations.md#r17-preview-bound-automation-and-quiet-mail-notifications)
     for actionable mail operations, explainable search/context, and safe
     automation without duplicating existing backend services.
+  - Apply
+    [R18](philosophy/inspirations.md#r18-network-access-state-and-offline-start)
+    and
+    [R23](philosophy/inspirations.md#r23-sync-strategy)
+    for network state and sync ordering, and
+    [R19](philosophy/inspirations.md#r19-capability-gated-server-behavior-and-submission)
+    for capability-gated server behavior, after verifying the inherited baseline.
+    Apply
+    [R20](philosophy/inspirations.md#r20-account-setup-verification-and-discovery),
+    [R21](philosophy/inspirations.md#r21-undo-for-server-changing-moves-and-deletes),
+    and
+    [R22](philosophy/inspirations.md#r22-outgoing-mail-and-link-safety)
+    for account checks, undo for server changes, and outgoing-mail safety.
 - **Implementation candidate features:**
   - **Independent Mail operation:** consume M00's native runtime and verify
     account-aware mail workflows under clean and KMail-coexistence conditions.
