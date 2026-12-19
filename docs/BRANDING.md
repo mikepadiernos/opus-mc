@@ -53,8 +53,10 @@ theme provides it. Windows builds no longer embed an executable icon; macOS
 builds convert the scalable icon when `ksvg2icns` is available.
 
 The small sizes simplify the spiral to rings that stay legible on the pixel
-grid. The symbolic icon shows the open flap above a pocket with the ring cut out
-and uses `ColorScheme-Text`, so it follows light and dark palettes.
+grid. The symbolic icon mirrors the `opus-fm` symbolic folder: a solid closed
+envelope whose flap is separated from the pocket by a gap, with the ring cut out
+of the pocket. It uses `ColorScheme-Text`, so it follows light and dark
+palettes.
 
 Other icons, including agent, tray, and splash-page icons, are inherited from
 upstream KMail and remain subject to their original licensing and artwork
