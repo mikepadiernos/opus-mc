@@ -26,7 +26,7 @@ jobs:
           pacman -Syu --noconfirm
           pacman -S --noconfirm --needed \
             base-devel git cmake ninja extra-cmake-modules \
-            qt6-base qt6-tools gpgme qt6keychain \
+            qt6-base qt6-tools gpgme qtkeychain-qt6 \
             kconfig kconfigwidgets kcoreaddons ki18n kio kcmutils kxmlgui kparts \
             kservice sonnet knotifications knotifyconfig kstatusnotifieritem \
             kuserfeedback kcalendarcore kcontacts kbookmarks kcrash kdbusaddons \
@@ -35,7 +35,7 @@ jobs:
             ktextaddons \
             kpimtextedit libkleo kidentitymanagement akonadi akonadi-contacts \
             akonadi-calendar akonadi-mime akonadi-search kmailtransport mailcommon \
-            messagelib kpimgapi libgravatar ktnef ksieve kldap kdepim-runtime \
+            messagelib libkgapi libgravatar ktnef libksieve kldap kdepim-runtime \
             xorg-server-xvfb
 
       - name: Checkout
