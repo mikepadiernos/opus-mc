@@ -56,6 +56,7 @@ private:
     KMAIL_NO_EXPORT void slotConfigureShortcuts();
     KMAIL_NO_EXPORT void slotToggleMenubar(bool dontShowWarning);
     KMAIL_NO_EXPORT void updateHamburgerMenu();
+    KMAIL_NO_EXPORT void applyDefaultMainToolBarPlacement();
     KMAIL_NO_EXPORT void slotShortcutSaved();
     KMAIL_NO_EXPORT void slotFullScreen(bool t);
     KPIM::ProgressStatusBarWidget *mProgressBar = nullptr;
