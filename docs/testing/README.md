@@ -2,7 +2,9 @@
 
 This document records the project's testing scope and verified results. It does
 not replace upstream test coverage. This fork does not use GitLab or KDE CI, and
-no GitHub Actions workflow is configured yet; the checks below run locally.
+a GitHub Actions build workflow (`.github/workflows/build.yml`) configures and
+builds on Arch Linux and runs two targeted offscreen tests. The other checks
+below run locally.
 
 > [!NOTE]
 >
