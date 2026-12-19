@@ -1,5 +1,8 @@
 # Plasma Opus Mail Client
 
+![Plasma Opus Mail Client](docs/assets/plasma-opus-logo.svg#gh-light-mode-only)
+![Plasma Opus Mail Client](docs/assets/plasma-opus-logo-dark.svg#gh-dark-mode-only)
+
 Plasma Opus Mail Client (`opus-mc`) is being developed as an independent mail
 and personal-information application in the Plasma Opus app suite, alongside
 `opus-fm`. KDE KMail is its source-code heritage, not the intended runtime host:
