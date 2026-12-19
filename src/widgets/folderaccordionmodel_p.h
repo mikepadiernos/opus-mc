@@ -67,28 +67,6 @@ public:
         QSortFilterProxyModel::sort(0);
     }
 
-    QVariant data(const QModelIndex &index, int role) const override
-    {
-        if (accordion && !index.parent().isValid()) {
-            if (role == Qt::DecorationRole) {
-                return {};
-            }
-            if (role == Qt::SizeHintRole && heights.contains(sectionKey(index))) {
-                return QSize(1, heights.value(sectionKey(index)));
-            }
-        }
-        return QSortFilterProxyModel::data(index, role);
-    }
-
-    void setSectionHeight(const QModelIndex &index, int height)
-    {
-        const QString key = sectionKey(index);
-        if (heights.value(key) != height) {
-            heights.insert(key, height);
-            Q_EMIT dataChanged(index, index, {Qt::SizeHintRole});
-        }
-    }
-
     QString countsText(QModelIndex index) const
     {
         // Account totals must not shrink when the visible folder list is filtered.
@@ -164,6 +142,5 @@ private:
 
     bool accordion = false;
     QStringList accountOrder;
-    QHash<QString, int> heights;
 };
 }

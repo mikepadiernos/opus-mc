@@ -51,9 +51,13 @@ under M00; feature workflows consume it rather than duplicating credentials.
 The drop-in folder presentation orders existing **Unified Mailboxes** first,
 **Snoozed** second, **Local Folders** third when visible, and account sections
 afterward. The first three sections are pinned; only accounts can be reordered.
-Each section expands independently. Disable **View > Accordion Folder List** to
-return to the classic folder tree; the choice is saved. **View > Show Local
-Folder Section** hides Local only in accordion mode.
+Only one section is open at a time: opening another closes the previous one. The
+open section fills the remaining pane height, with earlier headers above it and
+later headers at the bottom. Its folders scroll inside that space without
+scrolling the other headers away. Closing the open section leaves all headers
+collapsed. Disable **View > Accordion Folder List** to return to the classic
+folder tree; the choice is saved. **View > Show Local Folder Section** hides
+Local only in accordion mode.
 
 The two presentations share the same collection tree, selection model, folder
 delegate, filtering, and folder actions. No accounts, folders, subscriptions, or
@@ -66,11 +70,15 @@ Headers have no divider lines. Collection icons and disclosure chevrons align
 with the title line, above the counts. Titles preserve literal ampersands in
 folder and account names without displaying injected shortcut markers.
 
-Example with one account expanded:
+Example with Unified expanded; the blank area represents unused content height:
 
 ```text
-Unified Mailboxes                    >
+Unified Mailboxes                    v
 (0 + 27538)
+  Inbox
+
+
+
 
 Snoozed                              >
 (0)
@@ -78,10 +86,8 @@ Snoozed                              >
 Local Folders                        >
 (0)
 
-work@example.org                     v
+work@example.org                     >
 (0 + 27538)
-  Inbox
-  Drafts
 ```
 
 Focus an accordion header and press **Enter** or **Space** to expand it and
@@ -97,12 +103,18 @@ button that selects its existing mailbox. A header's context menu also offers
 **Open Folder** and **Folder Actions**, with the latter opening the native
 folder menu. Drag an account header onto another account to place it before that
 account, or use **Alt+Up/Down** and the **Move Account Up/Down** context
-actions. Order and expansion are saved by collection ID within the current
-profile. Switching presentation does not replace the view or its selection model
-and restores the classic column configuration.
+actions. Order and the active section are saved by collection ID within the
+current profile. Older independent expansion settings migrate to one open
+section. A temporarily filtered-out or hidden active section uses an available
+section without discarding the saved choice. Selecting a folder through another
+navigation action reveals its account. Switching presentation does not replace
+the view or its selection model and restores the classic root, frame, and column
+configuration.
 
 This reversible presentation is implemented under
-[#56](https://github.com/mikepadiernos/opus-mc/issues/56). It exposes existing
+[#56](https://github.com/mikepadiernos/opus-mc/issues/56), with the exclusive,
+height-filling layout tracked in
+[#69](https://github.com/mikepadiernos/opus-mc/issues/69). It exposes existing
 collections; disabled or unconfigured agents do not gain synthetic mailboxes.
 The broader unified-role mapping and column-navigation behavior below remain
 planned.

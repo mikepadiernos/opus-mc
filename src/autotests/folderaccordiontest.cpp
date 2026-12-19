@@ -9,6 +9,7 @@
 #include <Akonadi/CollectionStatistics>
 #include <Akonadi/CollectionStatisticsDelegate>
 #include <Akonadi/EntityTreeModel>
+#include <Akonadi/EntityTreeView>
 #include <Akonadi/SpecialCollectionAttribute>
 #include <KAcceleratorManager>
 #include <KConfig>
@@ -19,6 +20,7 @@
 #include <QImage>
 #include <QMimeData>
 #include <QPixmap>
+#include <QScrollBar>
 #include <QSignalSpy>
 #include <QSortFilterProxyModel>
 #include <QStandardItemModel>
@@ -26,9 +28,49 @@
 #include <QTest>
 #include <QToolButton>
 #include <QTreeView>
+#include <QVBoxLayout>
 
 namespace
 {
+class FolderTreePane final : public QWidget
+{
+public:
+    FolderTreePane()
+    {
+        layout.setContentsMargins({});
+        layout.setSpacing(0);
+        layout.addWidget(&view);
+    }
+
+    QTreeView view{this};
+    QVBoxLayout layout{this};
+};
+
+class EntityFolderTreePane final : public QWidget
+{
+public:
+    EntityFolderTreePane()
+    {
+        layout.setContentsMargins({});
+        layout.setSpacing(0);
+        layout.addWidget(&view);
+    }
+
+    Akonadi::EntityTreeView view{this};
+    QVBoxLayout layout{this};
+};
+
+class FetchRecordingModel final : public QStandardItemModel
+{
+public:
+    void fetchMore(const QModelIndex &parent) override
+    {
+        fetched.append(parent.data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong());
+    }
+
+    QList<qint64> fetched;
+};
+
 class CollectionItem final : public QStandardItem
 {
 public:
@@ -102,9 +144,15 @@ QList<qint64> rootIds(const QTreeView &view)
     return ids;
 }
 
+QWidget *sectionWidget(QTreeView &view, int row)
+{
+    const auto id = view.model()->index(row, 0).data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong();
+    return view.parentWidget()->findChild<QWidget *>(QStringLiteral("folderAccordionSection_%1").arg(id));
+}
+
 QToolButton *disclosure(QTreeView &view, int row)
 {
-    auto widget = view.indexWidget(view.model()->index(row, 0));
+    auto widget = sectionWidget(view, row);
     return widget ? widget->findChild<QToolButton *>(QStringLiteral("folderAccordionToggle")) : nullptr;
 }
 }
@@ -124,7 +172,8 @@ private Q_SLOTS:
         KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
         QStandardItemModel source;
         populate(source);
-        QTreeView view;
+        FolderTreePane pane;
+        auto &view = pane.view;
         view.setModel(&source);
         view.setColumnHidden(2, true);
         view.setUniformRowHeights(true);
@@ -169,11 +218,12 @@ private Q_SLOTS:
         QStandardItemModel source;
         populate(source);
         source.item(4)->setText(QStringLiteral("R&D@example.org"));
-        QTreeView view;
+        FolderTreePane pane;
+        auto &view = pane.view;
         view.setModel(&source);
         KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
         accordion.refresh();
-        KAcceleratorManager::manage(&view);
+        KAcceleratorManager::manage(&pane);
         QCOMPARE(disclosure(view, 0)->text(), QStringLiteral("Localized unified name"));
         QCOMPARE(disclosure(view, 4)->text(), QStringLiteral("R&D@example.org"));
         QVERIFY(disclosure(view, 4)->accessibleName().startsWith(QStringLiteral("R&D@example.org ")));
@@ -202,8 +252,9 @@ private Q_SLOTS:
         const QIcon icon(pixels);
         source.item(3)->setIcon(icon);
         source.item(3)->child(0)->setIcon(icon);
-        QTreeView view;
-        view.resize(360, 700);
+        FolderTreePane pane;
+        auto &view = pane.view;
+        pane.resize(360, 700);
         view.setLayoutDirection(rightToLeft ? Qt::RightToLeft : Qt::LeftToRight);
         QFont font = view.font();
         font.setPointSize(pointSize);
@@ -211,13 +262,13 @@ private Q_SLOTS:
         view.setModel(&source);
         KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
         accordion.refresh();
-        view.show();
+        pane.show();
         QTRY_VERIFY(disclosure(view, 0));
         const QPersistentModelIndex root = view.model()->index(0, 0);
         const auto child = view.model()->index(0, 0, root);
         auto button = disclosure(view, 0);
         QCOMPARE(button->icon().cacheKey(), icon.cacheKey());
-        QVERIFY(!root.data(Qt::DecorationRole).isValid());
+        QCOMPARE(root.data(Qt::DecorationRole).value<QIcon>().cacheKey(), icon.cacheKey());
         QCOMPARE(child.data(Qt::DecorationRole).value<QIcon>().cacheKey(), icon.cacheKey());
         button->clearFocus();
         auto palette = button->palette();
@@ -250,12 +301,13 @@ private Q_SLOTS:
         KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
         QStandardItemModel source;
         populate(source);
-        QTreeView view;
-        view.resize(360, 700);
+        FolderTreePane pane;
+        auto &view = pane.view;
+        pane.resize(360, 700);
         view.setModel(&source);
         KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
         accordion.refresh();
-        view.show();
+        pane.show();
         QTRY_VERIFY(disclosure(view, 4));
         auto account = view.model()->index(4, 0);
         view.setCurrentIndex(view.model()->index(0, 0, account));
@@ -263,7 +315,7 @@ private Q_SLOTS:
         QSignalSpy currentChanged(view.selectionModel(), &QItemSelectionModel::currentChanged);
         auto button = disclosure(view, 4);
         QVERIFY(button->accessibleName().contains(QStringLiteral("27538")));
-        QVERIFY(view.visualRect(account).height() >= 2 * view.fontMetrics().height());
+        QVERIFY(button->height() >= 2 * view.fontMetrics().height());
         QTest::mouseClick(button, Qt::LeftButton);
         QCOMPARE(view.currentIndex(), QModelIndex(selected));
         QCOMPARE(view.selectionModel()->selectedRows(), QModelIndexList{selected});
@@ -280,7 +332,7 @@ private Q_SLOTS:
         QVERIFY(snoozed);
         snoozed->click();
         QCOMPARE(view.currentIndex(), QModelIndex(selected));
-        auto open = view.indexWidget(view.model()->index(1, 0))->findChild<QToolButton *>(QStringLiteral("folderAccordionOpen"));
+        auto open = sectionWidget(view, 1)->findChild<QToolButton *>(QStringLiteral("folderAccordionOpen"));
         QVERIFY(open);
         QVERIFY(open->isVisible());
         open->click();
@@ -308,12 +360,13 @@ private Q_SLOTS:
         filter.setSourceModel(&source);
         filter.setRecursiveFilteringEnabled(true);
         filter.setFilterFixedString(QStringLiteral("Inbox"));
-        QTreeView view;
-        view.resize(360, 700);
+        FolderTreePane pane;
+        auto &view = pane.view;
+        pane.resize(360, 700);
         view.setModel(&filter);
         KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
         accordion.refresh();
-        view.show();
+        pane.show();
         QTRY_COMPARE(rootIds(view), (QList<qint64>{1, 5, 4}));
         auto account = view.model()->index(2, 0);
         auto button = disclosure(view, 2);
@@ -350,7 +403,8 @@ private Q_SLOTS:
         QStandardItemModel source;
         populate(source);
         QSignalSpy moved(&source, &QAbstractItemModel::rowsMoved);
-        QTreeView view;
+        FolderTreePane pane;
+        auto &view = pane.view;
         view.setModel(&source);
         KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
         accordion.refresh();
@@ -375,8 +429,9 @@ private Q_SLOTS:
         KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
         QStandardItemModel source;
         populate(source);
-        QTreeView view;
-        view.resize(280, 700);
+        FolderTreePane pane;
+        auto &view = pane.view;
+        pane.resize(280, 700);
         view.setLayoutDirection(Qt::RightToLeft);
         QFont font = view.font();
         font.setPointSize(24);
@@ -384,13 +439,187 @@ private Q_SLOTS:
         view.setModel(&source);
         KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
         accordion.refresh();
-        view.show();
+        pane.show();
         QTRY_VERIFY(disclosure(view, 0));
         auto button = disclosure(view, 0);
-        QVERIFY(view.visualRect(view.model()->index(0, 0)).height() >= 2 * view.fontMetrics().height());
+        QVERIFY(button->height() >= 2 * view.fontMetrics().height());
         QVERIFY(button->width() <= view.viewport()->width());
         QCOMPARE(button->layoutDirection(), Qt::RightToLeft);
         QVERIFY(!view.grab().isNull());
+    }
+
+    void startupSelectionIsDeferred()
+    {
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
+        QStandardItemModel source;
+        populate(source);
+        FolderTreePane pane;
+        auto &view = pane.view;
+        view.setModel(&source);
+        KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
+        const auto folder = view.model()->index(0, 0, view.model()->index(4, 0));
+        view.setCurrentIndex(folder);
+        QVERIFY(!view.rootIndex().isValid());
+        QTRY_COMPARE(view.rootIndex().data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong(), 4);
+        QCOMPARE(view.currentIndex().data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong(), 41);
+    }
+
+    void entityViewStillReportsFolderChanges()
+    {
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
+        FetchRecordingModel source;
+        populate(source);
+        EntityFolderTreePane pane;
+        auto &view = pane.view;
+        view.setModel(&source);
+        KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
+        accordion.refresh();
+        QSignalSpy collectionChanged(&view, qOverload<const Akonadi::Collection &>(&Akonadi::EntityTreeView::currentChanged));
+        // EntityTreeView enables sorting, so locate folders by collection rather than by row.
+        const auto collectionIndex = [&view](qint64 id) {
+            return view.model()
+                ->match(view.model()->index(0, 0), Akonadi::EntityTreeModel::CollectionIdRole, id, 1, Qt::MatchExactly | Qt::MatchRecursive)
+                .value(0);
+        };
+        // KMail loads the message list from this signal, and the folder's items from fetchMore().
+        view.setCurrentIndex(collectionIndex(42));
+        QCOMPARE(collectionChanged.count(), 1);
+        QCOMPARE(collectionChanged.first().first().value<Akonadi::Collection>().id(), 42);
+        QCOMPARE(source.fetched, QList<qint64>{42});
+        view.setCurrentIndex(collectionIndex(11));
+        QCOMPARE(collectionChanged.count(), 2);
+        QCOMPARE(collectionChanged.last().first().value<Akonadi::Collection>().id(), 11);
+    }
+
+    void exclusiveSectionsFillPane()
+    {
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
+        QStandardItemModel source;
+        populate(source);
+        FolderTreePane pane;
+        pane.resize(360, 700);
+        auto &view = pane.view;
+        view.setModel(&source);
+        KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
+        accordion.refresh();
+        pane.show();
+        disclosure(view, 0)->setChecked(true);
+        QTRY_COMPARE(view.rootIndex(), view.model()->index(0, 0));
+        auto headerRect = [&pane](QWidget *header) {
+            return QRect(header->mapTo(&pane, QPoint()), header->size());
+        };
+        auto last = disclosure(view, 4);
+        QTRY_COMPARE(headerRect(last).bottom(), pane.height() - 1);
+        QCOMPARE(view.y(), headerRect(disclosure(view, 0)).bottom() + 1);
+        const QPersistentModelIndex selected = view.model()->index(0, 0, view.rootIndex());
+        view.setCurrentIndex(selected);
+        QSignalSpy currentChanged(view.selectionModel(), &QItemSelectionModel::currentChanged);
+        auto selection = view.selectionModel();
+        disclosure(view, 3)->click();
+        QCOMPARE(view.rootIndex(), view.model()->index(3, 0));
+        QVERIFY(disclosure(view, 3)->isChecked());
+        for (const int row : {0, 1, 2, 4}) {
+            QVERIFY(!disclosure(view, row)->isChecked());
+        }
+        QCOMPARE(view.currentIndex(), selected);
+        QCOMPARE(view.selectionModel(), selection);
+        QCOMPARE(currentChanged.count(), 0);
+        pane.resize(360, 450);
+        QTRY_COMPARE(headerRect(last).bottom(), pane.height() - 1);
+        QVERIFY(view.height() > 0);
+        QCOMPARE(view.y(), headerRect(disclosure(view, 3)).bottom() + 1);
+        accordion.setEnabled(false);
+        QVERIFY(!view.rootIndex().isValid());
+        QTRY_COMPARE(view.height(), pane.height());
+        QCOMPARE(view.currentIndex(), selected);
+        accordion.setEnabled(true);
+        QCOMPARE(view.rootIndex(), view.model()->index(3, 0));
+        disclosure(view, 3)->click();
+        QVERIFY(!disclosure(view, 3)->isChecked());
+        QVERIFY(view.isHidden());
+    }
+
+    void folderOverflowKeepsHeadersVisible()
+    {
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
+        QStandardItemModel source;
+        populate(source);
+        for (int row = 0; row < 100; ++row) {
+            source.item(3)->appendRow(folder(QStringLiteral("Folder %1").arg(row), 100 + row, QStringLiteral("akonadi_unifiedmailbox_agent")));
+        }
+        FolderTreePane pane;
+        pane.resize(360, 500);
+        auto &view = pane.view;
+        view.setModel(&source);
+        KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
+        accordion.refresh();
+        pane.show();
+        disclosure(view, 0)->setChecked(true);
+        QTRY_VERIFY(view.verticalScrollBar()->maximum() > 0);
+        auto lastHeader = disclosure(view, 4);
+        const auto headerPosition = lastHeader->mapTo(&pane, QPoint());
+        const auto lastFolder = view.model()->index(100, 0, view.model()->index(0, 0));
+        view.scrollTo(lastFolder, QAbstractItemView::PositionAtBottom);
+        QTRY_VERIFY(view.viewport()->rect().intersects(view.visualRect(lastFolder)));
+        QCOMPARE(lastHeader->mapTo(&pane, QPoint()), headerPosition);
+        QCOMPARE(headerPosition.y() + lastHeader->height(), pane.height());
+        QVERIFY(disclosure(view, 0)->isVisible());
+        QVERIFY(view.visualRect(lastFolder).height() < 3 * view.fontMetrics().height());
+        view.setCurrentIndex(lastFolder);
+        QTest::keyClick(&view, Qt::Key_Down);
+        QTRY_VERIFY(disclosure(view, 1)->hasFocus());
+        QCOMPARE(view.currentIndex(), lastFolder);
+    }
+
+    void activeSectionMigrationAndFiltering()
+    {
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
+        KConfigGroup group(&config, QStringLiteral("FolderAccordion"));
+        group.writeEntry("Expanded_1", true);
+        group.writeEntry("Expanded_5", true);
+        QStandardItemModel source;
+        populate(source);
+        {
+            FolderTreePane pane;
+            auto &view = pane.view;
+            view.setModel(&source);
+            KMail::FolderAccordion accordion(&view, group);
+            accordion.refresh();
+            QCOMPARE(view.rootIndex().data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong(), 1);
+            QVERIFY(!disclosure(view, 3)->isChecked());
+            disclosure(view, 1)->click();
+            QCOMPARE(group.readEntry("ActiveSection", QString()), QStringLiteral("2"));
+            accordion.setEnabled(false);
+        }
+        QSortFilterProxyModel filter;
+        filter.setSourceModel(&source);
+        filter.setRecursiveFilteringEnabled(true);
+        FolderTreePane pane;
+        auto &view = pane.view;
+        view.setModel(&filter);
+        KMail::FolderAccordion accordion(&view, group);
+        accordion.refresh();
+        QVERIFY(!accordion.isEnabled());
+        pane.resize(360, 500);
+        pane.show();
+        QTRY_COMPARE(view.height(), pane.height());
+        accordion.setEnabled(true);
+        QCOMPARE(view.rootIndex().data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong(), 2);
+        filter.setFilterFixedString(QStringLiteral("Inbox"));
+        QTRY_COMPARE(view.rootIndex().data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong(), 1);
+        QCOMPARE(group.readEntry("ActiveSection", QString()), QStringLiteral("2"));
+        filter.setFilterFixedString({});
+        QTRY_COMPARE(view.rootIndex().data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong(), 2);
+        disclosure(view, 2)->click();
+        accordion.setLocalFoldersVisible(false);
+        QCOMPARE(view.rootIndex().data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong(), 1);
+        accordion.setLocalFoldersVisible(true);
+        QCOMPARE(view.rootIndex().data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong(), 3);
     }
 
     void accountOrderingLocalAndPersistence()
@@ -402,7 +631,8 @@ private Q_SLOTS:
         QSignalSpy moved(&source, &QAbstractItemModel::rowsMoved);
         {
             KConfig config(path, KConfig::SimpleConfig);
-            QTreeView view;
+            FolderTreePane pane;
+            auto &view = pane.view;
             view.setModel(&source);
             KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
             accordion.refresh();
@@ -423,7 +653,8 @@ private Q_SLOTS:
         }
         {
             KConfig config(path, KConfig::SimpleConfig);
-            QTreeView view;
+            FolderTreePane pane;
+            auto &view = pane.view;
             view.setModel(&source);
             KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
             accordion.refresh();
