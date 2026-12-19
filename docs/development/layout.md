@@ -82,8 +82,9 @@ shown in the reference screenshots:
   toolbar. Editing a button or moving the toolbar must not trigger its command.
 - **Persistence:** save placement, button order, separators/spacers, supported
   presentation choices, and lock state in the app-owned profile/window
-  configuration. Retain them across restart and toolbar rebuilds. Existing saved
-  choices take precedence over the new left-side default.
+  configuration. Retain them across restart and toolbar rebuilds. The left-side
+  default is applied once per profile, after saved window state is restored, and
+  then recorded so later user choices are not overwritten.
 - **Recovery:** provide Restore Default Toolbar without resetting accounts,
   message state, shortcuts, or unrelated layout preferences. Keep a
   keyboard-accessible route to application commands and toolbar configuration
@@ -108,9 +109,10 @@ These are requirements for the planned Opus MC toolbar. The existing editor is a
 reuse point, not evidence that the full feature-toolbar layout and every
 customization above are already implemented.
 
-**Status:** `KMMainWin` now places `mainToolBar` on the left by default (#81),
-pending build verification. Saved window state is restored afterwards, so an
-existing saved placement takes precedence. Drag-to-dock for all four areas,
+**Status:** `KMMainWin` places `mainToolBar` on the left by default (#81, #85),
+pending build verification. The default is applied once per profile after
+saved window state is restored, which also replaces a top placement saved
+before this default existed. Drag-to-dock for all four areas,
 the toolbar editor, placement and button locking, orientation-aware spacers,
 and Restore Default Toolbar are still planned.
 
