@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "accentfoldericon.h"
+
 #include <Akonadi/Collection>
 #include <Akonadi/CollectionStatistics>
 #include <Akonadi/EntityTreeModel>
@@ -65,6 +67,15 @@ public:
     {
         sourceModel()->sort(column, order);
         QSortFilterProxyModel::sort(0);
+    }
+
+    QVariant data(const QModelIndex &index, int role) const override
+    {
+        const QVariant value = QSortFilterProxyModel::data(index, role);
+        if (role != Qt::DecorationRole || value.typeId() != QMetaType::QIcon) {
+            return value;
+        }
+        return AccentFolderIcon::followAccent(value.value<QIcon>());
     }
 
     QString countsText(QModelIndex index) const

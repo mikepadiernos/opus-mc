@@ -70,6 +70,16 @@ Headers have no divider lines. Collection icons and disclosure chevrons align
 with the title line, above the counts. Titles preserve literal ampersands in
 folder and account names without displaying injected shortcut markers.
 
+Folder icons in both presentations and in section headers follow the system
+accent colour, including icon themes that bake in a fixed folder colour rather
+than using Breeze's `ColorScheme-Accent`. Only the icon's dominant hue is
+recoloured: outlines, greys, other hues such as emblems, and shading are kept.
+Selected rows blend the accent with the highlighted-text colour as KDE icon
+colouring does. Monochrome and non-folder icons, including account and resource
+icons, are unchanged, as is the application icon described in
+[Branding](../BRANDING.md). Accent changes apply on the next repaint. Tracked in
+[#75](https://github.com/mikepadiernos/opus-mc/issues/75).
+
 Example with Unified expanded; the blank area represents unused content height:
 
 ```text
