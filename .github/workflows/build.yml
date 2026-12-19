@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+name: build
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # CMakeLists.txt accepts only Arch-family distributions (ID=arch).
+    container: archlinux:latest
+    timeout-minutes: 240
+    steps:
+      - name: Install build tools and dependencies
+        run: |
+          pacman -Syu --noconfirm
+          pacman -S --noconfirm --needed \
+            base-devel git cmake ninja extra-cmake-modules \
+            qt6-base qt6-tools gpgme qt6keychain \
+            kconfig kconfigwidgets kcoreaddons ki18n kio kcmutils kxmlgui kparts \
+            kservice sonnet knotifications knotifyconfig kstatusnotifieritem \
+            kuserfeedback kcalendarcore kcontacts kbookmarks kcrash kdbusaddons \
+            kguiaddons kiconthemes kitemviews kjobwidgets kwidgetsaddons \
+            kwindowsystem ktextwidgets ktexteditor kdoctools kwallet kfilemetadata \
+            ktextaddons \
+            kpimtextedit libkleo kidentitymanagement akonadi akonadi-contacts \
+            akonadi-calendar akonadi-mime akonadi-search kmailtransport mailcommon \
+            messagelib kpimgapi libgravatar ktnef ksieve kldap kdepim-runtime \
+            xorg-server-xvfb
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Targeted offscreen tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: cd build && ctest --output-on-failure --no-tests=error -R 'folderaccordiontest|messageformattabbartest'
