@@ -4,6 +4,7 @@
 */
 
 #include "../widgets/folderaccordion.h"
+#include "namedtesticon.h"
 
 #include <Akonadi/Collection>
 #include <Akonadi/CollectionStatistics>
@@ -15,10 +16,12 @@
 #include <KConfig>
 #include <KConfigGroup>
 #include <QAccessible>
+#include <QApplication>
 #include <QDragEnterEvent>
 #include <QHeaderView>
 #include <QImage>
 #include <QMimeData>
+#include <QPalette>
 #include <QPixmap>
 #include <QScrollBar>
 #include <QSignalSpy>
@@ -293,6 +296,37 @@ private Q_SLOTS:
         }
         accordion.setEnabled(false);
         QCOMPARE(root.data(Qt::DecorationRole).value<QIcon>().cacheKey(), icon.cacheKey());
+    }
+
+    void folderIconsFollowAccent()
+    {
+        const QColor accent(181, 20, 19);
+        QPalette palette = QApplication::palette();
+        palette.setColor(QPalette::Accent, accent);
+        QApplication::setPalette(palette);
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
+        QStandardItemModel source;
+        populate(source);
+        source.item(3)->setIcon(TestIcon::folder(QStringLiteral("folder")));
+        source.item(3)->child(0)->setIcon(TestIcon::folder(QStringLiteral("mail-folder-inbox")));
+        FolderTreePane pane;
+        auto &view = pane.view;
+        view.setModel(&source);
+        KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
+        accordion.refresh();
+        const auto centre = [](const QIcon &icon) {
+            return icon.pixmap(QSize(16, 16), 1.0).toImage().pixelColor(7, 7);
+        };
+        const QPersistentModelIndex root = view.model()->index(0, 0);
+        const auto child = view.model()->index(0, 0, root);
+        QCOMPARE(root.data(Qt::DecorationRole).value<QIcon>().name(), QStringLiteral("folder"));
+        QCOMPARE(centre(root.data(Qt::DecorationRole).value<QIcon>()), accent);
+        QCOMPARE(centre(child.data(Qt::DecorationRole).value<QIcon>()), accent);
+        QTRY_VERIFY(disclosure(view, 0));
+        QCOMPARE(centre(disclosure(view, 0)->icon()), accent);
+        accordion.setEnabled(false);
+        QCOMPARE(centre(root.data(Qt::DecorationRole).value<QIcon>()), accent);
     }
 
     void disclosureCountsAndLeafAccess()

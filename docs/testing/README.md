@@ -52,10 +52,18 @@ visibility, live and filtered aggregate counts, exclusive expansion, available
 height on resize, fixed headers during native folder overflow, active-section
 migration and filtering, deferred startup selection, Akonadi folder-tree
 current-folder and item-fetch notifications, classic
-startup/restoration, large fonts, right-to-left rendering, and accessible
-expanded state. It does not connect to a mail server or read a real profile.
-Live account refresh, a screen-reader session, and a manual Plasma
-light/dark/high-contrast review remain unverified.
+startup/restoration, large fonts, right-to-left rendering, accessible
+expanded state, and accent-coloured folder icons in rows and headers. It does
+not connect to a mail server or read a real profile. Live account refresh, a
+screen-reader session, and a manual Plasma light/dark/high-contrast review
+remain unverified.
+
+`accentfoldericontest` covers folder-icon recolouring with synthetic named
+icons: folder name families, live accent changes, high-DPI and painted output,
+selected and disabled modes, preserved outlines, shading, and other hues, and
+unchanged monochrome, unnamed, and non-folder icons. It does not load an icon
+theme; rendering against a real theme with the KDE platform theme was checked
+manually.
 
 ## Setup and execution
 
