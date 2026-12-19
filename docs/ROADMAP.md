@@ -241,6 +241,9 @@ layer.
     from unknown submission outcomes. Require review before an ambiguous resend;
     do not create a Sent copy or answered/forwarded state before acceptance. A
     failed Sent/flag update after acceptance must not resend the message.
+    Verify that session end and crash paths save drafts too; the inherited
+    `SaveDraftJob` runs when the composer closes. See [#87] and
+    [smaller Impresario candidates](philosophy/inspirations.md#smaller-impresario-candidates).
   - **Mail operations center:** expose account-scoped sync, download, send, and
     rule jobs with progress, partial results, and actionable Retry, Sign In, or
     Review Rule states. Preserve unresolved failures across view changes and
@@ -650,6 +653,13 @@ layer.
     character bindings to navigation without intercepting text entry or
     overriding saved bindings; follow the
     [keyboard contract](development/layout.md#keyboard-workflow).
+  - **Thread and selection commands:** keep the inherited Expand and Collapse
+    Thread (`.`, `,`), Expand and Collapse All Threads (Ctrl+`.`, Ctrl+`,`),
+    and Select All (Ctrl+A) bindings. Add Alt+Up and Alt+Down thread stepping
+    ([#88]), and Select Thread, Select Similar, and Invert Selection ([#89]).
+    Verify reader Space paging before planning it. Add key-hint discovery for
+    h/j/k/l navigation without intercepting text entry. Sources: Plasma
+    Impresario `docs/FEATURES.md` lines 141, 187, 212, and 567-570.
   - **Feature entry points:** expose optional calendar, contacts, news, notes,
     and tasks through M00's feature registry without coupling availability to
     mail. Do not duplicate flags or the Global Accounts window in Settings.
@@ -902,3 +912,6 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#57]: https://github.com/mikepadiernos/opus-mc/issues/57
 [#58]: https://github.com/mikepadiernos/opus-mc/issues/58
 [#59]: https://github.com/mikepadiernos/opus-mc/issues/59
+[#87]: https://github.com/mikepadiernos/opus-mc/issues/87
+[#88]: https://github.com/mikepadiernos/opus-mc/issues/88
+[#89]: https://github.com/mikepadiernos/opus-mc/issues/89
