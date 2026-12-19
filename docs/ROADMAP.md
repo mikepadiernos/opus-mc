@@ -627,9 +627,9 @@ layer.
     restore defaults, and persistent orientation/placement. Reuse KDE's existing
     toolbar editor and action registry; follow the
     [toolbar contract](development/layout.md#movable-editable-toolbar).
-    Status: the left-docked default is implemented (#81), pending build
-    verification. Editing, placement and button locking, and Restore Default
-    Toolbar remain planned.
+    Status: the left-docked default is implemented (#81) and applied once to
+    existing profiles (#85), pending build verification. Editing, placement
+    and button locking, and Restore Default Toolbar remain planned.
   - **Primary-column accordions:** keep Unified first, with independently
     expandable and reorderable account sections below it. Enter on a selected
     header expands or collapses its folders without changing the current mail
