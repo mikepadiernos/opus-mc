@@ -122,11 +122,12 @@ customization above are already implemented.
   silently widen a request to every account. Explain when sync is unavailable.
 - **Application menu:** groups application-wide status and support controls at
   the bottom, separate from the hamburger menu's command/settings entry point.
-- **Network, within Application:** a Trojita-inspired network status/control
-  entry point. Specify the exact interaction after verifying the inherited
-  networking controls; expose understandable online/offline and connection state
-  without implying that one connection indicator proves every account is
-  synchronized.
+- **Network, within Application:** shows network access state and offline
+  status. Candidate interaction is in
+  [R18](../philosophy/inspirations.md#r18-network-access-state-and-offline-start);
+  verify it against the inherited networking controls first. Expose
+  understandable online/offline and connection state without implying that one
+  connection indicator proves every account is synchronized.
 - **Activities, within Application:** presents activity/operation status with a
   heartbeat indicator and access to the Activity/workspace controls described in
   the [integration plan](../integrations/workspace-activities.md). Keep
