@@ -18,6 +18,7 @@
 #include <TextAddonsWidgets/NeedUpdateVersionUtils>
 #include <TextAddonsWidgets/NeedUpdateVersionWidget>
 
+#include <KConfig>
 #include <KConfigGroup>
 #include <KToolBar>
 #include <QStatusBar>
@@ -128,6 +129,7 @@ KMMainWin::KMMainWin(QWidget *)
     setStateConfigGroup(u"Main Window"_s);
     // The next line implicitly calls applyMainWindowSettings(stateConfigGroup())
     setAutoSaveSettings(stateConfigGroup(), true);
+    applyDefaultMainToolBarPlacement();
 
     connect(PimCommon::BroadcastStatus::instance(), &PimCommon::BroadcastStatus::statusMsg, this, &KMMainWin::displayStatusMessage);
 
@@ -266,6 +268,22 @@ void KMMainWin::slotUpdateGui()
     mKMMainWidget->initializeFilterActions(false);
     mKMMainWidget->tagActionManager()->createActions();
     // FIXME mKMMainWidget->initializePluginActions();
+}
+
+void KMMainWin::applyDefaultMainToolBarPlacement()
+{
+    // Runs once per profile, after the saved window state is restored, so the
+    // left default replaces the top placement saved before this default existed.
+    // Later placements are saved normally and are not applied again.
+    KConfigGroup grp = stateConfigGroup();
+    if (grp.readEntry(u"MainToolBarLeftDefaultApplied"_s, false)) {
+        return;
+    }
+    if (auto mainToolBar = toolBar(u"mainToolBar"_s)) {
+        addToolBar(Qt::LeftToolBarArea, mainToolBar);
+    }
+    grp.writeEntry(u"MainToolBarLeftDefaultApplied"_s, true);
+    grp.config()->sync();
 }
 
 void KMMainWin::setupStatusBar()

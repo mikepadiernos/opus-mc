@@ -1,4 +1,4 @@
 {
-  "@type": "RocksDb",
-  "path": "/var/lib/stalwart/data"
+    "@type": "RocksDb",
+    "path": "/var/lib/stalwart/data"
 }

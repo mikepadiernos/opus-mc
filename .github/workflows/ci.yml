@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+name: ci
+
+on:
+  pull_request:
+    branches: [develop, review, main]
+  push:
+    branches: [develop, review, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Cache pre-commit environments
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      - name: Install pre-commit
+        run: python -m pip install pre-commit==4.7.0
+
+      - name: Run pre-commit hooks
+        run: pre-commit run --all-files --show-diff-on-failure
+
+  build:
+    runs-on: ubuntu-latest
+    # CMakeLists.txt accepts only Arch-family distributions (ID=arch).
+    container: archlinux:latest
+    timeout-minutes: 240
+    steps:
+      - name: Install build tools and dependencies
+        run: |
+          pacman -Syu --noconfirm
+          pacman -S --noconfirm --needed \
+            base-devel git cmake ninja extra-cmake-modules \
+            qt6-base qt6-tools gpgme qtkeychain-qt6 \
+            kconfig kconfigwidgets kcoreaddons ki18n kio kcmutils kxmlgui kparts \
+            kservice sonnet knotifications knotifyconfig kstatusnotifieritem \
+            kuserfeedback kcalendarcore kcontacts kbookmarks kcrash kdbusaddons \
+            kguiaddons kiconthemes kitemviews kjobwidgets kwidgetsaddons \
+            kwindowsystem ktextwidgets ktexteditor kdoctools kwallet kfilemetadata \
+            ktextaddons \
+            kpimtextedit libkleo kidentitymanagement akonadi akonadi-contacts \
+            akonadi-calendar akonadi-mime akonadi-search kmailtransport mailcommon \
+            messagelib libkgapi libgravatar ktnef libksieve kldap kdepim-runtime \
+            xorg-server-xvfb
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Targeted offscreen tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: cd build && ctest --output-on-failure --no-tests=error -R 'folderaccordiontest|messageformattabbartest'

@@ -1,8 +1,10 @@
 # Testing plan and results
 
 This document records the project's testing scope and verified results. It does
-not replace upstream test coverage. This fork does not use GitLab or KDE CI, and
-no GitHub Actions workflow is configured yet; the checks below run locally.
+not replace upstream test coverage. This fork does not use GitLab or KDE CI. The
+GitHub Actions workflow (`.github/workflows/ci.yml`) runs a `lint` job with
+every pre-commit hook and a `build` job that configures and builds on Arch Linux
+and runs two targeted offscreen tests. The other checks below run locally.
 
 > [!NOTE]
 >
