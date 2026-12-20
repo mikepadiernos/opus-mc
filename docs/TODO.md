@@ -87,6 +87,25 @@ authoritative for fork issue status.
   clipping; persistence across restart and toolbar rebuilds; **Restore Default**
   and the **Configure Toolbars** defaults; and accessible names with labels off.
 
+### Verify the in-window address book
+
+- **Tracking:** [#127](https://github.com/mikepadiernos/opus-mc/issues/127).
+- **Current implementation:** The **Contacts** button shows
+  `KMail::ContactsWorkspace` in the main window through
+  `KMail::FeatureWorkspaceStack`. CI runs the offscreen
+  `featureworkspacestacktest` for workspace switching and mail shortcut
+  blocking; the address book view compiles but has not been run against a real
+  Akonadi store.
+- **Remaining work:** Run it in a Plasma session with real address books, then
+  plan editing, groups management, and the M00 accordion presentation.
+- **Prerequisites:** A disposable profile with local vCard and, if available,
+  CardDAV address books containing synthetic contacts and groups.
+- **Verify:** Address books listed per profile, contact and group selection in
+  the viewer, search by name and email, switching to Mail and back with both
+  selections kept, mail shortcuts blocked and menus working while Contacts is
+  shown, **Address Book** still opening the separate application, keyboard focus
+  on switching, and an empty or missing address book.
+
 ### Implement Activity-linked workspace integration
 
 - **Tracking:** [#14](https://github.com/mikepadiernos/opus-mc/issues/14) owns

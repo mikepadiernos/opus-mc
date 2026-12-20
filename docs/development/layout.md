@@ -125,8 +125,12 @@ The default button set is implemented in #111, with offscreen tests
   Contacts, News, Tasks, Notes, the expanding spacer, Sync, and the Application
   menu, at 32 px with labels off. `KMail::MainToolBarActions` registers the new
   actions, each with a `-symbolic` icon; News uses `rss-symbolic`.
-- Mail is the checked feature. Calendar, Contacts, News, Tasks, and Notes are
-  disabled, with a tooltip saying the feature is not available yet.
+- Mail is the checked feature. Contacts is available and opens the address book
+  in the main window through `KMail::FeatureWorkspaceStack`, which creates
+  `KMail::ContactsWorkspace` on first use and blocks mail shortcuts while Mail
+  is hidden ([#127](https://github.com/mikepadiernos/opus-mc/issues/127)).
+  Calendar, News, Tasks, and Notes are disabled, with a tooltip saying the
+  feature is not available yet.
 - Sync triggers the existing Check Mail command and names Mail as its scope.
 - The Application menu holds Network (the existing Work Offline / Work Online
   command), Activities (background operations from the progress manager, with a

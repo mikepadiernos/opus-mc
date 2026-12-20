@@ -1198,6 +1198,18 @@ The proposed optional contacts experience takes workflow inspiration from
 [configurable PIM integration](https://kontact.kde.org/components/kontact/), and
 builds on verified KDE PIM address-book services.
 
+**Current state:** the toolbar's **Contacts** button opens the address book in
+the main window, in place of Mail, the way Mail opens. It shows the profile's
+address books, a searchable list of the selected book's contacts and groups, and
+a read-only viewer. **Mail** returns to the mail workspace with its selection
+kept. The **Address Book** action still opens the separate address book
+application in its own window. While Contacts is shown, keyboard shortcuts of
+mail commands are blocked so they cannot act on the hidden mail selection; the
+same commands still work from the menus. Editing, groups management, and the
+other points below remain planned. The switching is covered by an offscreen
+test; the address book view itself compiles but has not yet been run against a
+real Akonadi store or in a Plasma session.
+
 - Provide an accessible address-book selector, searchable contact list, and
   contact details and editor. Search should cover names, nicknames,
   organizations, email addresses, and phone numbers where available.
