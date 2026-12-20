@@ -123,18 +123,28 @@ terms in roadmap entries, release notes, and pull request descriptions:
 These terms describe evidence, not progress. The project board remains the
 source of work status, and an Implemented feature is not a Verified one.
 
-| Area         | Validate before a release claims it                                                                             |
-| ------------ | --------------------------------------------------------------------------------------------------------------- |
-| Global       | Clean installation without KMail, Kontact, or KOrganizer running; native identity; feature flags default off    |
-| Mail         | Sync, reading, composing, and send recovery against a real server for each protocol the release claims          |
-| Calendar     | Agenda and invitations with a real KDE PIM calendar source; behavior when that source is unavailable            |
-| Contacts     | Browsing, editing, and mail completion with explicit sources; write behavior per source                         |
-| News         | Reading and posting against a real NNTP server for each server type the release claims                          |
-| Notes        | Local and provider-backed storage, attachments, and cross-links; the app works without any cloud account        |
-| Tasks        | Capture, reminders, and list or Kanban views; task use with mail and calendar unavailable                       |
-| Workspace    | Shell layout, keyboard-only navigation, screen reader, and scaled display in a real Plasma session              |
-| Integrations | Each documented handoff in a real session, with permissions, consent, and failure messages checked              |
-| Refinements  | Measured accessibility, localization, and performance results, with reproducible steps and recorded limitations |
+Validate each area before a release claims it:
+
+- **Global:** Clean installation without KMail, Kontact, or KOrganizer running;
+  native identity; feature flags default off.
+- **Mail:** Sync, reading, composing, and send recovery against a real server
+  for each protocol the release claims.
+- **Calendar:** Agenda and invitations with a real KDE PIM calendar source;
+  behavior when that source is unavailable.
+- **Contacts:** Browsing, editing, and mail completion with explicit sources;
+  write behavior per source.
+- **News:** Reading and posting against a real NNTP server for each server type
+  the release claims.
+- **Notes:** Local and provider-backed storage, attachments, and cross-links;
+  the app works without any cloud account.
+- **Tasks:** Capture, reminders, and list or Kanban views; task use with mail
+  and calendar unavailable.
+- **Workspace:** Shell layout, keyboard-only navigation, screen reader, and
+  scaled display in a real Plasma session.
+- **Integrations:** Each documented handoff in a real session, with permissions,
+  consent, and failure messages checked.
+- **Refinements:** Measured accessibility, localization, and performance
+  results, with reproducible steps and recorded limitations.
 
 ## Plasma Opus app suite
 
