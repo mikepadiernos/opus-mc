@@ -28,6 +28,7 @@ docs/
   integrations/   Proposed desktop and companion-app contracts
   parity/         Upstream and behavior references
   philosophy/     Product scope, inspirations, and proposed interface design
+                  (impresario/ holds imported Plasma Impresario references)
   testing/        Test guidance, results, and local integration services
 
   CAVEATS.md      Verified limitations
@@ -63,9 +64,11 @@ consent, recovery, and staged verification.
 ## User guidance
 
 [Current user guidance](philosophy/user-guide.md) records behavior verified in
-the current source. It is intentionally not a complete account or feature manual;
-do not use archived material in `.old/` as current product documentation.
+the current source. It is intentionally not a complete account or feature
+manual; do not use archived material in `.old/` as current product
+documentation.
 
 ## Reference and presentation
 
-[Upstream reference](parity/reference.md)
+[Upstream reference](parity/reference.md) |
+[Plasma Impresario design references](philosophy/impresario/README.md)
