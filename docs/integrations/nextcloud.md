@@ -1,0 +1,279 @@
+# Nextcloud integration
+
+Make a Nextcloud server a native source for Opus MC's mail, calendar, tasks,
+contacts, notes, and news workflows. Data is managed locally, with an offline
+copy, per-service sync state, and explicit management of server collections. It
+stays in step with the user's Nextcloud on the same computer, on the local
+network, or over the internet.
+
+> [!IMPORTANT]
+>
+> This is a proposed integration, not implemented behavior.
+> [M08](../ROADMAP.md#m08-integrations) owns it; each feature workspace
+> (M01–M06) owns its own behavior on top of it. The integration is optional and
+> off by default, and no feature depends on Nextcloud.
+
+## Suite baseline
+
+The companion file manager, `opus-fm`, already ships Nextcloud accounts, file
+browsing, previews, search, and shares. Its [Nextcloud plan][companion plan]
+(reviewed at `b004bc03`) signs in with Login Flow v2, keeps the app password in
+KDE's credential store, checks server capabilities, and leaves calendar, tasks,
+and notes editing to the suite's PIM client. Opus MC is that client:
+
+- **opus-fm** owns Nextcloud files: browsing, previews, shares, and the desktop
+  client's folders.
+- **Opus MC** owns Nextcloud PIM data: calendars, tasks, address books, notes,
+  and news, and the mail workflows that use them.
+- Neither app reads the other's settings or private data. Each app has its own
+  account entry, or both read the same KDE Online Accounts entry.
+
+## Requirements and boundaries
+
+- **Optional and gated:** the integration is an M00 feature flag that is off by
+  default. With it off, Opus MC registers no Nextcloud handlers, requests no
+  scopes, and starts no Nextcloud jobs.
+- **Local-first through Akonadi:** every service syncs through an Akonadi
+  resource, which keeps the local copy, offline changes, and change tracking.
+  Opus MC adds no second sync engine, database, or queue. Where no resource
+  exists, build one in KDE PIM rather than in the Opus MC interface.
+- **Per-service consent:** the user picks the services for each account. A
+  calendar grant is not consent for notes or news, and no service is enabled
+  because the server offers it.
+- **App ownership:** each Nextcloud app owns its data. Creating, renaming, or
+  deleting a calendar, address book, note category, or news feed needs an
+  explicit, confirmed action that names the server-side effect.
+- **Capability-driven:** read the server's capabilities and each app's version.
+  Report missing apps, unsupported versions, and denied permissions instead of
+  showing an empty view.
+- **Credentials:** store the app password in the KDE wallet, never in settings,
+  URLs, logs, or workspaces. Settings hold only account references.
+- **Transport security:** require HTTPS, except for a server on the same
+  computer. Verify certificates and never downgrade TLS between addresses.
+
+## Accounts and addresses
+
+1. **Add an account** in the M00 Global Accounts window: enter the server
+   address, then sign in through Nextcloud
+   [Login Flow v2](https://docs.nextcloud.com/server/latest/developer_manual/client_apis/LoginFlow/index.html)
+   in the browser. Nextcloud and ownCloud accounts from KDE Online Accounts are
+   listed too, after the user opts in.
+2. **Check the server:** show the product version, the signed-in user, and which
+   apps are available (Calendar, Tasks, Contacts, Notes, News), with their
+   versions, from the
+   [capabilities API](https://docs.nextcloud.com/server/latest/developer_manual/client_apis/OCS/ocs-api-overview.html#capabilities-api).
+   Report expired or revoked access, maintenance mode, unreachable servers, and
+   certificate problems as separate states.
+3. **Choose services:** turn each available service on or off for the account.
+   Turning one off asks whether to keep or remove its local copy; it never
+   deletes server data.
+4. **Local and remote addresses:** an account may add an optional second address
+   for the same server, such as a local network address at home and a public
+   address elsewhere. Use whichever responds, after confirming it is the same
+   server and user. Show which address is in use. A private address never
+   replaces HTTPS for a remote one.
+5. **Remove the account:** ask first, and offer to revoke the app password on
+   the server. Local copies are removed with the account; server data is not.
+
+## Services
+
+Each service names its Nextcloud app, interface, local backend, and owning
+milestone.
+
+- **Calendar and tasks** (Calendar and Tasks apps; CalDAV; M02 and M06): reuse
+  the Akonadi DAV resource, which ships a Nextcloud server profile. Calendars
+  and task lists show in the Calendar and Tasks workspaces with Nextcloud named
+  as their source. Invitations and replies follow the server's CalDAV
+  scheduling.
+- **Contacts** (Contacts app; CardDAV; M03): the same DAV resource provides
+  address books. Nextcloud contacts feed recipient completion, and the message
+  Contacts panel names Nextcloud as their source.
+- **Notes** (Notes app; Notes API v1 or WebDAV; M05): no Akonadi resource exists
+  yet. The
+  [Notes API](https://github.com/nextcloud/notes/blob/main/docs/api/v1.md)
+  exposes notes, categories, and favorites. Notes are Markdown files in the
+  folder the `notes_path` capability names, so they stay readable in Nextcloud
+  and in opus-fm. Detect concurrent edits by ETag and never overwrite a note
+  silently.
+- **News** (News app; News API v1.3; M04): no Akonadi resource exists yet. The
+  [News API](https://nextcloud.github.io/news/development/api/api-v1-3/) syncs
+  folders, feeds, items, and read and starred state. Nextcloud News is RSS,
+  separate from the inherited NNTP news, and becomes the first source for M04's
+  optional feeds.
+- **Mail** (IMAP and SMTP; M01): Nextcloud's Mail app is a web client, and
+  mailboxes stay on an IMAP server. Opus MC keeps its own IMAP and SMTP
+  accounts. Nextcloud adds contacts for completion, calendars for invitations,
+  and files for attaching, linking, and saving.
+- **Files** (Files app; WebDAV through KIO; M08): attach, link, and save only.
+  Browsing and managing files stays in opus-fm.
+- **Out of scope for now:** Deck, Talk, Bookmarks, and Photos. opus-fm already
+  covers Photos and Files.
+
+## Local management
+
+- **Status per service:** each Nextcloud collection shows its last successful
+  sync, pending local changes, and conflicts, next to the affected view and in
+  the operations center. A local save is never reported as a server sync.
+- **Offline work:** edits made offline stay queued in Akonadi and sync when the
+  server returns. Conflicts offer keep mine, keep theirs, or keep both, where
+  the item type allows. See [Available offline](#available-offline).
+- **Cache control:** show the local storage each account uses. **Clear Local
+  Copy** removes cached data and downloads it again; it never touches the
+  server.
+- **Server collections:** create, rename, and delete calendars, task lists,
+  address books, note categories, and news folders and feeds, where the server's
+  permissions and the resource allow. Each change is confirmed and names who
+  else sees it when the collection is shared.
+- **Sync control:** sync each account or service on demand, through M07's Sync
+  button, or on a schedule where the resource supports one. Pause a service
+  without removing it.
+
+## Local storage
+
+The local copy needs no new database or cache in Opus MC. KDE PIM's Akonadi is
+already a local database and cache that mirrors remote data, and Opus MC already
+uses it, so the data path is: Nextcloud server, then an Akonadi resource, then
+the Akonadi store on disk, then Opus MC's models and views. Checked against the
+Akonadi and kdepim-runtime sources on 2026-12-20:
+
+- **Database:** Akonadi stores items and collections in a database. Upstream
+  builds default to SQLite, and Arch's package does not change that; MariaDB and
+  PostgreSQL are optional backends. Content over 4 KiB is stored as files under
+  `file_db_data`. Each Opus MC profile has its own Akonadi instance, so its data
+  is kept apart from KMail's and from other profiles.
+- **Cache policy:** each collection's `Akonadi::CachePolicy` decides which parts
+  stay local (`localParts`), how long other parts are kept (`cacheTimeout`, `-1`
+  for always), and how often the resource checks the server
+  (`intervalCheckTime`). The DAV resource sets its collections to keep `ALL`
+  parts with no expiry and to check on its refresh interval, so calendars,
+  tasks, and address books are fully mirrored by default.
+- **Offline changes:** `Akonadi::ChangeRecorder` records changes while a
+  resource is offline, saves them to a journal file so they survive restart, and
+  replays them in order when the resource goes back online. Resources use it
+  already, so the app does not need its own change queue.
+- **Conflicts:** resources keep the server's ETag on each item as its remote
+  revision, which the DAV resource uses to fetch only changed items and to
+  detect concurrent changes.
+- **Mail:** the IMAP resource's "cache all data locally" option
+  (`DisconnectedModeEnabled`) is on by default.
+- **Search:** the Akonadi indexing agent keeps a local full-text index of mail,
+  contacts, and calendars, so offline search covers the local copy.
+
+The new Notes and News resources follow the same pattern: an Akonadi resource
+that sets an `ALL`, no-expiry cache policy, uses `ChangeRecorder` for offline
+changes, and stores each item's ETag as its remote revision.
+
+A separate database or cache in Opus MC is not recommended. It would duplicate
+Akonadi's storage, its offline change queue, and its change notifications, and
+it would compete with Akonadi to own the data. App preferences and view state
+stay in KConfig. Two points need measurement before support is claimed:
+
+- **Performance:** SQLite has one writer at a time. Measure sync and browsing
+  with large mail and news volumes as part of the M00 baselines ([#36]) before
+  recommending MariaDB or PostgreSQL to anyone.
+- **Protection at rest:** Akonadi does not encrypt its database or files. Rely
+  on disk encryption, owner-only file permissions
+  ([R22](../philosophy/inspirations.md#r22-outgoing-mail-and-link-safety)), and
+  the wallet for credentials, and say so in the settings.
+
+## Available offline
+
+**Available offline** is an option for each account, with an override for each
+service and collection. When it is on, every sync with the server pulls the
+complete data into the local copy instead of only what has been opened, so the
+data stays usable and as current as the last sync without an internet
+connection. Changes and new items made offline are kept and synced when the
+connection returns.
+
+- **What is pulled:** every event and task with its recurrences, reminders, and
+  attachments; every contact with its photo; every note with its attachments;
+  and news items with their article text. Remote images in news and notes are
+  not downloaded unless the user's remote-content choice allows it.
+- **Defaults:** on for calendar, tasks, contacts, and notes, which are small.
+  For calendar, tasks, and contacts this matches the DAV resource, which already
+  mirrors everything (see [Local storage](#local-storage)). For news, it keeps
+  items from the last 30 days and every starred item, and the period can be
+  changed or removed. News retention removes old items in the resource; a cache
+  policy only drops content, not the items themselves.
+- **How it is kept:** the collection's Akonadi cache policy keeps all parts
+  locally without expiry and syncs on a schedule rather than only on demand. The
+  DAV resource already sets this; the new Notes and News resources set it too.
+  Whether a per-collection override that turns it off survives resource
+  reconfiguration needs to be verified before the option is offered for DAV
+  collections.
+- **Keeping it current:** while online, sync on the schedule, after the network
+  returns, and after the computer wakes. Show "current as of" with the last
+  successful sync time, so offline data is never presented as live.
+- **Offline changes:** creating, editing, completing, and deleting items work
+  offline in every service. Each change is kept in Akonadi's change queue,
+  survives restart, and shows as **Pending sync** with a count per collection.
+  Collection changes on the server, such as creating a calendar, wait for a
+  connection and say so.
+- **When the connection returns:** send pending changes first, in the order they
+  were made, then pull server changes. A change the server rejects stays local
+  with the reason and a **Retry** or **Discard** choice; it is never dropped
+  silently.
+- **Conflicts:** when an item changed both locally and on the server, detect it
+  by ETag and offer keep mine, keep theirs, or keep both. An item deleted on the
+  server but edited locally asks whether to recreate it or discard the edit.
+- **Network choices:** on a connection marked expensive in M01's network state,
+  send pending changes but delay the full pull until a normal connection, unless
+  the user syncs now. With a second address, sync over whichever is reachable.
+- **Storage:** show the space each account and service uses offline, and warn
+  before turning the option on for a large collection. Turning it off asks
+  whether to keep the local copy or free the space; pending changes are synced
+  or kept first, never discarded.
+- **Mail:** Nextcloud holds no mailboxes. The IMAP account's own option to
+  download all messages for offline use covers mail, where the IMAP resource
+  offers it.
+
+## Failure and recovery
+
+- An unreachable server leaves local copies readable and editable, with changes
+  queued. The status says which address was tried and when the data was last
+  synced.
+- Expired or revoked access shows **Sign In** for that account in the status bar
+  and the operations center. Other accounts and services keep working.
+- A missing or disabled Nextcloud app disables that service with the reason. A
+  server update that adds the app offers to turn it on.
+- A failed or partial sync names the collections and items affected. Retry never
+  repeats a change the server already accepted.
+- Mail and the other features keep working when Nextcloud is unavailable.
+
+## Delivery and verification
+
+1. **Test server:** add a disposable Nextcloud server with Calendar, Contacts,
+   Tasks, Notes, and News to the [local services](../testing/local-services.md),
+   with synthetic accounts and data. Never use a real account in automated
+   tests.
+2. **Account:** Login Flow v2, the capability check, service choice, removal
+   with revoke, and the optional second address.
+3. **Calendar, tasks, and contacts:** configure the DAV resource for an account,
+   then verify each workspace, recipient completion, offline edits, conflicts,
+   and shared collections.
+4. **Notes and news:** propose Akonadi resources for the Notes and News APIs to
+   KDE PIM first; carry them in this project only if upstream cannot take them.
+   Verify API version negotiation, ETag conflicts, and read-state sync.
+5. **Local management:** status, cache control, server collection changes, and
+   pause or resume.
+6. **Available offline:** pull everything, then disconnect and create, edit, and
+   delete items in each service. Reconnect and verify that pending changes sync
+   in order, that server changes arrive, and that conflicts, rejected changes,
+   restart while offline, and server-side deletions are handled.
+
+Check missing apps, older app versions, read-only shares, expired credentials,
+an offline server, switching between addresses, concurrent edits from the web
+interface, and cancellation. Real-server and real-Plasma checks gate each
+service's support claim. Nothing in this document has been verified.
+
+## Related documentation
+
+[Roadmap: M08 Integrations](../ROADMAP.md#m08-integrations) |
+[Workspace and Plasma Activities](workspace-activities.md) |
+[Global account manager](../development/feature-services.md#global-account-manager)
+| [Plasma Impresario carryover](../parity/plasma-impresario.md#nextcloud) |
+[Plasma Opus suite](../philosophy/design.md#plasma-opus-suite)
+
+[companion plan]:
+  https://github.com/mikepadiernos/plasma-opus/blob/b004bc035a306fc1443feb543b0d7e5c9fd06775/docs/integrations/nextcloud.md
+[#36]: https://github.com/mikepadiernos/opus-mc/issues/36
