@@ -9,6 +9,7 @@
 #include <PimCommon/ConfigureImmutableWidgetUtils>
 using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include "configuredialog/colorlistbox.h"
+#include "configuredialog/sidebarsettingswidget.h"
 #include "kmkernel.h"
 #include <KLineEditEventHandler>
 #include <MailCommon/TagWidget>
@@ -28,6 +29,7 @@ using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include <MessageViewer/MessageViewerSettings>
 
 #include "settings/kmailsettings.h"
+#include "widgets/sidebarpresentation.h"
 #include <MessageCore/ColorUtil>
 #include <MessageCore/MessageCoreSettings>
 #include <MessageList/MessageListUtil>
@@ -44,6 +46,7 @@ using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include <KIconButton>
 #include <KKeySequenceWidget>
 #include <KLocalizedString>
+#include <KMainWindow>
 #include <KMessageBox>
 #include <KSeparator>
 #include <QHBoxLayout>
@@ -68,6 +71,16 @@ using namespace PimCommon::ConfigureImmutableWidgetUtils;
 using namespace Qt::Literals::StringLiterals;
 using MessageCore::DateFormatter;
 using namespace MailCommon;
+
+namespace
+{
+/** Returns the main window whose sidebar Settings changes, if one is open. */
+KMainWindow *sidebarWindow()
+{
+    KMMainWidget *mainWidget = KMKernel::self() ? KMKernel::self()->getKMMainWidget() : nullptr;
+    return mainWidget ? qobject_cast<KMainWindow *>(mainWidget->window()) : nullptr;
+}
+} // namespace
 
 QString AppearancePage::helpAnchor() const
 {
@@ -526,6 +539,16 @@ AppearancePageLayoutTab::AppearancePageLayoutTab(QWidget *parent)
     }
 
     connect(mReaderWindowModeGroup, &QButtonGroup::buttonClicked, this, &ConfigModuleTab::slotEmitChanged);
+
+    auto sidebarGroup = new QGroupBox(i18nc("@title:group", "Sidebar"), this);
+    auto sidebarLayout = new QVBoxLayout(sidebarGroup);
+    mSidebarSettings = new KMail::SidebarSettingsWidget(sidebarGroup);
+    sidebarLayout->addWidget(mSidebarSettings);
+    formLayout->addRow(sidebarGroup);
+    connect(mSidebarSettings, &KMail::SidebarSettingsWidget::changed, this, [this]() {
+        mSidebarChanged = true;
+        slotEmitChanged();
+    });
 }
 
 void AppearancePageLayoutTab::doLoadOther()
@@ -554,6 +577,20 @@ void AppearancePageLayoutTab::doLoadOther()
             button->setChecked(true);
         }
     }
+
+    // The toolbar context menu can change the sidebar too, so always show its
+    // current state.
+    mSidebarChanged = false;
+    const KToolBar *sidebar = KMail::SidebarPresentation::sidebar(sidebarWindow());
+    mSidebarSettings->setSidebarAvailable(sidebar != nullptr);
+    if (sidebar) {
+        mSidebarSettings->setValues(KMail::SidebarPresentation::iconSize(sidebar), KMail::SidebarPresentation::showsLabels(sidebar));
+    }
+}
+
+void AppearancePageLayoutTab::doResetToDefaultsOther()
+{
+    mSidebarSettings->restoreDefaults();
 }
 
 void AppearancePageLayoutTab::save()
@@ -565,6 +602,12 @@ void AppearancePageLayoutTab::save()
     }
     saveCheckBox(mFolderQuickSearchCB, KMailSettings::self()->enableFolderQuickSearchItem());
     KMailSettings::self()->setToolTipDisplayPolicy(mFolderToolTipsGroup->checkedId());
+    // Apply only a changed choice, so saving other settings never overwrites a
+    // context-menu change made while this page was open.
+    if (mSidebarChanged) {
+        KMail::SidebarPresentation::apply(sidebarWindow(), mSidebarSettings->iconSize(), mSidebarSettings->showLabels());
+        mSidebarChanged = false;
+    }
 }
 
 //

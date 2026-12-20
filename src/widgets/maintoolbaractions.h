@@ -25,7 +25,8 @@ namespace KMail
  * Toolbars can remove, reorder, rename, and re-icon it, and the shortcut editor
  * can bind it. Entries that wrap an existing command look it up by name and
  * follow its enabled and visible state; nothing here implements a second mail
- * command.
+ * command. The window's hamburger menu, also on the toolbar, gets the symbolic
+ * icon the sidebar requires.
  */
 class MainToolBarActions final : public QObject
 {
@@ -59,6 +60,8 @@ public:
     static constexpr const char *networkActionName = "akonadi_work_offline";
     static constexpr const char *folderHistoryActionName = "previous_folder";
     static constexpr const char *filterLogActionName = "filter_log_viewer";
+    /** The window's KHamburgerMenu, re-iconed but otherwise left alone. */
+    static constexpr const char *hamburgerMenuActionName = "hamburger_menu";
 
     /**
      * Adds the actions to @p collection. Call after the wrapped commands are
