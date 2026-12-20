@@ -61,6 +61,8 @@ docs/
 [Workspace and Plasma Activities](integrations/workspace-activities.md) defines
 the proposed companion workspace context and file handoffs, including ownership,
 consent, recovery, and staged verification.
+[KDE integration](integrations/kde.md) proposes deeper use of KDE Frameworks,
+Plasma, KDE Gear applications, and KDE services under Opus MC's own identity.
 [Nextcloud](integrations/nextcloud.md) proposes optional Nextcloud services for
 mail, calendar, tasks, contacts, notes, and news, kept locally through Akonadi.
 
