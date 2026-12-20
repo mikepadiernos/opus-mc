@@ -405,7 +405,9 @@ Client and verified KDE capabilities—not an assumption—for Notes planning.
 [Plasma Impresario](https://github.com/mikepadiernos/plasma-impresario) is a
 related mail client whose refinement plans cover cross-product quality, shell
 interaction, accounts and sync, security and privacy, settings, and desktop
-integrations. The
+integrations. It is now archived, and Opus MC continues its mail work; the
+[carryover plan](../parity/plasma-impresario.md) maps each of its features to
+this project. The
 [cross-product quality plan](https://github.com/mikepadiernos/plasma-impresario/blob/main/docs/refinements/00-cross-product-quality.md)
 emphasizes realistic workloads, cross-feature friction review, reproducible
 acceptance evidence, and explicit environment limitations. Related plans cover

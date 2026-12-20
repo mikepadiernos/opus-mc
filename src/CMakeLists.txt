@@ -190,6 +190,7 @@ target_sources(
         widgets/accentfoldericon.cpp
         widgets/folderaccordion.cpp
         widgets/folderaccordionheader.cpp
+        widgets/maintoolbaractions.cpp
         widgets/kactionmenutransport.cpp
         widgets/kactionmenuaccount.cpp
         widgets/zoomlabelwidget.cpp
@@ -324,6 +325,7 @@ target_sources(
         widgets/folderaccordion.h
         widgets/folderaccordionheader_p.h
         widgets/folderaccordionmodel_p.h
+        widgets/maintoolbaractions.h
         widgets/kactionmenutransport.h
         widgets/kactionmenuaccount.h
         widgets/zoomlabelwidget.h

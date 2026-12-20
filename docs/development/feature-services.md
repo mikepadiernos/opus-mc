@@ -324,9 +324,10 @@ workflow at a time:
    focused tests; extract the Mail command boundary while preserving current
    behavior. Add proposed Mail service/request files under `src/mail/` only when
    that slice is implemented.
-3. Under M07, extend M00's shell/action and capability contracts with workspace
-   customization and Miller-style columns wired to existing models and Mail
-   commands. Preserve selection, identity, keyboard scope, and draft state.
+3. Under M00, add the shared Miller-style column navigation wired to existing
+   models and Mail commands; under M07, extend M00's shell/action and capability
+   contracts with workspace customization. Preserve selection, identity,
+   keyboard scope, and draft state.
 4. Deliver Contacts, Calendar, Tasks, and Notes slices under their owning
    milestones as their backends are verified, without making them prerequisites
    of one another or core mail. Add cohesive feature code under corresponding
