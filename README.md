@@ -214,6 +214,7 @@ toolchains. Development guidance is collected in
 - [Interface design](docs/philosophy/design.md)
 - [Workspace layout](docs/development/layout.md)
 - [Workspace and Plasma Activities](docs/integrations/workspace-activities.md)
+- [KDE integration](docs/integrations/kde.md)
 - [Nextcloud integration](docs/integrations/nextcloud.md)
 - [Current user guidance](docs/philosophy/user-guide.md)
 - [Upstream reference](docs/parity/reference.md)
