@@ -34,6 +34,16 @@ Contacts, News, Notes, Tasks, Workspace, Integrations, and Refinements. Global
 includes feature flags and a planned shared Accounts window separate from
 Settings; domain workflows remain in their feature milestones.
 
+Opus MC also continues the work of
+[Plasma Impresario](https://github.com/mikepadiernos/plasma-impresario), a
+related mail client that is now archived. The
+[Impresario carryover](docs/parity/plasma-impresario.md) maps each of its
+features to the inherited KMail code and to a roadmap milestone; most land in
+Mail (M01) and Workspace (M07). The proposed shell in the interface design, with
+movable panels, an optional header, triage tools, and reader safety, comes from
+that work. Carried features start as planned: Impresario's tests ran against its
+own code, so its results do not transfer.
+
 > [!NOTE]
 >
 > Product rebranding is not yet complete. `CMakeLists.txt`, desktop metadata,
@@ -199,6 +209,7 @@ toolchains. Development guidance is collected in
 - [Interface design](docs/philosophy/design.md)
 - [Current user guidance](docs/philosophy/user-guide.md)
 - [Upstream reference](docs/parity/reference.md)
+- [Plasma Impresario carryover](docs/parity/plasma-impresario.md)
 
 ## License
 

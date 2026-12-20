@@ -395,11 +395,13 @@ folder.
 
 ## Ownership and acceptance
 
-M07 owns toolbar layout, feature entry points, focus routing, and navigation
-history; M01 owns mail actions and network/account behavior. Calendar, Contacts,
-Tasks, and Notes retain their own models, commands, and verified sync
-capabilities under M02, M03, M06, and M05. Coordinate Activities with M08 and
-diagnostic privacy with M09. Track the shell contract under
+M00 owns the shared Miller/Yazi-style column navigation, including column focus,
+backtracking, nested columns, and scoped key routing. M07 owns toolbar layout,
+feature entry points, region focus routing, and navigation history; M01 owns
+mail actions and network/account behavior. Calendar, Contacts, Tasks, and Notes
+retain their own models, commands, and verified sync capabilities under M02,
+M03, M06, and M05. Coordinate Activities with M08 and diagnostic privacy with
+M09. Track the shell contract under
 [#12](https://github.com/mikepadiernos/opus-mc/issues/12) and typed-service
 implementation under [#49](https://github.com/mikepadiernos/opus-mc/issues/49).
 

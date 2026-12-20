@@ -17,6 +17,16 @@ assistive technology and localization. The existing KMail and Akonadi code is
 the starting point; review its current layouts and configuration before
 replacing or duplicating them.
 
+Sections marked **(proposed)** adapt the
+[Plasma Impresario interface design](https://github.com/mikepadiernos/plasma-impresario/blob/7c69d639e56e539fb687a0dbe0f1d08faef70af4/docs/philosophy/designs.md)
+to this project's columns, accordions, and keyboard contract. Where they overlap
+with the
+[Plasma Impresario candidates](inspirations.md#plasma-impresario-refinements),
+the linked recommendation is the reasoning. Impresario's completion status does
+not carry over: each item here is Planned until this fork implements and
+verifies it, as defined in
+[validation before claims](scope.md#validation-before-claims).
+
 ## Proposed design
 
 ### Global Accounts window
@@ -79,6 +89,14 @@ colouring does. Monochrome and non-folder icons, including account and resource
 icons, are unchanged, as is the application icon described in
 [Branding](../BRANDING.md). Accent changes apply on the next repaint. Tracked in
 [#75](https://github.com/mikepadiernos/opus-mc/issues/75).
+
+Folder icons under the accordion sections default to 16 px, and users can change
+the size. Reuse the inherited folder view's **Icon Size** setting (16, 22, or 32
+px, which defaults to 22 today) rather than adding a second one, and offer it
+from the folder list's context menu and the View menu, because the column header
+that holds it today is not shown in accordion mode. Apply the 16 px default once
+per profile so a size the user already chose is kept. The size applies to folder
+rows in both presentations; section headers keep their own layout.
 
 Example with Unified expanded; the blank area represents unused content height:
 
@@ -162,6 +180,22 @@ subscribed-folder scope under
 M07 owns accordions, reordering, focus, and restoration under
 [the workspace shell](https://github.com/mikepadiernos/opus-mc/issues/12).
 
+#### Accounts and unified views (proposed)
+
+- An account header that needs attention shows a warning icon. Its tooltip and
+  accessible name give the reason and the unread count, such as "Work, 3 unread,
+  sign-in required". Background accounts keep their counts current.
+- Next and previous account commands switch sections without reconnecting.
+- Let the user leave accounts out of unified views; at least one account stays
+  included. The unified scope and its accounts are restored at startup.
+- In a unified view, actions on a selection that spans accounts are split per
+  account. Moving or copying such a selection to a folder is refused with a
+  reason, because a folder belongs to one account.
+- Commands that only apply to a single folder, such as per-folder views, are
+  disabled in unified views with a tooltip that says why.
+- The status line names accounts that are offline or unavailable, and their
+  cached messages stay listed.
+
 #### Keyboard feature selection
 
 The primary column is the active feature's navigation pane, such as account and
@@ -185,6 +219,89 @@ Implement the selector and focus routing as a scoped workspace change rather
 than adding placeholder views or implicitly launching external applications.
 Track implementation under
 [the workspace shell issue](https://github.com/mikepadiernos/opus-mc/issues/12).
+
+#### Window regions and layouts (proposed)
+
+Arrange the window in five regions, followed by the status bar. The main toolbar
+stays outside them, as described in the
+[toolbar contract](../development/layout.md#main-toolbar-and-columns).
+
+```text
+Header (optional): account, folder, and status
++----------------+------------------------------+----------------+
+| Primary column | Main column                  | Right column   |
+| Accordions or  | Mail columns: messages,      | Contextual     |
+| panels         | preview, attachments         | panels         |
++----------------+------------------------------+----------------+
+Footer (optional): panels and condensed summaries
+Status bar
+```
+
+- The header is off by default. It shows the active account, the folder, and any
+  account problem. Search, compose, and an account switcher can join it later.
+- A side column or the footer appears only while it holds navigation or a shown
+  panel. When it returns, it gets its previous size back.
+- Offer compact (messages above the preview), wide (side by side), and one at a
+  time arrangements of the main column, plus a focus preset that hides the side
+  regions. One at a time is the narrowest form of the sliding
+  [mail columns](#milleryazi-style-mail-columns).
+- Save region sizes, the main-column split, and panel placement for each
+  arrangement. A size the user sets by dragging is kept for that panel, also
+  after it is hidden or moved.
+- A new panel starts with room for its title and a few rows. Panels that share a
+  column with navigation or the preview take at most two thirds of it, and
+  panels side by side in the footer share its width.
+- On first use, carry over the inherited KMail splitter sizes so no resize is
+  needed after upgrading.
+- Changing the arrangement keeps the account, folder, selected message, and
+  focus.
+
+#### Contextual panels (proposed)
+
+Panels follow the message in the preview. Only Attachments is shown by default,
+so the default window matches the classic layout:
+
+- **Attachments** (below the preview): the files a reader would call files, with
+  type, name, and size. Inline images that HTML references, signatures, and the
+  encrypted envelope are left out. An attached message is listed once, not
+  expanded.
+- **Message details** (right column): subject, addresses, date, size, folder,
+  account, message state, and the security result. Empty rows are hidden.
+- **Contacts** (right column): each From, Reply-To, To, and Cc address once,
+  with all its roles. Reply-To appears only when it differs from From. Actions
+  are write mail, copy address, and open in Contacts when that feature is
+  enabled.
+- **Related messages** (right column): the same conversation and other mail from
+  the sender, newest first, with a cap per group.
+- **Search results** (right column): quick-search results, so the message list
+  keeps showing the chosen folder.
+- **Daily overview** (right column): today's events, due tasks, and flagged or
+  follow-up mail; see
+  [Panels and unavailable data](#panels-and-unavailable-data-proposed).
+
+Panel rules:
+
+- From the View menu, each panel can be shown, set to hide when empty, and
+  placed below the preview, in either side column, or in the footer. Panels in
+  one region keep a fixed order.
+- Panels update when the message's headers, flags, structure, or security
+  results arrive later. Unless set to hide when empty, they say when no message
+  is selected, when one is loading, and when there is nothing to show.
+- Related messages and Contacts use data already loaded. Opening a panel never
+  downloads headers or bodies; widening a lookup follows
+  [R16](inspirations.md#r16-explainable-search-and-reusable-message-context).
+- Message details reports the reader's own signature and decryption results and
+  never starts either. Each state has its own text, icon, and accessible name:
+  verifying; valid and trusted; valid but untrusted or not the sender; unknown
+  key; invalid; could not verify; signed but not verified; decrypting;
+  decrypted; decryption failed; and encrypted but not decrypted. A message that
+  is both signed and encrypted shows a line for each. Inline PGP that the reader
+  does not process is labelled, never shown as verified.
+- In the footer, the daily overview shrinks to one line with the next event and
+  the number of due items. Its day follows the system time zone and rolls over
+  at midnight. Items are reached in time order, and each accessible name
+  combines time, title, and source. Editing opens the Calendar or Tasks
+  workspace when enabled; the panel never edits that data itself.
 
 #### Optional mail tabs (proposed)
 
@@ -261,10 +378,12 @@ Keep existing configurable shortcuts and pointer-accessible actions available.
 Opening or dismissing a composer must preserve the originating navigation
 context; verify empty/loading mailboxes, unavailable messages, and long threads.
 
-This workflow is planned, not implemented. M01 owns thread, reply, composition,
-and identity behavior; M07 owns column layout, focus, backtracking, and feature
-selection. Track the slices under
-[mail triage](https://github.com/mikepadiernos/opus-mc/issues/20) and
+This workflow is planned, not implemented. M00 owns the shared column
+navigation: column layout, focus, backtracking, and nested columns. M01 owns
+thread, reply, composition, and identity behavior; M07 owns the feature-selector
+control. Track the slices under the
+[Global milestone](https://github.com/mikepadiernos/opus-mc/issues/58),
+[mail triage](https://github.com/mikepadiernos/opus-mc/issues/20), and
 [workspace shell](https://github.com/mikepadiernos/opus-mc/issues/12).
 
 #### Attachments and message contacts
@@ -338,6 +457,26 @@ This is planned M01 behavior under
 with M07 for keyboard controls and saved view state. Audit inherited
 message-list capabilities before implementing new grouping models.
 
+#### Conversations (proposed)
+
+Threads, related messages, and conversation stepping share one definition of a
+conversation:
+
+- Messages that share a Message-ID, whether as their own ID, in In-Reply-To, or
+  in References, belong together. A message whose References name two
+  conversations joins them.
+- A subject match is used only for a message with neither In-Reply-To nor
+  References whose subject starts with a reply or forward prefix. It joins the
+  closest earlier message with the same normalized subject, or else the closest
+  later one, at most 30 days apart. Two messages without prefixes never join.
+- Mark a message joined by subject so it is not mistaken for a verified reply.
+- The normalized subject ignores case, spacing, leading list tags such as
+  `[team]`, and repeated or counted reply and forward prefixes in common
+  languages (for example Re, Fwd, AW, WG, SV, TR, RV, and 回复), including
+  full-width colons.
+- Conversations merge again as more headers load, without moving the current
+  message or selection.
+
 #### Reading, triage, and recovery
 
 - Provide dense but readable message rows, stable sorting and threading, quick
@@ -372,6 +511,188 @@ message-list capabilities before implementing new grouping models.
 See [R24](inspirations.md#r24-scannable-message-rows-and-quick-actions) for the
 reasoning and boundary.
 
+#### Folder roles and navigation (proposed)
+
+- Recognize Inbox, Drafts, Sent, Archive, Junk, and Trash, plus All Mail and
+  Flagged where the server announces them. Take roles from the server and the
+  account's configured folders, not from folder names alone, and explain a
+  missing role. List role folders first in that order with theme icons; other
+  folders keep the provider's order.
+- **Go to Folder** opens a searchable picker over the loaded folders; reuse the
+  inherited KMail Jump to Folder command. Role entries open the active account's
+  folder and are disabled when it has none. **Next Unread Folder** wraps around.
+  Each one moves focus to the message list.
+- Renaming a folder keeps its subscription and reopens it if it was open. It is
+  unavailable offline and for Inbox, and names containing the hierarchy
+  separator are refused.
+- **Empty Trash** and **Empty Junk** are in the folder menu and in the context
+  menu of those folders, and ask for confirmation first.
+
+#### Filters, views, and selection (proposed)
+
+- Beside the search field, offer **Unread**, **Flagged**, and **With
+  attachments** toggles, **Clear filters** while any is on, and a **Sort**
+  button that shows the sort column and direction. Filters combine with each
+  other and with search, and are saved per account.
+- A thread is shown when any of its messages matches, and then shown whole. Rows
+  must not vanish while scrolling: a message whose flags are unknown is hidden
+  by Unread and Flagged until they load, and a message whose structure is
+  unknown stays visible under With attachments.
+- The current message stays listed until another becomes current, even after it
+  stops matching. Changing filters or grouping keeps it current and visible.
+- Each folder remembers its own sort, threading, and grouping, with an account
+  default behind it. **Use This View for All Folders** (after confirmation) and
+  **Reset View for This Folder** manage the two. Views follow renamed folders
+  and are dropped with deleted ones. The inherited message list's aggregation
+  and theme settings may already cover part of this; audit them first.
+- Each folder also remembers its position: the current message, the selection,
+  and the top row. Returning to the folder restores them. If the message is gone
+  or the folder was rebuilt, show the newest messages and select nothing.
+- New mail and changes from other clients keep the selection and the current
+  message's place on screen. A list scrolled to its top stays at its top.
+- Group headers show their message and unread counts, such as "Today (5, 2
+  unread)". They cannot be selected, and actions, Select All, and drag and drop
+  skip them. Messages still loading wait in their own group.
+- **Relevance** sorting is offered only while a search or Show Related filter is
+  active, and is never saved as a folder view.
+- The status line under the list starts with the scope, such as "Work › Inbox",
+  and adds the folder's counts, "showing 7 of 120" while filtered, and "3
+  selected" for multiple selections.
+- **Select All** applies only while the list has focus, so text selection still
+  works in the preview and search field. Add **Select Thread**, **Invert
+  Selection**, and **Deselect**.
+- When the current message is moved, archived, or deleted, the next remaining
+  message becomes current and the only selected one, or the previous one at the
+  end of the list. Focus stays in the list.
+
+#### Quick search and filter tabs (proposed)
+
+The message list's quick-search row comes from KDE's `messagelib`
+(`MessageList::Core::QuickSearchLine`). Its search field is followed by fixed
+buttons: **Lock search**, the saved-filters menu, and status toggles for Unread,
+Replied, Forwarded, Important, Action Item, Watched, Ignored, Has Attachment,
+Has Invitation, Spam, and Ham. The toggles are plain buttons rather than toolbar
+actions, so they cannot be moved, removed, or reordered today.
+
+Search field:
+
+- The search field is a single movable item. It can sit in any region of the
+  window: above or below the message list, in the header or footer, in a side
+  column, or inside any toolbar. By default it sits above the message list.
+  Placement uses the same drag-to-dock, keyboard placement commands, and lock as
+  the [main toolbar](../development/layout.md#movable-editable-toolbar).
+- Wherever it sits, the field searches the current message list, including the
+  current mail tab when tabs are on. It keeps its own typing, Escape,
+  completion, and clear behavior, and Find still focuses it.
+- **Restore Default** puts the field back above the message list without
+  clearing the current search.
+
+Status-filter toolbar:
+
+- The icon buttons (Lock search, the saved-filters menu, and the status toggles)
+  form a separate toolbar that is off by default. A View setting turns it on,
+  and it can then be placed in any region of the window, like the search field.
+- The setting is not offered while [filter tabs](#filter-tabs) are on, because
+  the tabs replace the toolbar. Turning filter tabs on hides the toolbar;
+  turning them off restores the toolbar as it was. Switching between them keeps
+  the active filter.
+- Make Lock search, the saved-filters menu, and each status toggle a registered,
+  checkable action. While the toolbar is off, they stay available from the
+  menus, shortcuts, and the command palette, with the same checked state.
+- The toolbar editor can add, remove, and reorder these actions, along with
+  separators, spacers, and other list actions such as Clear filters, Sort, Show
+  Related, and Select Similar.
+- Use symbolic icons, as the sidebars do, with an icon size set separately from
+  the main toolbar sidebar, and labels that can be shown beside the icons or
+  hidden. Every button keeps a tooltip and an accessible name.
+- **Restore Default** brings back the inherited buttons and order and turns the
+  toolbar off. Moving, editing, or hiding the toolbar never changes the active
+  search or filters.
+
+Save the field's placement and the toolbar's state, placement, buttons, and
+labels in the app-owned profile.
+
+##### Filter tabs
+
+- An optional strip of filter tabs sits below the message list, or above it, in
+  the style of The Bat!. A View setting turns the strip on or off; it is off by
+  default. Hiding it keeps the active filter.
+- Tabs are views of the current folder, not separate folders. **All** comes
+  first and cannot be closed, followed by defaults such as **Unread**,
+  **Flagged**, and **With attachments**. Selecting a tab sets the search and
+  status toggles to its filter; it never moves mail, changes flags, or runs
+  rules.
+- Each tab has an icon and a label. Labels can be turned off to show icons only,
+  with the label kept as the tooltip and accessible name. A tab may also have a
+  color, but color is never the only way to tell tabs apart.
+- Build tabs on messagelib's saved filters. **Save as Tab** turns the current
+  search and toggles into a tab. Tabs can be renamed, recolored, reordered by
+  drag or keyboard, and closed; closing removes the tab, not any mail. **Restore
+  Default** brings back the default set.
+- When the tabs do not fit, scroll buttons step to the first, previous, next,
+  and last tab. Shortcuts move to the next and previous filter tab without
+  colliding with [mail tabs](#optional-mail-tabs-proposed).
+- A tab may show a count from statistics already loaded; it never fetches
+  messages to compute one.
+- The tab set is shared by all folders, and each folder remembers its active tab
+  like its other per-folder view settings. When a folder cannot apply a tab's
+  filter, the tab says why instead of showing an empty list.
+- A filter tab narrows the current view, while a mail tab holds a separate view.
+  Both can be on at once.
+
+`SearchStatusButtons` is private in messagelib, and `QuickSearchLine` builds it
+in a fixed layout. Prefer an upstream messagelib change that exposes the status
+filters as actions and lets the host take the search field out of the row and
+hide the built-in buttons. The app can then host the field as a widget action,
+so it can live in any toolbar or region. Use a small pinned patch, like the
+existing dependency patches, only if upstream cannot take the change; do not
+fork the message list.
+
+#### Deleting, confirmations, and results (proposed)
+
+- **Delete** moves messages to the account's Trash when it has one and the open
+  folder is not Trash. Otherwise it marks them deleted, recoverable until the
+  folder is purged. Keep this as a per-account choice, on by default.
+- **Delete Permanently** is a separate command. It removes only the selected
+  messages where the backend can do that; otherwise it says so and offers to
+  purge the whole folder as an explicit step.
+- Confirm irreversible actions (delete permanently, purge, and empty folder),
+  naming the number of messages. A "Do not ask again" choice takes effect only
+  when the user accepts. Moves that can be reversed are not confirmed.
+- Report results in a bar above the message list instead of a dialog, such as
+  "Moved 3 messages to Trash". Information hides after a few seconds; errors
+  stay until closed. The bar clears when the account changes.
+- After a move, offer **Undo** where
+  [R21](inspirations.md#r21-undo-for-server-changing-moves-and-deletes) allows,
+  and otherwise **Open Folder** for the destination. Copies offer only **Open
+  Folder**.
+- Report batch changes once with a count. A read or flag change on a single
+  message is not reported.
+- Show progress only when an operation takes longer than about half a second,
+  such as "Moving 250 messages to Archive…". Failures name the action, the
+  number of messages, and the server's message.
+- **Move to** and **Copy to** list the account's five most recent destinations,
+  newest first, then **Other Folder**. Destinations that no longer exist are
+  dropped.
+
+#### Fast triage (proposed)
+
+- **Show Related** limits the folder to messages from this sender, to this
+  recipient, with this subject (ignoring reply prefixes and list tags), or from
+  this mailing list. The condition appears in the search field as an editable
+  `from:`, `to:`, `subject:`, or `list:` term, and Escape returns to the whole
+  folder.
+- **Select Similar** selects loaded messages from the same sender, with the same
+  subject, unread, or flagged. Matching threads expand so that actions apply to
+  exactly the selected rows.
+- Add **Mark as Read and Go to Next Unread**, plus next and previous message
+  commands that do not skip read mail. Keep the inherited KMail shortcuts; new
+  single-letter keys belong only to navigation focus, as in the
+  [keyboard contract](../development/layout.md#keyboard-workflow).
+- A **dense processing** layout switches to compact rows, hides Message details,
+  Contacts, and Related messages, keeps Attachments, and focuses the list.
+  Turning it off restores what it changed, and its state survives restart.
+
 #### Spam and junk handling (proposed)
 
 - Use the provider's spam filter as the first layer wherever the account offers
@@ -404,9 +725,82 @@ boundary. Folder mapping for Spam and Junk is covered under
 - Offer a command palette that lists actions by name with their shortcuts. It
   shows only the actions valid in the current context and complements the menus
   and shortcuts.
+- Let the user pin a message to the top of its folder. Define persistence,
+  offline behavior, and account scope for pins, snoozes, and reply reminders
+  before promising that they synchronize across devices.
 
 See [R27](inspirations.md#r27-command-discovery-follow-up-and-snooze) for the
 reasoning and boundary.
+
+#### Contact history and attachment search (proposed)
+
+- A context panel can show the selected contact's recent messages and
+  attachments, keeping the account and folder scope visible. Calendar details
+  appear only when the Calendar feature is enabled.
+- An attachment search view lists files with their source message and account.
+  Attaching from it keeps the composer's identity, draft, and existing
+  attachments.
+
+#### Reader display and safety (proposed)
+
+- **Colors:** plain text uses the color scheme. HTML that sets its own page
+  background keeps all its colors. Other HTML is assumed to be written for white
+  paper: in a dark scheme it is shown on a white page with black default text,
+  while colors the message sets still win. A reader option forces black on
+  white. Colors are applied with a stylesheet only, with message scripts
+  disabled and no remote content loaded. Scheme changes apply to the open
+  message at once.
+- **Search matches:** a message opened from a search shows the matches in the
+  find bar, with the first selected, while focus stays in the list. Only loaded
+  parts are searched, and header-only filters highlight nothing.
+- **Remote content:** a bar names up to three servers the message would contact,
+  then a count, and explains that loading may tell the sender the message was
+  read. Loading applies to this message only.
+- **Links:** following [R22](inspirations.md#r22-outgoing-mail-and-link-safety),
+  confirm before opening a web link when its text names another site, the
+  address has a user name before the host, the host is a numeric address, or the
+  host uses internationalized labels. The dialog names the site, lists the
+  reasons, and shows the full address, with Cancel as the default. Other links
+  show their target on hover.
+- **Unavailable parts:** offline, a bar says the part loads when the network
+  returns, and it does. A part the server does not send is retried once
+  automatically, then offers **Try Again**. A message whose structure cannot be
+  fetched shows a page that says so; the reader never waits forever or shows the
+  web engine's own error page. Large parts on an expensive connection wait
+  behind a **Load** button with their type and size, as in
+  [R18](inspirations.md#r18-network-access-state-and-offline-start).
+- **Action bar:** above the message, act on the open message whatever the list
+  selection is: Reply with its menu, Forward, Archive, Move to Trash (or Delete
+  and Undelete without Trash), Read and Flag toggles that show the server state,
+  an attachment count that reveals and focuses the Attachments panel, zoom, and
+  prefer plain text. Server-changing buttons are disabled offline, and the bar
+  collapses into an overflow menu when narrow.
+- **Reading:** wrap plain text at a readable width, about 90 characters, that
+  the user can override. **Next** and **Previous in Conversation** step from the
+  oldest message to the newest whatever the sort order, open collapsed threads
+  on the way, stop at either end, and include a message a filter hides while it
+  is current.
+
+#### Accounts in reading and composing (proposed)
+
+- With two or more accounts, the message headers and Message details show the
+  receiving account. With one account the row is hidden.
+- Replies and forwards open with the receiving account and the identity the
+  message was addressed to, whichever account is active.
+- The composer offers an account selector beside the identity. Switching account
+  offers its identities, keeping the reply's identity or the same address when
+  it can, and sends with that account's transport, Sent folder, and credentials.
+  The original is marked answered on its own account after acceptance, as in
+  [R15](inspirations.md#r15-inspectable-mail-operations-and-delivery-recovery).
+- A warning above the composer explains what would stop or surprise a send: no
+  outgoing server, an identity from another account, a draft identity that no
+  longer exists, or a draft whose account was removed. Sending without an
+  outgoing server is refused with the same reason. Renaming or removing an
+  account updates open composers.
+- Drafts remember their account. If it was removed, the draft opens with the
+  active account and says so.
+- Audit the inherited KMail identity and transport handling first; much of this
+  may only need clearer presentation.
 
 ### Calendar workspace
 
@@ -508,6 +902,24 @@ builds on verified KDE PIM address-book services.
 - Hiding an optional panel keeps focus and the current selection where they are.
   When the panel returns, it restores its last size.
 
+#### Status bar (proposed)
+
+The status bar holds these items, each shown only while it applies:
+
+- connection state for activity, offline mode, and network or sign-in failures;
+- alerts for background accounts that need attention, which switch to that
+  account;
+- an **Operations** button while background sync, scanning, or rule work runs or
+  has failed. It opens the operations center in
+  [R15](inspirations.md#r15-inspectable-mail-operations-and-delivery-recovery),
+  the same view as the Application menu's
+  [Activities entry](../development/layout.md#control-roles), and is distinct
+  from Plasma Activities;
+- an **Outbox** button while mail is queued;
+- a **Sign In** button when an account must authorize again;
+- the pending keys of a multi-key sequence while Vim-style navigation is on;
+- per-account sync progress and the last successful sync.
+
 ### Appearance and interaction
 
 - Make the application keyboard-first with scoped Vim-like h/j/k/l navigation
@@ -529,6 +941,39 @@ builds on verified KDE PIM address-book services.
   Every essential action needs keyboard access, visible focus, and an accessible
   name and state; color must not be the only status cue.
 
+#### Region focus and shortcuts (proposed)
+
+- **F6** and **Shift+F6** cycle focus through the header while shown, the
+  primary column, the search field, the message list, the preview, and each
+  shown panel, skipping hidden ones. The order follows the screen: the header,
+  then each column from the leading side and top to bottom, then the footer. It
+  mirrors in right-to-left layouts and follows panel placement.
+- **Escape** in the preview, its action bar, or a panel returns focus to the
+  message list. The find bar and the search field keep their own Escape.
+- **Find** goes to the search field with its text selected. While the preview
+  has focus, it opens the reader's find bar instead. Keep the inherited bindings
+  and show conflicts in the shortcut settings rather than reassigning keys
+  silently.
+- A **Keyboard Shortcuts** window lists every action and its current shortcut,
+  grouped by menu and searchable, with a button that opens the shortcut
+  settings. It complements the command palette.
+- Folder expansion is remembered per account.
+
+#### Toolbars and customization (proposed)
+
+- Toolbars can sit in any region, including the top or bottom of a column, and
+  content panes can have toolbars of their own. Items can move between built-in
+  and custom toolbars while keeping the account, folder, message, and pane they
+  act on.
+- Besides the edge placements in the
+  [toolbar contract](../development/layout.md#movable-editable-toolbar), the
+  main toolbar has a full-height placement at the left or right window edge,
+  from the top of the header to the bottom of the status bar, with space
+  reserved so it covers nothing. Inside a side column it can dock to any edge.
+  Other toolbars stay horizontal.
+- One customization mode rearranges panels, toolbars, and toolbar items. In the
+  same mode, panels can also slide in or float outside the five regions.
+
 #### Theme layers and text (proposed)
 
 - Apply appearance in layers: Plasma defaults, then a saved theme profile, then
@@ -539,8 +984,17 @@ builds on verified KDE PIM address-book services.
   Rendered HTML mail keeps the styling its sender chose. The reader's
   remote-content setting still decides what loads, and a theme never restyles
   that content or loads remote resources for it.
+- App-local appearance never changes the desktop's global appearance, widget
+  style, or window decorations.
 - Show unread, unseen, account, thread, and security state with text or an icon
   as well as color. Check the contrast of every custom color.
+- Account and folder colors may mark the folder tree, unified-view source
+  indicators, message cards, and tabs, but never as the only identifier. Tree
+  lines apply to folders and threads alike.
+- Blur comes from the compositor and is reported as unavailable without one.
+  Text, icons, selection, and message content stay fully opaque. Effects can be
+  suspended with high-contrast schemes, and one step resets everything to the
+  Plasma defaults.
 - Allow text size to be set per surface, such as the message list, folder tree,
   headers, plain-text bodies, and the status line.
 - Keep the customization mode separate from normal use. Outside it, panels and
@@ -548,6 +1002,20 @@ builds on verified KDE PIM address-book services.
 - Offer an optional which-key style hint for Vim-style multi-key sequences, off
   by default. The hint lists the next valid keys and does not replace the
   keyboard contract above.
+
+#### Preferences and notifications (proposed)
+
+- Group settings by task, show only options backed by available features, and
+  explain when an account or folder inherits a value.
+- Offer per-account and per-folder notification preferences, quiet periods, and
+  private previews that respect Plasma Do Not Disturb, following
+  [R17](inspirations.md#r17-preview-bound-automation-and-quiet-mail-notifications).
+- Touch-capable devices can enable gestures that do not replace keyboard or
+  pointer actions or interfere with scrolling.
+- Offer sync schedules and loading preferences only where the service supports
+  them, as in [R23](inspirations.md#r23-sync-strategy).
+- No preference preloads message content, fetches remote contact images, or
+  sends content to an external service without the matching privacy choice.
 
 ### Plasma Opus suite
 
@@ -610,6 +1078,18 @@ history.
   which optional panels or integrations are justified, and how existing settings
   migrate.
 
+Deliver the proposed shell in this order:
+
+1. Record the current main-window behavior with acceptance tests before changing
+   it.
+2. Build the new regions and panels without changing sync, cache, or composition
+   behavior.
+3. Validate each arrangement and density with realistic mail volume and long
+   folder names. Test keyboard navigation and selection while switching
+   arrangements, then check accessibility in a real Plasma session.
+4. Migrate settings and saved window state only after the new behavior is
+   tested, carrying over existing sizes.
+
 ## Tracking
 
 [Roadmap](../ROADMAP.md) | [Product scope](scope.md) |
@@ -620,4 +1100,5 @@ history.
 [Notes milestone](../ROADMAP.md#m05-notes) |
 [Tasks milestone](../ROADMAP.md#m06-tasks) |
 [Integrations milestone](../ROADMAP.md#m08-integrations) |
-[Refinements milestone](../ROADMAP.md#m09-refinements)
+[Refinements milestone](../ROADMAP.md#m09-refinements) |
+[Impresario carryover](../parity/plasma-impresario.md)

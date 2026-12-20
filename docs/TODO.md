@@ -74,6 +74,24 @@ authoritative for fork issue status.
   independent windows, and explicit attach/save/reveal without private-state
   access, automatic sharing, or mail-history disclosure.
 
+### Carry over Plasma Impresario work
+
+- **Tracking:** No issue is linked yet. The
+  [Impresario carryover](parity/plasma-impresario.md) lists each feature with a
+  decision and a destination milestone.
+- **Remaining work:** Plasma Impresario is archived. Open an Opus MC issue for
+  each Inherited, Adapt, or New entry when its milestone starts, naming the
+  Impresario source issue. Close or point the open Impresario issues to their
+  successors once the repository is writable.
+- **Prerequisites:** The modernization baseline below, so each entry's inherited
+  KMail code can be checked in a running build.
+- **Resume:** Start with M01 entries marked Inherited (Unified Inbox, saved
+  searches, rules, undo, composer autosave) to confirm the baseline, then the
+  M07 shell entries the design depends on.
+- **Verify:** Each carried feature is reported as Implemented or Verified only
+  with this project's evidence. Impresario's caveats serve as edge-case
+  checklists; its code is reused only after a license and architecture review.
+
 ### Establish the modernization baseline
 
 - **Tracking and status:** No issue is linked for the full baseline.
