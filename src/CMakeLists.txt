@@ -657,9 +657,23 @@ endif()
 
 ########### KMail executable ###############
 
-add_library(opusmcruntimeisolation STATIC runtimeisolation.cpp runtimeisolation.h)
+add_library(
+    opusmcruntimeisolation
+    STATIC
+    runtimeisolation.cpp
+    runtimeisolation.h
+)
 target_include_directories(opusmcruntimeisolation PRIVATE "${PROJECT_SOURCE_DIR}/packaging/runtime")
-target_link_libraries(opusmcruntimeisolation PUBLIC Qt6::Core PRIVATE KPim6::MailTransport KPim6::GAPICore qt6keychain ${CMAKE_DL_LIBS})
+target_link_libraries(
+    opusmcruntimeisolation
+    PUBLIC
+        Qt6::Core
+    PRIVATE
+        KPim6::MailTransport
+        KPim6::GAPICore
+        qt6keychain
+        ${CMAKE_DL_LIBS}
+)
 
 add_executable(opus-mc-runtime-check "${PROJECT_SOURCE_DIR}/packaging/runtime/check.cpp")
 target_include_directories(opus-mc-runtime-check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -675,7 +689,12 @@ set(kmail_SRCS
 )
 ecm_add_app_icon(kmail_SRCS ICONS "${CMAKE_CURRENT_SOURCE_DIR}/icons/sc-apps-io.github.mikepadiernos.opus-mc.svg")
 add_executable(kmail ${kmail_SRCS})
-set_target_properties(kmail PROPERTIES OUTPUT_NAME opus-mc)
+set_target_properties(
+    kmail
+    PROPERTIES
+        OUTPUT_NAME
+            opus-mc
+)
 
 # precompiled headers support
 if(ENABLE_PCH)
@@ -738,8 +757,4 @@ install(
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/settings/kmail.kcfg DESTINATION ${KDE_INSTALL_KCFGDIR})
 
 install(FILES data/kmail2.notifyrc DESTINATION ${KDE_INSTALL_KNOTIFYRCDIR})
-install(
-    FILES
-        ${kmail_BINARY_DIR}/src/org.kde.kmail.kmail.xml
-    DESTINATION ${KDE_INSTALL_DBUSINTERFACEDIR}
-)
+install(FILES ${kmail_BINARY_DIR}/src/org.kde.kmail.kmail.xml DESTINATION ${KDE_INSTALL_DBUSINTERFACEDIR})

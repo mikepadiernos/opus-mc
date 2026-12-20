@@ -74,11 +74,19 @@ formatting, and spelling. openSUSE users can install `pre-commit` with
 
 ## Workflow
 
-This fork does not use GitLab or KDE CI. GitHub is the intended CI direction;
-there is currently no GitHub Actions workflow. Run the local build, tests, and
-pre-commit checks explicitly rather than assuming a hosted pipeline covers them.
-Use the verified released PIM baseline when adding an application-build
-workflow.
+This fork does not use GitLab or KDE CI. The GitHub Actions workflow
+`.github/workflows/ci.yml` runs on pushes and pull requests to `develop`,
+`review`, and `main`:
+
+- `lint` runs every pinned pre-commit hook with
+  `pre-commit run --all-files --show-diff-on-failure`.
+- `build` configures and builds on Arch Linux, then runs two targeted offscreen
+  tests.
+
+Branch protection on `develop`, `review`, and `main` requires both checks to
+pass on an up-to-date branch before a pull request merges. CI does not run the
+full test suite, so run the local build, tests, and pre-commit checks that cover
+a change rather than relying on CI alone.
 
 Analysis configuration lives under `tools/analysis/`. When running cppcheck,
 pass `--suppress-xml=tools/analysis/cppcheck-suppressions.xml`. For
