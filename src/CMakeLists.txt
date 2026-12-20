@@ -192,6 +192,8 @@ target_sources(
         widgets/folderaccordion.cpp
         widgets/folderaccordionheader.cpp
         widgets/maintoolbaractions.cpp
+        widgets/featureworkspacestack.cpp
+        contacts/contactsworkspace.cpp
         widgets/sidebarpresentation.cpp
         widgets/kactionmenutransport.cpp
         widgets/kactionmenuaccount.cpp
@@ -329,6 +331,8 @@ target_sources(
         widgets/folderaccordionheader_p.h
         widgets/folderaccordionmodel_p.h
         widgets/maintoolbaractions.h
+        widgets/featureworkspacestack.h
+        contacts/contactsworkspace.h
         widgets/sidebarpresentation.h
         widgets/kactionmenutransport.h
         widgets/kactionmenuaccount.h
