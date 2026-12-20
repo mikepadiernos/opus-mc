@@ -28,6 +28,11 @@ namespace MessageViewer
 class ConfigureWidget;
 }
 
+namespace KMail
+{
+class SidebarSettingsWidget;
+}
+
 namespace MessageList
 {
 namespace Utils
@@ -97,6 +102,7 @@ public:
 
 private:
     void doLoadOther() override;
+    void doResetToDefaultsOther() override;
 
 private: // data
     QButtonGroup *mFolderListGroup = nullptr;
@@ -104,6 +110,8 @@ private: // data
     QButtonGroup *mFolderToolTipsGroup = nullptr;
     QButtonGroup *mFavoriteFoldersViewGroup = nullptr;
     QCheckBox *mFolderQuickSearchCB = nullptr;
+    KMail::SidebarSettingsWidget *mSidebarSettings = nullptr;
+    bool mSidebarChanged = false;
 };
 
 class AppearancePageHeadersTab : public ConfigModuleTab
