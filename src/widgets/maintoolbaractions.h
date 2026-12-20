@@ -37,6 +37,7 @@ public:
         Mail,
         Calendar,
         Contacts,
+        News,
         Tasks,
         Notes,
     };
@@ -46,6 +47,7 @@ public:
     static constexpr const char *mailActionName = "opus_feature_mail";
     static constexpr const char *calendarActionName = "opus_feature_calendar";
     static constexpr const char *contactsActionName = "opus_feature_contacts";
+    static constexpr const char *newsActionName = "opus_feature_news";
     static constexpr const char *tasksActionName = "opus_feature_tasks";
     static constexpr const char *notesActionName = "opus_feature_notes";
     static constexpr const char *syncActionName = "opus_sync";
@@ -125,8 +127,8 @@ private:
 
     KActionCollection *const mCollection;
     QActionGroup *const mFeatureGroup;
-    std::array<QAction *, 5> mFeatureActions = {};
-    std::array<bool, 5> mFeatureAvailable = {true, false, false, false, false};
+    std::array<QAction *, 6> mFeatureActions = {};
+    std::array<bool, 6> mFeatureAvailable = {true, false, false, false, false, false};
     Feature mActiveFeature = Feature::Mail;
     QAction *mSyncAction = nullptr;
     KActionMenu *mApplicationMenu = nullptr;
