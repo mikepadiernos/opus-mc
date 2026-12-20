@@ -97,9 +97,9 @@ milestone.
   silently.
 - **News** (News app; News API v1.3; M04): no Akonadi resource exists yet. The
   [News API](https://nextcloud.github.io/news/development/api/api-v1-3/) syncs
-  folders, feeds, items, and read and starred state. Nextcloud News is RSS,
-  separate from the inherited NNTP news, and becomes the first source for M04's
-  optional feeds.
+  folders, feeds, items, and read and starred state. It is an optional source
+  for M04's feed reader, alongside local feeds, and uses the same folders,
+  feeds, and read and starred model.
 - **Mail** (IMAP and SMTP; M01): Nextcloud's Mail app is a web client, and
   mailboxes stay on an IMAP server. Opus MC keeps its own IMAP and SMTP
   accounts. Nextcloud adds contacts for completion, calendars for invitations,

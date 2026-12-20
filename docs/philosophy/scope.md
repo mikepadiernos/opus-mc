@@ -72,9 +72,10 @@ quality areas, each tracked by its own
   core mail or independent task use.
 - **Contacts:** Plan a KDE PIM address-book experience for browsing, searching,
   editing, and mail completion, with explicit sources, access, and writes.
-- **News:** Preserve and improve inherited news-account workflows, including
-  NNTP where supported. Verify current capabilities before expanding to other
-  news sources.
+- **News:** An RSS and Atom feed reader: add feeds, organize them in folders,
+  and read their items as articles, modeled on the Nextcloud News app. Local
+  feeds need no account; Nextcloud News sync is optional. Newsgroups (NNTP) may
+  become an optional later source.
 - **Notes:** Plan optional note capture, editing, organization, and retrieval.
   Keep local or provider-backed storage, synchronization, attachments, and
   cross-links explicit and verifiable; do not require a cloud service.
@@ -136,9 +137,9 @@ Validate each area before a release claims it:
   behavior when that source is unavailable.
 - **Contacts:** Browsing, editing, and mail completion with explicit sources;
   write behavior per source.
-- **News:** Reading and posting against a real NNTP server for each server type
-  the release claims. Nextcloud News feeds need real-server verification before
-  support is claimed.
+- **News:** Subscribing, updating, and reading real RSS and Atom feeds, with
+  read and starred state kept offline and across restarts. Nextcloud News sync
+  needs real-server verification before support is claimed.
 - **Notes:** Local and provider-backed storage, attachments, and cross-links;
   the app works without any cloud account.
 - **Tasks:** Capture, reminders, and list or Kanban views; task use with mail
