@@ -1161,35 +1161,119 @@ implemented behavior or instructions to copy source code.
 
 ### Notes
 
-The optional Notes area draws on
-[eM Client's documented notes workflows](https://www.emclient.com/features-notes)
-and must first verify what the inherited KDE PIM stack provides.
+The optional Notes area keeps notes as Markdown files in a vault: an ordinary
+local folder the user chooses. It shares that vault with the Plasma Opus File
+Manager (opus-fm), whose built-in editor already offers a workspace vault with
+CommonMark, Obsidian-style wiki links, backlinks, tags, and a relationship view
+([opus-fm design](https://github.com/mikepadiernos/plasma-opus/blob/a16cebd4b6f08d62afd5f2a6611b1bcba1df5fe9/docs/philosophy/designs.md)).
+A note edited in either application reads the same in the other. Workflow ideas
+also come from [eM Client's notes](https://www.emclient.com/features-notes).
 
-- Support clear note capture and editing, with search and optional tags; expose
-  formatting, images, and attachments only where the chosen backend supports
-  them accessibly.
-- Show whether a note is local or provider-backed and whether changes are
-  synchronized. Make conflicts and storage failures visible and recoverable.
-- Keep links to messages, contacts, and tasks explicit. Do not infer note
-  support from Kontact's suite overview or make cloud synchronization mandatory.
+- **Vault:** the user chooses the vault folder in Opus MC, the same folder
+  opus-fm uses or another one. Notes stay ordinary `.md` files that any editor
+  can open; Opus MC never moves them into a private store, runs plugins, or
+  changes Obsidian configuration. Subfolders are categories. A Plasma Activity
+  workspace can suggest the vault for a project, as in the
+  [workspace plan](../integrations/workspace-activities.md).
+- **Markdown:** CommonMark with Obsidian-style `[[wiki links]]`,
+  `[[note#heading]]` and `![[embeds]]`, inline `#tags`, and `tags:` in YAML
+  front matter. Offer source and preview modes, and a split view. Images and
+  attachments are files in the vault, and remote images follow the
+  remote-content setting.
+- **Tags:** tags come from the notes themselves, inline or in front matter, so
+  they travel with the files. A tag pane lists them with counts and nesting
+  (`#project/opus`), and renaming a tag rewrites it in every note after a
+  preview. opus-fm's own file tags live in its library document; Opus MC shows
+  them only if that document sits in the vault and its format is documented as a
+  shared contract, and never reads opus-fm's private storage.
+- **Filtering:** filter by tags (all or any), category, linked items, notes with
+  open tasks, favorites, and modified date, combined with search. Saved filters
+  become pinned views in the [accordion](#accordions-across-features-proposed).
+- **Backlinks:** a panel lists the notes that link to the open note, its own
+  outgoing links, and links to notes that do not exist yet, which can be created
+  from there. An optional relationship view shows the links as a graph, matching
+  opus-fm's. Renaming a note offers to update the links to it.
+- **Links to the suite:** a note can link to messages, events, tasks, contacts,
+  news articles, and files, as described in
+  [connected records](#connected-records-across-the-suite-proposed).
+- **Tasks in notes:** a Markdown checklist item (`- [ ] Call Ana`) can become a
+  real task with **Make Task**. The task links back to the note, and the item
+  shows the task's state; completing either one completes both. Plain checklist
+  items stay plain until the user converts them.
+- **Journal:** an optional daily note in a vault folder, from a file-name
+  pattern and template, matching opus-fm's proposed journal. The daily overview
+  opens today's note.
+- **Storage and sync:** the vault reaches Akonadi through a resource for
+  Markdown folders, proposed to KDE PIM first, so notes get Akonadi's local
+  copy, change notifications, offline changes, and search index. Nextcloud Notes
+  stores Markdown files too, so the same vault can be a Nextcloud Notes folder.
+  Show whether a note is local or synced, and never overwrite a note silently.
 
 ### Tasks
 
 The optional Tasks area draws on
 [eM Client's task workflows](https://www.emclient.com/features-calendar) and
 [KOrganizer's to-do and agenda behavior](https://kontact.kde.org/components/korganizer/),
-subject to verification against the inherited KDE PIM stack.
+subject to verification against the inherited KDE PIM stack. Tasks are iCalendar
+to-dos in Akonadi, so every view below shows the same tasks.
 
-- Provide quick task capture, clear completion and due-date state, and
-  discoverable lists and reminders. Evaluate tags and an agenda view without
-  assuming provider support or copying a reference product's interface.
-- Keep the list view available and offer Kanban as an optional, user-selectable
-  view with clear status columns; do not make a board the sole way to manage
-  tasks.
-- Allow an explicit handoff from a message to a task while retaining source
-  context. Identify the owning to-do list and the status of any save or sync.
+- **Views:** the user switches between them, and each view remembers its own
+  settings:
+  - **List:** the default; grouped in
+    [date accordions](#accordions-across-features-proposed) or by list.
+  - **Spreadsheet:** a table with columns for title, status, due date, start
+    date, priority, progress, tags, list, and linked items. Columns can be
+    shown, hidden, reordered, and resized. Cells edit in place from the
+    keyboard, several rows can be edited at once, and the table can be sorted,
+    filtered, grouped, and exported as CSV.
+  - **Kanban:** a board whose columns are the task status by default (Needs
+    action, In progress, Completed, Cancelled), or priority, list, or a tag.
+    Moving a card changes that field, with undo. Card order is a view setting
+    and never changes the task.
+  - **Calendar:** tasks with dates appear in the Calendar workspace and agenda,
+    and can be scheduled into a time block there.
+- **Capture:** quick entry with natural dates ("tomorrow 9am"), and explicit
+  handoffs from a message, a note checklist item, an event, or a contact. Each
+  keeps a link to its source.
+- **Details:** due and start dates, priority, progress, tags, reminders,
+  subtasks, and recurrence, where the backend stores them. Identify the owning
+  task list and the state of any save or sync.
+- **Links:** a task shows what links to it and what it links to, as in
+  [connected records](#connected-records-across-the-suite-proposed).
 - Keep standalone task use available when the mail or calendar workspace is
-  unavailable; coordinate agenda presentation with the Calendar area.
+  unavailable, and keep the list view available whatever other view is chosen.
+
+#### Connected records across the suite (proposed)
+
+Mail, Calendar, Contacts, Tasks, Notes, and News share one way of linking
+records, and the Plasma Opus suite extends it to files in opus-fm. Each feature
+shows what links to the open item, so connections can be followed in both
+directions.
+
+- **Stable links:** links name records by identifiers that survive moves and
+  sync: a message by its Message-ID (`mid:`), an event or task by its iCalendar
+  UID, a contact by its vCard UID, a note by its vault path, a news article by
+  its feed and item, and a file by its location. Akonadi item numbers are never
+  stored, because they differ between profiles.
+- **Stored in the record:** where the format allows, a link lives in the record
+  itself so it survives outside the app: a Markdown link in a note,
+  `RELATED-TO`, `URL`, or `ATTACH` in an event or task, and a note in a contact.
+  Messages are never modified; their links live in the other record.
+- **Linked items panel:** every workspace can show a panel with the items that
+  link to the open one and those it links to, grouped by type, with **Open** and
+  **Remove Link**. Missing targets say they are missing and are never dropped
+  silently.
+- **Capture:** message to task, note, or event; note checklist to task; event to
+  meeting note in the journal; contact to a new note about them. Each capture
+  shows the destination and content before saving and links back to its source.
+- **With opus-fm:** notes live in the shared vault, file links open in opus-fm
+  through standard desktop interfaces, and opus-fm can open a linked message or
+  task through a documented Opus MC interface. Neither app reads the other's
+  private configuration or stores.
+- **Privacy:** linking never copies message content into another record unless
+  the user chooses to quote it, and opening a link never fetches remote content.
+
+This is planned under M05, M06, and M08; see the roadmap.
 
 ### Contacts and address books
 
