@@ -1,0 +1,7 @@
+From: Alice Example <alice@example.test>
+Newsgroups: opus.test.announce
+Subject: Local NNTP fixtures are available
+Message-ID: <announce-fixtures@opus.test>
+
+The local INN server carries opus.test.general and opus.test.announce.
+All articles here are synthetic test data.
