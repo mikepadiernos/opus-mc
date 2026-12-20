@@ -50,7 +50,8 @@ independently verified a recoverable copy. The warning is implemented in the
 
 KMail also warns that removing attachments from a cryptographically signed
 message invalidates its signature. Preserve the original message when its
-signature matters; see the [attachment deletion flow](../../src/kmmainwidget.cpp).
+signature matters; see the
+[attachment deletion flow](../../src/kmmainwidget.cpp).
 
 The **Archive Folder** dialog writes a local archive in ZIP, TAR, TAR.BZ2, or
 TAR.GZ format. It includes a **Delete folder and subfolders after completion**
@@ -58,6 +59,42 @@ option when the selected folder permits deletion and recursive archiving is
 enabled. Leave that option off unless deleting the source folders is intended,
 and verify the resulting archive before relying on it. See the
 [archive dialog implementation](../../src/dialog/archivefolderdialog.cpp).
+
+## Folder list and main toolbar
+
+The behavior in this section is verified in source and covered by offscreen
+tests only; it has not been checked in a real Plasma session.
+
+### Accordion folder list
+
+The folder list opens as accordions: **Unified Mailboxes**, **Snoozed**, and
+**Local Folders** are pinned first, followed by accounts, and one section is
+open at a time. Focus a header and press **Enter** or **Space** to open or close
+it. Reorder accounts by dragging an account header onto another, with
+**Alt+Up/Down**, or with **Move Account Up/Down** in the header's context menu.
+Disable **View > Accordion Folder List** to return to the Classic folder tree;
+the choice is saved. **View > Show Local Folder Section** hides Local Folders in
+accordion mode. See the
+[folder accordion implementation](../../src/widgets/folderaccordion.cpp).
+
+### Main toolbar
+
+The main toolbar's default buttons are the hamburger menu, **Mail**,
+**Calendar**, **Contacts**, **News**, **Tasks**, **Notes**, **Sync**, and the
+**Application** menu. Only Mail is available; the other feature buttons are
+disabled with a tooltip saying the feature is not available yet. **Sync** checks
+mail in every account. The **Application** menu holds **Network**,
+**Activities**, **Folder History…**, and, while debug logging is on, **Logs…**.
+The inherited buttons, such as New Message, Reply, and Forward, are no longer on
+the toolbar by default; add them back with **Settings > Configure Toolbars…**.
+See the [toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
+[toolbar definition](../../src/kmmainwin.rc).
+
+**Settings > Configure KMail… > Appearance > Layout > Sidebar** sets the
+toolbar's icon size (16 to 64 px), **Show labels beside icons**, and **Restore
+Default** (32 px icons without labels). Changes survive a restart; the toolbar's
+position is not changed. See the
+[sidebar settings](../../src/configuredialog/sidebarsettingswidget.cpp).
 
 ## Documentation status
 

@@ -97,7 +97,7 @@ proof that KDE PIM lacks the feature.
   `focus_to_quickseach` and the folder focus actions.
 - **Optional mail tabs in any region** (Adapt; M07, [R26]): message-list tabs
   through `slotCreateNewTab`.
-- **Optional Vim keys with hints and a status indicator** (New; M07 [#87]): none
+- **Optional Vim keys with hints and a status indicator** (New; M07): none
   found.
 - **Keymap export and import shared with Plasma Opus** (Adapt; M07, M08): KDE
   shortcut schemes.
@@ -251,7 +251,8 @@ for Activity handoffs.
   M09): `KColorSchemeMenu`.
 - **Blur, opacity, and corner radii** (New; M09): none found.
 - **Dividers, tree lines, cards, row styles, account colors** (Adapt; M07, M09):
-  message-list themes and folder colors.
+  message-list themes and folder colors. See M07 item 7's
+  [accordion appearance and account colors](../philosophy/design.md#accordion-appearance-and-account-colors-proposed).
 - **Fonts per area, spacing, animation speed** (Adapt; M07): font settings under
   Appearance.
 - **Versioned theme profiles shared with Plasma Opus** (New; M08): none found.
@@ -268,7 +269,9 @@ and
 
 ## Nextcloud
 
-All Nextcloud features are **Defer; M08**, with no inherited code found:
+All Nextcloud features are now **New**, planned under
+[M08](../ROADMAP.md#m08-integrations) items 7 and 11, with sign-in under
+[M00](../ROADMAP.md#m00-global) item 10. No inherited code was found:
 
 - connecting with a browser sign-in or an app password in encrypted storage, and
   disconnecting;
@@ -280,7 +283,9 @@ All Nextcloud features are **Defer; M08**, with no inherited code found:
 - listing KDE Online Accounts and the `--nextcloud-share` handoff (also M00).
 
 Nextcloud stays optional and complements opus-fm; see the
-[suite boundaries](../philosophy/design.md#plasma-opus-suite).
+[suite boundaries](../philosophy/design.md#plasma-opus-suite). The
+[Nextcloud plan](../integrations/nextcloud.md) extends these file workflows with
+calendar, tasks, contacts, notes, and news under M08.
 
 ## Reliability and release quality
 
@@ -314,7 +319,7 @@ useful templates for the M00 and M09 baselines.
   handler.
 - **`--attach`** (Inherited): `--attach`.
 - **`--message-id`, `mid:`** (New; M01, M08): none found.
-- **`--nextcloud-share`** (Defer; M08): none found.
+- **`--nextcloud-share`** (New; M08 item 11): none found.
 - **`-a`, `--addressbook`** (Adapt; M03): open the Contacts feature instead.
 - **`-l`, `--log-to-disk`** (Drop): use the Akonadi debugging tools.
 - **`--background`** (Inherited): `--startintray`.

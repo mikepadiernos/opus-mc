@@ -4,7 +4,7 @@ This document records the project's testing scope and verified results. It does
 not replace upstream test coverage. This fork does not use GitLab or KDE CI. The
 GitHub Actions workflow (`.github/workflows/ci.yml`) runs a `lint` job with
 every pre-commit hook and a `build` job that configures and builds on Arch Linux
-and runs two targeted offscreen tests. The other checks below run locally.
+and runs four targeted offscreen tests. The other checks below run locally.
 
 > [!NOTE]
 >
@@ -103,6 +103,19 @@ cmake --build build-dev --target folderaccordiontest -j1
 QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev \
   -R '^folderaccordiontest$' --output-on-failure
 ```
+
+Run the default main toolbar and sidebar presentation checks with:
+
+```sh
+cmake --build build-dev \
+  --target maintoolbaractionstest sidebarpresentationtest -j1
+QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev \
+  -R '^(maintoolbaractionstest|sidebarpresentationtest)$' --output-on-failure
+```
+
+CI runs these four offscreen tests with
+`ctest --output-on-failure --no-tests=error -R 'folderaccordiontest|messageformattabbartest|maintoolbaractionstest|sidebarpresentationtest'`
+and `QT_QPA_PLATFORM=offscreen`.
 
 Check the optional test-service configuration independently:
 
@@ -273,5 +286,10 @@ silently switching session modes.
   any identifier changes.
 - Add application-level tests against the local Dovecot, Stalwart, Radicale, and
   Mailpit fixtures where the inherited client exposes a stable boundary.
+- Add the planned NNTP server (M00) so News can verify reading and posting, and
+  the planned disposable Nextcloud test server (M08 item 7) for the proposed
+  [Nextcloud integration](../integrations/nextcloud.md). Neither exists yet;
+  both extend the [local services](local-services.md) under
+  [#43](https://github.com/mikepadiernos/opus-mc/issues/43).
 
 [standalone]: ../development/architecture.md#standalone-suite-target

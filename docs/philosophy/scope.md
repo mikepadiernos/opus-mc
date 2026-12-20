@@ -56,9 +56,10 @@ quality areas, each tracked by its own
 - **Global:** Establish shared native identity, installation, shell/service
   contracts, feature flags, credential/account ownership, accessibility and
   localization rules, baselines, and test infrastructure. Provide a global
-  Accounts window separate from Settings, reusable by all enabled features. Keep
-  new optional feature foundations gated and lazy; a flag does not establish
-  backend or provider support.
+  Accounts window separate from Settings, reusable by all enabled features, and
+  plan the shared Miller/Yazi-style column navigation and accordion component
+  that every feature reuses. Keep new optional feature foundations gated and
+  lazy; a flag does not establish backend or provider support.
 - **Mail:** Modernize inherited KMail sync, reading, composing, search,
   organization, and privacy workflows. Preserve supported provider and protocol
   behavior; evaluate IMAP, SMTP, POP3, JMAP, OAuth, and Microsoft/Exchange
@@ -85,11 +86,13 @@ quality areas, each tracked by its own
   comfortable density, keyboard-first/Vim-like navigation, and accessible
   customization. Keep standard keys, pointer access, and normal text editing.
   Surface optional feature entry points, a daily overview, and saved workspaces
-  without making them dependencies of mail.
+  without making them dependencies of mail. Keep KMail-like layouts, toolbar,
+  and quick search available as [Classic](design.md#classic-naming) choices.
 - **Integrations:** Plan optional KDE desktop, provider, file, and documented
   companion-app handoffs. Make ownership, destination, permissions, consent, and
   failure behavior explicit; do not require a cloud account or duplicate
-  synchronization service.
+  synchronization service. Plan optional Nextcloud PIM sources kept locally
+  through Akonadi, as in the [Nextcloud plan](../integrations/nextcloud.md).
 - **Refinements:** Improve verified features through measurable accessibility,
   localization, performance, reliability, consistency, and regression work.
   Review end-to-end handoffs, document reproducible evidence and limitations,
@@ -134,7 +137,8 @@ Validate each area before a release claims it:
 - **Contacts:** Browsing, editing, and mail completion with explicit sources;
   write behavior per source.
 - **News:** Reading and posting against a real NNTP server for each server type
-  the release claims.
+  the release claims. Nextcloud News feeds need real-server verification before
+  support is claimed.
 - **Notes:** Local and provider-backed storage, attachments, and cross-links;
   the app works without any cloud account.
 - **Tasks:** Capture, reminders, and list or Kanban views; task use with mail
@@ -158,7 +162,8 @@ context, and explicit file-to-mail workflows through documented contracts. Keep
 both apps independently useful and separately owned; neither the file manager
 nor Nextcloud becomes a prerequisite for core mail. The
 [workspace integration plan](../integrations/workspace-activities.md) defines
-the first suite boundary.
+the first suite boundary, and the [Nextcloud plan](../integrations/nextcloud.md)
+leaves Nextcloud files to `opus-fm`.
 
 Opus MC is also the suite's only mail client. It continues the work of the
 archived Plasma Impresario client: the
