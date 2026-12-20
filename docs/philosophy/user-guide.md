@@ -81,13 +81,19 @@ accordion mode. See the
 
 The main toolbar's default buttons are the hamburger menu, **Mail**,
 **Calendar**, **Contacts**, **News**, **Tasks**, **Notes**, **Sync**, and the
-**Application** menu. Only Mail is available; the other feature buttons are
-disabled with a tooltip saying the feature is not available yet. **Sync** checks
-mail in every account. The **Application** menu holds **Network**,
-**Activities**, **Folder History…**, and, while debug logging is on, **Logs…**.
-The inherited buttons, such as New Message, Reply, and Forward, are no longer on
-the toolbar by default; add them back with **Settings > Configure Toolbars…**.
-See the [toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
+**Application** menu. **Mail** and **Contacts** are available; the other feature
+buttons are disabled with a tooltip saying the feature is not available yet.
+**Contacts** replaces the mail view with the address book: address books on the
+left, a searchable list of contacts and groups, and the selected entry on the
+right. **Mail** returns to your mail as you left it. The address book here is
+read-only; **Address Book** in the menus still opens the separate address book
+application for editing. While Contacts is shown, mail keyboard shortcuts do
+nothing, so they cannot act on mail you cannot see. **Sync** checks mail in
+every account. The **Application** menu holds **Network**, **Activities**,
+**Folder History…**, and, while debug logging is on, **Logs…**. The inherited
+buttons, such as New Message, Reply, and Forward, are no longer on the toolbar
+by default; add them back with **Settings > Configure Toolbars…**. See the
+[toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
 [toolbar definition](../../src/kmmainwin.rc).
 
 **Settings > Configure KMail… > Appearance > Layout > Sidebar** sets the
