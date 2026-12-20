@@ -46,6 +46,7 @@ class RuntimeDataTest(unittest.TestCase):
                 str(self.payload / "share"),
                 str(self.source),
             ],
+            check=False,
             env=os.environ,
             text=True,
             capture_output=True,
