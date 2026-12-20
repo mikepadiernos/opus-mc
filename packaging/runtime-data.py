@@ -31,7 +31,9 @@ def project_data(destination, data_home, payload, policy_file, sources):
             or not isinstance(agent.get("private"), bool)
             or not isinstance(agent.get("disabled", False), bool)
         ):
-            raise ValueError(f"invalid desktop runtime agent policy entry: {name}")
+            # A malformed policy file is bad input data, reported like the other
+            # ValueErrors that main() turns into a clean error message.
+            raise ValueError(f"invalid desktop runtime agent policy entry: {name}")  # noqa: TRY004
     views = []
     for index, source in enumerate(sources):
         view = destination / str(index)
