@@ -186,6 +186,26 @@ than adding placeholder views or implicitly launching external applications.
 Track implementation under
 [the workspace shell issue](https://github.com/mikepadiernos/opus-mc/issues/12).
 
+#### Optional mail tabs (proposed)
+
+- Let mail views open in tabs so the user can move between folders, searches,
+  and messages without losing context. Tabs are off by default; with tabs off,
+  the window keeps the single-view workspace and shows no tab bar.
+- Each tab keeps its own account, folder, selection, and reading position. Tabs
+  are labeled, closable, and reachable from the keyboard.
+- Let the user place the tab bar in any layout region, horizontally or
+  vertically, or hide it. Hiding the bar does not close any view, and the chosen
+  placement is saved with the layout.
+- Collapse the bar when only one view is open so that it takes no space.
+- Tabs complement the list and reading panes rather than replacing them.
+- Closing a tab or turning tabs off must not discard a draft, a queued send, or
+  other unfinished work. Ask before closing a view that has unsaved edits.
+- Show an offline account or a removed message inside its tab instead of closing
+  the tab silently.
+
+See [R26](inspirations.md#r26-optional-mail-tabs-with-safe-placement) for the
+reasoning and boundary.
+
 ### Mail flow
 
 #### Miller/Yazi-style mail columns
@@ -332,6 +352,62 @@ message-list capabilities before implementing new grouping models.
   local index must explain which accounts, folders, and downloaded mail they
   cover. Rules should be inspectable and testable before destructive actions.
 
+#### Message rows and quick actions (proposed)
+
+- Use a readable multi-line row that shows the sender, subject, date, unread
+  state, flag, and attachment indicator. A short preview is optional. Density
+  settings control how many lines a row uses, and an optional card layout may
+  sit beside the compact row.
+- Offer archive, move, flag, mark read, and delete from the list. Each action
+  must be reachable without a pointer and must name the account and folder it
+  affects.
+- Rows never load remote images or message bodies to fill the list. Loading
+  follows the same remote-content choice as the reader.
+- In a combined view, each row names its source account and folder. Bulk actions
+  use the recoverable pattern in
+  [R15](inspirations.md#r15-inspectable-mail-operations-and-delivery-recovery).
+- Keep selection, keyboard focus, and unread state visually distinct at every
+  density.
+
+See [R24](inspirations.md#r24-scannable-message-rows-and-quick-actions) for the
+reasoning and boundary.
+
+#### Spam and junk handling (proposed)
+
+- Use the provider's spam filter as the first layer wherever the account offers
+  one.
+- Offer Mark as spam and Not spam actions that move messages to and from the
+  account's Junk folder. Both actions are reversible.
+- Label each sender or domain rule as local (applied by this client) or
+  provider-side (applied by the server). A local rule does not protect the
+  user's other devices.
+- Never delete spam automatically. Keep it in Junk for review.
+- Show unknown when no verdict is available, never safe. Spam handling must not
+  bypass or weaken the malware, phishing, and other checks that the provider or
+  client already makes.
+- Send message content to an external service only with explicit consent.
+
+See [R28](inspirations.md#r28-recoverable-spam-handling) for the reasoning and
+boundary. Folder mapping for Spam and Junk is covered under
+[primary-column mail accordions](#primary-column-mail-accordions).
+
+#### Follow-up, snooze, and command palette (proposed)
+
+- Let the user flag a message for follow-up or snooze it until a chosen time.
+  Snoozed messages stay in the pinned Snoozed folder rather than a separate
+  deferred-mail location.
+- Follow-up reminders reuse the reminder rules in
+  [R06](inspirations.md#r06-actionable-task-lists-and-reminders) and need no
+  task or calendar account.
+- A snoozed message that cannot return at its time stays in Snoozed, with the
+  reason shown.
+- Offer a command palette that lists actions by name with their shortcuts. It
+  shows only the actions valid in the current context and complements the menus
+  and shortcuts.
+
+See [R27](inspirations.md#r27-command-discovery-follow-up-and-snooze) for the
+reasoning and boundary.
+
 ### Calendar workspace
 
 The proposed optional calendar combines a full workspace with a compact agenda
@@ -423,6 +499,15 @@ builds on verified KDE PIM address-book services.
   grouped notifications, an activity view, Plasma Search, and desktop widgets
   after the core workflow is reliable.
 
+#### Panels and unavailable data (proposed)
+
+- When calendar, task, or contact data is unavailable, say so in the panel
+  instead of showing an empty schedule or list.
+- A daily overview built from mail alone can still show flagged and follow-up
+  messages when calendar and task data is unavailable.
+- Hiding an optional panel keeps focus and the current selection where they are.
+  When the panel returns, it restores its last size.
+
 ### Appearance and interaction
 
 - Make the application keyboard-first with scoped Vim-like h/j/k/l navigation
@@ -443,6 +528,26 @@ builds on verified KDE PIM address-book services.
 - Support narrow windows, scaling, long translations, and right-to-left layouts.
   Every essential action needs keyboard access, visible focus, and an accessible
   name and state; color must not be the only status cue.
+
+#### Theme layers and text (proposed)
+
+- Apply appearance in layers: Plasma defaults, then a saved theme profile, then
+  per-workspace overrides, then an optional custom stylesheet. A layer that a
+  workspace does not set keeps the value from the layer below it.
+- A theme styles the application chrome: navigation, the folder tree, message
+  rows and headers, the composer, side panels, tabs, and the status line.
+  Rendered HTML mail keeps the styling its sender chose. The reader's
+  remote-content setting still decides what loads, and a theme never restyles
+  that content or loads remote resources for it.
+- Show unread, unseen, account, thread, and security state with text or an icon
+  as well as color. Check the contrast of every custom color.
+- Allow text size to be set per surface, such as the message list, folder tree,
+  headers, plain-text bodies, and the status line.
+- Keep the customization mode separate from normal use. Outside it, panels and
+  toolbars stay fixed while ordinary actions remain available.
+- Offer an optional which-key style hint for Vim-style multi-key sequences, off
+  by default. The hint lists the next valid keys and does not replace the
+  keyboard contract above.
 
 ### Plasma Opus suite
 

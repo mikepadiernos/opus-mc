@@ -63,8 +63,9 @@ consent, recovery, and staged verification.
 ## User guidance
 
 [Current user guidance](philosophy/user-guide.md) records behavior verified in
-the current source. It is intentionally not a complete account or feature manual;
-do not use archived material in `.old/` as current product documentation.
+the current source. It is intentionally not a complete account or feature
+manual; do not use archived material in `.old/` as current product
+documentation.
 
 ## Reference and presentation
 
