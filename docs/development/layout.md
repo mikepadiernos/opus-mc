@@ -379,11 +379,11 @@ Deeper path: Work > Projects > Client A > 2026 > December > Messages
 ```
 
 The current folder list offers a saved **View > Accordion Folder List** toggle
-back to the classic tree. It retains the existing view, selection-model object,
-native folder delegate, and source proxy chain; a permanent presentation proxy
-only orders section roots and supplies header heights. Local visibility hides a
-view row, not a collection, so its active mailbox is not removed from selection.
-Account reordering never calls a backend collection-move operation.
+back to the **Classic** tree. It retains the existing view, selection-model
+object, native folder delegate, and source proxy chain; a permanent presentation
+proxy only orders section roots and supplies header heights. Local visibility
+hides a view row, not a collection, so its active mailbox is not removed from
+selection. Account reordering never calls a backend collection-move operation.
 
 Keep Unified first, Snoozed second, and optional Local third above account
 accordions in the primary column, as defined in the
@@ -418,14 +418,15 @@ folder.
 ## Ownership and acceptance
 
 M00 owns the shared Miller/Yazi-style column navigation, including column focus,
-backtracking, nested columns, and scoped key routing. M07 owns toolbar layout,
-feature entry points, region focus routing, and navigation history; M01 owns
-mail actions and network/account behavior. Calendar, Contacts, Tasks, and Notes
-retain their own models, commands, and verified sync capabilities under M02,
-M03, M06, and M05. Coordinate Activities with M08 and diagnostic privacy with
-M09. Track the shell contract under
-[#12](https://github.com/mikepadiernos/opus-mc/issues/12) and typed-service
-implementation under [#49](https://github.com/mikepadiernos/opus-mc/issues/49).
+backtracking, nested columns, and scoped key routing, and the shared accordion
+component. M07 owns toolbar layout, feature entry points, region focus routing,
+and navigation history; M01 owns mail actions and network/account behavior.
+Calendar, Contacts, News, Tasks, and Notes retain their own models, commands,
+and verified sync capabilities under M02, M03, M04, M06, and M05. Coordinate
+Activities with M08 and diagnostic privacy with M09. Track the shell contract
+under [#12](https://github.com/mikepadiernos/opus-mc/issues/12) and
+typed-service implementation under
+[#49](https://github.com/mikepadiernos/opus-mc/issues/49).
 
 Before claiming implementation, verify toolbar order, expanding-spacer behavior,
 active-feature state, unavailable features, keyboard-only access, narrow and

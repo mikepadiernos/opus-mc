@@ -6,21 +6,22 @@ SPDX-License-Identifier: CC0-1.0
 # Global foundations and Qt feature services
 
 This plan starts with [M00: Global](../ROADMAP.md#m00-global), then defines
-service boundaries for Mail, Calendar, Contacts, Tasks, and Notes. The existing
-mail code already uses Qt models and asynchronous Akonadi jobs; the Global
-account/activation contracts and feature-service boundaries below are proposed,
-not implemented APIs. Track shared service boundaries under [#49], feature
-activation under [#59], and Accounts under [#57].
+service boundaries for Mail, Calendar, Contacts, News, Tasks, and Notes. The
+existing mail code already uses Qt models and asynchronous Akonadi jobs; the
+Global account/activation contracts and feature-service boundaries below are
+proposed, not implemented APIs. Track shared service boundaries under [#49],
+feature activation under [#59], and Accounts under [#57].
 
 ## Global foundations: M00
 
 Deliver the smallest reusable foundation needed by the first real workflow.
 Global owns native identity/lifecycle, shared account and capability contracts,
-common asynchronous status/error patterns, accessibility/localization rules,
-baseline measurement, and isolated test tooling. Feature milestones own actual
-records, commands, protocol support, and domain-specific recovery; M09 refines
-delivered behavior. Do not build every future provider or a generic service
-framework before Mail.
+the shared Miller/Yazi-style column navigation and accordion component, common
+asynchronous status/error patterns, accessibility/localization rules, baseline
+measurement, and isolated test tooling. Feature milestones own actual records,
+commands, protocol support, and domain-specific recovery; M09 refines delivered
+behavior. Do not build every future provider or a generic service framework
+before Mail.
 
 ### Feature flags and activation
 
@@ -75,7 +76,9 @@ supported KAccounts/Accounts-SSO/SignOn flows. Show which services are
 available, authorized, enabled, or unavailable; a calendar grant or desktop
 login does not authorize Mail. Request additional scopes only for an explicit
 feature/service selection. Preserve authorized provider/broker reuse, manual
-fallback, and the credential namespace boundaries under [#47].
+fallback, and the credential namespace boundaries under [#47]. The planned
+Nextcloud sign-in uses Login Flow v2 app passwords and lists Nextcloud entries
+from KDE Online Accounts ([M00](../ROADMAP.md#m00-global) item 10).
 
 Configured accounts remain inspectable when a bound feature is disabled; opening
 Accounts must not initialize its adapters, request scopes, or start feature-only
@@ -246,7 +249,9 @@ editing on a verified collection before rich content or attachments.
 
 Unsupported storage must appear unavailable with an explanation. Do not silently
 substitute a private SQLite database, filesystem vault, or cloud service to make
-the view appear functional.
+the view appear functional. The planned provider path for Nextcloud Notes is a
+new Akonadi resource for the Notes API, proposed to KDE PIM first, as in the
+[Nextcloud plan](../integrations/nextcloud.md).
 
 ## Typed commands and asynchronous lifecycle
 
@@ -333,7 +338,8 @@ workflow at a time:
    of one another or core mail. Add cohesive feature code under corresponding
    `src/contacts/`, `src/calendar/`, `src/tasks/`, or `src/notes/` directories.
    Share only real common behavior; keep existing jobs in `src/job/` unless a
-   demonstrated ownership need justifies moving them.
+   demonstrated ownership need justifies moving them. Each feature adopts the
+   M00 shared accordion component as its workspace ships.
 5. Add cross-feature projections and explicit handoffs only after both source
    and destination contracts work independently. Keep Activity/workspace
    restoration as references and view state, following the
@@ -363,7 +369,8 @@ bypassed by claiming a fake-only test validates the full application.
 
 [Architecture](architecture.md) | [Workspace layout](layout.md) |
 [Mail interaction](../philosophy/design.md#milleryazi-style-mail-columns) |
-[Roadmap](../ROADMAP.md) | [Testing](../testing/README.md)
+[Roadmap](../ROADMAP.md) | [Nextcloud](../integrations/nextcloud.md) |
+[Testing](../testing/README.md)
 
 [#49]: https://github.com/mikepadiernos/opus-mc/issues/49
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47
