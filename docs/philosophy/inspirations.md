@@ -7,9 +7,10 @@
 Initial sources reviewed 2026-12-17; Claws Mail and the expanded mail/milestone
 review below were reviewed 2026-12-18. The Plasma Impresario mail-operation,
 sync, and link-safety candidates and the Trojitá network-behavior candidates
-were reviewed 2026-12-19. These sources inform design proposals for Plasma Opus
-Mail Client; they are not feature-parity requirements or claims about this
-fork's current behavior.
+were reviewed 2026-12-19. The Aqua Mail, Vivaldi Mail, Thunderbird, eM Client,
+and Qt prototype candidates were also reviewed 2026-12-19. These sources inform
+design proposals for Plasma Opus Mail Client; they are not feature-parity
+requirements or claims about this fork's current behavior.
 
 > [!NOTE]
 >
@@ -25,12 +26,16 @@ fork's current behavior.
 - [Mailove](#mailove--configurable-mail-workflows)
 - [The Bat!](#the-bat--power-user-mail-and-news-workflows)
 - [Claws Mail](#claws-mail--folder-aware-mail-workflows)
+- [Aqua Mail](#aqua-mail--scannable-triage)
+- [Vivaldi Mail](#vivaldi-mail--state-and-view-clarity)
+- [Thunderbird](#thunderbird--optional-mail-tabs)
 - [ePim](#epim--connected-personal-information)
 - [eM Client](#em-client--notes-and-task-workflows)
 - [Kontact](#kontact--integrated-kde-pim)
 - [Plasma Impresario](#plasma-impresario-refinements)
 - [Trojitá](#trojitá--network-aware-imap-client-behavior)
 - [Plasma Opus File Manager](#plasma-opus-file-manager--suite-integration)
+- [Other Qt prototypes](#other-qt-prototypes)
 - [Design cues for this project](#design-cues-for-this-project)
 - [Adoption rules](#adoption-rules)
 
@@ -45,10 +50,17 @@ fork's current behavior.
 - [Claws Mail](#claws-mail--folder-aware-mail-workflows): R14 for M01 and M04;
   reinforces R02, R03, and R12 for M01, M07, and M09. Folder defaults, thread
   triage, recoverable composition, customization, and diagnostics.
+- [Aqua Mail](#aqua-mail--scannable-triage): R24 for M01. Scannable message
+  rows, quick actions without a pointer, and per-folder notification limits.
+- [Vivaldi Mail](#vivaldi-mail--state-and-view-clarity): R25 for M01. Distinct
+  unseen and unread states, and views that do not move messages.
+- [Thunderbird](#thunderbird--optional-mail-tabs): R26 for M07. Optional tabs
+  with safe placement and draft protection.
 - [ePim](#epim--connected-personal-information): R04 for M01, M02, M03, and
   M05–M08. Cross-links, daily overview, and optional sync.
-- [eM Client](#em-client--notes-and-task-workflows): R05 and R06 for M05 and
-  M06. Notes, attachments, task reminders, and agenda.
+- [eM Client](#em-client--notes-and-task-workflows): R05, R06, R27, and R28 for
+  M01 and M05–M07. Notes, task reminders, agenda, command discovery, follow-up
+  snoozing, and recoverable spam handling.
 - [Kontact](#kontact--integrated-kde-pim): R07 and R08 for M01–M04 and M06–M08.
   KDE PIM workspaces, calendar, and mail handoffs.
 - [Plasma Impresario](#plasma-impresario-refinements): R15–R17 and R20–R23 for
@@ -62,6 +74,8 @@ fork's current behavior.
 - [Plasma Opus File Manager](#plasma-opus-file-manager--suite-integration): R09,
   R10, R12, and R13 for M05 and M07–M09. Customization, Plasma colors,
   Activity-linked project context, KDE integration, and evidence-led refinement.
+- [Other Qt prototypes](#other-qt-prototypes): reinforces R01 and R16 for M01.
+  Remote-content isolation and asynchronous search. No new recommendation IDs.
 
 These are references, not adoption status or feature-parity requirements. The
 roadmap refers to the source-neutral recommendation IDs below rather than to
@@ -186,6 +200,92 @@ duplicating caching, filtering, composition, or synchronization. Do not adopt
 listed legacy authentication mechanisms or debugger-based crash collection by
 default; preserve current privacy, credential, and sender-selection safeguards.
 
+## Aqua Mail — scannable triage
+
+[Aqua Mail](https://www.aqua-mail.com/) is a mobile-first mail client. Its
+[customization](https://www.aqua-mail.com/android/features/customizations)
+reference shows how a dense list can stay readable. The ideas below adapt to a
+desktop KDE layout rather than copying its mobile design.
+
+### Aqua Mail recommendations
+
+#### R24: Scannable message rows and quick actions
+
+- Show the sender, subject, and a short preview in a readable multi-line row.
+  Let the density setting from
+  [R02](#r02-configurable-mail-layout-and-keyboard-workflow) control how many
+  lines appear.
+- Offer archive, move, flag, mark read, and delete from the message list, and
+  make each one reachable without a pointer.
+- Keep remote images and message bodies out of the list. Load them only where
+  [R01](#r01-safe-message-display-and-credential-storage) allows.
+- Extend [R17](#r17-preview-bound-automation-and-quiet-mail-notifications) with
+  per-account and per-folder notification limits, so one busy folder does not
+  interrupt the user.
+- Name the account and folder each action affects, and route bulk actions
+  through the recoverable pattern in
+  [R15](#r15-inspectable-mail-operations-and-delivery-recovery).
+
+### Aqua Mail boundary
+
+Grouping and density must not weaken focus or selection visibility. Verify the
+inherited KMail message list before adding columns, item layouts, or
+quick-action buttons, and keep every action available from the keyboard and the
+menus.
+
+## Vivaldi Mail — state and view clarity
+
+[Vivaldi Mail](https://vivaldi.com/features/mail/) is a desktop client for
+high-volume, multi-account inboxes. Two of its ideas are useful here: keeping
+new-mail state separate from read state, and looking at a message without
+changing it. Its indexed search is covered by
+[R16](#r16-explainable-search-and-reusable-message-context).
+
+### Vivaldi Mail recommendations
+
+#### R25: Distinct unseen and unread states, and non-moving views
+
+- Show unseen (new since the folder was last viewed) and unread (not yet read)
+  as separate states. Use text or an icon as well as color, so the difference
+  survives high-contrast and color-blind settings.
+- Let the user switch a message between views, such as plain text, HTML, or
+  headers, without moving it or changing its read or flagged state.
+- Give the view toggle a keyboard shortcut and list it in the same shortcut
+  reference described in
+  [R02](#r02-configurable-mail-layout-and-keyboard-workflow).
+
+### Vivaldi Mail boundary
+
+Confirm that the inherited Akonadi flags can represent unseen and unread
+separately before promising either state. If they cannot, record the gap instead
+of approximating it with color or a badge.
+
+## Thunderbird — optional mail tabs
+
+[Thunderbird](https://www.thunderbird.net/en-US/) keeps several mail and
+productivity views open in tabs, and its tab bar stays out of the way when it is
+not needed. Take the behavior, not the interface.
+
+### Thunderbird recommendations
+
+#### R26: Optional mail tabs with safe placement
+
+- Offer optional tabs for open mail views, so the user can switch between
+  folders, searches, and messages without losing context. Tabs are off by
+  default.
+- Let the user place the tab bar in any layout region, or hide it. Hiding the
+  bar does not close any view.
+- Collapse the tab bar when only one view is open, so an unused bar takes no
+  space.
+- Closing a tab, or turning tabs off, must not discard an unsent draft, a queued
+  send, or other in-progress work. Ask before closing a view with unsaved edits.
+
+### Thunderbird boundary
+
+We chose the off-by-default setting; Thunderbird does not dictate it. Tabs
+depend on the M07 layout and panel work and must not become a requirement for
+core mail.
+
 ## ePim — connected personal information
 
 [ePim](https://www.epim.com/features) connects mail, calendar, tasks, notes,
@@ -215,7 +315,10 @@ server-side notes, tags, pictures, attachments, and synchronization with
 providers that expose a Notes feature. Its
 [Calendar and Tasks](https://www.emclient.com/features-calendar) page describes
 task tags, reminders, synchronized task views, a GTD-inspired view, and a daily
-agenda sidebar.
+agenda sidebar. Its
+[email features](https://www.emclient.com/features-email?lang=en) and
+[spam controls](https://www.emclient.com/blogpost.aspx?id=748) inform R27 and
+R28.
 
 ### eM Client recommendations
 
@@ -231,6 +334,33 @@ agenda sidebar.
   reminders, and an agenda view.
 - Preserve task-list ownership and source context; keep synchronization
   capability-specific.
+
+#### R27: Command discovery, follow-up, and snooze
+
+- Add a command palette that lists actions by name with their shortcuts, so
+  commands can be found without memorizing keys. Include it in the keyboard flow
+  from [R02](#r02-configurable-mail-layout-and-keyboard-workflow).
+- Let the user flag a message for follow-up or snooze it until a chosen time.
+  Snoozed messages stay in the pinned **Snoozed** folder rather than a second
+  deferred-mail location.
+- Follow-up reminders reuse the reminder rules in
+  [R06](#r06-actionable-task-lists-and-reminders) and need no task or calendar
+  account.
+- A snoozed message that cannot return at its time stays visible in Snoozed with
+  the reason. It must not disappear.
+
+#### R28: Recoverable spam handling
+
+- Use the provider's spam filter as the primary control where the account offers
+  one.
+- Offer Mark as spam and Not spam actions that move messages to and from the
+  account's Junk folder. Both actions must be reversible.
+- Explain each sender or domain rule as local (applied by the app) or
+  provider-side (applied by the server), so the user knows where the rule lives.
+- Never delete spam automatically. Keep it in Junk for review.
+- Do not bypass or weaken checks the provider or client already makes. Show
+  unknown when no verdict is available, never safe.
+- Send no message content to an external service without explicit consent.
 
 ### eM Client boundary
 
@@ -365,8 +495,8 @@ Audit and reuse existing Qt/KDE/Akonadi paths before creating new services.
   downgrade TLS or authentication; keep authorization failures actionable
   through the Global Accounts flow.
 - Report discovered capabilities through the capability record in
-  [R19](#r19-capability-gated-server-behavior-and-submission). Verify whether the
-  inherited account setup already runs these checks before adding any.
+  [R19](#r19-capability-gated-server-behavior-and-submission). Verify whether
+  the inherited account setup already runs these checks before adding any.
 
 #### R21: Undo for server-changing moves and deletes
 
@@ -374,11 +504,11 @@ Audit and reuse existing Qt/KDE/Akonadi paths before creating new services.
   `kmundoredomanager`). Audit which move, delete, and flag operations they cover
   before adding anything; do not propose undo for sending.
 - Where an uncovered server change is reversible, offer undo only within a
-  bounded window and through the same verified server path that made the
-  change. Reversal is a new server change, not a rollback of history.
-- If the change has already completed or the message has moved again, say so
-  and promise no restoration, consistent with R15: cancellation does not roll
-  back completed server changes.
+  bounded window and through the same verified server path that made the change.
+  Reversal is a new server change, not a rollback of history.
+- If the change has already completed or the message has moved again, say so and
+  promise no restoration, consistent with R15: cancellation does not roll back
+  completed server changes.
 
 #### R22: Outgoing-mail and link safety
 
@@ -404,8 +534,8 @@ Audit and reuse existing Qt/KDE/Akonadi paths before creating new services.
 - Send outbox items and user-initiated changes ahead of background fetches.
 - Keep background batches cancellable and visible through the operations center
   in [R15](#r15-inspectable-mail-operations-and-delivery-recovery). Under the
-  expensive-connection mode in [R18](#r18-network-access-state-and-offline-start),
-  use smaller batches.
+  expensive-connection mode in
+  [R18](#r18-network-access-state-and-offline-start), use smaller batches.
 - Check whether the Akonadi IMAP resource's cache policy can express a header
   window before changing sync behavior. A resource-level change belongs in KDE
   PIM, not in the UI.
@@ -427,12 +557,13 @@ are candidates to verify, not Opus MC requirements.
 - KRunner provider (#354): M08, within the boundaries in
   [R10](#r10-kde-integration-and-future-suite-boundaries).
 - Task-manager unread count (#471): M08.
-- Mail tabs, off by default (#246, #497): M07. The inherited
+- Mail tabs, off by default (#246, #497): M07, now
+  [R26](#r26-optional-mail-tabs-with-safe-placement). The inherited
   `MessageFormatTabBar` switches HTML and plain-text formats; it is not a
   mail-tab feature.
 - Password-store credential backend (#533): an optional M00 credential choice.
-- Settings schema with tests (#553): [R09](#r09-reversible-workspace-customization)
-  and M00.
+- Settings schema with tests (#553):
+  [R09](#r09-reversible-workspace-customization) and M00.
 - Vim-style keys (#437, #438): h/j/k/l navigation is already in M07. Key-hint
   discovery is now in M07's thread and selection bullet
   ([#87](https://github.com/mikepadiernos/opus-mc/issues/87)). Expand, collapse,
@@ -498,7 +629,8 @@ shared prerequisites; it does not import the source's milestone hierarchy.
   index, source-specific theme/backend APIs, or broader platform/dependency
   baselines. Preserve this project's KDE Plasma/Arch-family policy and reuse its
   existing Qt/KDE PIM architecture. The network-behavior candidates that remain
-  in scope are in the [Trojitá section](#trojitá--network-aware-imap-client-behavior).
+  in scope are in the
+  [Trojitá section](#trojitá--network-aware-imap-client-behavior).
 
 ### Plasma Impresario boundary
 
@@ -527,19 +659,20 @@ or text.
 
 #### R18: Network access state and offline start
 
-- Offer one explicit network state with online, offline, and expensive-connection
-  choices. Offline uses only local data and still lets users compose and queue
-  mail. Expensive mode limits header and background transfers. A free-access
-  mode may prefetch message bodies. The baseline already has a Work Offline
-  action, network-state handling, and a per-account offline-on-shutdown option
-  (`akonadi_work_offline`, `OfflineOnShutdown`); extend those rather than adding
-  a second state machine. Verify whether the expensive and prefetch distinctions
-  exist; a search of `src/` found neither.
+- Offer one explicit network state with online, offline, and
+  expensive-connection choices. Offline uses only local data and still lets
+  users compose and queue mail. Expensive mode limits header and background
+  transfers. A free-access mode may prefetch message bodies. The baseline
+  already has a Work Offline action, network-state handling, and a per-account
+  offline-on-shutdown option (`akonadi_work_offline`, `OfflineOnShutdown`);
+  extend those rather than adding a second state machine. Verify whether the
+  expensive and prefetch distinctions exist; a search of `src/` found neither.
 - Let each account choose whether to start offline, separately from the global
   state. Show the effective state in the status presentation without implying
   that one indicator proves every account is synchronized.
-- Keep queued sends across offline periods, as in [R15](#r15-inspectable-mail-operations-and-delivery-recovery).
-  Going offline holds submission; it must not discard it.
+- Keep queued sends across offline periods, as in
+  [R15](#r15-inspectable-mail-operations-and-delivery-recovery). Going offline
+  holds submission; it must not discard it.
 - If a cache-retention option is added (keep all, keep for N days, or none),
   make the pruning path work and test it before advertising it. The handbook
   says cache pruning is unimplemented in Trojitá, so treat that as a gap to
@@ -550,8 +683,8 @@ or text.
 - Record each account's advertised IMAP capabilities as per-account data, and
   gate threaded views, server-side threading, and large-forward handling on
   them. The handbook says threaded view depends on voluntary server extensions,
-  and describes the BURL extension, which sends a message without downloading
-  it first. Verify whether the inherited stack uses server `THREAD` or BURL; a
+  and describes the BURL extension, which sends a message without downloading it
+  first. Verify whether the inherited stack uses server `THREAD` or BURL; a
   search of `src/` found no hits.
 - Offer a per-account list of advertised capabilities to ignore, for servers
   that advertise features they do not implement. Report ignored or unavailable
@@ -561,10 +694,10 @@ or text.
   them: hide read messages, show only subscribed folders, and a wide or compact
   layout choice. Verify inherited coverage first; a search of `src/` found no
   match for hide-read or subscribed-only folder filtering.
-- Watch, but do not design around, two 2013 individual IETF drafts by
-  Trojitá's author. `draft-kundrat-imap-submit-02` proposes `UID SUBMIT` with a
-  `SUBMIT` capability and result codes; it could inform the submission outcomes
-  in [R15](#r15-inspectable-mail-operations-and-delivery-recovery).
+- Watch, but do not design around, two 2013 individual IETF drafts by Trojitá's
+  author. `draft-kundrat-imap-submit-02` proposes `UID SUBMIT` with a `SUBMIT`
+  capability and result codes; it could inform the submission outcomes in
+  [R15](#r15-inspectable-mail-operations-and-delivery-recovery).
   `draft-kundrat-incthread-02` proposes incremental threading. Neither is a
   standard. The server capability lists in Trojitá's `docs/server-capabilities`
   file do not advertise `SUBMIT` or `INCTHREAD`, so verify server support before
@@ -658,6 +791,26 @@ verified reliability or testability.
   [workspace integration plan](../integrations/workspace-activities.md) for
   staged delivery, privacy boundaries, and two-app acceptance. Automatic
   companion-folder discovery is not an established public interface.
+
+## Other Qt prototypes
+
+These Qt prototypes answer narrow questions. They are not feature sources and do
+not add recommendation IDs. Review each project's license before reusing any
+code.
+
+- [Javelin Mail](https://github.com/ripdog/Javelin-Mail) uses a Qt Widgets
+  WebEngine viewer with an inline-resource scheme and asynchronous search, so
+  the interface stays responsive during a search. Its backend uses JMAP, so only
+  the search and resource-handling patterns transfer; see
+  [R16](#r16-explainable-search-and-reusable-message-context).
+- [Argonaut Emails](https://github.com/jgiannop/argonaut-emails) is a Qt Widgets
+  IMAP client that isolates message rendering in its own WebEngine profile. It
+  also resolves inline images through a content-ID handler, exposes
+  remote-content controls, and ships viewer tests. Compare its message isolation
+  with [R01](#r01-safe-message-display-and-credential-storage) and its tests
+  with [R12](#r12-evidence-led-behavior-preserving-refinement).
+- [LoveLetter](https://github.com/guoyunhe/loveletter) is an early KDE/Qt Quick
+  prototype. Its message view is a stub, so it offers no rendering guidance.
 
 ## Design cues for this project
 
