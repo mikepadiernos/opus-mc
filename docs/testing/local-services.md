@@ -11,10 +11,16 @@ the servers expose. Ordinary builds and tests do not start containers.
 - The Compose network is internal, so containers cannot deliver mail or make
   other connections to external hosts.
 - Accounts and passwords are synthetic and test-only. Never reuse them.
-- Sample messages, one calendar event, and one contact are in `dev/seed/`.
+- Sample messages, one calendar event, one contact, and three newsgroup
+  articles are in `dev/seed/`.
+- The INN news server lets any client that reaches it read and post without a
+  login. It is reachable only through the internal network and the loopback
+  port.
 - The containers persist test state in Compose-named volumes. `down -v` removes
   those volumes; it does not touch the user's KMail profile or mail.
 - Pulling the images requires access to the configured container registries.
+  The INN image is built locally from `debian:trixie-slim` and Debian's `inn2`
+  package, which also requires access to the Debian archive.
 
 ## Start and stop
 
@@ -28,8 +34,9 @@ docker-compose -f dev/compose.yaml logs -f seed
 ```
 
 The seed job waits for the local services, creates the Stalwart test domain and
-accounts, adds the sample mail to Stalwart and Dovecot, and uploads calendar and
-contact fixtures to Radicale. It is safe to rerun:
+accounts, adds the sample mail to Stalwart and Dovecot, uploads calendar and
+contact fixtures to Radicale, and posts the sample articles to INN's empty test
+newsgroups. It is safe to rerun:
 
 ```sh
 docker-compose -f dev/compose.yaml run --rm seed
@@ -65,14 +72,17 @@ same test password.
 - **Radicale** provides CalDAV and CardDAV fixtures at `http://127.0.0.1:5232`.
 - **Mailpit** provides an SMTP sink at `127.0.0.1:1025` and a captured-message
   viewer at `http://127.0.0.1:8025`.
+- **INN** (InterNetNews 2.7) provides NNTP reading and posting at
+  `127.0.0.1:10119`, or `inn:119` inside the stack, with the newsgroups
+  `opus.test.general` (a two-article thread) and `opus.test.announce`. Add it to
+  a disposable profile as a news account without a login.
 
 > [!NOTE]
 >
-> Two more servers are planned, not yet in the stack, under
-> [#43](https://github.com/mikepadiernos/opus-mc/issues/43): an NNTP server so
-> News can verify reading and posting, and a disposable Nextcloud server with
-> Calendar, Contacts, Tasks, Notes, and News for the proposed
-> [Nextcloud integration](../integrations/nextcloud.md).
+> A disposable Nextcloud server with Calendar, Contacts, Tasks, Notes, and News
+> for the proposed [Nextcloud integration](../integrations/nextcloud.md) is
+> planned under [#43](https://github.com/mikepadiernos/opus-mc/issues/43) and is
+> not yet in the stack.
 
 Dovecot submission relays to Mailpit. Stalwart's seed setup routes non-local
 mail to Mailpit. Direct SMTP testing can also use Mailpit without
@@ -84,18 +94,34 @@ Port defaults can be overridden with the matching `OPUS_MC_*_PORT` variables in
 `dev/.env`: `STALWART_SMTP`, `STALWART_SUBMISSION`, `STALWART_IMAPS`,
 `STALWART_POP3S`, `STALWART_SIEVE`, `STALWART_HTTP`, `STALWART_HTTPS`,
 `DOVECOT_IMAP`, `DOVECOT_IMAPS`, `DOVECOT_POP3`, `DOVECOT_SUBMISSION`,
-`DOVECOT_SIEVE`, `RADICALE`, `MAILPIT_SMTP`, and `MAILPIT_HTTP`.
+`DOVECOT_SIEVE`, `RADICALE`, `INN_NNTP`, `MAILPIT_SMTP`, and `MAILPIT_HTTP`.
 
 ## Verification
 
 Check the Compose contract, including required services, pinned image tags,
-loopback-only published ports, and the isolated network:
+loopback-only published ports, and the isolated network, and that the news
+fixtures are synthetic and thread correctly:
 
 ```sh
 python3 -m unittest tests/dev/test_local_services.py
 ```
 
-This check validates the stack configuration; it does not exercise KMail against
-the services. Use synthetic accounts and a disposable profile for manual
+To check the news server alone, start INN and run only the news seeding twice;
+the second run leaves the articles unchanged:
+
+```sh
+docker-compose -f dev/compose.yaml up -d --build inn
+docker-compose -f dev/compose.yaml run --rm --no-deps -w /seed seed \
+  python3 -c "import seed; seed.seed_news()"
+```
+
+This was run on 2026-12-20: both groups held their seeded articles (two and
+one) after two runs, and the reply kept its `References` header. On the
+development Mac, connections to the published loopback port were refused while
+clients on the Compose network worked, so the host-port path is unverified
+there.
+
+These checks validate the stack and its fixtures; they do not exercise KMail
+against the services. Use synthetic accounts and a disposable profile for manual
 protocol checks. Add automated application-level tests only where the current
 KMail/KDE PIM implementation exposes a stable integration boundary.

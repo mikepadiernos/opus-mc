@@ -197,7 +197,8 @@ are planning estimates, not commitments:
      - Record workload budgets for large folders and bulk actions, and add
        sanitizer runs on the `asan` preset [#36].
      - Extend the opt-in local services [#43]; add an NNTP server so M04 can
-       verify reading and posting.
+       verify reading and posting. The INN server and seeded test newsgroups are
+       in the stack; KMail has not yet been checked against them.
      - Start the workflow-to-test map and scripted AT-SPI scenarios.
      - Add a versioned settings schema with tests (Impresario #553), so defaults
        can change without overwriting saved choices.

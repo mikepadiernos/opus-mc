@@ -330,10 +330,11 @@ silently switching session modes.
   any identifier changes.
 - Add application-level tests against the local Dovecot, Stalwart, Radicale, and
   Mailpit fixtures where the inherited client exposes a stable boundary.
-- Add the planned NNTP server (M00) so News can verify reading and posting, and
-  the planned disposable Nextcloud test server (M08 item 7) for the proposed
-  [Nextcloud integration](../integrations/nextcloud.md). Neither exists yet;
-  both extend the [local services](local-services.md) under
-  [#43](https://github.com/mikepadiernos/opus-mc/issues/43).
+- Check KMail's news reading and posting against the local INN server in the
+  [local services](local-services.md); the server and seeded newsgroups exist,
+  but no client check has been run.
+- Add the planned disposable Nextcloud test server (M08 item 7) for the proposed
+  [Nextcloud integration](../integrations/nextcloud.md) to the local services
+  under [#43](https://github.com/mikepadiernos/opus-mc/issues/43).
 
 [standalone]: ../development/architecture.md#standalone-suite-target
