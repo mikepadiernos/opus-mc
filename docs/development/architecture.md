@@ -45,12 +45,12 @@ Akonadi integration remain inherited from upstream until fork-specific changes
 are introduced.
 
 The [Qt model and typed-service implementation plan](feature-services.md)
-defines the proposed Mail, Calendar, Contacts, Tasks, and Notes boundaries:
-existing Qt/KDE models for reads, small typed services and asynchronous jobs for
-commands, and Akonadi resources for persistence and synchronization. It includes
-source-verified reuse points, operation/error contracts, incremental source
-placement, and verification gates; it does not add another PIM store or API
-server.
+defines the proposed Mail, Calendar, Contacts, News, Tasks, and Notes
+boundaries: existing Qt/KDE models for reads, small typed services and
+asynchronous jobs for commands, and Akonadi resources for persistence and
+synchronization. It includes source-verified reuse points, operation/error
+contracts, incremental source placement, and verification gates; it does not add
+another PIM store or API server.
 
 ## Decisions and constraints
 
@@ -102,8 +102,8 @@ modifying system libraries or interposing runtime functions:
 - KMailTransport 26.12.0 uses an Opus-specific D-Bus interface and per-profile
   service/object path. Both emission and subscriptions change: native KMail's
   wildcard subscription must not receive Opus transport changes.
-- QtKeychain 0.18.0 scopes every job's service before backend selection, covering
-  read/write/delete and internal job cloning, including SMTP and POP3.
+- QtKeychain 0.18.0 scopes every job's service before backend selection,
+  covering read/write/delete and internal job cloning, including SMTP and POP3.
 - LibKGAPI 26.12.0 scopes its wallet folder, covering Google OAuth account maps.
 
 `OPUS_MC_PROFILE_NAMESPACE` must match the native activation service derived
@@ -119,9 +119,11 @@ The shared `agents.json` policy gates metadata discovery through a curated
 Profile-local agent metadata, unscoped `akonadi/agentsrc` overrides, and
 persisted unsupported agent types are refused. EWS/InTune can use the shared
 Microsoft Identity Broker, so EWS and unverified Graph/DAV/custom providers are
-not enabled. Migration and native new-mail notification agents are also
-excluded. Opus-owned agent descriptors use absolute payload executable paths:
-Akonadi otherwise searches its own executable directory before `PATH`.
+not enabled. The planned M08 [Nextcloud services](../integrations/nextcloud.md)
+need the DAV resource enabled here and verified first. Migration and native
+new-mail notification agents are also excluded. Opus-owned agent descriptors use
+absolute payload executable paths: Akonadi otherwise searches its own executable
+directory before `PATH`.
 
 An existing profile requires `--adopt-desktop-session`; old credentials are not
 copied, read as fallback, or deleted. Reauthentication creates new namespaced
@@ -146,7 +148,8 @@ Complete the remaining acceptance work under [#47]:
    action are verified with the compiled client and synthetic registrar.
 3. Check retained cross-process protocols, including completion-order
    notifications, before expanding supported providers and helpers. Finish
-   explicit import, default-mail replacement, and rollback acceptance separately.
+   explicit import, default-mail replacement, and rollback acceptance
+   separately.
 
 Uninstalling KMail does not fix a shared dependency's identity or credential
 contract. No personal account, wallet, or installed application needs changing
@@ -157,8 +160,8 @@ KMailTransport, kdepim-runtime, PimCommon, and LibKGAPI) and QtKeychain 0.18.0.
 The [POP3 read/write/delete keys][pop3-secrets] and [Gmail account
 lookup][gmail-secrets] in the matching upstream release use the shared
 namespaces; [LibKGAPI wallet storage][kgapi-secrets] adds no Akonadi instance
-namespace. Synthetic wallet tests now exercise actual patched reads, writes,
-and deletes; the same tests fail with unpatched system libraries. This does not
+namespace. Synthetic wallet tests now exercise actual patched reads, writes, and
+deletes; the same tests fail with unpatched system libraries. This does not
 verify downstream patches or real credentials/token refresh. No direct
 MailCommon 26.12.0 credential operation was found in the bounded source audit.
 Completion-order cross-profile effects are unconfirmed, not an established
@@ -183,8 +186,8 @@ Deliver the migration in these bounded slices under [#47]:
    those PIM applications, then coexistence with them installed and running.
    Libraries and independently packaged backend services remain allowed.
 
-Do not bypass the runtime's dependency/provider gates or
-declare independence merely because the wrapper can open a separate window. The
+Do not bypass the runtime's dependency/provider gates or declare independence
+merely because the wrapper can open a separate window. The
 [workspace/Activities contract](../integrations/workspace-activities.md)
 requires real desktop-session access; its two-app acceptance cannot be claimed
 through private-session rollback mode.
@@ -213,9 +216,11 @@ existing contract and migration path and test existing user data. The
 [roadmap](../ROADMAP.md) and [interface design](../philosophy/design.md)
 describe proposed work, not an implemented architecture.
 
-The [workspace layout](layout.md) specifies the proposed vertical main toolbar
-to the left of the primary column, its feature and utility controls, and the
-relationship to the mail column workflow.
+The [workspace layout](layout.md) specifies the vertical main toolbar to the
+left of the primary column, its feature and utility controls, and the
+relationship to the mail column workflow. Its default buttons ([#111]) and
+sidebar icon size and label settings ([#117]) are implemented with offscreen
+tests only; the rest of the layout is proposed.
 
 Language and UI alternatives are assessed in
 [Language and UI rewrite options](language-and-ui-options.md). The default is to
@@ -229,7 +234,17 @@ restore planner, and an explicit UI apply step. Companion workspace catalogs
 remain private. This adapter and its optional feature gate are planned, not
 implemented architecture.
 
+Akonadi stays the local store for every feature; Opus MC adds no database or
+sync engine of its own. Missing backends, such as the Nextcloud Notes and News
+resources in the [Nextcloud plan](../integrations/nextcloud.md), are planned as
+new Akonadi resources proposed to KDE PIM first.
+
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47
-[pop3-secrets]: https://github.com/KDE/kdepim-runtime/blob/v26.12.0/resources/pop3/pop3resource.cpp#L236-L242
-[gmail-secrets]: https://github.com/KDE/kdepim-runtime/blob/v26.12.0/resources/imap/gmailpasswordrequester.cpp#L26-L49
-[kgapi-secrets]: https://github.com/KDE/libkgapi/blob/v26.12.0/src/core/accountstorage_kwallet.cpp#L111-L138
+[#111]: https://github.com/mikepadiernos/opus-mc/issues/111
+[#117]: https://github.com/mikepadiernos/opus-mc/issues/117
+[pop3-secrets]:
+  https://github.com/KDE/kdepim-runtime/blob/v26.12.0/resources/pop3/pop3resource.cpp#L236-L242
+[gmail-secrets]:
+  https://github.com/KDE/kdepim-runtime/blob/v26.12.0/resources/imap/gmailpasswordrequester.cpp#L26-L49
+[kgapi-secrets]:
+  https://github.com/KDE/libkgapi/blob/v26.12.0/src/core/accountstorage_kwallet.cpp#L111-L138

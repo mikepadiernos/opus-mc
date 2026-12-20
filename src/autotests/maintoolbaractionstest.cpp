@@ -32,6 +32,7 @@ const QStringList expectedToolBarOrder = {
     u"opus_feature_mail"_s,
     u"opus_feature_calendar"_s,
     u"opus_feature_contacts"_s,
+    u"opus_feature_news"_s,
     u"opus_feature_tasks"_s,
     u"opus_feature_notes"_s,
     u"opus_sync"_s,
@@ -143,6 +144,7 @@ private Q_SLOTS:
         for (const char *name : {MainToolBarActions::mailActionName,
                                  MainToolBarActions::calendarActionName,
                                  MainToolBarActions::contactsActionName,
+                                 MainToolBarActions::newsActionName,
                                  MainToolBarActions::tasksActionName,
                                  MainToolBarActions::notesActionName,
                                  MainToolBarActions::syncActionName,
@@ -168,7 +170,7 @@ private Q_SLOTS:
         QVERIFY(mail->isChecked());
         QVERIFY(mail->toolTip().contains(u"current"_s));
 
-        for (const Feature feature : {Feature::Calendar, Feature::Contacts, Feature::Tasks, Feature::Notes}) {
+        for (const Feature feature : {Feature::Calendar, Feature::Contacts, Feature::News, Feature::Tasks, Feature::Notes}) {
             QAction *action = actions.featureAction(feature);
             QVERIFY(!action->isEnabled());
             QVERIFY(!action->isChecked());
@@ -357,7 +359,7 @@ private Q_SLOTS:
                                 actions.activitiesAction(),
                                 actions.historyAction(),
                                 actions.logsAction()};
-        for (const Feature feature : {Feature::Mail, Feature::Calendar, Feature::Contacts, Feature::Tasks, Feature::Notes}) {
+        for (const Feature feature : {Feature::Mail, Feature::Calendar, Feature::Contacts, Feature::News, Feature::Tasks, Feature::Notes}) {
             own << actions.featureAction(feature);
         }
         // The roadmap makes symbolic icons mandatory for the sidebar; a
@@ -373,8 +375,9 @@ private Q_SLOTS:
         int version = 0;
         const QStringList entries = rcToolBarEntries(&version);
         QVERIFY2(!entries.isEmpty(), KMMAINWIN_RC_PATH);
-        // Bumped from 566 so a saved copy of the old toolbar cannot override it.
-        QVERIFY(version > 566);
+        // Bumped from 567 when News was added, so a saved copy of an older toolbar
+        // cannot hide the new button.
+        QVERIFY(version >= 568);
 
         // 32 px icons with labels off, as the roadmap's sidebar defaults require.
         QFile file(QStringLiteral(KMMAINWIN_RC_PATH));
