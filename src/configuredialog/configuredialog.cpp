@@ -13,6 +13,7 @@
 
 #include "kmkernel.h"
 #include "settings/kmailsettings.h"
+#include "settingspagelist.h"
 
 #include <KPluginMetaData>
 #include <QPushButton>
@@ -32,6 +33,9 @@ ConfigureDialog::ConfigureDialog(QWidget *parent, bool modal)
     if (const auto plugin = KPluginMetaData::findPluginById(u"pim6/kcms/akonadimcpserver"_s, u"kcm_akonadi_mcp_protocol"_s); plugin.isValid()) {
         addModule(plugin);
     }
+
+    // After the modules are added, so the page list exists and has its pages.
+    mPageList = new KMail::SettingsPageList(pageWidget(), this);
 
     connect(button(QDialogButtonBox::Ok), &QPushButton::clicked, this, &ConfigureDialog::slotOk);
     connect(button(QDialogButtonBox::Apply), &QPushButton::clicked, this, &ConfigureDialog::slotApply);
@@ -60,6 +64,8 @@ ConfigureDialog::~ConfigureDialog() = default;
 void ConfigureDialog::slotApply()
 {
     slotApplyClicked();
+    // Appearance > Layout may have saved a new page list presentation.
+    mPageList->reload();
     if (KMKernel::self()) {
         KMKernel::self()->slotRequestConfigSync();
     }
@@ -69,6 +75,8 @@ void ConfigureDialog::slotApply()
 void ConfigureDialog::slotOk()
 {
     slotOkClicked();
+    // The dialog is hidden, not deleted, and may be shown again.
+    mPageList->reload();
     if (KMKernel::self()) {
         KMKernel::self()->slotRequestConfigSync();
     }
