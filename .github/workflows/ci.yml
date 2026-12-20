@@ -76,4 +76,4 @@ jobs:
       - name: Targeted offscreen tests
         env:
           QT_QPA_PLATFORM: offscreen
-        run: cd build && ctest --output-on-failure --no-tests=error -R 'folderaccordiontest|messageformattabbartest|maintoolbaractionstest|sidebarpresentationtest'
+        run: cd build && ctest --output-on-failure --no-tests=error -R 'folderaccordiontest|messageformattabbartest|maintoolbaractionstest|sidebarpresentationtest|featureworkspacestacktest'
