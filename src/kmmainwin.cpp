@@ -41,7 +41,6 @@
 
 #include <QDate>
 #include <QFontDatabase>
-#include <QIcon>
 #include <QLabel>
 #include <QMenu>
 #include <QPointer>
@@ -118,8 +117,6 @@ KMMainWin::KMMainWin(QWidget *)
     mShowMenuBarAction = KStandardAction::showMenubar(this, &KMMainWin::slotToggleMenubar, actionCollection());
     if (menuBar()) {
         mHamburgerMenu = KStandardAction::hamburgerMenu(nullptr, nullptr, actionCollection());
-        // The sidebar uses symbolic icons only; see the toolbar contract.
-        mHamburgerMenu->setIcon(QIcon::fromTheme(u"application-menu-symbolic"_s));
         mHamburgerMenu->setShowMenuBarAction(mShowMenuBarAction);
         mHamburgerMenu->setMenuBar(menuBar());
         connect(mHamburgerMenu, &KHamburgerMenu::aboutToShowMenu, this, [this]() {
