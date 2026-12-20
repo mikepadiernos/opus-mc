@@ -62,7 +62,8 @@ jobs:
             akonadi-calendar akonadi-mime akonadi-search kmailtransport mailcommon \
             messagelib libkgapi libgravatar ktnef libksieve kldap kdepim-runtime \
             breeze-icons \
-            xorg-server-xvfb
+            xorg-server-xvfb \
+            python desktop-file-utils xdg-utils glib2
 
       - name: Checkout
         uses: actions/checkout@v7
@@ -73,7 +74,21 @@ jobs:
       - name: Build
         run: cmake --build build
 
-      - name: Targeted offscreen tests
+      - name: Tests
         env:
           QT_QPA_PLATFORM: offscreen
-        run: cd build && ctest --output-on-failure --no-tests=error -R 'folderaccordiontest|messageformattabbartest|maintoolbaractionstest|sidebarpresentationtest|featureworkspacestacktest|settingspagelisttest'
+        # Three inherited Akonadi-isolated tests fail on this image because they
+        # leave the isolated test environment; they are excluded until #144.
+        run: >-
+          cd build && dbus-run-session -- ctest --output-on-failure
+          --no-tests=error --timeout 300
+          -E '^akonadi-sqlite-(kmcomposerwintest|kmcommandstest|archivemailwidgettest)$'
+
+      # The installer refuses to change a desktop user's defaults as root, so
+      # these run as an unprivileged user.
+      - name: Installer and runtime script tests
+        run: |
+          useradd --create-home builder
+          runuser -u builder -- bash tests/install-test.sh
+          runuser -u builder -- python3 -m unittest discover -s tests -p test_default_mail.py
+          runuser -u builder -- python3 -m unittest discover -s tests -p test_runtime_data.py
