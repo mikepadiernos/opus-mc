@@ -946,6 +946,11 @@ are planning estimates, not commitments:
      DAV resource, as in the [Nextcloud plan](integrations/nextcloud.md).
      - Use the M00 accordion component: All Contacts and Favorites as pinned
        views, sources as sections, and address books and groups as rows.
+     - The **Contacts** button opens the address book in the main window, in
+       place of Mail, with address books, a searchable contact list, and a
+       read-only viewer ([#127]). The **Address Book** action still opens the
+       separate application. Implemented; switching is tested offscreen and the
+       view is not yet checked against a real Akonadi store.
   3. **Mail handoffs** (P2, S): preserve recipient completion and offer
      authorized compose/copy actions without requiring the address book to send
      mail.
@@ -984,6 +989,7 @@ are planning estimates, not commitments:
 - **Tracked planning work:**
   - [ ] Verify address-book and recipient-completion boundaries [#8]
   - [ ] Plan the address-book experience [#25]
+  - [ ] Open the address book in the main window from the Contacts button [#127]
   - [ ] Define contextual contact-panel actions [#16]
   - [ ] Specify duplicate handling, privacy, and contact-write permissions [#22]
 - **Dependencies:** M00 feature gating and shared account/source authorization;
@@ -1285,6 +1291,9 @@ are planning estimates, not commitments:
        and Escape or Right returns without switching.
      - Explain unavailable features without activating them, and keep each
        feature's navigation context.
+     - Feature workspaces open in the main window in place of Mail, through a
+       workspace stack that creates each one on first use and blocks mail
+       shortcuts while Mail is hidden. Contacts is the first ([#127]).
   5. **Movable/editable main toolbar** (P1, M): default to the left, with top,
      bottom, left, and right docking. Reuse KDE's existing toolbar editor and
      action registry; follow the
@@ -1888,3 +1897,4 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#111]: https://github.com/mikepadiernos/opus-mc/issues/111
 [#117]: https://github.com/mikepadiernos/opus-mc/issues/117
 [#121]: https://github.com/mikepadiernos/opus-mc/issues/121
+[#127]: https://github.com/mikepadiernos/opus-mc/issues/127
