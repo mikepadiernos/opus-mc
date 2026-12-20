@@ -71,11 +71,13 @@ shown in the reference screenshots:
   Mail, Print, Reply, Reply All, Forward, previous/next message, Archive, and
   Move to Trash. List only actions implemented for the relevant window or
   feature; screenshots are layout references, not proof of new capabilities.
-- **Presentation:** preserve supported icon size and icon/text choices when
-  docking changes. Rotate the layout, not the icons or text. The expanding
-  spacer follows the toolbar's orientation: it pushes trailing utilities down in
-  a vertical toolbar or toward the trailing edge in a horizontal toolbar. Keep
-  overflow and essential controls reachable in narrow/short windows.
+- **Presentation:** default to 32 px symbolic icons with labels off; users can
+  change the icon size and show labels to the right of the icons. Preserve
+  supported icon size and icon/text choices when docking changes. Rotate the
+  layout, not the icons or text. The expanding spacer follows the toolbar's
+  orientation: it pushes trailing utilities down in a vertical toolbar or toward
+  the trailing edge in a horizontal toolbar. Keep overflow and essential
+  controls reachable in narrow/short windows.
 - **Editing and locking:** make configuration explicit and reversible, with
   accessible move-up/move-down controls as alternatives to drag reordering.
   Provide lock/unlock behavior for placement so routine clicks do not move the
@@ -110,11 +112,37 @@ reuse point, not evidence that the full feature-toolbar layout and every
 customization above are already implemented.
 
 **Status:** `KMMainWin` places `mainToolBar` on the left by default (#81, #85),
-pending build verification. The default is applied once per profile after
-saved window state is restored, which also replaces a top placement saved
-before this default existed. Drag-to-dock for all four areas,
-the toolbar editor, placement and button locking, orientation-aware spacers,
-and Restore Default Toolbar are still planned.
+pending build verification. The default is applied once per profile after saved
+window state is restored, which also replaces a top placement saved before this
+default existed.
+
+The default button set is implemented in #111, with offscreen tests
+(`maintoolbaractionstest`); it is not yet verified in a real Plasma session:
+
+- `src/kmmainwin.rc` (version 567) lists the hamburger menu, Mail, Calendar,
+  Contacts, Tasks, Notes, the expanding spacer, Sync, and the Application menu,
+  at 32 px with labels off. `KMail::MainToolBarActions` registers the new
+  actions, each with a `-symbolic` icon.
+- Mail is the checked feature. Calendar, Contacts, Tasks, and Notes are
+  disabled, with a tooltip saying the feature is not available yet.
+- Sync triggers the existing Check Mail command and names Mail as its scope.
+- The Application menu holds Network (the existing Work Offline / Work Online
+  command), Activities (background operations from the progress manager, with a
+  text status), Folder History (the existing folder switcher, where Enter now
+  opens the chosen folder), and Logs (the filter log, shown only while debug
+  logging is on).
+- The inherited buttons (New Message, Print, Check Mail In, Reply, Forward, Move
+  to Trash, Create To-do, and others) are no longer on the default toolbar, but
+  stay registered: **Configure Toolbars** lists them under available actions.
+  User-chosen filter, tag, and plugin buttons keep their place.
+
+KDE's toolbar machinery already provides much of the customization above:
+**Configure Toolbars** adds, removes, and reorders buttons and separators, and
+its **Defaults** button restores this set. The toolbar's context menu changes
+icon size and text position and locks toolbar positions, and an unlocked toolbar
+can be dragged to any edge. Keyboard-accessible placement, button locking,
+orientation-aware spacer editing, and a Restore Default Toolbar command that
+leaves other settings alone are still planned.
 
 ## Control roles
 
