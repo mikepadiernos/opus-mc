@@ -52,6 +52,11 @@ MainToolBarActions::MainToolBarActions(KActionCollection *collection, QObject *p
     createFeatureActions();
     createSyncAction();
     createApplicationMenu();
+    // The main window creates the hamburger menu; the sidebar shows only
+    // symbolic icons.
+    if (QAction *hamburger = existingAction(hamburgerMenuActionName)) {
+        hamburger->setIcon(QIcon::fromTheme(u"application-menu-symbolic"_s));
+    }
 }
 
 MainToolBarActions::~MainToolBarActions() = default;
