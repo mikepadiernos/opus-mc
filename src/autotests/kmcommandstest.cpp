@@ -15,10 +15,10 @@
 
 #include <KMime/Message>
 
+#include <akonadi/qtest_akonadi.h>
+
 #include <QEventLoop>
 #include <QLabel>
-#include <QStandardPaths>
-#include <QTemporaryDir>
 #include <QTest>
 
 using namespace Qt::Literals::StringLiterals;
@@ -241,10 +241,10 @@ void KMCommandsTest::waitForMainWindowToClose()
 
 int main(int argc, char *argv[])
 {
-    QStandardPaths::setTestModeEnabled(true);
-    QTemporaryDir config;
+    // akonaditest provides isolated XDG directories and the server socket;
+    // QStandardPaths test mode or another XDG_CONFIG_HOME would hide them.
+    AkonadiTest::checkTestIsIsolated();
     qputenv("LC_ALL", "C");
-    qputenv("XDG_CONFIG_HOME", config.path().toUtf8());
     QApplication app(argc, argv);
     app.setAttribute(Qt::AA_Use96Dpi, true);
     KMCommandsTest tc;

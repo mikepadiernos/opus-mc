@@ -26,8 +26,9 @@ branch to be up to date:
 
   The three excluded Akonadi-isolated tests are tracked in #144. It then runs
   `tests/install-test.sh`, `tests/test_default_mail.py`, and
-  `tests/test_runtime_data.py` as an unprivileged user, because the installer
-  refuses default-mail changes as root.
+  `tests/test_runtime_data.py`. Tests run as an unprivileged user: QtWebEngine
+  will not start as root, and the installer refuses default-mail changes as
+  root.
 
 Promotions leave merge commits on `review` and `main` that `develop` never
 contains, so the three branches match by content rather than by commit. Do not
