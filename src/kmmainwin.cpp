@@ -8,10 +8,12 @@
 
 #include "kmmainwin.h"
 #include "config-kmail.h"
+#include "contacts/contactsworkspace.h"
 #include "kmail_debug.h"
 #include "kmmainwidget.h"
 #include "tag/tagactionmanager.h"
 #include "util.h"
+#include "widgets/featureworkspacestack.h"
 #include "widgets/maintoolbaractions.h"
 #include <Libkdepim/ProgressManager>
 #include <Libkdepim/ProgressStatusBarWidget>
@@ -97,7 +99,15 @@ KMMainWin::KMMainWin(QWidget *)
     }
 
     mKMMainWidget = new KMMainWidget(this, this, actionCollection());
-    mainWidgetLayout->addWidget(mKMMainWidget);
+    // Mail is the first workspace; other features open beside it in the same
+    // window when their toolbar buttons are chosen.
+    mWorkspaceStack = new KMail::FeatureWorkspaceStack(mainWidget);
+    mWorkspaceStack->setObjectName(u"featureWorkspaceStack"_s);
+    mWorkspaceStack->setWorkspace(KMail::MainToolBarActions::Feature::Mail, mKMMainWidget);
+    mWorkspaceStack->setWorkspaceFactory(KMail::MainToolBarActions::Feature::Contacts, [](QWidget *parent) {
+        return new KMail::ContactsWorkspace(parent);
+    });
+    mainWidgetLayout->addWidget(mWorkspaceStack);
 
     // Don't initialize in constructor. We need this statusbar created
     // Bug 460289
@@ -287,14 +297,29 @@ void KMMainWin::setupMainToolBarActions()
     // offers them even though the default toolbar no longer shows them.
     mMainToolBarActions = new KMail::MainToolBarActions(actionCollection(), this);
     mMainToolBarActions->setDebugLoggingEnabled(KMAIL_LOG().isDebugEnabled());
+    mMainToolBarActions->setFeatureAvailable(KMail::MainToolBarActions::Feature::Contacts,
+                                             mWorkspaceStack->hasWorkspace(KMail::MainToolBarActions::Feature::Contacts));
+    // Window-level commands keep their shortcuts while another workspace hides
+    // Mail; mail commands do not, so they cannot act on the hidden selection.
+    mWorkspaceStack->setMailActions(actionCollection(),
+                                    {KStandardActions::name(KStandardActions::Quit),
+                                     KStandardActions::name(KStandardActions::ConfigureToolbars),
+                                     KStandardActions::name(KStandardActions::KeyBindings),
+                                     KStandardActions::name(KStandardActions::ShowMenubar),
+                                     KStandardActions::name(KStandardActions::HamburgerMenu),
+                                     KStandardActions::name(KStandardActions::FullScreen),
+                                     u"kmail_configure_kmail"_s,
+                                     u"addressbook"_s});
 
     connect(mMainToolBarActions, &KMail::MainToolBarActions::featureRequested, this, [this](KMail::MainToolBarActions::Feature feature) {
-        // Activating a feature focuses its primary column; Mail is the only
-        // workspace so far.
+        // Activating a feature shows its workspace and focuses its primary column.
+        QWidget *workspace = mWorkspaceStack->showFeature(feature);
         if (feature == KMail::MainToolBarActions::Feature::Mail) {
             if (auto view = mKMMainWidget->folderTreeView()) {
                 view->setFocus(Qt::ShortcutFocusReason);
             }
+        } else if (auto contacts = qobject_cast<KMail::ContactsWorkspace *>(workspace)) {
+            contacts->focusPrimaryColumn();
         }
     });
     connect(mMainToolBarActions, &KMail::MainToolBarActions::activitiesRequested, this, []() {
