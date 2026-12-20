@@ -1,74 +1,92 @@
 {
-  "migrationagent.desktop": {
-    "id": "akonadi_migration_agent",
-    "private": false,
-    "disabled": true
-  },
-  "newmailnotifieragent.desktop": {
-    "id": "akonadi_newmailnotifier_agent",
-    "private": false,
-    "disabled": true
-  },
-  "archivemailagent.desktop": {
-    "id": "akonadi_archivemail_agent",
-    "private": true
-  },
-  "followupreminder.desktop": {
-    "id": "akonadi_followupreminder_agent",
-    "private": true
-  },
-  "mailfilteragent.desktop": {
-    "id": "akonadi_mailfilter_agent",
-    "private": true
-  },
-  "mailmergeagent.desktop": {
-    "id": "akonadi_mailmerge_agent",
-    "private": true
-  },
-  "sendlateragent.desktop": {
-    "id": "akonadi_sendlater_agent",
-    "private": true
-  },
-  "snoozeagent.desktop": { "id": "akonadi_snooze_agent", "private": true },
-  "unifiedmailboxagent.desktop": {
-    "id": "akonadi_unifiedmailbox_agent",
-    "private": true
-  },
-  "akonadiindexingagent.desktop": {
-    "id": "akonadi_indexing_agent",
-    "private": false
-  },
-  "contactsresource.desktop": {
-    "id": "akonadi_contacts_resource",
-    "private": false
-  },
-  "googleresource.desktop": {
-    "id": "akonadi_google_resource",
-    "private": false
-  },
-  "icaldirresource.desktop": {
-    "id": "akonadi_icaldir_resource",
-    "private": false
-  },
-  "icalresource.desktop": { "id": "akonadi_ical_resource", "private": false },
-  "imapresource.desktop": { "id": "akonadi_imap_resource", "private": false },
-  "maildirresource.desktop": {
-    "id": "akonadi_maildir_resource",
-    "private": false
-  },
-  "maildispatcheragent.desktop": {
-    "id": "akonadi_maildispatcher_agent",
-    "private": false
-  },
-  "mboxresource.desktop": { "id": "akonadi_mbox_resource", "private": false },
-  "mixedmaildirresource.desktop": {
-    "id": "akonadi_mixedmaildir_resource",
-    "private": false
-  },
-  "pop3resource.desktop": { "id": "akonadi_pop3_resource", "private": false },
-  "vcarddirresource.desktop": {
-    "id": "akonadi_vcarddir_resource",
-    "private": false
-  },
-  "vcardresource.desktop": { "id": "akonadi_vcard_resource", "private": false }
+    "migrationagent.desktop": {
+        "id": "akonadi_migration_agent",
+        "private": false,
+        "disabled": true
+    },
+    "newmailnotifieragent.desktop": {
+        "id": "akonadi_newmailnotifier_agent",
+        "private": false,
+        "disabled": true
+    },
+    "archivemailagent.desktop": {
+        "id": "akonadi_archivemail_agent",
+        "private": true
+    },
+    "followupreminder.desktop": {
+        "id": "akonadi_followupreminder_agent",
+        "private": true
+    },
+    "mailfilteragent.desktop": {
+        "id": "akonadi_mailfilter_agent",
+        "private": true
+    },
+    "mailmergeagent.desktop": {
+        "id": "akonadi_mailmerge_agent",
+        "private": true
+    },
+    "sendlateragent.desktop": {
+        "id": "akonadi_sendlater_agent",
+        "private": true
+    },
+    "snoozeagent.desktop": {
+        "id": "akonadi_snooze_agent",
+        "private": true
+    },
+    "unifiedmailboxagent.desktop": {
+        "id": "akonadi_unifiedmailbox_agent",
+        "private": true
+    },
+    "akonadiindexingagent.desktop": {
+        "id": "akonadi_indexing_agent",
+        "private": false
+    },
+    "contactsresource.desktop": {
+        "id": "akonadi_contacts_resource",
+        "private": false
+    },
+    "googleresource.desktop": {
+        "id": "akonadi_google_resource",
+        "private": false
+    },
+    "icaldirresource.desktop": {
+        "id": "akonadi_icaldir_resource",
+        "private": false
+    },
+    "icalresource.desktop": {
+        "id": "akonadi_ical_resource",
+        "private": false
+    },
+    "imapresource.desktop": {
+        "id": "akonadi_imap_resource",
+        "private": false
+    },
+    "maildirresource.desktop": {
+        "id": "akonadi_maildir_resource",
+        "private": false
+    },
+    "maildispatcheragent.desktop": {
+        "id": "akonadi_maildispatcher_agent",
+        "private": false
+    },
+    "mboxresource.desktop": {
+        "id": "akonadi_mbox_resource",
+        "private": false
+    },
+    "mixedmaildirresource.desktop": {
+        "id": "akonadi_mixedmaildir_resource",
+        "private": false
+    },
+    "pop3resource.desktop": {
+        "id": "akonadi_pop3_resource",
+        "private": false
+    },
+    "vcarddirresource.desktop": {
+        "id": "akonadi_vcarddir_resource",
+        "private": false
+    },
+    "vcardresource.desktop": {
+        "id": "akonadi_vcard_resource",
+        "private": false
+    }
 }

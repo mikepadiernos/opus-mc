@@ -23,15 +23,28 @@ include_directories("${CMAKE_CURRENT_SOURCE_DIR}")
 
 function(opus_runtime_source name url hash)
     set(patch "${CMAKE_CURRENT_SOURCE_DIR}/patches/${name}.patch")
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${patch}")
+    set_property(
+        DIRECTORY
+        APPEND
+        PROPERTY
+            CMAKE_CONFIGURE_DEPENDS
+                "${patch}"
+    )
     file(SHA256 "${patch}" patch_hash)
-    string(SUBSTRING "${patch_hash}" 0 16 patch_id)
+    string(
+        SUBSTRING "${patch_hash}"
+        0
+        16
+        patch_id
+    )
     set(content "${name}_${patch_id}")
     FetchContent_Declare(
         ${content}
-        URL "${url}"
+        URL
+            "${url}"
         URL_HASH "SHA256=${hash}"
-        PATCH_COMMAND "${PATCH_EXECUTABLE}" --batch --forward -p1 -i "${patch}"
+        PATCH_COMMAND
+            "${PATCH_EXECUTABLE}" --batch --forward -p1 -i "${patch}"
     )
     FetchContent_MakeAvailable(${content})
     FetchContent_GetProperties(${content} SOURCE_DIR source)
@@ -55,14 +68,33 @@ opus_runtime_source(
 )
 
 install(
-    TARGETS qt6keychain KPim6GAPICore KPim6MailTransport
-    LIBRARY DESTINATION lib COMPONENT OpusRuntime
+    TARGETS
+        qt6keychain
+        KPim6GAPICore
+        KPim6MailTransport
+    LIBRARY
+        DESTINATION lib
+        COMPONENT OpusRuntime
 )
 install(FILES "${qtkeychain_SOURCE_DIR}/COPYING" DESTINATION share/opus-mc/runtime/qtkeychain COMPONENT OpusRuntime)
-install(DIRECTORY "${libkgapi_SOURCE_DIR}/LICENSES/" DESTINATION share/opus-mc/runtime/libkgapi/LICENSES COMPONENT OpusRuntime)
-install(DIRECTORY "${kmailtransport_SOURCE_DIR}/LICENSES/" DESTINATION share/opus-mc/runtime/kmailtransport/LICENSES COMPONENT OpusRuntime)
 install(
-    FILES CMakeLists.txt profile_namespace.h inject.cmake agents.json
+    DIRECTORY
+        "${libkgapi_SOURCE_DIR}/LICENSES/"
+    DESTINATION share/opus-mc/runtime/libkgapi/LICENSES
+    COMPONENT OpusRuntime
+)
+install(
+    DIRECTORY
+        "${kmailtransport_SOURCE_DIR}/LICENSES/"
+    DESTINATION share/opus-mc/runtime/kmailtransport/LICENSES
+    COMPONENT OpusRuntime
+)
+install(
+    FILES
+        CMakeLists.txt
+        profile_namespace.h
+        inject.cmake
+        agents.json
     DESTINATION share/opus-mc/runtime
     COMPONENT OpusRuntime
 )
@@ -71,20 +103,67 @@ install(DIRECTORY patches DESTINATION share/opus-mc/runtime COMPONENT OpusRuntim
 option(OPUS_MC_RUNTIME_TESTING "Build isolated runtime contract tests" ON)
 if(OPUS_MC_RUNTIME_TESTING)
     enable_testing()
-    find_package(Qt6 REQUIRED COMPONENTS Test Widgets DBus)
-    add_executable(runtimeisolationtest tests/runtimeisolationtest.cpp "${CMAKE_CURRENT_SOURCE_DIR}/../../src/runtimeisolation.cpp")
-    set_target_properties(runtimeisolationtest PROPERTIES AUTOMOC ON)
+    find_package(
+        Qt6
+        REQUIRED
+        COMPONENTS
+            Test
+            Widgets
+            DBus
+    )
+    add_executable(
+        runtimeisolationtest
+        tests/runtimeisolationtest.cpp
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../src/runtimeisolation.cpp"
+    )
+    set_target_properties(
+        runtimeisolationtest
+        PROPERTIES
+            AUTOMOC
+                ON
+    )
     target_include_directories(runtimeisolationtest PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../src")
-    target_compile_definitions(runtimeisolationtest PRIVATE OPUS_MC_TEST_POLICY="${CMAKE_CURRENT_SOURCE_DIR}/agents.json")
-    target_link_libraries(runtimeisolationtest PRIVATE Qt6::Test Qt6::Widgets Qt6::DBus qt6keychain KPim6::GAPICore KPim6::MailTransport ${CMAKE_DL_LIBS})
+    target_compile_definitions(
+        runtimeisolationtest
+        PRIVATE
+            OPUS_MC_TEST_POLICY="${CMAKE_CURRENT_SOURCE_DIR}/agents.json"
+    )
+    target_link_libraries(
+        runtimeisolationtest
+        PRIVATE
+            Qt6::Test
+            Qt6::Widgets
+            Qt6::DBus
+            qt6keychain
+            KPim6::GAPICore
+            KPim6::MailTransport
+            ${CMAKE_DL_LIBS}
+    )
     add_test(
         NAME runtimeisolationtest
-        COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/runtime-isolation.sh" "$<TARGET_FILE:runtimeisolationtest>"
+        COMMAND
+            bash "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/runtime-isolation.sh" "$<TARGET_FILE:runtimeisolationtest>"
     )
-    set_tests_properties(runtimeisolationtest PROPERTIES TIMEOUT 90)
+    set_tests_properties(
+        runtimeisolationtest
+        PROPERTIES
+            TIMEOUT
+                90
+    )
     add_executable(globalmenutest tests/globalmenutest.cpp)
-    set_target_properties(globalmenutest PROPERTIES AUTOMOC ON)
-    target_link_libraries(globalmenutest PRIVATE Qt6::Test Qt6::Widgets Qt6::DBus)
+    set_target_properties(
+        globalmenutest
+        PROPERTIES
+            AUTOMOC
+                ON
+    )
+    target_link_libraries(
+        globalmenutest
+        PRIVATE
+            Qt6::Test
+            Qt6::Widgets
+            Qt6::DBus
+    )
     target_compile_definitions(
         globalmenutest
         PRIVATE
