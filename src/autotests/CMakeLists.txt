@@ -162,6 +162,29 @@ add_test(NAME sidebarpresentationtest COMMAND sidebarpresentationtest)
 ecm_mark_as_test(sidebarpresentationtest)
 
 add_executable(
+    settingspagelisttest
+    settingspagelisttest.cpp
+    ../configuredialog/settingspagelist.cpp
+    ../configuredialog/settingspagelist.h
+    ../configuredialog/sidebarsettingswidget.cpp
+    ../configuredialog/sidebarsettingswidget.h
+    ../widgets/sidebarpresentation.cpp
+    ../widgets/sidebarpresentation.h
+)
+target_compile_definitions(settingspagelisttest PRIVATE KMAIL_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_link_libraries(
+    settingspagelisttest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::WidgetsAddons
+    KF6::XmlGui
+)
+add_test(NAME settingspagelisttest COMMAND settingspagelisttest)
+ecm_mark_as_test(settingspagelisttest)
+
+add_executable(
     featureworkspacestacktest
     featureworkspacestacktest.cpp
     ../widgets/featureworkspacestack.cpp

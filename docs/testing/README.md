@@ -69,6 +69,16 @@ the saved overrides, a kept context-menu text style, and the Settings controls.
 Right-to-left rendering, long translated labels, and a real Plasma session
 remain unverified.
 
+`settingspagelisttest` builds a List-face `KPageWidget` with KMail page icons
+and covers the symbolic icon of every `kmail_config_*.json` page, the 16 px
+icon-only default, accessible names and tooltips without labels, room for the
+search field, labels widening the list for a long name, kept page, search
+filter, and unsaved edits across presentation changes, restart persistence,
+Restore Default removing the saved overrides, a right-click that opens the menu
+without switching pages, the context menu, the reversible Classic page list,
+and the Layout tab controls. A real Settings window, right-to-left rendering,
+and translated labels remain unverified.
+
 `featureworkspacestacktest` covers the main window's feature workspaces: Mail
 first, other workspaces created once on first use, a feature without a
 workspace leaving the current one shown, and mail shortcuts blocked while
