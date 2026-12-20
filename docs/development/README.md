@@ -83,10 +83,16 @@ This fork does not use GitLab or KDE CI. The GitHub Actions workflow
 - `build` configures and builds on Arch Linux, then runs two targeted offscreen
   tests.
 
-Branch protection on `develop`, `review`, and `main` requires both checks to
-pass on an up-to-date branch before a pull request merges. CI does not run the
-full test suite, so run the local build, tests, and pre-commit checks that cover
-a change rather than relying on CI alone.
+Branch protection on `develop`, `review`, and `main` requires a pull request,
+resolved review conversations, and both checks to pass before it merges, and
+blocks force pushes and deletion. No approving review is required. Only
+`develop` also requires the pull request's branch to be up to date: promotions
+leave merge commits on `review` and `main` that `develop` never contains, so the
+three branches match by content rather than by commit. Do not push to them
+directly to realign their commits.
+
+CI does not run the full test suite, so run the local build, tests, and
+pre-commit checks that cover a change rather than relying on CI alone.
 
 Analysis configuration lives under `tools/analysis/`. When running cppcheck,
 pass `--suppress-xml=tools/analysis/cppcheck-suppressions.xml`. For
