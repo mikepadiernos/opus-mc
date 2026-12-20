@@ -42,20 +42,50 @@ authoritative for fork issue status.
   preserved unsaved work, and no interference with text editing or message
   navigation.
 
-### Implement primary-column mail accordions
+### Complete primary-column mail accordions
 
 - **Tracking:** [#24](https://github.com/mikepadiernos/opus-mc/issues/24) owns
   unified mail views and folder scope;
   [#12](https://github.com/mikepadiernos/opus-mc/issues/12) owns shell behavior.
-- **Remaining work:** Implement the planned
-  [Unified/account accordion contract](philosophy/design.md#primary-column-mail-accordions):
-  Unified pinned first, reorderable accounts below it, Enter to expand or
-  collapse selected headers, unified standard-role and custom
-  filtered/global-rule views, and subscribed folders under their accounts.
+  The presentation is implemented under
+  [#56](https://github.com/mikepadiernos/opus-mc/issues/56) and
+  [#69](https://github.com/mikepadiernos/opus-mc/issues/69).
+- **Current implementation:** The
+  [accordion folder list](philosophy/design.md#primary-column-mail-accordions)
+  pins Unified Mailboxes, Snoozed, and optional Local Folders, in that order,
+  above reorderable accounts, with one open section at a time. Disabling
+  **View > Accordion Folder List** returns to the Classic folder tree. It is
+  covered by offscreen `folderaccordiontest`, not a real Plasma session.
+- **Remaining work:** Unified standard-role views and custom
+  filtered/global-rule views; the three
+  [Snoozed folders](philosophy/design.md#snoozed-folders-proposed) (Snoozed
+  items, Queued, and Archived); and the
+  [Cards appearance and account colors](philosophy/design.md#accordion-appearance-and-account-colors-proposed),
+  built on the planned M00 shared accordion component.
 - **Verify:** Account order and expansion survive refresh/restart; header
   activation does not change the active folder or trigger a message action.
   Check keyboard-only reordering, missing/offline folder roles, source-account
   visibility, preserved subscriptions, and no implicit rule execution.
+
+### Verify the default main toolbar and sidebar presentation
+
+- **Tracking:** [#111](https://github.com/mikepadiernos/opus-mc/issues/111)
+  (default buttons) and
+  [#117](https://github.com/mikepadiernos/opus-mc/issues/117) (sidebar icon size
+  and labels) are merged.
+- **Current implementation:** See the
+  [workspace layout status](development/layout.md#main-toolbar-and-columns).
+  Feature buttons other than Mail are disabled with a tooltip; the inherited
+  buttons remain available through **Configure Toolbars**. CI runs the offscreen
+  `maintoolbaractionstest` and `sidebarpresentationtest`.
+- **Remaining work:** Verify both in a real Plasma session, with right-to-left
+  layout and long translated labels.
+- **Prerequisites:** A disposable Plasma session running the built client, a
+  right-to-left locale, and a translation or pseudo-locale with long labels.
+- **Verify:** Button order, the expanding spacer, and mirroring in right-to-left
+  layout; disabled-feature tooltips; labels on and off at each icon size without
+  clipping; persistence across restart and toolbar rebuilds; **Restore Default**
+  and the **Configure Toolbars** defaults; and accessible names with labels off.
 
 ### Implement Activity-linked workspace integration
 
@@ -73,6 +103,28 @@ authoritative for fork issue status.
 - **Verify:** Apply/Dismiss, preserved drafts and identities, absent services,
   independent windows, and explicit attach/save/reveal without private-state
   access, automatic sharing, or mail-history disclosure.
+
+### Plan Nextcloud services
+
+- **Tracking:** No issue is linked yet. [M08](ROADMAP.md#m08-integrations) item
+  7 and the [Nextcloud plan](integrations/nextcloud.md) describe the proposed
+  integration.
+- **Remaining work:** Nothing is implemented or verified. Calendar, tasks, and
+  contacts are planned through the Akonadi DAV resource; notes and news need new
+  Akonadi resources, proposed to KDE PIM first. Akonadi remains the only local
+  store.
+- **Prerequisites:** The DAV resource is excluded from the desktop-session
+  runtime (see [caveats](CAVEATS.md#side-by-side-installation)); enable and
+  verify it first. The local services in
+  [#43](https://github.com/mikepadiernos/opus-mc/issues/43) and the M00 Accounts
+  window.
+- **Resume:** Open an issue, then add a disposable Nextcloud test server with
+  Calendar, Contacts, Tasks, Notes, and News to the
+  [local services](testing/local-services.md), using synthetic accounts and
+  data.
+- **Verify:** Follow the plan's
+  [delivery and verification](integrations/nextcloud.md#delivery-and-verification)
+  steps; real-server and real-Plasma checks gate each service's support claim.
 
 ### Carry over Plasma Impresario work
 
