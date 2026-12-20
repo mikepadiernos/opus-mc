@@ -20,6 +20,7 @@ Hamburger menu     Unified mailbox/accounts  Message list   Thread/message
 Mail
 Calendar
 Contacts
+News
 Tasks
 Notes
 
@@ -39,11 +40,12 @@ The default toolbar order, from top to bottom when docked on the left, is:
 2. Mail
 3. Calendar
 4. Contacts
-5. Tasks
-6. Notes
-7. Expanding spacer, not a focusable control
-8. Sync, scoped to the detected active feature
-9. Application menu
+5. News
+6. Tasks
+7. Notes
+8. Expanding spacer, not a focusable control
+9. Sync, scoped to the detected active feature
+10. Application menu
 
 The spacer consumes available vertical space, anchoring the utility controls at
 the bottom rather than imposing a fixed gap. Keep every control reachable in
@@ -119,11 +121,11 @@ default existed.
 The default button set is implemented in #111, with offscreen tests
 (`maintoolbaractionstest`); it is not yet verified in a real Plasma session:
 
-- `src/kmmainwin.rc` (version 567) lists the hamburger menu, Mail, Calendar,
-  Contacts, Tasks, Notes, the expanding spacer, Sync, and the Application menu,
-  at 32 px with labels off. `KMail::MainToolBarActions` registers the new
-  actions, each with a `-symbolic` icon.
-- Mail is the checked feature. Calendar, Contacts, Tasks, and Notes are
+- `src/kmmainwin.rc` (version 568) lists the hamburger menu, Mail, Calendar,
+  Contacts, News, Tasks, Notes, the expanding spacer, Sync, and the Application
+  menu, at 32 px with labels off. `KMail::MainToolBarActions` registers the new
+  actions, each with a `-symbolic` icon; News uses `rss-symbolic`.
+- Mail is the checked feature. Calendar, Contacts, News, Tasks, and Notes are
   disabled, with a tooltip saying the feature is not available yet.
 - Sync triggers the existing Check Mail command and names Mail as its scope.
 - The Application menu holds Network (the existing Work Offline / Work Online
@@ -164,9 +166,10 @@ leaves other settings alone are still planned.
 
 - **Hamburger menu:** exposes application commands and settings, retaining
   access to existing configurable actions.
-- **Mail, Calendar, Contacts, Tasks, Notes:** select the corresponding feature
-  area. Distinguish the active feature from hover and keyboard focus. Explain
-  unavailable features without presenting placeholder workspaces as functional.
+- **Mail, Calendar, Contacts, News, Tasks, Notes:** select the corresponding
+  feature area. Distinguish the active feature from hover and keyboard focus.
+  Explain unavailable features without presenting placeholder workspaces as
+  functional. News covers newsgroups and, once M04 scopes them, feeds.
 - **Sync:** uses the active feature and its selected account/collection scope.
   Expose the detected feature and effective scope in its accessible name,
   tooltip, and status presentation. Route requests through that feature's
@@ -210,6 +213,9 @@ layer. Bind them to the feature boundaries in the
   column layout.
 - **Contacts:** address-book selection, contact list, and detail/editor share
   the contact model and typed write operations.
+- **News:** newsgroup accounts, subscriptions, and articles from the verified
+  inherited NNTP path. Optional feeds are a separate source added only after M04
+  documents that baseline; never present a feed reader as working before then.
 - **Tasks:** task-list selection, list/detail, and any optional Kanban view are
   projections of the same to-do records, not mail follow-up flags.
 - **Notes:** note-collection selection and list/editor use a verified note
@@ -373,11 +379,11 @@ Deeper path: Work > Projects > Client A > 2026 > December > Messages
 ```
 
 The current folder list offers a saved **View > Accordion Folder List** toggle
-back to the classic tree. It retains the existing view, selection-model object,
-native folder delegate, and source proxy chain; a permanent presentation proxy
-only orders section roots and supplies header heights. Local visibility hides a
-view row, not a collection, so its active mailbox is not removed from selection.
-Account reordering never calls a backend collection-move operation.
+back to the **Classic** tree. It retains the existing view, selection-model
+object, native folder delegate, and source proxy chain; a permanent presentation
+proxy only orders section roots and supplies header heights. Local visibility
+hides a view row, not a collection, so its active mailbox is not removed from
+selection. Account reordering never calls a backend collection-move operation.
 
 Keep Unified first, Snoozed second, and optional Local third above account
 accordions in the primary column, as defined in the
@@ -412,14 +418,15 @@ folder.
 ## Ownership and acceptance
 
 M00 owns the shared Miller/Yazi-style column navigation, including column focus,
-backtracking, nested columns, and scoped key routing. M07 owns toolbar layout,
-feature entry points, region focus routing, and navigation history; M01 owns
-mail actions and network/account behavior. Calendar, Contacts, Tasks, and Notes
-retain their own models, commands, and verified sync capabilities under M02,
-M03, M06, and M05. Coordinate Activities with M08 and diagnostic privacy with
-M09. Track the shell contract under
-[#12](https://github.com/mikepadiernos/opus-mc/issues/12) and typed-service
-implementation under [#49](https://github.com/mikepadiernos/opus-mc/issues/49).
+backtracking, nested columns, and scoped key routing, and the shared accordion
+component. M07 owns toolbar layout, feature entry points, region focus routing,
+and navigation history; M01 owns mail actions and network/account behavior.
+Calendar, Contacts, News, Tasks, and Notes retain their own models, commands,
+and verified sync capabilities under M02, M03, M04, M06, and M05. Coordinate
+Activities with M08 and diagnostic privacy with M09. Track the shell contract
+under [#12](https://github.com/mikepadiernos/opus-mc/issues/12) and
+typed-service implementation under
+[#49](https://github.com/mikepadiernos/opus-mc/issues/49).
 
 Before claiming implementation, verify toolbar order, expanding-spacer behavior,
 active-feature state, unavailable features, keyboard-only access, narrow and

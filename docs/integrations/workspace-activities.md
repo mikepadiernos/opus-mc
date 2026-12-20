@@ -137,7 +137,9 @@ response to an observed change, avoiding a cross-app feedback loop.
 - **Remote locations and Nextcloud:** show copy versus link, destination, and
   permissions. Never silently mount, download, upload, create a public share, or
   put credentials in a URL. An inaccessible destination offers a chooser or
-  explicit retry, not a silent save elsewhere.
+  explicit retry, not a silent save elsewhere. Under the planned
+  [Nextcloud integration](nextcloud.md), `opus-fm` keeps Nextcloud file browsing
+  and shares; Opus MC only attaches, links, and saves.
 - **Notes/tasks and vaults:** make exporting a message excerpt or linking a file
   an explicit, reviewed action. Verify a public file/URI contract first; never
   write directly into the companion's private workspace or vault settings.
@@ -201,8 +203,8 @@ runtime integration or two-app acceptance has been verified by this document.
 
 [Workspace design](../philosophy/design.md#plasma-opus-suite) |
 [Inspiration recommendation R13](../philosophy/inspirations.md#r13-activity-linked-project-context)
-| [Architecture](../development/architecture.md) | [Roadmap](../ROADMAP.md) |
-[Testing](../testing/README.md)
+| [Architecture](../development/architecture.md) | [Nextcloud](nextcloud.md) |
+[Roadmap](../ROADMAP.md) | [Testing](../testing/README.md)
 
 [workspace catalog]:
   https://github.com/mikepadiernos/plasma-opus/blob/7ffc3d351f64933be60617967cb900ca1e833897/src/core/workspacecatalog.h

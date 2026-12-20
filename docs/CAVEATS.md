@@ -10,13 +10,19 @@ the repository as currently cloned.
 
 ## Rebranding is incomplete
 
-- **Current behavior:** Application metadata, build targets, desktop entries,
-  service identifiers, and internal source paths continue to use KMail names.
+- **Current behavior:** The executable (`opus-mc`), installed desktop entry
+  (`io.github.mikepadiernos.opus-mc`), display name, application icon, and
+  per-profile activation service belong to Opus MC; see the
+  [native activation slice](development/architecture.md#standalone-suite-target).
+  The CMake project and build target, the `kmail2` application component and
+  configuration filenames, the `kmail` translation domain, notification
+  configuration, some interface text such as **Configure KMail…**, other
+  inherited icons, and internal source paths still use KMail names.
 - **Conditions:** This applies to the current repository state and should be
   rechecked after rebranding work.
-- **Impact:** The GitHub project and repository may be named
-  `Plasma Opus Mail Client` while the installed application still identifies as
-  KMail.
+- **Impact:** The installed application identifies as Plasma Opus Mail Client on
+  the desktop, but settings, notifications, and some menu text still show KMail
+  names.
 - **Recommendation:** Preserve upstream compatibility until each product
   identifier is intentionally migrated. This is a transition toward a standalone
   Plasma Opus suite app, not a permanent dependency on KMail, Kontact, or
@@ -65,7 +71,10 @@ the repository as currently cloned.
   preflight explicitly. Legacy migration/new-mail notifier records no longer
   block startup: their descriptors stay excluded and their configuration is
   retained. This is not a security sandbox, and separately configured clients
-  still affect the same remote mail if pointed at the same account.
+  still affect the same remote mail if pointed at the same account. The planned
+  [Nextcloud integration](integrations/nextcloud.md) depends on the DAV
+  resource, so it cannot be offered in this mode until that resource is enabled
+  and verified.
 - **Recovery:** Close the app before upgrading or uninstalling. Existing
   profiles must opt in with `opus-mc --adopt-desktop-session` or accept the
   application-menu consent dialog and reauthenticate; no old wallet entries are
@@ -88,6 +97,24 @@ the repository as currently cloned.
   both real-client startup orders, token refresh, notifications, and full
   mail/backend lifecycle acceptance remain unverified.
 - **Tracking:** [#45](https://github.com/mikepadiernos/opus-mc/issues/45).
+
+## Default main toolbar
+
+- **Current behavior:** The main toolbar's default buttons are the hamburger
+  menu, Mail, Calendar, Contacts, News, Tasks, Notes, a spacer, Sync, and the
+  Application menu. Every feature button other than Mail is disabled, with a
+  tooltip saying the feature is not available yet. The inherited buttons (New
+  Message, Print, Check Mail In, Reply, Forward, Move to Trash, Create To-do,
+  and others) are no longer on the default toolbar; add them back through
+  **Settings > Configure Toolbars…**. See the
+  [workspace layout](development/layout.md#main-toolbar-and-columns).
+- **Impact:** Users used to the inherited toolbar must restore its buttons
+  themselves. A one-step Classic button set is planned, not implemented.
+- **Verification:** `maintoolbaractionstest` and `sidebarpresentationtest` run
+  offscreen only. A real Plasma session, right-to-left layout, and long
+  translated labels remain unverified.
+- **Tracking:** [#111](https://github.com/mikepadiernos/opus-mc/issues/111) and
+  [#117](https://github.com/mikepadiernos/opus-mc/issues/117).
 
 ## Default application registration
 

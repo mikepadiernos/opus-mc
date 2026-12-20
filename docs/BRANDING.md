@@ -99,6 +99,12 @@ Use the canonical name for project documentation and the short name for
 repository, package, or technical identifiers only when a compatibility
 requirement does not keep an upstream identifier.
 
+Name any presentation, layout, preset, or option that looks like KMail's
+inherited interface **Classic** in the interface, never "KMail". Classic choices
+stay available and reversible; Opus MC presentations that are not KMail-like get
+their own names. Name KMail only where documentation explains where something
+came from. See [Classic naming](philosophy/design.md#classic-naming).
+
 Inherited application identifiers are migration work, not the desired public
 identity. Opus MC must own its executable, desktop and service namespaces,
 package, settings, and profile while retaining upstream authorship and license
