@@ -19,6 +19,8 @@ PASSWORD = "opus-mc-dev"
 STALWART_ADMIN = ("admin", PASSWORD)
 STALWART_HTTP = "http://stalwart:8080"
 RADICALE_HTTP = "http://radicale:5232"
+NNTP_HOST = "inn"
+NNTP_PORT = 119
 INSECURE_TLS = ssl.create_default_context()
 INSECURE_TLS.check_hostname = False
 INSECURE_TLS.verify_mode = ssl.CERT_NONE
@@ -336,10 +338,66 @@ def seed_radicale():
     log("Radicale calendar and contact fixtures are ready")
 
 
+class NntpSession:
+    """A minimal NNTP client; Python 3.13 no longer ships nntplib."""
+
+    def __init__(self, host, port):
+        wait_for(host, port)
+        self.socket = socket.create_connection((host, port), timeout=30)
+        self.stream = self.socket.makefile("rwb")
+        greeting = self.read_line()
+        if not greeting.startswith("200"):
+            raise SystemExit(f"seed: NNTP server does not allow posting: {greeting}")
+        self.command("MODE READER", "200")
+
+    def read_line(self):
+        return self.stream.readline().decode("utf-8", "replace").rstrip("\r\n")
+
+    def command(self, line, expected):
+        self.stream.write(line.encode() + b"\r\n")
+        self.stream.flush()
+        response = self.read_line()
+        if not response.startswith(expected):
+            raise SystemExit(f"seed: NNTP {line.split()[0]} failed: {response}")
+        return response
+
+    def article_count(self, group):
+        return int(self.command(f"GROUP {group}", "211").split()[1])
+
+    def post(self, article):
+        self.command("POST", "340")
+        lines = article.replace(b"\r\n", b"\n").rstrip(b"\n").split(b"\n")
+        # Dot-stuff lines that begin with a period (RFC 3977 section 3.1.1).
+        body = b"".join(
+            (b"." + line if line.startswith(b".") else line) + b"\r\n" for line in lines
+        )
+        self.stream.write(body + b".\r\n")
+        self.stream.flush()
+        response = self.read_line()
+        if not response.startswith("240"):
+            raise SystemExit(f"seed: NNTP article was rejected: {response}")
+
+    def close(self):
+        self.command("QUIT", "205")
+        self.socket.close()
+
+
+def seed_news():
+    session = NntpSession(NNTP_HOST, NNTP_PORT)
+    for group_dir in sorted(path for path in (SEED_DIR / "news").iterdir()):
+        if session.article_count(group_dir.name) > 0:
+            continue
+        for article in sorted(group_dir.glob("*.txt")):
+            session.post(article.read_bytes())
+    session.close()
+    log("INN newsgroup fixtures are ready")
+
+
 def main():
     configure_stalwart()
     seed_mailboxes()
     seed_radicale()
+    seed_news()
     log("done")
 
 

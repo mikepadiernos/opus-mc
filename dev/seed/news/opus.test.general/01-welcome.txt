@@ -1,0 +1,8 @@
+From: Alice Example <alice@example.test>
+Newsgroups: opus.test.general
+Subject: Welcome to the local test newsgroup
+Message-ID: <general-welcome@opus.test>
+
+This synthetic article is the first post in opus.test.general.
+
+Reply to it to check threading, quoting, and posting from Opus MC.
