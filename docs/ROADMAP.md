@@ -259,6 +259,10 @@ are planning estimates, not commitments:
        (Impresario #371).
      - Decide whether to modernize, replace, or drop the inherited Snap recipe,
        and which distribution packages to support.
+     - Report crashes and opt-in telemetry as Opus MC: set its own crash
+       component name and bug address instead of `kmail2` and `bugs.kde.org`,
+       and give KUserFeedback its own product and server or turn it off. See
+       [KDE integration](integrations/kde.md#identity-and-kde-services).
      - Retire the private-session rollback only after the gates above pass.
   9. **Global Accounts window** (P2, L; [#57]): provide a dedicated app-owned
      manager outside Settings. Reuse one stable account model across features,
@@ -1567,8 +1571,9 @@ are planning estimates, not commitments:
 [GitHub milestone](https://github.com/mikepadiernos/opus-mc/milestone/9)
 
 - **Goal:** Provide optional, dependable handoffs to KDE desktop services,
-  providers, files, and documented companion-app workflows, and optional
-  Nextcloud data sources kept locally through Akonadi.
+  providers, files, and documented companion-app workflows; deeper integration
+  with KDE Frameworks, Plasma, and KDE Gear applications; and optional Nextcloud
+  data sources kept locally through Akonadi.
 - **Scope:** Inventory supported services and define discovery, ownership,
   permissions, user consent, error handling, and safe fallback behavior. Keep
   integrations optional; do not duplicate a sync engine or share private
@@ -1587,6 +1592,8 @@ are planning estimates, not commitments:
     for explicit cross-feature context.
   - Apply [R13](philosophy/inspirations.md#r13-activity-linked-project-context)
     for shared desktop Activity context without a shared workspace database.
+  - Follow the [KDE integration plan](integrations/kde.md) for KDE Frameworks,
+    Plasma, KDE Gear, and KDE services.
 - **Implementation candidate features:**
   1. **Desktop service inventory** (P1, S; [#38]): discover and use verified
      desktop services, file/URL handlers, notifications, and account context.
@@ -1635,7 +1642,7 @@ are planning estimates, not commitments:
      - Address books through the same resource, feeding M03, recipient
        completion, and the message Contacts panel.
      - Mail support: Nextcloud contacts for completion, CalDAV scheduling for
-       invitations, and files for attach, link, and save (item 12). Mailboxes
+       invitations, and files for attach, link, and save (item 13). Mailboxes
        stay on IMAP.
      - Local management: per-service sync status, pending changes, and
        conflicts; offline edits; local storage use with **Clear Local Copy**;
@@ -1674,17 +1681,35 @@ are planning estimates, not commitments:
      - opus-fm: the shared notes vault, file links opened through standard
        desktop interfaces, and a documented interface for opus-fm to open a
        linked message or task.
-  9. **Recent-resource reporting** (P3, S): an opt-in setting, off by default,
-     with its own consent, kept separate from Activity associations.
-  10. **Companion interoperability** (P3, M): define versioned, validated data
+  9. **Deeper KDE integration** (P2, L): use KDE Frameworks, Plasma, KDE Gear
+     applications, and KDE services under Opus MC's own identity and Akonadi
+     instance. Follow the [KDE integration plan](integrations/kde.md).
+     - Verify the inherited message add-ons in an Opus MC profile: invitations,
+       travel bookings, wallet passes, vCards, and Markdown.
+     - Plasma: grouped notifications with actions bound to the announced
+       messages, jump-list actions for each feature, job progress, and the panel
+       calendar reading the active profile instead of the default Akonadi
+       instance.
+     - Frameworks: a Purpose **Share** menu, KJobWidgets progress, KHolidays in
+       the calendar, Solid power and network state for sync, and optional
+       KGlobalAccel shortcuts; then KNewStuff downloads and KPeople (P3).
+     - KDE Gear handoffs: KDE Itinerary's **Add to Calendar** into Opus MC's
+       calendar, KDE Connect send-to-phone, Kleopatra key management, KParts
+       attachment previews, a Spectacle screenshot attachment, and an Akregator
+       OPML import into News.
+     - Portals for file choosing, links, screenshots, and background running, so
+       non-Plasma sessions work the same way.
+  10. **Recent-resource reporting** (P3, S): an opt-in setting, off by default,
+      with its own consent, kept separate from Activity associations.
+  11. **Companion interoperability** (P3, M): define versioned, validated data
       contracts for any shared profiles or file-to-mail actions; do not access
       private stores or configuration.
       - Share theme profiles and keymaps with Plasma Opus through versioned
         files (Impresario #486, #487).
       - Align search query syntax with `opus-fm` where it fits mail.
-  11. **Find Saved Files** (P3, M): find saved attachments through Baloo, in
+  12. **Find Saved Files** (P3, M): find saved attachments through Baloo, in
       coordination with `opus-fm`.
-  12. **Optional file access and sharing** (P3, L; [#41]): select files or
+  13. **Optional file access and sharing** (P3, L; [#41]): select files or
       destinations, show permissions, and require review before upload or link
       creation. Never silently upload, widen sharing, or create a separate asset
       catalog. Build Nextcloud file handoffs on the account from item 7, after
@@ -1697,7 +1722,7 @@ are planning estimates, not commitments:
       - Transfer progress, cancellation, and Retry in the operations center.
       - Warn before sending links whose permissions or expiry prevent access.
       - A `--nextcloud-share` handoff.
-  13. **Plasma widgets** (P3, M): Mail Status and Mail Ticker, deferred until
+  14. **Plasma widgets** (P3, M): Mail Status and Mail Ticker, deferred until
       the handoffs above are verified.
 
   See the [desktop carryover](parity/plasma-impresario.md#desktop-integration).
@@ -1877,8 +1902,9 @@ Open:
 [Workspace layout](development/layout.md) |
 [Feature services](development/feature-services.md) |
 [Workspace and Plasma Activities](integrations/workspace-activities.md) |
-[Nextcloud](integrations/nextcloud.md) | [Pending tasks](TODO.md) |
-[Caveats](CAVEATS.md) | [Testing](testing/README.md) |
+[KDE integration](integrations/kde.md) | [Nextcloud](integrations/nextcloud.md)
+| [Pending tasks](TODO.md) | [Caveats](CAVEATS.md) |
+[Testing](testing/README.md) |
 [Impresario carryover](parity/plasma-impresario.md)
 
 ### Tracking
