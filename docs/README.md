@@ -16,7 +16,9 @@ its development priorities.
 ## Start here
 
 Start with the [project README](../README.md). The upstream inventory is in
-[the parity reference](parity/reference.md).
+[the parity reference](parity/reference.md). Work moving over from the archived
+Plasma Impresario client is mapped in the
+[Impresario carryover](parity/plasma-impresario.md).
 
 ## Organization
 
@@ -26,7 +28,7 @@ The documentation is organized by purpose:
 docs/
   development/    Contributor setup, architecture, and performance
   integrations/   Proposed desktop and companion-app contracts
-  parity/         Upstream and behavior references
+  parity/         Upstream KMail and archived Plasma Impresario references
   philosophy/     Product scope, inspirations, and proposed interface design
   testing/        Test guidance, results, and local integration services
 
@@ -69,4 +71,5 @@ documentation.
 
 ## Reference and presentation
 
-[Upstream reference](parity/reference.md)
+[Upstream reference](parity/reference.md) |
+[Plasma Impresario carryover](parity/plasma-impresario.md)
