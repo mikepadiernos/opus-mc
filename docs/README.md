@@ -29,7 +29,7 @@ docs/
   parity/         Upstream and behavior references
   philosophy/     Product scope, inspirations, and proposed interface design
   testing/        Test guidance, results, and local integration services
-  user-guide.md   Source-verified user guidance
+
   CAVEATS.md      Verified limitations
   ROADMAP.md      Verified direction and milestones
   TODO.md         Pending work and handoffs
@@ -62,9 +62,9 @@ consent, recovery, and staged verification.
 
 ## User guidance
 
-[Current user guidance](user-guide.md) records behavior verified in the current
-source. It is intentionally not a complete account or feature manual; do not use
-archived material in `.old/` as current product documentation.
+[Current user guidance](philosophy/user-guide.md) records behavior verified in
+the current source. It is intentionally not a complete account or feature manual;
+do not use archived material in `.old/` as current product documentation.
 
 ## Reference and presentation
 
