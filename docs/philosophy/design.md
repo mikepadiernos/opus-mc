@@ -27,6 +27,45 @@ not carry over: each item here is Planned until this fork implements and
 verifies it, as defined in
 [validation before claims](scope.md#validation-before-claims).
 
+### Classic naming
+
+Any presentation, layout, preset, or option that looks like KMail's inherited
+interface is named **Classic** in the interface: in menus, settings choices,
+presets, tooltips, and documentation for users. The KMail message list already
+ships a theme called Classic, and this extends the same word to every other
+choice.
+
+- Use "Classic", never "KMail", in user-visible names. Opus MC is its own
+  application; KMail is named only where documentation explains where something
+  came from.
+- Classic choices stay available, supported, and reversible. Where an Opus MC
+  default differs from KMail, the Classic choice is one step away, and it
+  receives the same fixes, accessibility, and localization as the default.
+- Classic means the look, not frozen code: a Classic choice may run on new code
+  as long as it looks and behaves like the inherited interface.
+- An Opus MC presentation that is not KMail-like gets its own name, such as
+  Accordions, Cards, or Flat; only KMail-like choices are called Classic.
+
+Where the rule applies:
+
+- **Folder list:** Accordions or **Classic** (the inherited folder tree). The
+  implemented **View > Accordion Folder List** toggle becomes this choice, with
+  its saved setting kept.
+- **Main toolbar:** the Opus MC default buttons or the **Classic** button set
+  (New Message, Print, Check Mail In, Reply, Forward, Move to Trash, Create
+  To-do, and the others it held).
+- **Quick search:** the movable search field and optional toolbar, or the
+  **Classic** row with the field and status buttons together above the list.
+- **Thread rows:** Latest message or **Classic** (the thread's first message
+  leads), as in [thread presentation](#thread-presentation-proposed).
+- **Message list theme:** the inherited **Classic** theme keeps its name.
+- **Window layout:** a **Classic** arrangement preset that restores the
+  inherited panes, as in [window regions](#window-regions-and-layouts-proposed).
+- **Settings sidebar:** the Opus MC icon presentation or the **Classic** page
+  list.
+- **Everything at once:** a **Classic** preset that switches all of the above to
+  Classic in one step and can be undone the same way.
+
 ## Proposed design
 
 ### Global Accounts window
@@ -65,7 +104,7 @@ Only one section is open at a time: opening another closes the previous one. The
 open section fills the remaining pane height, with earlier headers above it and
 later headers at the bottom. Its folders scroll inside that space without
 scrolling the other headers away. Closing the open section leaves all headers
-collapsed. Disable **View > Accordion Folder List** to return to the classic
+collapsed. Disable **View > Accordion Folder List** to return to the **Classic**
 folder tree; the choice is saved. **View > Show Local Folder Section** hides
 Local only in accordion mode.
 
@@ -74,11 +113,14 @@ delegate, filtering, and folder actions. No accounts, folders, subscriptions, or
 mail are copied or migrated. Counts show `(unread + total)` on a second line,
 `(0)` for a known empty section, or `(unknown)` while statistics are
 unavailable. Account totals include their folder descendants and do not shrink
-when the folder-name filter hides children.
+when the folder-name filter hides children. The proposed
+[accordion appearance](#accordion-appearance-and-account-colors-proposed) moves
+counts to the trailing edge and puts the last sync time on the second line.
 
-Headers have no divider lines. Collection icons and disclosure chevrons align
-with the title line, above the counts. Titles preserve literal ampersands in
-folder and account names without displaying injected shortcut markers.
+Headers have no divider lines today; the proposed appearance makes dividers a
+setting. Collection icons and disclosure chevrons align with the title line,
+above the counts. Titles preserve literal ampersands in folder and account names
+without displaying injected shortcut markers.
 
 Folder icons in both presentations and in section headers follow the system
 accent colour, including icon themes that bake in a fixed folder colour rather
@@ -126,17 +168,19 @@ composer. Selecting a folder chooses the mail scope for the message column. Keep
 these actions distinct from Enter in the message list or preview and preserve
 the existing Left/Right column and feature-selection contract.
 
-For a leaf collection such as Snoozed, expansion reveals a separate **Open**
-button that selects its existing mailbox. A header's context menu also offers
-**Open Folder** and **Folder Actions**, with the latter opening the native
-folder menu. Drag an account header onto another account to place it before that
-account, or use **Alt+Up/Down** and the **Move Account Up/Down** context
-actions. Order and the active section are saved by collection ID within the
-current profile. Older independent expansion settings migrate to one open
-section. A temporarily filtered-out or hidden active section uses an available
-section without discarding the saved choice. Selecting a folder through another
-navigation action reveals its account. Switching presentation does not replace
-the view or its selection model and restores the classic root, frame, and column
+For a leaf collection, expansion reveals a separate **Open** button that selects
+its existing mailbox. Snoozed is no longer a leaf: it holds the three
+[Snoozed folders](#snoozed-folders-proposed), and **Snoozed items** replaces its
+**Open Snoozed** button. A header's context menu also offers **Open Folder** and
+**Folder Actions**, with the latter opening the native folder menu. Drag an
+account header onto another account to place it before that account, or use
+**Alt+Up/Down** and the **Move Account Up/Down** context actions. Order and the
+active section are saved by collection ID within the current profile. Older
+independent expansion settings migrate to one open section. A temporarily
+filtered-out or hidden active section uses an available section without
+discarding the saved choice. Selecting a folder through another navigation
+action reveals its account. Switching presentation does not replace the view or
+its selection model and restores the classic root, frame, and column
 configuration.
 
 This reversible presentation is implemented under
@@ -167,18 +211,195 @@ and subscription state; expanding the account must not subscribe to additional
 folders. Provide keyboard-accessible folder disclosure controls without stealing
 Left/Right from column and feature navigation.
 
-Use the shared accordion style: flat full-width headers, leading titles,
-trailing chevrons, visible focus, and accessible expanded/collapsed state. Offer
-pointer reordering and keyboard-accessible move-up/move-down actions for
-accounts. Persist account order by stable account identifiers and preserve
-expansion, selected folder, and scroll context across refresh and restart.
-Reordering must not change sender identities, subscriptions, rules, or mail.
+Use the selected
+[accordion style](#accordion-appearance-and-account-colors-proposed), Cards or
+Flat, with leading titles, trailing chevrons, visible focus, and accessible
+expanded/collapsed state. Offer pointer reordering and keyboard-accessible
+move-up/move-down actions for accounts. Persist account order by stable account
+identifiers and preserve expansion, selected folder, and scroll context across
+refresh and restart. Reordering must not change sender identities,
+subscriptions, rules, or mail.
 
 M01 owns the remaining unified role mapping, filtered/global-rule views, and
 subscribed-folder scope under
 [cross-account mail views](https://github.com/mikepadiernos/opus-mc/issues/24).
-M07 owns accordions, reordering, focus, and restoration under
+M00 owns the shared accordion component, which other features reuse. M07 owns
+the mail accordions' appearance, reordering, focus, and restoration under
 [the workspace shell](https://github.com/mikepadiernos/opus-mc/issues/12).
+
+#### Accordion appearance and account colors (proposed)
+
+The accordions follow the Aqua Mail account list. Unified Mailboxes takes the
+place of its Smart Folder and Snoozed the place of its Drafts entry:
+
+```text
+  [*] Unified Mailboxes               1110 / 1709  v   pinned tiles
+  [z] Snoozed                                  148  v
+( ) mike@padiernos.me                       20980  ^   account color,
+    December 19 at 23:58                                open
+    > Inbox                          20976 / 29934
+    > Archive                                 6364
+    > Sent                                     230
+    > Deleted                                    1
+( ) dev@padiernos.me                          609  v   account color
+    December 19 at 23:58
+( ) work@example.org                               v   error
+    ! December 18 at 22:57
+    (!) Persistent incoming server network errors
+```
+
+Pinned sections:
+
+- Unified Mailboxes, Snoozed, and Local Folders are drawn as inset tiles with
+  rounded corners on a raised background, set apart from the account list. Each
+  shows its icon, title, and count on the trailing edge, and keeps its chevron
+  because it still holds folders: Unified its role views, Snoozed its
+  [three folders](#snoozed-folders-proposed).
+- Counts read `unread / total` when anything is unread and the total alone
+  otherwise, with the unread form in bold.
+
+Account headers:
+
+- Each header is a full-width row: a sync button at the leading edge, the
+  account name, its last successful sync time on a second line, its unread count
+  on the trailing edge, and a chevron that points down when closed and up when
+  open.
+- The sync button syncs only that account. While it syncs, the button becomes a
+  progress indicator.
+- When the account has a problem, the second line shows the time of the last
+  successful sync after a warning mark, and a banner row below the header gives
+  the reason, such as "Persistent incoming server network errors". The banner
+  opens the matching entry in the operations center. The warning uses text and
+  an icon as well as color.
+
+Folder rows:
+
+- An open account lists its folders with role icons (Inbox, Archive, Spam, Sent,
+  Deleted, and plain folders), the folder name, and the count on the trailing
+  edge in the same `unread / total` form.
+- Optional folder colors show as a small mark at the leading edge of the folder
+  row and of message rows from that folder, never as the only identifier.
+
+Account colors:
+
+- Users can give each account a color from the header's context menu or the
+  Accounts window: a palette of named colors, a custom color, or **None**, which
+  follows the theme and is the default.
+- A colored account fills its header with the color. Text and icons switch
+  between dark and light so they keep at least a 4.5:1 contrast ratio, and a
+  color that cannot reach it is adjusted with a notice. In high-contrast
+  schemes, the fill becomes a stripe at the leading edge.
+- The same color tints the account label on message rows in unified views and
+  other account markers described under
+  [theme layers](#theme-layers-and-text-proposed). The account name always stays
+  visible.
+- Colors are saved by account identifier in the profile and kept when accounts
+  are reordered or renamed.
+
+Settings, under the folder list's appearance settings and its context menu:
+
+- **Accordion style:** Cards or Flat. Cards, the default, is the presentation
+  above. Flat follows the shared design system's accordion: flat full-width
+  headers without fills or tiles, and a chevron that points right when closed
+  and down when open. The settings below apply to both styles; account colors
+  show as a stripe in Flat.
+
+- **Dividers between sections:** on or off. On by default, matching the
+  reference.
+- **Lines between folders:** on or off. Off by default, matching the reference.
+- **Account colors:** fill, stripe, or off. Fill by default; off hides every
+  account color without forgetting it.
+- **Folder colors:** on or off. Off by default.
+- **Show last sync time:** on or off. On by default; off keeps the header to one
+  line.
+
+The accordion header is app-owned (`FolderAccordionButton`), so the tiles,
+headers, banner, and settings are changes in this project. Folder rows use the
+inherited folder delegate; lines and color marks go into the accordion's own row
+painting rather than a separate delegate. The last sync time needs a recorded
+time of each account's last successful sync, taken from the agent's status;
+verify what the resource reports before showing it.
+
+The shared design system's accordion component
+(`project-rules/design/components.md`) asks for flat headers with right and down
+chevrons. The Cards style departs from it on request, which is why Flat stays
+available. If Cards should become the suite default, change the shared design
+system rather than this project.
+
+#### Accordions across features (proposed)
+
+The accordion presentation is a shared component, not a Mail-only one. Any
+feature whose navigation groups items under sources, categories, or dates uses
+it, tailored to what it shows. Mail is the first user.
+
+Every feature that uses it gets the same parts:
+
+- **Pinned views** at the top, drawn as tiles in the Cards style: smart views
+  that combine sources, like Unified Mailboxes.
+- **Sections** below them: one per account or source, category, or date range,
+  each with an optional color, a status line, a count, and a problem banner.
+- **Rows** in an open section: the collections or groups it holds, each with an
+  icon, a name, a count, and an optional color mark.
+- **The same settings:** style, dividers, lines, colors, and status line, set
+  once for every feature with an override per feature.
+- **The same keyboard and focus rules** as the mail accordions, and the same M00
+  column navigation.
+
+Each feature tailors which pinned views it offers, what a section groups, what
+the count means, and where a row's color comes from:
+
+- **Mail:** pinned Unified Mailboxes and Snoozed; sections are accounts with
+  their folders; counts are unread out of total.
+- **Calendar:** pinned Today, Upcoming, and Invitations; sections are sources
+  (local, Nextcloud, Google, and others) listing their calendars; counts are
+  today's events, and Invitations counts responses still owed. Each calendar row
+  uses the calendar's own color and a checkbox that shows or hides it in the
+  views.
+- **Tasks:** pinned Today, Overdue, and Scheduled; sections are sources listing
+  their task lists, with each list's color; counts are open out of total. A
+  section can group by category or tag instead of list, so task categories are
+  sections too.
+- **Notes:** pinned All Notes, Favorites, and Recent; sections are note stores
+  listing their categories, nested as deeply as the store allows; counts are
+  notes. Nextcloud Notes categories are folders.
+- **Contacts:** pinned All Contacts and Favorites; sections are sources listing
+  their address books and contact groups; counts are contacts.
+- **News:** pinned All Unread and Starred; sections are sources (an NNTP server
+  or Nextcloud News) listing their folders and feeds; counts are unread out of
+  total. A feed that keeps failing shows the problem banner.
+
+Date accordions apply the same pattern to lists ordered by time, such as the
+calendar agenda and task lists by due date:
+
+```text
+Overdue                     3  v
+  Pay invoice          Dec 17
+  Call plumber         Dec 18
+Today                       4  v
+  Standup              09:30
+  ...
+Tomorrow                    2  >
+This week                   6  >
+Later                      14  >
+No date                     5  >
+Completed                  31  >
+```
+
+- Sections are date ranges: Overdue, Today, Tomorrow, This week, Later, and No
+  date, plus Completed for tasks. Overdue and Today start open; Completed starts
+  closed.
+- Several date sections can be open at once, because the list scrolls as a whole
+  rather than filling a fixed height, as the shared design system allows.
+- Each header shows its count and, in the agenda, the day's first start time.
+  Empty ranges are hidden unless the user chooses to show them.
+- Ranges follow the system time zone and roll over at midnight, like the daily
+  overview. Overdue items use text as well as color.
+
+Account colors carry across features: an account colored in Mail shows the same
+color in Calendar, Tasks, Notes, Contacts, and News. Calendar and task list
+colors come from the stored collection color, so they match other KDE
+applications. A feature adopts the component when its own workspace ships;
+nothing adds placeholder sections for features that are not available.
 
 #### Accounts and unified views (proposed)
 
@@ -243,7 +464,9 @@ Status bar
   panel. When it returns, it gets its previous size back.
 - Offer compact (messages above the preview), wide (side by side), and one at a
   time arrangements of the main column, plus a focus preset that hides the side
-  regions. One at a time is the narrowest form of the sliding
+  regions, and a **Classic** preset that restores the inherited KMail panes and
+  splitter positions under the [Classic naming](#classic-naming) rule. One at a
+  time is the narrowest form of the sliding
   [mail columns](#milleryazi-style-mail-columns).
 - Save region sizes, the main-column split, and panel placement for each
   arrangement. A size the user sets by dragging is kept for that panel, also
@@ -259,7 +482,7 @@ Status bar
 #### Contextual panels (proposed)
 
 Panels follow the message in the preview. Only Attachments is shown by default,
-so the default window matches the classic layout:
+so the default window matches the **Classic** layout:
 
 - **Attachments** (below the preview): the files a reader would call files, with
   type, name, and size. Inline images that HTML references, signatures, and the
@@ -511,6 +734,65 @@ conversation:
 See [R24](inspirations.md#r24-scannable-message-rows-and-quick-actions) for the
 reasoning and boundary.
 
+#### Thread presentation (proposed)
+
+Threads follow the Aqua Mail reference used for R24: a collapsed thread takes
+one row showing its latest message, and an open thread shows a header with its
+messages beneath it.
+
+```text
+[ ] Make docking panels easier: "Position Panel"      03:57   open thread
+    2 messages                                                 (header)
+  | Re: Make docking panels easier            mike: Inbox  9.4 kB
+  | Arkarit                                               03:57
+  | Re: Make docking panels easier            mike: Inbox  7.6 kB
+  | Arkarit                                               03:57
+2   MISSING CHILD ALERT reported in your area  mike: Inbox  143 kB   collapsed
+    Alerts in Lynbrook                                    22:45   thread
+```
+
+- **Collapsed thread:** one row shows the thread's latest message: its sender,
+  subject, preview, time, account and folder, and size. A small badge at the
+  leading edge shows how many messages the thread has. The thread sorts by its
+  latest message, so a new reply moves it to the right place in the list and its
+  date group.
+- **Open thread:** a header row shows the thread's subject, "N messages", and
+  the latest time, on a highlighted background with a checkbox that selects the
+  whole thread. Each message follows as its own indented row, keeping its own
+  account, folder, size, and state, with a vertical bar along the leading edge
+  that marks which rows belong to the thread. Messages follow the list's sort
+  order.
+- **Opening and closing:** clicking the badge or the header, or the inherited
+  Expand and Collapse Thread keys (`.` and `,`), opens and closes a thread.
+  Enter on the header opens or closes it; Enter on a message keeps its column
+  meaning and opens the thread in the preview. Opening a thread never marks its
+  messages read.
+- **State:** the collapsed row shows the thread as unread, flagged, or with
+  attachments when any of its messages is. The badge can show the unread count
+  beside the total, such as "2/5".
+- **Accessibility:** the badge, highlight, and bar always have text equivalents.
+  A collapsed row's accessible name includes "thread, 5 messages, 2 unread", and
+  the header's includes "expanded". Colors follow the theme's accent and
+  selection colors and are never the only cue.
+- **Classic:** a **Thread rows** setting offers Latest message, the default
+  described here, or **Classic**, where the thread's first message leads the
+  collapsed row as in the inherited message list.
+- **Selection:** the header's checkbox selects every message in the thread, as
+  **Select Thread** does. The header is not a message: actions on it apply to
+  the selected messages, and next and previous message commands skip it.
+
+Other row details in the reference are optional parts of the R24 row: the
+account and folder label tinted with the account color, the message size, and a
+sender avatar with initials. Avatars use only local address-book photos unless
+the user turns on a remote image service.
+
+The inherited message list already sorts threads by their latest message
+(`Aggregation::MostRecentMessage`) and can show the folder, size, and most
+recent date in a row. It still shows the thread's first message as the collapsed
+row and has no thread message count. Showing the latest message, the count
+badge, the header row, and the bar needs messagelib theme and delegate work,
+proposed upstream first like the quick-search changes.
+
 #### Folder roles and navigation (proposed)
 
 - Recognize Inbox, Drafts, Sent, Archive, Junk, and Trash, plus All Mail and
@@ -584,6 +866,8 @@ Search field:
 - Wherever it sits, the field searches the current message list, including the
   current mail tab when tabs are on. It keeps its own typing, Escape,
   completion, and clear behavior, and Find still focuses it.
+- A **Classic** placement puts the field and the status buttons back together in
+  one row above the message list, as in the inherited interface.
 - **Restore Default** puts the field back above the message list without
   clearing the current search.
 
@@ -715,13 +999,13 @@ boundary. Folder mapping for Spam and Junk is covered under
 #### Follow-up, snooze, and command palette (proposed)
 
 - Let the user flag a message for follow-up or snooze it until a chosen time.
-  Snoozed messages stay in the pinned Snoozed folder rather than a separate
-  deferred-mail location.
+  Snoozed messages appear in **Snoozed items** under the pinned Snoozed section
+  rather than a separate deferred-mail location.
 - Follow-up reminders reuse the reminder rules in
   [R06](inspirations.md#r06-actionable-task-lists-and-reminders) and need no
   task or calendar account.
-- A snoozed message that cannot return at its time stays in Snoozed, with the
-  reason shown.
+- A snoozed message that cannot return at its time stays in Snoozed items, with
+  the reason shown.
 - Offer a command palette that lists actions by name with their shortcuts. It
   shows only the actions valid in the current context and complements the menus
   and shortcuts.
@@ -731,6 +1015,54 @@ boundary. Folder mapping for Spam and Junk is covered under
 
 See [R27](inspirations.md#r27-command-discovery-follow-up-and-snooze) for the
 reasoning and boundary.
+
+#### Snoozed folders (proposed)
+
+The pinned Snoozed section holds three folders, in this order; its count is
+Snoozed items plus Queued:
+
+```text
+[z] Snoozed                         16  v
+      Snoozed items                 12
+      Queued                         4
+      Archived                      38
+```
+
+- **Snoozed items** lists messages that are snoozed now, with each one's wake-up
+  time. It replaces the section's **Open Snoozed** button and keeps its
+  behavior: selecting it shows the same messages. **Wake Up Now** and
+  **Unsnooze** return a message to its folder at once. A message that could not
+  return at its time stays here with the reason.
+- **Queued** lists messages scheduled to be snoozed that are not snoozed yet: a
+  snooze set to start at a later time, such as "from 6 PM until Monday 9 AM",
+  and a snooze waiting to be applied, for example while the snooze agent is
+  unavailable. Each row shows when the snooze starts and ends. **Snooze Now**
+  starts it at once, and **Cancel Snooze** removes it without changing the
+  message. When its start time comes, the message moves to Snoozed items.
+- **Archived** lists messages whose snooze has ended, newest first, with when
+  they were snoozed and when they returned, so returned mail is easy to find
+  again. It is a history view, not an archive folder: the messages stay in their
+  own folders, and **Show in Folder** opens them there. Entries are kept for a
+  period the user chooses, 30 days by default, and **Clear History** empties the
+  list without touching any message.
+
+Rules:
+
+- All three are views over messages in their own folders. Snoozing, queueing, or
+  archiving never copies or moves mail between accounts, and each row names its
+  account and folder.
+- The Snoozed header counts Snoozed items and Queued. Archived is left out,
+  because its messages are already counted in their own folders.
+- Deleting or moving a message removes it from these views; it never deletes the
+  message from its folder unless the user deletes it there.
+- The three are the section's folders in the accordion and the **Classic** tree
+  alike, and follow the same keyboard and selection rules as other folders.
+
+The inherited snooze agent creates one virtual Snoozed collection that links
+snoozed messages, and the inherited Snooze menu snoozes at once. The plan is to
+make Snoozed a parent with three virtual child collections, adding scheduled
+snoozes and a history to the agent. Existing snoozed links move into Snoozed
+items once per profile, without changing any wake-up time.
 
 #### Contact history and attachment search (proposed)
 
@@ -1036,8 +1368,11 @@ for sources and boundaries.
 - **KDE integration:** Prefer supported KDE services, Plasma Activities and
   standard file/`mailto:` handoffs. Optional integrations must degrade clearly;
   keep app data separately owned.
-- **Nextcloud:** Evaluate explicit file and share-link workflows. No hidden
-  upload, mandatory account or second synchronization engine.
+- **Nextcloud:** Offer optional Nextcloud calendar, tasks, contacts, notes, and
+  news, kept locally through Akonadi, plus explicit file and share-link
+  workflows; opus-fm keeps file browsing. See the
+  [Nextcloud plan](../integrations/nextcloud.md). No hidden upload, mandatory
+  account or second synchronization engine.
 - **App suite:** Consider opt-in theme/keymap exchange and file-to-mail
   handoffs. Use documented contracts; never access a companion app's private
   config or store.
@@ -1092,13 +1427,15 @@ Deliver the proposed shell in this order:
 
 ## Tracking
 
-[Roadmap](../ROADMAP.md) | [Product scope](scope.md) |
-[Inspirations](inspirations.md) | [Architecture](../development/architecture.md)
-| [Testing](../testing/README.md) |
+[Roadmap](../ROADMAP.md) | [Global milestone](../ROADMAP.md#m00-global) |
+[Product scope](scope.md) | [Inspirations](inspirations.md) |
+[Architecture](../development/architecture.md) |
+[Workspace layout](../development/layout.md) | [Testing](../testing/README.md) |
 [Calendar interface planning](https://github.com/mikepadiernos/opus-mc/issues/7)
 | [Workspace milestone](../ROADMAP.md#m07-workspace) |
 [Notes milestone](../ROADMAP.md#m05-notes) |
 [Tasks milestone](../ROADMAP.md#m06-tasks) |
 [Integrations milestone](../ROADMAP.md#m08-integrations) |
+[Nextcloud](../integrations/nextcloud.md) |
 [Refinements milestone](../ROADMAP.md#m09-refinements) |
 [Impresario carryover](../parity/plasma-impresario.md)
