@@ -28,6 +28,8 @@
 
 #include <KMime/Message>
 
+#include <akonadi/qtest_akonadi.h>
+
 #include <QEventLoop>
 #include <QLabel>
 #include <QProcess>
@@ -142,8 +144,9 @@ std::shared_ptr<KMime::Message> createItem(const KIdentityManagementCore::Identi
 KMComposerWinTest::KMComposerWinTest(QObject *parent)
     : QObject(parent)
 {
-    QStandardPaths::setTestModeEnabled(true);
-    qputenv("KDEHOME", QFile::encodeName(QDir::homePath() + "/.qttest"_L1).constData());
+    // akonaditest provides isolated XDG directories and the server socket;
+    // QStandardPaths test mode would hide them.
+    AkonadiTest::checkTestIsIsolated();
 
     const QDir genericDataLocation(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation));
     QDir gnupgHomeData(QLatin1StringView(TEST_DATA_DIR) + u"/gnupg"_s);
