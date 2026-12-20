@@ -14,7 +14,9 @@ from pathlib import Path
 def project_data(destination, data_home, payload, policy_file, sources):
     for path in (destination, data_home, payload, policy_file, *sources):
         if not path.is_absolute() or ":" in str(path):
-            raise ValueError(f"runtime data paths must be absolute without colons: {path}")
+            raise ValueError(
+                f"runtime data paths must be absolute without colons: {path}"
+            )
     if any((data_home / "akonadi/agents").glob("*.desktop")):
         raise ValueError("desktop runtime cannot use profile-local agent metadata")
     if not destination.is_dir() or any(destination.iterdir()):
@@ -29,7 +31,10 @@ def project_data(destination, data_home, payload, policy_file, sources):
             or not isinstance(agent.get("private"), bool)
             or not isinstance(agent.get("disabled", False), bool)
         ):
-            raise ValueError(f"invalid desktop runtime agent policy entry: {name}")
+            # ValueError, not TypeError: main() reports it as a clean error.
+            raise ValueError(  # noqa: TRY004
+                f"invalid desktop runtime agent policy entry: {name}"
+            )
     views = []
     for index, source in enumerate(sources):
         view = destination / str(index)
@@ -39,7 +44,9 @@ def project_data(destination, data_home, payload, policy_file, sources):
             continue
         for entry in source.iterdir():
             if entry.name != "akonadi":
-                (view / entry.name).symlink_to(entry, target_is_directory=entry.is_dir())
+                (view / entry.name).symlink_to(
+                    entry, target_is_directory=entry.is_dir()
+                )
                 continue
             akonadi = view / "akonadi"
             akonadi.mkdir()
@@ -62,9 +69,10 @@ def project_data(destination, data_home, payload, policy_file, sources):
                 config.optionxform = str
                 config.read_string(descriptor.read_text())
                 desktop = config["Desktop Entry"]
-                if desktop.get("Exec") != allowed["id"] or desktop.get(
-                    "X-Akonadi-Identifier"
-                ) != allowed["id"]:
+                if (
+                    desktop.get("Exec") != allowed["id"]
+                    or desktop.get("X-Akonadi-Identifier") != allowed["id"]
+                ):
                     raise ValueError(
                         f"unexpected agent executable or identity: {descriptor}"
                     )
@@ -97,5 +105,8 @@ if __name__ == "__main__":
     try:
         main()
     except (OSError, ValueError, KeyError, configparser.Error) as error:
-        print(f"opus-mc: cannot prepare the desktop runtime data: {error}", file=sys.stderr)
+        print(
+            f"opus-mc: cannot prepare the desktop runtime data: {error}",
+            file=sys.stderr,
+        )
         sys.exit(1)
