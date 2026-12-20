@@ -158,6 +158,29 @@ Sidebar presentation is implemented in #117, with offscreen tests
   default sidebar action uses a `-symbolic` Breeze icon. With labels off, each
   button keeps its accessible name and tooltip.
 
+The Settings window's page list follows the same rules, implemented in #139 with
+offscreen tests (`settingspagelisttest`) and not yet verified in a real Plasma
+session:
+
+- `KMail::SettingsPageList` sets its own item delegate on `ConfigureDialog`'s
+  page view through the public `KPageView::setItemDelegate()`. Page icons from
+  plugin metadata are drawn as `-symbolic` theme icons, mapping
+  `accessories-text-editor` and `preferences-desktop-theme`, which have no
+  symbolic variant, to `document-edit-symbolic` and
+  `preferences-desktop-theme-global-symbolic`.
+- The default is 16 px icons without labels; 22 and 32 px and labels beside the
+  icons are offered from the list's context menu and from **Appearance > Layout
+  > Settings Sidebar**, with **Restore Default**. Without labels, each page
+  > shows its name as a tooltip and keeps its accessible name, and the list
+  > stays wide enough for the search field.
+- **Classic page list** restores KDE's own delegate and icon size, as the
+  [Classic naming](../philosophy/design.md#classic-naming) rule requires; the
+  Opus MC choices are kept for switching back.
+- A presentation change re-lays out the existing list: the current page, the
+  search filter, and unsaved page edits are kept. Right-clicking a page opens
+  the menu without opening the page. The choice is saved in the application
+  configuration (`Settings Page List` group).
+
 KDE's toolbar machinery already provides much of the customization above:
 **Configure Toolbars** adds, removes, and reorders buttons and separators, and
 its **Defaults** button restores this set. The toolbar's context menu changes

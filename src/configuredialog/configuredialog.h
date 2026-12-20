@@ -12,6 +12,10 @@
 #include <KCMultiDialog>
 
 class QHideEvent;
+namespace KMail
+{
+class SettingsPageList;
+}
 
 class ConfigureDialog : public KCMultiDialog
 {
@@ -38,4 +42,7 @@ protected Q_SLOTS:
      * Saves the GlobalSettings stuff before passing on to KCMultiDialog.
      */
     void slotOk();
+
+private:
+    KMail::SettingsPageList *mPageList = nullptr;
 };

@@ -111,7 +111,10 @@ private: // data
     QButtonGroup *mFavoriteFoldersViewGroup = nullptr;
     QCheckBox *mFolderQuickSearchCB = nullptr;
     KMail::SidebarSettingsWidget *mSidebarSettings = nullptr;
+    KMail::SidebarSettingsWidget *mSettingsPageListSettings = nullptr;
+    QCheckBox *mSettingsPageListClassic = nullptr;
     bool mSidebarChanged = false;
+    bool mSettingsPageListChanged = false;
 };
 
 class AppearancePageHeadersTab : public ConfigModuleTab

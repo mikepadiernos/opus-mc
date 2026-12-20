@@ -9,6 +9,7 @@
 #include <PimCommon/ConfigureImmutableWidgetUtils>
 using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include "configuredialog/colorlistbox.h"
+#include "configuredialog/settingspagelist.h"
 #include "configuredialog/sidebarsettingswidget.h"
 #include "kmkernel.h"
 #include <KLineEditEventHandler>
@@ -549,6 +550,27 @@ AppearancePageLayoutTab::AppearancePageLayoutTab(QWidget *parent)
         mSidebarChanged = true;
         slotEmitChanged();
     });
+
+    auto settingsListGroup = new QGroupBox(i18nc("@title:group", "Settings Sidebar"), this);
+    auto settingsListLayout = new QVBoxLayout(settingsListGroup);
+    mSettingsPageListSettings = new KMail::SidebarSettingsWidget(KMail::SettingsPageList::iconSizes(),
+                                                                 KMail::SettingsPageList::defaultIconSize,
+                                                                 KMail::SettingsPageList::defaultShowLabels,
+                                                                 settingsListGroup);
+    settingsListLayout->addWidget(mSettingsPageListSettings);
+    mSettingsPageListClassic = new QCheckBox(i18nc("@option:check", "Classic page list"), settingsListGroup);
+    mSettingsPageListClassic->setToolTip(i18nc("@info:tooltip", "Large full-colour icons with names below them, as in KMail"));
+    settingsListLayout->addWidget(mSettingsPageListClassic);
+    formLayout->addRow(settingsListGroup);
+    connect(mSettingsPageListClassic, &QCheckBox::toggled, this, [this](bool classic) {
+        mSettingsPageListSettings->setEnabled(!classic);
+        mSettingsPageListChanged = true;
+        slotEmitChanged();
+    });
+    connect(mSettingsPageListSettings, &KMail::SidebarSettingsWidget::changed, this, [this]() {
+        mSettingsPageListChanged = true;
+        slotEmitChanged();
+    });
 }
 
 void AppearancePageLayoutTab::doLoadOther()
@@ -586,11 +608,21 @@ void AppearancePageLayoutTab::doLoadOther()
     if (sidebar) {
         mSidebarSettings->setValues(KMail::SidebarPresentation::iconSize(sidebar), KMail::SidebarPresentation::showsLabels(sidebar));
     }
+
+    mSettingsPageListChanged = false;
+    mSettingsPageListSettings->setValues(KMail::SettingsPageList::savedIconSize(), KMail::SettingsPageList::savedShowLabels());
+    {
+        const QSignalBlocker blocker(mSettingsPageListClassic);
+        mSettingsPageListClassic->setChecked(KMail::SettingsPageList::savedClassic());
+    }
+    mSettingsPageListSettings->setEnabled(!mSettingsPageListClassic->isChecked());
 }
 
 void AppearancePageLayoutTab::doResetToDefaultsOther()
 {
     mSidebarSettings->restoreDefaults();
+    mSettingsPageListSettings->restoreDefaults();
+    mSettingsPageListClassic->setChecked(KMail::SettingsPageList::defaultClassic);
 }
 
 void AppearancePageLayoutTab::save()
@@ -607,6 +639,12 @@ void AppearancePageLayoutTab::save()
     if (mSidebarChanged) {
         KMail::SidebarPresentation::apply(sidebarWindow(), mSidebarSettings->iconSize(), mSidebarSettings->showLabels());
         mSidebarChanged = false;
+    }
+    // The Settings window reloads its page list after Apply.
+    if (mSettingsPageListChanged) {
+        KMail::SettingsPageList::save(mSettingsPageListSettings->iconSize(), mSettingsPageListSettings->showLabels());
+        KMail::SettingsPageList::saveClassic(mSettingsPageListClassic->isChecked());
+        mSettingsPageListChanged = false;
     }
 }
 

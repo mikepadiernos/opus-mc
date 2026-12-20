@@ -19,23 +19,19 @@ using namespace Qt::Literals::StringLiterals;
 
 namespace KMail
 {
-namespace
-{
-QString iconSizeText(int size)
-{
-    if (size == SidebarPresentation::defaultIconSize) {
-        return i18nc("@item:inlistbox icon size in pixels", "%1 px (default)", size);
-    }
-    return i18nc("@item:inlistbox icon size in pixels", "%1 px", size);
-}
-} // namespace
-
 SidebarSettingsWidget::SidebarSettingsWidget(QWidget *parent)
+    : SidebarSettingsWidget(SidebarPresentation::iconSizes(), SidebarPresentation::defaultIconSize, SidebarPresentation::defaultShowLabels, parent)
+{
+}
+
+SidebarSettingsWidget::SidebarSettingsWidget(const QList<int> &sizes, int defaultSize, bool defaultShowLabels, QWidget *parent)
     : QWidget(parent)
     , mIconSize(new QComboBox(this))
     , mShowLabels(new QCheckBox(i18nc("@option:check", "Show labels beside icons"), this))
     , mRestoreDefault(new QPushButton(i18nc("@action:button", "Restore Default"), this))
     , mUnavailable(new QLabel(i18nc("@info", "Open the main window to change its sidebar."), this))
+    , mDefaultIconSize(defaultSize)
+    , mDefaultShowLabels(defaultShowLabels)
 {
     auto layout = new QFormLayout(this);
     layout->setContentsMargins({});
@@ -45,7 +41,7 @@ SidebarSettingsWidget::SidebarSettingsWidget(QWidget *parent)
     mUnavailable->hide();
     layout->addRow(mUnavailable);
 
-    for (const int size : SidebarPresentation::iconSizes()) {
+    for (const int size : sizes) {
         mIconSize->addItem(iconSizeText(size), size);
     }
     mIconSize->setToolTip(i18nc("@info:tooltip", "Size of the icons on the main window sidebar"));
@@ -54,11 +50,12 @@ SidebarSettingsWidget::SidebarSettingsWidget(QWidget *parent)
     mShowLabels->setToolTip(i18nc("@info:tooltip", "Show each button's name beside its icon"));
     layout->addRow(nullptr, mShowLabels);
 
-    mRestoreDefault->setToolTip(i18nc("@info:tooltip", "Use %1 px icons without labels", SidebarPresentation::defaultIconSize));
+    mRestoreDefault->setToolTip(mDefaultShowLabels ? i18nc("@info:tooltip", "Use %1 px icons with labels", mDefaultIconSize)
+                                                   : i18nc("@info:tooltip", "Use %1 px icons without labels", mDefaultIconSize));
     layout->addRow(nullptr, mRestoreDefault);
 
-    selectIconSize(SidebarPresentation::defaultIconSize);
-    mShowLabels->setChecked(SidebarPresentation::defaultShowLabels);
+    selectIconSize(mDefaultIconSize);
+    mShowLabels->setChecked(mDefaultShowLabels);
     updateRestoreDefault();
 
     connect(mIconSize, &QComboBox::currentIndexChanged, this, [this]() {
@@ -95,10 +92,10 @@ bool SidebarSettingsWidget::showLabels() const
 
 void SidebarSettingsWidget::restoreDefaults()
 {
-    if (iconSize() == SidebarPresentation::defaultIconSize && showLabels() == SidebarPresentation::defaultShowLabels) {
+    if (iconSize() == mDefaultIconSize && showLabels() == mDefaultShowLabels) {
         return;
     }
-    setValues(SidebarPresentation::defaultIconSize, SidebarPresentation::defaultShowLabels);
+    setValues(mDefaultIconSize, mDefaultShowLabels);
     Q_EMIT changed();
 }
 
@@ -108,6 +105,14 @@ void SidebarSettingsWidget::setSidebarAvailable(bool available)
     mShowLabels->setEnabled(available);
     mUnavailable->setVisible(!available);
     updateRestoreDefault();
+}
+
+QString SidebarSettingsWidget::iconSizeText(int size) const
+{
+    if (size == mDefaultIconSize) {
+        return i18nc("@item:inlistbox icon size in pixels", "%1 px (default)", size);
+    }
+    return i18nc("@item:inlistbox icon size in pixels", "%1 px", size);
 }
 
 void SidebarSettingsWidget::selectIconSize(int size)
@@ -127,7 +132,7 @@ void SidebarSettingsWidget::selectIconSize(int size)
 
 void SidebarSettingsWidget::updateRestoreDefault()
 {
-    const bool atDefaults = iconSize() == SidebarPresentation::defaultIconSize && showLabels() == SidebarPresentation::defaultShowLabels;
+    const bool atDefaults = iconSize() == mDefaultIconSize && showLabels() == mDefaultShowLabels;
     mRestoreDefault->setEnabled(mIconSize->isEnabled() && !atDefaults);
 }
 } // namespace KMail
