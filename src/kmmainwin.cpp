@@ -8,9 +8,12 @@
 
 #include "kmmainwin.h"
 #include "config-kmail.h"
+#include "kmail_debug.h"
 #include "kmmainwidget.h"
 #include "tag/tagactionmanager.h"
 #include "util.h"
+#include "widgets/maintoolbaractions.h"
+#include <Libkdepim/ProgressManager>
 #include <Libkdepim/ProgressStatusBarWidget>
 #include <Libkdepim/StatusbarProgressWidget>
 #include <PimCommon/BroadcastStatus>
@@ -33,15 +36,19 @@
 #include <KStandardAction>
 #include <KToggleFullScreenAction>
 #include <KXMLGUIFactory>
+#include <MailCommon/FolderTreeView>
 #include <QMenuBar>
 
 #include <QDate>
 #include <QFontDatabase>
+#include <QIcon>
 #include <QLabel>
 #include <QMenu>
 #include <QPointer>
 #include <QToolButton>
 #include <QVBoxLayout>
+
+#include <algorithm>
 
 // signal handler for SIGINT & SIGTERM
 #ifdef Q_OS_UNIX
@@ -111,6 +118,8 @@ KMMainWin::KMMainWin(QWidget *)
     mShowMenuBarAction = KStandardAction::showMenubar(this, &KMMainWin::slotToggleMenubar, actionCollection());
     if (menuBar()) {
         mHamburgerMenu = KStandardAction::hamburgerMenu(nullptr, nullptr, actionCollection());
+        // The sidebar uses symbolic icons only; see the toolbar contract.
+        mHamburgerMenu->setIcon(QIcon::fromTheme(u"application-menu-symbolic"_s));
         mHamburgerMenu->setShowMenuBarAction(mShowMenuBarAction);
         mHamburgerMenu->setMenuBar(menuBar());
         connect(mHamburgerMenu, &KHamburgerMenu::aboutToShowMenu, this, [this]() {
@@ -123,6 +132,7 @@ KMMainWin::KMMainWin(QWidget *)
     }
 
     KStandardActions::quit(this, &KMMainWin::slotQuit, actionCollection());
+    setupMainToolBarActions();
     createGUI(u"kmmainwin.rc"_s);
 
     // must be after createGUI, otherwise e.g toolbar settings are not loaded
@@ -263,11 +273,53 @@ void KMMainWin::slotUpdateGui()
 
     createGUI(u"kmmainwin.rc"_s);
     applyMainWindowSettings(stateConfigGroup());
+    if (mMainToolBarActions) {
+        mMainToolBarActions->refreshWrappedActions();
+    }
 
     // plug dynamically created actions again
     mKMMainWidget->initializeFilterActions(false);
     mKMMainWidget->tagActionManager()->createActions();
     // FIXME mKMMainWidget->initializePluginActions();
+}
+
+void KMMainWin::setupMainToolBarActions()
+{
+    // Registered before createGUI() so kmmainwin.rc can place them. The
+    // inherited actions stay in the collection, so Configure Toolbars still
+    // offers them even though the default toolbar no longer shows them.
+    mMainToolBarActions = new KMail::MainToolBarActions(actionCollection(), this);
+    mMainToolBarActions->setDebugLoggingEnabled(KMAIL_LOG().isDebugEnabled());
+
+    connect(mMainToolBarActions, &KMail::MainToolBarActions::featureRequested, this, [this](KMail::MainToolBarActions::Feature feature) {
+        // Activating a feature focuses its primary column; Mail is the only
+        // workspace so far.
+        if (feature == KMail::MainToolBarActions::Feature::Mail) {
+            if (auto view = mKMMainWidget->folderTreeView()) {
+                view->setFocus(Qt::ShortcutFocusReason);
+            }
+        }
+    });
+    connect(mMainToolBarActions, &KMail::MainToolBarActions::activitiesRequested, this, []() {
+        KPIM::ProgressManager::emitShowProgressDialog();
+    });
+
+    // Count top-level operations for the Activities entry; children belong to
+    // an operation already counted.
+    auto progressManager = KPIM::ProgressManager::instance();
+    mActiveOperationCount = progressManager->isEmpty() ? 0 : 1;
+    mMainToolBarActions->setActiveOperationCount(mActiveOperationCount);
+    connect(progressManager, &KPIM::ProgressManager::progressItemAdded, this, [this](KPIM::ProgressItem *item) {
+        if (!item->parent()) {
+            mMainToolBarActions->setActiveOperationCount(++mActiveOperationCount);
+        }
+    });
+    connect(progressManager, &KPIM::ProgressManager::progressItemCompleted, this, [this, progressManager](KPIM::ProgressItem *item) {
+        if (!item->parent()) {
+            mActiveOperationCount = progressManager->isEmpty() ? 0 : std::max(0, mActiveOperationCount - 1);
+            mMainToolBarActions->setActiveOperationCount(mActiveOperationCount);
+        }
+    });
 }
 
 void KMMainWin::applyDefaultMainToolBarPlacement()

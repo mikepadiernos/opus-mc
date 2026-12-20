@@ -16,6 +16,10 @@ class KToggleAction;
 class QLabel;
 class KHamburgerMenu;
 class KToggleFullScreenAction;
+namespace KMail
+{
+class MainToolBarActions;
+}
 namespace KPIM
 {
 class ProgressStatusBarWidget;
@@ -57,6 +61,7 @@ private:
     KMAIL_NO_EXPORT void slotToggleMenubar(bool dontShowWarning);
     KMAIL_NO_EXPORT void updateHamburgerMenu();
     KMAIL_NO_EXPORT void applyDefaultMainToolBarPlacement();
+    KMAIL_NO_EXPORT void setupMainToolBarActions();
     KMAIL_NO_EXPORT void slotShortcutSaved();
     KMAIL_NO_EXPORT void slotFullScreen(bool t);
     KPIM::ProgressStatusBarWidget *mProgressBar = nullptr;
@@ -65,5 +70,7 @@ private:
     QLabel *const mMessageLabel;
     KHamburgerMenu *mHamburgerMenu = nullptr;
     KToggleFullScreenAction *mShowFullScreenAction = nullptr;
+    KMail::MainToolBarActions *mMainToolBarActions = nullptr;
+    int mActiveOperationCount = 0;
     bool mReallyClose = false;
 };

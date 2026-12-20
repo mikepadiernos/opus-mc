@@ -50,6 +50,11 @@ void CollectionSwitcherTreeView::keyPressEvent(QKeyEvent *event)
     if (event->key() == Qt::Key_Escape) {
         event->accept();
         hide();
+    } else if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
+        // Opened from a menu there is no Ctrl release to confirm the choice.
+        event->accept();
+        Q_EMIT collectionSelected(selectionModel()->currentIndex());
+        hide();
     } else {
         QTreeView::keyPressEvent(event);
     }
