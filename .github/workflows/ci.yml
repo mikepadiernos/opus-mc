@@ -74,18 +74,24 @@ jobs:
       - name: Build
         run: cmake --build build
 
+      # Tests run as an unprivileged user, as on a developer machine:
+      # QtWebEngine will not start as root without disabling its sandbox, and
+      # the installer refuses to change a desktop user's defaults as root.
+      - name: Create test user
+        run: |
+          useradd --create-home builder
+          chown -R builder: build
+
       - name: Tests
         env:
           QT_QPA_PLATFORM: offscreen
         run: >-
-          cd build && dbus-run-session -- ctest --output-on-failure
+          cd build && runuser -u builder -- env HOME=/home/builder
+          dbus-run-session -- ctest --output-on-failure
           --no-tests=error --timeout 300
 
-      # The installer refuses to change a desktop user's defaults as root, so
-      # these run as an unprivileged user.
       - name: Installer and runtime script tests
         run: |
-          useradd --create-home builder
-          runuser -u builder -- bash tests/install-test.sh
-          runuser -u builder -- python3 -m unittest discover -s tests -p test_default_mail.py
-          runuser -u builder -- python3 -m unittest discover -s tests -p test_runtime_data.py
+          runuser -u builder -- env HOME=/home/builder bash tests/install-test.sh
+          runuser -u builder -- env HOME=/home/builder python3 -m unittest discover -s tests -p test_default_mail.py
+          runuser -u builder -- env HOME=/home/builder python3 -m unittest discover -s tests -p test_runtime_data.py
