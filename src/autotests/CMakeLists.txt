@@ -134,6 +134,33 @@ target_link_libraries(
 add_test(NAME maintoolbaractionstest COMMAND maintoolbaractionstest)
 ecm_mark_as_test(maintoolbaractionstest)
 
+add_executable(
+    sidebarpresentationtest
+    sidebarpresentationtest.cpp
+    ../configuredialog/sidebarsettingswidget.cpp
+    ../configuredialog/sidebarsettingswidget.h
+    ../widgets/maintoolbaractions.cpp
+    ../widgets/maintoolbaractions.h
+    ../widgets/sidebarpresentation.cpp
+    ../widgets/sidebarpresentation.h
+)
+target_compile_definitions(
+    sidebarpresentationtest
+    PRIVATE
+        KMMAINWIN_RC_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../kmmainwin.rc"
+)
+target_link_libraries(
+    sidebarpresentationtest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::WidgetsAddons
+    KF6::XmlGui
+)
+add_test(NAME sidebarpresentationtest COMMAND sidebarpresentationtest)
+ecm_mark_as_test(sidebarpresentationtest)
+
 ########### dbus test ###############
 add_executable(
     displaymessageformatactionmenutest

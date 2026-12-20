@@ -136,6 +136,22 @@ The default button set is implemented in #111, with offscreen tests
   stay registered: **Configure Toolbars** lists them under available actions.
   User-chosen filter, tag, and plugin buttons keep their place.
 
+Sidebar presentation is implemented in #117, with offscreen tests
+(`sidebarpresentationtest`); it is not yet verified in a real Plasma session:
+
+- **Settings > Appearance > Layout > Sidebar** offers the icon size (16 to 64
+  px, plus any size chosen from the context menu), **Show labels beside icons**,
+  and **Restore Default** (32 px, labels off).
+- `KMail::SidebarPresentation` edits the same `KToolBar` icon size and text
+  position as the toolbar context menu and saves the window state at once, so an
+  XMLGUI rebuild or a restart keeps the choice. A value equal to the
+  `kmmainwin.rc` default is stored as no override. Placement is never changed.
+- Settings applies only a changed choice; a text style chosen in the context
+  menu, such as text under icons, is kept unless labels are turned off.
+- `MainToolBarActions` gives the hamburger menu its symbolic icon, so every
+  default sidebar action uses a `-symbolic` Breeze icon. With labels off, each
+  button keeps its accessible name and tooltip.
+
 KDE's toolbar machinery already provides much of the customization above:
 **Configure Toolbars** adds, removes, and reorders buttons and separators, and
 its **Defaults** button restores this set. The toolbar's context menu changes

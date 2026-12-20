@@ -117,10 +117,10 @@ are planning estimates, not commitments:
        UI in a disposable desktop session.
      - Verify uninstall restores defaults without overriding later user
        preferences.
-  2. **Sidebar icons and labels** (P1, S): set one presentation for the main
-     toolbar sidebar that every feature shares. Build on `KToolBar`'s existing
-     text-position and icon-size settings rather than a custom control, and save
-     the choices in the app-owned profile.
+  2. **Sidebar icons and labels** (P1, S; [#117]): set one presentation for the
+     main toolbar sidebar that every feature shares. Build on `KToolBar`'s
+     existing text-position and icon-size settings rather than a custom control,
+     and save the choices in the app-owned profile.
      - Symbolic icons are mandatory. Every sidebar action uses a `-symbolic`
        theme icon at every size and docking position, recolored with the Plasma
        color scheme. A missing symbolic icon is a defect to fix, not a reason to
@@ -135,6 +135,10 @@ are planning estimates, not commitments:
        resizing the sidebar never resets the others.
      - Test that every sidebar action resolves a symbolic icon, and that labels
        and size survive restart and XMLGUI rebuilds.
+     - Implemented in [#117] with offscreen tests (`sidebarpresentationtest`): a
+       **Sidebar** group in Settings > Appearance > Layout edits the same
+       `KToolBar` settings as the context menu. Verify in a real Plasma session,
+       with right-to-left and long translated labels.
   3. **Settings sidebar icons and labels** (P1, S): apply the same presentation
      rules to the Settings window's page sidebar. Reuse the inherited
      `KCMultiDialog` page view (`ConfigureDialog` and `GpgSettingsDialog`, List
@@ -1664,3 +1668,4 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#88]: https://github.com/mikepadiernos/opus-mc/issues/88
 [#89]: https://github.com/mikepadiernos/opus-mc/issues/89
 [#111]: https://github.com/mikepadiernos/opus-mc/issues/111
+[#117]: https://github.com/mikepadiernos/opus-mc/issues/117
