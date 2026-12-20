@@ -10,8 +10,8 @@ live KDE session.
 The account configuration page launches the separately installed `accountwizard`
 application; KMail reports an error if that executable is missing. This
 repository does not provide verified provider-specific setup steps. See the
-[launcher](../src/util.cpp) and
-[account configuration page](../src/configuredialog/configureaccountpage.cpp).
+[launcher](../../src/util.cpp) and
+[account configuration page](../../src/configuredialog/configureaccountpage.cpp).
 
 ## Message safety
 
@@ -20,7 +20,7 @@ own UI warns that rendering HTML increases exposure to renderer security issues,
 recommends preferring plain text, and allows a folder-level override. Loading
 external references from the Internet is separately configurable; the UI
 describes it as disabled by default. See the
-[security settings UI](../src/ui/securitypagegeneraltab.ui).
+[security settings UI](../../src/ui/securitypagegeneraltab.ui).
 
 ### Message format tabs
 
@@ -39,25 +39,25 @@ messages. These are configurable controls, so do not assume a warning is enabled
 for every identity or installation. The same page explains that storing sent
 messages encrypted can make them unreadable if a required certificate expires;
 review that setting against your retention and recovery needs. See the
-[encryption settings UI](../src/ui/securitypageencryptiontab.ui).
+[encryption settings UI](../../src/ui/securitypageencryptiontab.ui).
 
 ## Deletion and folder archives
 
 When message-deletion confirmation is enabled, KMail's confirmation warns that
 deleted messages cannot be restored. Treat deletion as permanent unless you have
 independently verified a recoverable copy. The warning is implemented in the
-[message deletion flow](../src/kmmainwidget.cpp).
+[message deletion flow](../../src/kmmainwidget.cpp).
 
 KMail also warns that removing attachments from a cryptographically signed
 message invalidates its signature. Preserve the original message when its
-signature matters; see the [attachment deletion flow](../src/kmmainwidget.cpp).
+signature matters; see the [attachment deletion flow](../../src/kmmainwidget.cpp).
 
 The **Archive Folder** dialog writes a local archive in ZIP, TAR, TAR.BZ2, or
 TAR.GZ format. It includes a **Delete folder and subfolders after completion**
 option when the selected folder permits deletion and recursive archiving is
 enabled. Leave that option off unless deleting the source folders is intended,
 and verify the resulting archive before relying on it. See the
-[archive dialog implementation](../src/dialog/archivefolderdialog.cpp).
+[archive dialog implementation](../../src/dialog/archivefolderdialog.cpp).
 
 ## Documentation status
 
