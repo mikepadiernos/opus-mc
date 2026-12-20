@@ -82,11 +82,11 @@ This fork does not use GitLab or KDE CI. The GitHub Actions workflow
 
 - `lint` runs every pinned pre-commit hook with
   `pre-commit run --all-files --show-diff-on-failure`.
-- `build` configures and builds on Arch Linux, runs the `ctest` suite offscreen
-  under `dbus-run-session`, except three inherited Akonadi-isolated tests
-  tracked in [#144](https://github.com/mikepadiernos/opus-mc/issues/144), and
-  runs the installer, default-mail, and runtime-data script tests as an
-  unprivileged user.
+- `build` configures and builds on Arch Linux, then, as an unprivileged user,
+  runs the `ctest` suite offscreen under `dbus-run-session`, except three
+  inherited Akonadi-isolated tests tracked in
+  [#144](https://github.com/mikepadiernos/opus-mc/issues/144), and the
+  installer, default-mail, and runtime-data script tests.
 
 Branch protection on `develop`, `review`, and `main` requires a pull request,
 resolved review conversations, and both checks to pass before it merges, and

@@ -139,19 +139,27 @@ dbus-run-session -- ctest --output-on-failure --no-tests=error --timeout 300 \
   -E '^akonadi-sqlite-(kmcomposerwintest|kmcommandstest|archivemailwidgettest)$'
 ```
 
-The excluded tests set `QStandardPaths` test mode and so leave the isolated
-Akonadi environment; `kmcommandstest` cannot reach the server socket and the
-other two crash. They fail on every run on the CI image and are tracked in
-[#144](https://github.com/mikepadiernos/opus-mc/issues/144); the other two
-Akonadi-isolated tests run. The activation tests read their worker processes'
-warnings from stderr, so they set `QT_FORCE_STDERR_LOGGING`; without a terminal
-Qt would send those warnings to the journal.
+CI runs the suite and the script tests below as an unprivileged `builder` user
+with its own home directory, as on a developer machine: QtWebEngine will not
+start as root without disabling its sandbox, and the installer and
+`packaging/default-mail.py` refuse to change a desktop user's defaults as root.
+The activation tests read their worker processes' warnings from stderr, so they
+set `QT_FORCE_STDERR_LOGGING`; without a terminal Qt would send those warnings
+to the journal.
+
+The Akonadi-isolated tests run inside `akonaditest`'s isolated directories and
+do not enable `QStandardPaths` test mode. Three of them still fail on every run
+on the CI image and are excluded until
+[#144](https://github.com/mikepadiernos/opus-mc/issues/144) is fixed:
+`kmcommandstest` does not find the composer's crypto indicator labels,
+`kmcomposerwintest` fails crypto cases and times out, and
+`archivemailwidgettest` crashes after its cases pass. The other two
+Akonadi-isolated tests run.
 
 CI then runs `tests/install-test.sh`, `tests/test_default_mail.py`, and
-`tests/test_runtime_data.py` as an unprivileged `builder` user, because the
-installer and `packaging/default-mail.py` refuse to change a desktop user's
-defaults as root. The headless KWin menu smoke test, the native-activation smoke
-test, and the private `packaging/runtime` build still run only locally.
+`tests/test_runtime_data.py`. The headless KWin menu smoke test, the
+native-activation smoke test, and the private `packaging/runtime` build still
+run only locally.
 
 Check the optional test-service configuration independently:
 
