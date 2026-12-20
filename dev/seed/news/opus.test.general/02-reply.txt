@@ -1,0 +1,10 @@
+From: Bob Example <bob@example.test>
+Newsgroups: opus.test.general
+Subject: Re: Welcome to the local test newsgroup
+Message-ID: <general-welcome-reply@opus.test>
+References: <general-welcome@opus.test>
+
+Alice Example <alice@example.test> wrote:
+> This synthetic article is the first post in opus.test.general.
+
+A synthetic reply, so the group has a two-article thread.
