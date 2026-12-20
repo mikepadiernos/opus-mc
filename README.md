@@ -197,7 +197,7 @@ toolchains. Development guidance is collected in
 - [Product scope](docs/philosophy/scope.md)
 - [Inspirations](docs/philosophy/inspirations.md)
 - [Interface design](docs/philosophy/design.md)
-- [Current user guidance](docs/user-guide.md)
+- [Current user guidance](docs/philosophy/user-guide.md)
 - [Upstream reference](docs/parity/reference.md)
 
 ## License

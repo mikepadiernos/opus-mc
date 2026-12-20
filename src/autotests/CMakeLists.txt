@@ -15,8 +15,16 @@ add_executable(
     ../applicationactivation.cpp
     ../applicationactivation.h
 )
-target_link_libraries(applicationactivationtest Qt::Test Qt::DBus)
-add_test(NAME applicationactivationtest COMMAND ${DBUS_RUN_SESSION_EXECUTABLE} -- $<TARGET_FILE:applicationactivationtest>)
+target_link_libraries(
+    applicationactivationtest
+    Qt::Test
+    Qt::DBus
+)
+add_test(
+    NAME applicationactivationtest
+    COMMAND
+        ${DBUS_RUN_SESSION_EXECUTABLE} -- $<TARGET_FILE:applicationactivationtest>
+)
 ecm_mark_as_test(applicationactivationtest)
 
 add_executable(
@@ -33,8 +41,19 @@ target_include_directories(
         ${kmail_BINARY_DIR}/agents/snoozeagent
         ${kmail_BINARY_DIR}/agents/followupreminderagent
 )
-target_link_libraries(agentactivationtest Qt::Test Qt::DBus KF6::CoreAddons KF6::I18n KPim6::AkonadiCore)
-add_test(NAME agentactivationtest COMMAND ${DBUS_RUN_SESSION_EXECUTABLE} -- $<TARGET_FILE:agentactivationtest>)
+target_link_libraries(
+    agentactivationtest
+    Qt::Test
+    Qt::DBus
+    KF6::CoreAddons
+    KF6::I18n
+    KPim6::AkonadiCore
+)
+add_test(
+    NAME agentactivationtest
+    COMMAND
+        ${DBUS_RUN_SESSION_EXECUTABLE} -- $<TARGET_FILE:agentactivationtest>
+)
 ecm_mark_as_test(agentactivationtest)
 
 add_executable(
@@ -61,7 +80,11 @@ add_executable(
 )
 add_test(NAME accentfoldericontest COMMAND accentfoldericontest)
 ecm_mark_as_test(accentfoldericontest)
-target_link_libraries(accentfoldericontest Qt::Test Qt::Widgets)
+target_link_libraries(
+    accentfoldericontest
+    Qt::Test
+    Qt::Widgets
+)
 
 add_executable(
     folderaccordiontest

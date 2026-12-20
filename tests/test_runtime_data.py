@@ -49,6 +49,7 @@ class RuntimeDataTest(unittest.TestCase):
             env=os.environ,
             text=True,
             capture_output=True,
+            check=False,
         )
         if check:
             self.assertEqual(result.returncode, 0, result.stderr)
