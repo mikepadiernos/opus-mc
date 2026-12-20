@@ -60,6 +60,15 @@ not connect to a mail server or read a real profile. Live account refresh, a
 screen-reader session, and a manual Plasma light/dark/high-contrast review
 remain unverified.
 
+`maintoolbaractionstest` covers the default main toolbar actions, order, and
+states. `sidebarpresentationtest` builds `kmmainwin.rc` in an offscreen window
+and covers symbolic Breeze icons for every default sidebar action, accessible
+names and tooltips with labels off, icon size and labels surviving an XMLGUI
+rebuild and a restart, independence from placement, Restore Default removing
+the saved overrides, a kept context-menu text style, and the Settings controls.
+Right-to-left rendering, long translated labels, and a real Plasma session
+remain unverified.
+
 `accentfoldericontest` covers folder-icon recolouring with synthetic named
 icons: folder name families, live accent changes, high-DPI and painted output,
 selected and disabled modes, preserved outlines, shading, and other hues, and
