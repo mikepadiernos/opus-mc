@@ -15,17 +15,24 @@ class QPushButton;
 namespace KMail
 {
 /**
- * Settings controls for the main toolbar sidebar: icon size, Show labels, and
+ * Settings controls for a sidebar's presentation: icon size, Show labels, and
  * Restore Default.
  *
  * The widget only holds the chosen values; the settings page applies them
- * with SidebarPresentation::apply() when the user saves.
+ * when the user saves, for example with SidebarPresentation::apply().
  */
 class SidebarSettingsWidget final : public QWidget
 {
     Q_OBJECT
 public:
+    /** Creates the controls for the main window sidebar. */
     explicit SidebarSettingsWidget(QWidget *parent = nullptr);
+
+    /**
+     * Creates the controls with @p sizes offered, in ascending order, and
+     * @p defaultSize and @p defaultShowLabels restored by Restore Default.
+     */
+    SidebarSettingsWidget(const QList<int> &sizes, int defaultSize, bool defaultShowLabels, QWidget *parent = nullptr);
     ~SidebarSettingsWidget() override;
 
     /**
@@ -58,6 +65,7 @@ Q_SIGNALS:
     void changed();
 
 private:
+    [[nodiscard]] QString iconSizeText(int size) const;
     void selectIconSize(int size);
     void updateRestoreDefault();
 
@@ -65,5 +73,7 @@ private:
     QCheckBox *const mShowLabels;
     QPushButton *const mRestoreDefault;
     QLabel *const mUnavailable;
+    const int mDefaultIconSize;
+    const bool mDefaultShowLabels;
 };
 } // namespace KMail

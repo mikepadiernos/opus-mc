@@ -154,11 +154,11 @@ are planning estimates, not commitments:
        **Sidebar** group in Settings > Appearance > Layout edits the same
        `KToolBar` settings as the context menu. Verify in a real Plasma session,
        with right-to-left and long translated labels.
-  3. **Settings sidebar icons and labels** (P1, S): apply the same presentation
-     rules to the Settings window's page sidebar. Reuse the inherited
-     `KCMultiDialog` page view (`ConfigureDialog` and `GpgSettingsDialog`, List
-     face) rather than a custom navigation control, and save the choices in the
-     app-owned profile.
+  3. **Settings sidebar icons and labels** (P1, S; [#139]): apply the same
+     presentation rules to the Settings window's page sidebar. Reuse the
+     inherited `KCMultiDialog` page view (`ConfigureDialog` and
+     `GpgSettingsDialog`, List face) rather than a custom navigation control,
+     and save the choices in the app-owned profile.
      - Symbolic icons are mandatory. Every settings page uses a `-symbolic`
        theme icon at every size, recolored with the Plasma color scheme. Page
        icons come from KCM plugin metadata, so map any full-color icon to its
@@ -176,6 +176,12 @@ are planning estimates, not commitments:
        translated labels stay readable, and that labels and size survive
        restart.
      - Keep the inherited page list available as the **Classic** choice.
+     - Implemented in [#139] for `ConfigureDialog` with offscreen tests
+       (`settingspagelisttest`): an item delegate set through the public
+       `KPageView::setItemDelegate()`, a context menu on the list, and a
+       **Settings Sidebar** group in Appearance > Layout. `GpgSettingsDialog`
+       holds one page, so it shows no page list. Verify in a real Plasma
+       session, with right-to-left and long translated labels.
   4. **Baseline design and verification** (P1, M; [#36], [#40], [#43]):
      establish shared accessibility, localization, failure/status conventions,
      reproducible performance and reliability measurements, and opt-in synthetic
@@ -1973,6 +1979,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#89]: https://github.com/mikepadiernos/opus-mc/issues/89
 [#111]: https://github.com/mikepadiernos/opus-mc/issues/111
 [#117]: https://github.com/mikepadiernos/opus-mc/issues/117
+[#139]: https://github.com/mikepadiernos/opus-mc/issues/139
 [#121]: https://github.com/mikepadiernos/opus-mc/issues/121
 [#128]: https://github.com/mikepadiernos/opus-mc/issues/128
 [#127]: https://github.com/mikepadiernos/opus-mc/issues/127
