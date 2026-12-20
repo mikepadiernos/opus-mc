@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import json
+import re
 import shutil
 import subprocess
 import unittest
@@ -8,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 COMPOSE_FILE = ROOT / "dev" / "compose.yaml"
+NEWS_FIXTURES = ROOT / "dev" / "seed" / "news"
 
 
 def compose_command():
@@ -43,7 +45,7 @@ class LocalServicesTest(unittest.TestCase):
 
     def test_protocol_services_and_fixture_seeder_are_present(self):
         self.assertTrue(
-            {"dovecot", "mailpit", "radicale", "seed", "stalwart"}.issubset(
+            {"dovecot", "inn", "mailpit", "radicale", "seed", "stalwart"}.issubset(
                 self.config["services"]
             )
         )
@@ -70,6 +72,36 @@ class LocalServicesTest(unittest.TestCase):
             if image:
                 with self.subTest(service=service_name):
                     self.assertNotEqual(image.rsplit(":", 1)[-1], "latest")
+
+
+def read_headers(article):
+    header_block = article.read_text(encoding="utf-8").split("\n\n", 1)[0]
+    return dict(line.split(": ", 1) for line in header_block.splitlines())
+
+
+class NewsFixturesTest(unittest.TestCase):
+    def test_each_test_group_has_articles(self):
+        groups = sorted(path.name for path in NEWS_FIXTURES.iterdir() if path.is_dir())
+        self.assertEqual(groups, ["opus.test.announce", "opus.test.general"])
+        for group in groups:
+            with self.subTest(group=group):
+                self.assertTrue(list((NEWS_FIXTURES / group).glob("*.txt")))
+
+    def test_articles_are_synthetic_and_posted_to_their_group(self):
+        message_ids = set()
+        for article in sorted(NEWS_FIXTURES.glob("*/*.txt")):
+            with self.subTest(article=article.name):
+                headers = read_headers(article)
+                self.assertEqual(headers["Newsgroups"], article.parent.name)
+                self.assertTrue(headers["Subject"])
+                self.assertRegex(headers["From"], r"<[a-z]+@example\.test>$")
+                self.assertRegex(headers["Message-ID"], r"^<[^<>@]+@opus\.test>$")
+                message_ids.add(headers["Message-ID"])
+        for article in sorted(NEWS_FIXTURES.glob("*/*.txt")):
+            references = read_headers(article).get("References", "")
+            for reference in re.findall(r"<[^>]+>", references):
+                with self.subTest(article=article.name, reference=reference):
+                    self.assertIn(reference, message_ids)
 
 
 if __name__ == "__main__":

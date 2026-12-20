@@ -50,6 +50,18 @@ services:
     networks:
       - local-test
 
+  inn:
+    # Built locally from debian:trixie-slim with Debian's inn2 package.
+    build: ./inn
+    image: opus-mc-dev/inn:trixie
+    volumes:
+      - inn-db:/var/lib/news
+      - inn-spool:/var/spool/news
+    ports:
+      - "127.0.0.1:${OPUS_MC_INN_NNTP_PORT:-10119}:119"
+    networks:
+      - local-test
+
   mailpit:
     image: docker.io/axllent/mailpit:v1.31
     ports:
@@ -67,6 +79,7 @@ services:
       - stalwart
       - dovecot
       - radicale
+      - inn
       - mailpit
     restart: "no"
     networks:
@@ -78,5 +91,7 @@ networks:
 
 volumes:
   dovecot-data:
+  inn-db:
+  inn-spool:
   radicale-data:
   stalwart-data:
