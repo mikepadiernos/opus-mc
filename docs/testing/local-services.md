@@ -66,6 +66,14 @@ same test password.
 - **Mailpit** provides an SMTP sink at `127.0.0.1:1025` and a captured-message
   viewer at `http://127.0.0.1:8025`.
 
+> [!NOTE]
+>
+> Two more servers are planned, not yet in the stack, under
+> [#43](https://github.com/mikepadiernos/opus-mc/issues/43): an NNTP server so
+> News can verify reading and posting, and a disposable Nextcloud server with
+> Calendar, Contacts, Tasks, Notes, and News for the proposed
+> [Nextcloud integration](../integrations/nextcloud.md).
+
 Dovecot submission relays to Mailpit. Stalwart's seed setup routes non-local
 mail to Mailpit. Direct SMTP testing can also use Mailpit without
 authentication. The test servers use self-signed certificates; accept them only
