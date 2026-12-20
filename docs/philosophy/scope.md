@@ -109,6 +109,33 @@ mail behavior and recipient completion. The
 define activation, consent, shared account bindings, and failure isolation;
 local Notes or Tasks must not require a cloud account.
 
+## Validation before claims
+
+Each area above stays planned until its behavior is shown to work. Use three
+terms in roadmap entries, release notes, and pull request descriptions:
+
+- **Planned:** tracked in a roadmap milestone; not started or not yet merged.
+- **Implemented:** merged, with automated or offscreen tests that cover the
+  behavior. It has not been checked against a real provider or Plasma session.
+- **Verified:** checked against a real provider, server, or Plasma session, with
+  the evidence recorded in the linked issue or document.
+
+These terms describe evidence, not progress. The project board remains the
+source of work status, and an Implemented feature is not a Verified one.
+
+| Area         | Validate before a release claims it                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------- |
+| Global       | Clean installation without KMail, Kontact, or KOrganizer running; native identity; feature flags default off    |
+| Mail         | Sync, reading, composing, and send recovery against a real server for each protocol the release claims          |
+| Calendar     | Agenda and invitations with a real KDE PIM calendar source; behavior when that source is unavailable            |
+| Contacts     | Browsing, editing, and mail completion with explicit sources; write behavior per source                         |
+| News         | Reading and posting against a real NNTP server for each server type the release claims                          |
+| Notes        | Local and provider-backed storage, attachments, and cross-links; the app works without any cloud account        |
+| Tasks        | Capture, reminders, and list or Kanban views; task use with mail and calendar unavailable                       |
+| Workspace    | Shell layout, keyboard-only navigation, screen reader, and scaled display in a real Plasma session              |
+| Integrations | Each documented handoff in a real session, with permissions, consent, and failure messages checked              |
+| Refinements  | Measured accessibility, localization, and performance results, with reproducible steps and recorded limitations |
+
 ## Plasma Opus app suite
 
 Opus MC is intended as a sibling application to
@@ -148,6 +175,8 @@ XrayOS. Cross-platform builds require the explicit CMake opt-in described in the
   data sharing, and appearance changes explicit and reversible where possible.
 - **Compatible by design:** Inventory existing settings, services, and data
   before changes; preserve user choices and plan migrations.
+- **Composable:** Keep account, mailbox, desktop, and cross-app behavior
+  separate so integrations stay optional.
 - **Incremental:** Prefer existing KDE PIM facilities and upstream fixes when
   appropriate, adding fork-specific behavior only where it serves the product.
 
