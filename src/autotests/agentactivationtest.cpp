@@ -99,6 +99,9 @@ void AgentActivationTest::routesToProfile()
 
 int main(int argc, char **argv)
 {
+    // The tests read the worker's warnings from stderr. Without a terminal,
+    // Qt sends them to the journal instead, as on CI runners.
+    qputenv("QT_FORCE_STDERR_LOGGING", "1");
     QCoreApplication app(argc, argv);
     const auto arguments = app.arguments();
     if (arguments.size() == 3 && arguments.at(1) == u"--job-worker") {
