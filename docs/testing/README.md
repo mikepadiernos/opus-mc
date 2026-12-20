@@ -3,8 +3,9 @@
 This document records the project's testing scope and verified results. It does
 not replace upstream test coverage. This fork does not use GitLab or KDE CI. The
 GitHub Actions workflow (`.github/workflows/ci.yml`) runs a `lint` job with
-every pre-commit hook and a `build` job that configures and builds on Arch Linux
-and runs four targeted offscreen tests. The other checks below run locally.
+every pre-commit hook and a `build` job that configures and builds on Arch Linux,
+runs the `ctest` suite and the installer, default-mail, and runtime-data script
+tests. The other checks below run locally.
 
 > [!NOTE]
 >
@@ -131,9 +132,26 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev --output-on-failure \
   -R 'maintoolbaractionstest|sidebarpresentationtest|featureworkspacestacktest'
 ```
 
-CI runs these five offscreen tests with
-`ctest --output-on-failure --no-tests=error -R 'folderaccordiontest|messageformattabbartest|maintoolbaractionstest|sidebarpresentationtest|featureworkspacestacktest'`
-and `QT_QPA_PLATFORM=offscreen`.
+CI runs the whole suite with `QT_QPA_PLATFORM=offscreen`:
+
+```sh
+dbus-run-session -- ctest --output-on-failure --no-tests=error --timeout 300 \
+  -E '^akonadi-sqlite-(kmcomposerwintest|kmcommandstest|archivemailwidgettest)$'
+```
+
+The excluded tests set `QStandardPaths` test mode and so leave the isolated
+Akonadi environment; `kmcommandstest` cannot reach the server socket and the
+other two crash. They fail on every run on the CI image and are tracked in
+[#144](https://github.com/mikepadiernos/opus-mc/issues/144); the other two
+Akonadi-isolated tests run. The activation tests read their worker processes'
+warnings from stderr, so they set `QT_FORCE_STDERR_LOGGING`; without a terminal
+Qt would send those warnings to the journal.
+
+CI then runs `tests/install-test.sh`, `tests/test_default_mail.py`, and
+`tests/test_runtime_data.py` as an unprivileged `builder` user, because the
+installer and `packaging/default-mail.py` refuse to change a desktop user's
+defaults as root. The headless KWin menu smoke test, the native-activation smoke
+test, and the private `packaging/runtime` build still run only locally.
 
 Check the optional test-service configuration independently:
 
