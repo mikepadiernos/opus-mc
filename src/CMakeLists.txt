@@ -108,6 +108,7 @@ target_sources(
         configuredialog/configureaccessibilitypage.cpp
         configuredialog/configureaccessibilitypage.h
         configuredialog/colorlistbox.cpp
+        configuredialog/sidebarsettingswidget.cpp
         configuredialog/configureplugins/configurepluginslistwidget.cpp
         searchdialog/kmsearchmessagemodel.cpp
         searchdialog/searchpatternwarning.cpp
@@ -191,6 +192,7 @@ target_sources(
         widgets/folderaccordion.cpp
         widgets/folderaccordionheader.cpp
         widgets/maintoolbaractions.cpp
+        widgets/sidebarpresentation.cpp
         widgets/kactionmenutransport.cpp
         widgets/kactionmenuaccount.cpp
         widgets/zoomlabelwidget.cpp
@@ -256,6 +258,7 @@ target_sources(
         configuredialog/configureaccountpage.h
         configuredialog/configurepluginpage.h
         configuredialog/colorlistbox.h
+        configuredialog/sidebarsettingswidget.h
         configuredialog/configureplugins/configurepluginslistwidget.h
         searchdialog/kmsearchmessagemodel.h
         searchdialog/searchpatternwarning.h
@@ -326,6 +329,7 @@ target_sources(
         widgets/folderaccordionheader_p.h
         widgets/folderaccordionmodel_p.h
         widgets/maintoolbaractions.h
+        widgets/sidebarpresentation.h
         widgets/kactionmenutransport.h
         widgets/kactionmenuaccount.h
         widgets/zoomlabelwidget.h
