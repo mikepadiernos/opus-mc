@@ -946,6 +946,11 @@ are planning estimates, not commitments:
      DAV resource, as in the [Nextcloud plan](integrations/nextcloud.md).
      - Use the M00 accordion component: All Contacts and Favorites as pinned
        views, sources as sections, and address books and groups as rows.
+     - The **Contacts** button opens the address book in the main window, in
+       place of Mail, with address books, a searchable contact list, and a
+       read-only viewer ([#127]). The **Address Book** action still opens the
+       separate application. Implemented; switching is tested offscreen and the
+       view is not yet checked against a real Akonadi store.
   3. **Mail handoffs** (P2, S): preserve recipient completion and offer
      authorized compose/copy actions without requiring the address book to send
      mail.
@@ -984,6 +989,7 @@ are planning estimates, not commitments:
 - **Tracked planning work:**
   - [ ] Verify address-book and recipient-completion boundaries [#8]
   - [ ] Plan the address-book experience [#25]
+  - [ ] Open the address book in the main window from the Contacts button [#127]
   - [ ] Define contextual contact-panel actions [#16]
   - [ ] Specify duplicate handling, privacy, and contact-write permissions [#22]
 - **Dependencies:** M00 feature gating and shared account/source authorization;
@@ -1088,26 +1094,51 @@ are planning estimates, not commitments:
     for explicit cross-links and optional, user-directed sync.
 - **Implementation candidate features:**
   1. **Note store audit** (P1, S; [#32]): identify the available local and
-     provider-backed note stores and what each persists.
-  2. **Note capture and editing** (P1, M; [#29]): create, update, and delete
-     notes on a verified store, starting with plain text.
-  3. **Save as Note from a message** (P2, S): carried from Plasma Impresario;
-     off by default and explained when no note store is available.
-  4. **Storage and sync state** (P2, M; [#32]): identify local or
-     provider-backed storage, surface sync/conflict state, and recover without
-     losing edits.
-  5. **Search and organization** (P2, M; [#30]): search notes, then add optional
-     tags.
-     - Use the M00 accordion component: All Notes, Favorites, and Recent as
-       pinned views, note stores as sections, and nested categories as rows.
-  6. **Rich content** (P3, M; [#29]): accessible rich text, images, and
-     attachments where the store supports them.
-  7. **Cross-links** (P3, M; [#30]): explicit links to mail, contacts, or tasks
-     that preserve source permissions.
-  8. **Provider sync** (P3, L; [#32]): add optional, user-directed provider sync
-     only when its ownership and conflict behavior are proven. Nextcloud Notes,
-     through the M08 Nextcloud resource, is the first planned provider; see the
-     [Nextcloud plan](integrations/nextcloud.md).
+     provider-backed note stores and what each persists, and confirm whether a
+     KDE PIM resource for Markdown folders exists.
+  2. **Shared Markdown vault** (P1, M; [#29], [#128]): keep notes as `.md` files
+     in a user-chosen vault folder shared with opus-fm's workspace vault. See
+     [Notes](philosophy/design.md#notes).
+     - Choose the vault, or reuse opus-fm's, without moving files, running
+       plugins, or changing Obsidian configuration.
+     - Read and write the vault through an Akonadi resource for Markdown
+       folders, proposed to KDE PIM first, so notes get the local copy, change
+       notifications, offline changes, and search.
+     - Detect changes made by opus-fm or other editors and never overwrite a
+       note silently.
+  3. **Note capture and Markdown editing** (P1, M; [#29]): create, edit, and
+     delete notes with source, preview, and split modes.
+     - CommonMark with Obsidian-style `[[wiki links]]`, `[[note#heading]]`, and
+       `![[embeds]]`.
+     - Images and attachments as vault files, following the remote-content
+       setting.
+  4. **Save as Note from a message** (P2, S): carried from Plasma Impresario;
+     off by default and explained when no vault is chosen. The note links back
+     to the message.
+  5. **Tags and filtering** (P2, M; [#30]): tags from the notes themselves.
+     - Inline `#tags`, nested `#project/opus`, and `tags:` in front matter.
+     - A tag pane with counts, and rename across notes after a preview.
+     - Filters by tags (all or any), category, linked items, open tasks,
+       favorites, and date, combined with search; saved filters as pinned views.
+     - Use the M00 accordion component: All Notes, Favorites, Recent, Today's
+       journal, and saved filters as pinned views, vaults as sections, and
+       nested categories as rows.
+  6. **Backlinks and relationship view** (P2, M; [#30]): a backlinks panel with
+     incoming and outgoing links and unresolved links that can create notes,
+     link updates on rename, and an optional graph matching opus-fm's.
+  7. **Storage and sync state** (P2, M; [#32]): identify local or synced
+     storage, surface sync and conflict state, and recover without losing edits.
+  8. **Checklists to tasks** (P2, M): **Make Task** turns a checklist item into
+     an M06 task that links back to the note; completing either completes both.
+  9. **Journal** (P3, S): an optional daily note from a file-name pattern and
+     template, matching opus-fm's proposed journal, opened from the daily
+     overview.
+  10. **Cross-links** (P3, M; [#30]): links to messages, events, tasks,
+      contacts, news articles, and files through M08's connected records.
+  11. **Provider sync** (P3, L; [#32]): add optional, user-directed provider
+      sync only when its ownership and conflict behavior are proven. Nextcloud
+      Notes, which also stores Markdown files, is the first planned provider;
+      see the [Nextcloud plan](integrations/nextcloud.md).
 - **Implementation path:** audit available note stores first; deliver
   independent note capture, editing, and retrieval on a verified store; add
   tags, rich content, and cross-links as separate slices; add provider sync only
@@ -1176,12 +1207,23 @@ are planning estimates, not commitments:
      - Reminders.
   6. **Agenda and sync** (P2, M; [#33]): show tasks alongside calendar items
      when available; make offline changes, conflicts, and sync failures visible.
-  7. **Kanban view** (P3, M): evaluate an optional board as an alternate view of
+  7. **Spreadsheet view** (P2, M; [#128]): a table over the same tasks, with
+     columns for title, status, dates, priority, progress, tags, list, and
+     linked items. See [Tasks](philosophy/design.md#tasks).
+     - Show, hide, reorder, and resize columns; sort, filter, and group.
+     - Edit cells in place from the keyboard, and edit several rows at once.
+     - Export as CSV.
+  8. **Links and capture** (P2, M; [#128]): capture from a message, a note
+     checklist item, an event, or a contact, each linking back to its source,
+     and show linked items through M08's connected records.
+  9. **Kanban view** (P3, M): evaluate an optional board as an alternate view of
      the same tasks; the list view remains, and the board must not be the only
      way to access or update tasks.
      - The board with user-selectable status columns.
      - Let users choose list or Kanban presentation and configure useful status
        columns without creating a second task model.
+     - Columns by status (default), priority, list, or tag; moving a card
+       changes that field with undo, and card order is only a view setting.
 - **Implementation path:** verify an existing to-do store; ship list-based
   capture and lifecycle first; add Kanban as an alternate view of the same
   tasks; add reminders and mail/calendar handoffs only where supported.
@@ -1285,6 +1327,9 @@ are planning estimates, not commitments:
        and Escape or Right returns without switching.
      - Explain unavailable features without activating them, and keep each
        feature's navigation context.
+     - Feature workspaces open in the main window in place of Mail, through a
+       workspace stack that creates each one on first use and blocks mail
+       shortcuts while Mail is hidden. Contacts is the first ([#127]).
   5. **Movable/editable main toolbar** (P1, M): default to the left, with top,
      bottom, left, and right docking. Reuse KDE's existing toolbar editor and
      action registry; follow the
@@ -1590,7 +1635,7 @@ are planning estimates, not commitments:
      - Address books through the same resource, feeding M03, recipient
        completion, and the message Contacts panel.
      - Mail support: Nextcloud contacts for completion, CalDAV scheduling for
-       invitations, and files for attach, link, and save (item 11). Mailboxes
+       invitations, and files for attach, link, and save (item 12). Mailboxes
        stay on IMAP.
      - Local management: per-service sync status, pending changes, and
        conflicts; offline edits; local storage use with **Clear Local Copy**;
@@ -1614,17 +1659,32 @@ are planning estimates, not commitments:
      - An optional second address for the same server, such as a home network
        address and a public one, used only after confirming the server and user
        match, without downgrading TLS (P3).
-  8. **Recent-resource reporting** (P3, S): an opt-in setting, off by default,
+  8. **Connected records across the suite** (P2, L; [#128]): link messages,
+     events, tasks, notes, contacts, news articles, and opus-fm files, and show
+     the links in every feature. See
+     [connected records](philosophy/design.md#connected-records-across-the-suite-proposed).
+     - Stable identifiers: Message-ID, iCalendar UID, vCard UID, vault path,
+       feed item, and file location; never Akonadi item numbers.
+     - Links stored in the records where the format allows (Markdown links,
+       `RELATED-TO`, `URL`, `ATTACH`); messages are never modified.
+     - A linked-items panel in every workspace, with missing targets reported.
+     - Capture flows: message to task, note, or event; note checklist to task;
+       event to journal note; contact to note. Each previews the destination and
+       content and links back.
+     - opus-fm: the shared notes vault, file links opened through standard
+       desktop interfaces, and a documented interface for opus-fm to open a
+       linked message or task.
+  9. **Recent-resource reporting** (P3, S): an opt-in setting, off by default,
      with its own consent, kept separate from Activity associations.
-  9. **Companion interoperability** (P3, M): define versioned, validated data
-     contracts for any shared profiles or file-to-mail actions; do not access
-     private stores or configuration.
-     - Share theme profiles and keymaps with Plasma Opus through versioned files
-       (Impresario #486, #487).
-     - Align search query syntax with `opus-fm` where it fits mail.
-  10. **Find Saved Files** (P3, M): find saved attachments through Baloo, in
+  10. **Companion interoperability** (P3, M): define versioned, validated data
+      contracts for any shared profiles or file-to-mail actions; do not access
+      private stores or configuration.
+      - Share theme profiles and keymaps with Plasma Opus through versioned
+        files (Impresario #486, #487).
+      - Align search query syntax with `opus-fm` where it fits mail.
+  11. **Find Saved Files** (P3, M): find saved attachments through Baloo, in
       coordination with `opus-fm`.
-  11. **Optional file access and sharing** (P3, L; [#41]): select files or
+  12. **Optional file access and sharing** (P3, L; [#41]): select files or
       destinations, show permissions, and require review before upload or link
       creation. Never silently upload, widen sharing, or create a separate asset
       catalog. Build Nextcloud file handoffs on the account from item 7, after
@@ -1637,7 +1697,7 @@ are planning estimates, not commitments:
       - Transfer progress, cancellation, and Retry in the operations center.
       - Warn before sending links whose permissions or expiry prevent access.
       - A `--nextcloud-share` handoff.
-  12. **Plasma widgets** (P3, M): Mail Status and Mail Ticker, deferred until
+  13. **Plasma widgets** (P3, M): Mail Status and Mail Ticker, deferred until
       the handoffs above are verified.
 
   See the [desktop carryover](parity/plasma-impresario.md#desktop-integration).
@@ -1888,3 +1948,5 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#111]: https://github.com/mikepadiernos/opus-mc/issues/111
 [#117]: https://github.com/mikepadiernos/opus-mc/issues/117
 [#121]: https://github.com/mikepadiernos/opus-mc/issues/121
+[#128]: https://github.com/mikepadiernos/opus-mc/issues/128
+[#127]: https://github.com/mikepadiernos/opus-mc/issues/127
