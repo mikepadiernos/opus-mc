@@ -31,8 +31,10 @@ the redesigned workflows already exist. See the
 [interface design](docs/philosophy/design.md), and [roadmap](docs/ROADMAP.md).
 The roadmap starts with **M00: Global** foundations, followed by Mail, Calendar,
 Contacts, News, Notes, Tasks, Workspace, Integrations, and Refinements. Global
-includes feature flags and a planned shared Accounts window separate from
-Settings; domain workflows remain in their feature milestones.
+includes feature flags and planned shared foundations: Miller/Yazi column
+navigation and an accordion component that every feature reuses, and an Accounts
+window separate from Settings; domain workflows remain in their feature
+milestones.
 
 Opus MC also continues the work of
 [Plasma Impresario](https://github.com/mikepadiernos/plasma-impresario), a
@@ -46,8 +48,11 @@ own code, so its results do not transfer.
 
 > [!NOTE]
 >
-> Product rebranding is not yet complete. `CMakeLists.txt`, desktop metadata,
-> service names, and internal targets still use KMail terminology. Native
+> Product rebranding is not yet complete. The executable, desktop entry, display
+> name, icon, and activation service are Opus MC's own, but `CMakeLists.txt`,
+> internal targets, configuration files, the translation domain, and some menu
+> text still use KMail terminology; see the
+> [rebranding caveat](docs/CAVEATS.md#rebranding-is-incomplete). Native
 > standalone identity and lifecycle migration are tracked in
 > [#47](https://github.com/mikepadiernos/opus-mc/issues/47); the current
 > installer isolation does not establish that migration as complete.
@@ -207,6 +212,9 @@ toolchains. Development guidance is collected in
 - [Product scope](docs/philosophy/scope.md)
 - [Inspirations](docs/philosophy/inspirations.md)
 - [Interface design](docs/philosophy/design.md)
+- [Workspace layout](docs/development/layout.md)
+- [Workspace and Plasma Activities](docs/integrations/workspace-activities.md)
+- [Nextcloud integration](docs/integrations/nextcloud.md)
 - [Current user guidance](docs/philosophy/user-guide.md)
 - [Upstream reference](docs/parity/reference.md)
 - [Plasma Impresario carryover](docs/parity/plasma-impresario.md)

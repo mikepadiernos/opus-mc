@@ -61,6 +61,8 @@ docs/
 [Workspace and Plasma Activities](integrations/workspace-activities.md) defines
 the proposed companion workspace context and file handoffs, including ownership,
 consent, recovery, and staged verification.
+[Nextcloud](integrations/nextcloud.md) proposes optional Nextcloud services for
+mail, calendar, tasks, contacts, notes, and news, kept locally through Akonadi.
 
 ## User guidance
 
