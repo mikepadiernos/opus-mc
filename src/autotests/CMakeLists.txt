@@ -161,6 +161,25 @@ target_link_libraries(
 add_test(NAME sidebarpresentationtest COMMAND sidebarpresentationtest)
 ecm_mark_as_test(sidebarpresentationtest)
 
+add_executable(
+    featureworkspacestacktest
+    featureworkspacestacktest.cpp
+    ../widgets/featureworkspacestack.cpp
+    ../widgets/featureworkspacestack.h
+    ../widgets/maintoolbaractions.cpp
+    ../widgets/maintoolbaractions.h
+)
+target_link_libraries(
+    featureworkspacestacktest
+    Qt::Test
+    Qt::Widgets
+    KF6::I18n
+    KF6::WidgetsAddons
+    KF6::XmlGui
+)
+add_test(NAME featureworkspacestacktest COMMAND featureworkspacestacktest)
+ecm_mark_as_test(featureworkspacestacktest)
+
 ########### dbus test ###############
 add_executable(
     displaymessageformatactionmenutest

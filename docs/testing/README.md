@@ -69,6 +69,13 @@ the saved overrides, a kept context-menu text style, and the Settings controls.
 Right-to-left rendering, long translated labels, and a real Plasma session
 remain unverified.
 
+`featureworkspacestacktest` covers the main window's feature workspaces: Mail
+first, other workspaces created once on first use, a feature without a
+workspace leaving the current one shown, and mail shortcuts blocked while
+another workspace hides Mail, with menu use, window-level commands, and toolbar
+feature buttons still working. The Contacts workspace itself needs Akonadi and
+is not covered by an automated test.
+
 `accentfoldericontest` covers folder-icon recolouring with synthetic named
 icons: folder name families, live accent changes, high-DPI and painted output,
 selected and disabled modes, preserved outlines, shading, and other hues, and
@@ -108,13 +115,14 @@ Run the default main toolbar and sidebar presentation checks with:
 
 ```sh
 cmake --build build-dev \
-  --target maintoolbaractionstest sidebarpresentationtest -j1
-QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev \
-  -R '^(maintoolbaractionstest|sidebarpresentationtest)$' --output-on-failure
+  --target maintoolbaractionstest sidebarpresentationtest \
+  featureworkspacestacktest -j1
+QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev --output-on-failure \
+  -R 'maintoolbaractionstest|sidebarpresentationtest|featureworkspacestacktest'
 ```
 
-CI runs these four offscreen tests with
-`ctest --output-on-failure --no-tests=error -R 'folderaccordiontest|messageformattabbartest|maintoolbaractionstest|sidebarpresentationtest'`
+CI runs these five offscreen tests with
+`ctest --output-on-failure --no-tests=error -R 'folderaccordiontest|messageformattabbartest|maintoolbaractionstest|sidebarpresentationtest|featureworkspacestacktest'`
 and `QT_QPA_PLATFORM=offscreen`.
 
 Check the optional test-service configuration independently:

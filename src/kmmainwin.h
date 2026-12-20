@@ -18,6 +18,7 @@ class KHamburgerMenu;
 class KToggleFullScreenAction;
 namespace KMail
 {
+class FeatureWorkspaceStack;
 class MainToolBarActions;
 }
 namespace KPIM
@@ -71,6 +72,7 @@ private:
     KHamburgerMenu *mHamburgerMenu = nullptr;
     KToggleFullScreenAction *mShowFullScreenAction = nullptr;
     KMail::MainToolBarActions *mMainToolBarActions = nullptr;
+    KMail::FeatureWorkspaceStack *mWorkspaceStack = nullptr;
     int mActiveOperationCount = 0;
     bool mReallyClose = false;
 };
