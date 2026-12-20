@@ -188,7 +188,10 @@ are planning estimates, not commitments:
      protocol fixtures. Feature acceptance and M09 refinements consume these
      foundations.
      - Expand CI beyond the two offscreen tests: the full `ctest` suite,
-       installer tests, and offscreen runtime and menu tests.
+       installer tests, and offscreen runtime and menu tests. [#142] runs the
+       suite, except three inherited Akonadi-isolated tests tracked in [#144],
+       and the installer, default-mail, and runtime-data tests; the headless
+       menu, native-activation smoke, and private runtime build remain local.
      - Write the shared accessibility, localization, and failure/status criteria
        [#40].
      - Record workload budgets for large folders and bulk actions, and add
@@ -1980,6 +1983,8 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#111]: https://github.com/mikepadiernos/opus-mc/issues/111
 [#117]: https://github.com/mikepadiernos/opus-mc/issues/117
 [#139]: https://github.com/mikepadiernos/opus-mc/issues/139
+[#142]: https://github.com/mikepadiernos/opus-mc/issues/142
+[#144]: https://github.com/mikepadiernos/opus-mc/issues/144
 [#121]: https://github.com/mikepadiernos/opus-mc/issues/121
 [#128]: https://github.com/mikepadiernos/opus-mc/issues/128
 [#127]: https://github.com/mikepadiernos/opus-mc/issues/127
