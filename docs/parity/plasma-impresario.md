@@ -270,7 +270,7 @@ and
 ## Nextcloud
 
 All Nextcloud features are now **New**, planned under
-[M08](../ROADMAP.md#m08-integrations) items 7 and 11, with sign-in under
+[M08](../ROADMAP.md#m08-integrations) items 7 and 12, with sign-in under
 [M00](../ROADMAP.md#m00-global) item 10. No inherited code was found:
 
 - connecting with a browser sign-in or an app password in encrypted storage, and
@@ -319,7 +319,7 @@ useful templates for the M00 and M09 baselines.
   handler.
 - **`--attach`** (Inherited): `--attach`.
 - **`--message-id`, `mid:`** (New; M01, M08): none found.
-- **`--nextcloud-share`** (New; M08 item 11): none found.
+- **`--nextcloud-share`** (New; M08 item 12): none found.
 - **`-a`, `--addressbook`** (Adapt; M03): open the Contacts feature instead.
 - **`-l`, `--log-to-disk`** (Drop): use the Akonadi debugging tools.
 - **`--background`** (Inherited): `--startintray`.
