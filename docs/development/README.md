@@ -68,9 +68,11 @@ pre-commit install -f
 pre-commit run --all
 ```
 
-The hooks cover whitespace, XML, YAML, JSON, C++, Python, Markdown, CMake, shell
-formatting, and spelling. openSUSE users can install `pre-commit` with
-`python313-pre-commit` through Zypper.
+The `commit-msg` hook removes `Co-authored-by:` trailers that name AI tools, so
+the `pre-commit install` command above installs it too. The hooks cover
+whitespace, XML, YAML, JSON, C++, Python, Markdown, CMake, shell formatting, and
+spelling. openSUSE users can install `pre-commit` with `python313-pre-commit`
+through Zypper.
 
 ## Workflow
 
