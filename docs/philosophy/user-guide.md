@@ -102,6 +102,15 @@ Default** (32 px icons without labels). Changes survive a restart; the toolbar's
 position is not changed. See the
 [sidebar settings](../../src/configuredialog/sidebarsettingswidget.cpp).
 
+The Settings window's page list shows small symbolic icons without names by
+default; hover over an icon to see the page name. Right-click the list, or use
+**Appearance > Layout > Settings Sidebar**, to choose 16, 22, or 32 px icons,
+show names beside the icons, or switch to the **Classic page list** with large
+icons and names below them. **Restore Default** returns to 16 px icons without
+names. Changing the list keeps the open page, the search text, and unsaved
+changes, and right-clicking a page does not open it. See the
+[page list](../../src/configuredialog/settingspagelist.cpp).
+
 ## Documentation status
 
 Active documentation in `docs/` is the project documentation authority.
