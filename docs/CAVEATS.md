@@ -22,7 +22,13 @@ the repository as currently cloned.
   rechecked after rebranding work.
 - **Impact:** The installed application identifies as Plasma Opus Mail Client on
   the desktop, but settings, notifications, and some menu text still show KMail
-  names.
+  names. Two inherited identities also reach KDE's services as KMail: the crash
+  reporter sees the `kmail2` component with no bug address set, so a crash
+  report would go to KDE's tracker as a KMail crash, and the opt-in
+  KUserFeedback provider reports as `org.kde.kmail` to KDE's telemetry server.
+  Until these change, decline telemetry and report crashes on the
+  [project tracker](https://github.com/mikepadiernos/opus-mc/issues) instead.
+  See [KDE integration](integrations/kde.md#identity-and-kde-services).
 - **Recommendation:** Preserve upstream compatibility until each product
   identifier is intentionally migrated. This is a transition toward a standalone
   Plasma Opus suite app, not a permanent dependency on KMail, Kontact, or
