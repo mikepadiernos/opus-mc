@@ -160,6 +160,11 @@ nor Nextcloud becomes a prerequisite for core mail. The
 [workspace integration plan](../integrations/workspace-activities.md) defines
 the first suite boundary.
 
+Opus MC is also the suite's only mail client. It continues the work of the
+archived Plasma Impresario client: the
+[carryover](../parity/plasma-impresario.md) brings over Impresario's features as
+behavior on the KMail and Akonadi stack, not as its Trojitá-based code.
+
 ## Out of scope
 
 - Replacing Akonadi or KMail's backend merely to implement the new interface.
