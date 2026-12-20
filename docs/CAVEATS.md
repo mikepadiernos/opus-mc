@@ -102,12 +102,15 @@ the repository as currently cloned.
 
 - **Current behavior:** The main toolbar's default buttons are the hamburger
   menu, Mail, Calendar, Contacts, News, Tasks, Notes, a spacer, Sync, and the
-  Application menu. Every feature button other than Mail is disabled, with a
-  tooltip saying the feature is not available yet. The inherited buttons (New
-  Message, Print, Check Mail In, Reply, Forward, Move to Trash, Create To-do,
-  and others) are no longer on the default toolbar; add them back through
-  **Settings > Configure Toolbars…**. See the
-  [workspace layout](development/layout.md#main-toolbar-and-columns).
+  Application menu. Mail and Contacts are available; the other feature buttons
+  are disabled, with a tooltip saying the feature is not available yet. Contacts
+  shows the address book in the main window and is read-only; editing stays in
+  the separate application that **Address Book** opens. While Contacts is shown,
+  keyboard shortcuts of mail commands do nothing, but the same commands still
+  work from the menus. The inherited buttons (New Message, Print, Check Mail In,
+  Reply, Forward, Move to Trash, Create To-do, and others) are no longer on the
+  default toolbar; add them back through **Settings > Configure Toolbars…**. See
+  the [workspace layout](development/layout.md#main-toolbar-and-columns).
 - **Impact:** Users used to the inherited toolbar must restore its buttons
   themselves. A one-step Classic button set is planned, not implemented.
 - **Verification:** `maintoolbaractionstest` and `sidebarpresentationtest` run
