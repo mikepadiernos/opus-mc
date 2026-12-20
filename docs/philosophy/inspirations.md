@@ -50,8 +50,9 @@ requirements or claims about this fork's current behavior.
 - [Claws Mail](#claws-mail--folder-aware-mail-workflows): R14 for M01 and M04;
   reinforces R02, R03, and R12 for M01, M07, and M09. Folder defaults, thread
   triage, recoverable composition, customization, and diagnostics.
-- [Aqua Mail](#aqua-mail--scannable-triage): R24 for M01. Scannable message
-  rows, quick actions without a pointer, and per-folder notification limits.
+- [Aqua Mail](#aqua-mail--scannable-triage): R24 for M01; it also informs M07's
+  accordion appearance and M01's thread presentation. Scannable message rows,
+  quick actions without a pointer, and per-folder notification limits.
 - [Vivaldi Mail](#vivaldi-mail--state-and-view-clarity): R25 for M01. Distinct
   unseen and unread states, and views that do not move messages.
 - [Thunderbird](#thunderbird--optional-mail-tabs): R26 for M07. Optional tabs
@@ -204,8 +205,12 @@ default; preserve current privacy, credential, and sender-selection safeguards.
 
 [Aqua Mail](https://www.aqua-mail.com/) is a mobile-first mail client. Its
 [customization](https://www.aqua-mail.com/android/features/customizations)
-reference shows how a dense list can stay readable. The ideas below adapt to a
-desktop KDE layout rather than copying its mobile design.
+reference shows how a dense list can stay readable. Its account list became the
+proposed
+[Cards accordions](design.md#accordion-appearance-and-account-colors-proposed),
+and its thread rows inform the proposed
+[thread presentation](design.md#thread-presentation-proposed). The ideas below
+adapt to a desktop KDE layout rather than copying its mobile design.
 
 ### Aqua Mail recommendations
 
@@ -341,13 +346,13 @@ R28.
   commands can be found without memorizing keys. Include it in the keyboard flow
   from [R02](#r02-configurable-mail-layout-and-keyboard-workflow).
 - Let the user flag a message for follow-up or snooze it until a chosen time.
-  Snoozed messages stay in the pinned **Snoozed** folder rather than a second
-  deferred-mail location.
+  Snoozed messages stay in **Snoozed items** under the pinned **Snoozed**
+  section rather than a second deferred-mail location.
 - Follow-up reminders reuse the reminder rules in
   [R06](#r06-actionable-task-lists-and-reminders) and need no task or calendar
   account.
-- A snoozed message that cannot return at its time stays visible in Snoozed with
-  the reason. It must not disappear.
+- A snoozed message that cannot return at its time stays visible in Snoozed
+  items with the reason. It must not disappear.
 
 #### R28: Recoverable spam handling
 
@@ -758,6 +763,8 @@ to the suite. Product independence is defined by the
   that application.
 - Treat Nextcloud file access and sharing as optional. Show destination and
   permissions, require review before sharing, and avoid a second sync engine.
+  Optional Nextcloud PIM services sync through Akonadi resources, as in the
+  [Nextcloud plan](../integrations/nextcloud.md).
 - Keep companion applications independently useful. Any shared profiles or
   file-to-mail handoffs need an explicit, documented contract.
 
@@ -817,15 +824,17 @@ code.
 ## Design cues for this project
 
 - **Customization:** User-controlled layouts, density, shortcuts and optional
-  profiles. Respect existing KMail preferences; changes must be reversible.
+  profiles. Respect existing KMail preferences; changes must be reversible, and
+  KMail-like choices stay available as [Classic](design.md#classic-naming).
 - **Layout:** Adaptable mail regions with optional contextual panels. Preserve
   mail context; do not impose file-manager or mobile layouts.
 - **Colors:** Plasma-first defaults and explicit app-level overrides. Maintain
   contrast, high-contrast behavior and non-color status cues.
 - **KDE:** Reuse suitable KDE services and standard desktop handoffs. Verify
   availability; optional integrations must fail clearly.
-- **Nextcloud:** User-directed file and share-link workflows. No required
-  account, hidden upload, duplicate sync engine or automatic sharing.
+- **Nextcloud:** Optional PIM services and user-directed file and share-link
+  workflows, managed locally through KDE PIM. No required account, hidden
+  upload, duplicate sync engine or automatic sharing.
 - **App suite:** Optional interoperability through documented formats or desktop
   APIs. No hard dependency, private config access or shared-store assumptions.
 

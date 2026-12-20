@@ -30,6 +30,7 @@ constexpr FeatureInfo featureInfo[] = {
     {MainToolBarActions::mailActionName, "mail-message-symbolic"},
     {MainToolBarActions::calendarActionName, "view-calendar-symbolic"},
     {MainToolBarActions::contactsActionName, "view-pim-contacts-symbolic"},
+    {MainToolBarActions::newsActionName, "rss-symbolic"},
     {MainToolBarActions::tasksActionName, "view-pim-tasks-symbolic"},
     {MainToolBarActions::notesActionName, "view-pim-notes-symbolic"},
 };
@@ -38,6 +39,7 @@ constexpr MainToolBarActions::Feature allFeatures[] = {
     MainToolBarActions::Feature::Mail,
     MainToolBarActions::Feature::Calendar,
     MainToolBarActions::Feature::Contacts,
+    MainToolBarActions::Feature::News,
     MainToolBarActions::Feature::Tasks,
     MainToolBarActions::Feature::Notes,
 };
@@ -75,6 +77,8 @@ QString MainToolBarActions::featureName(Feature feature)
         return i18nc("@action feature area", "Calendar");
     case Feature::Contacts:
         return i18nc("@action feature area", "Contacts");
+    case Feature::News:
+        return i18nc("@action feature area: newsgroups and feeds", "News");
     case Feature::Tasks:
         return i18nc("@action feature area", "Tasks");
     case Feature::Notes:
