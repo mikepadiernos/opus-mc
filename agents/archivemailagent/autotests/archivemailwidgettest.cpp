@@ -7,7 +7,8 @@
 #include "archivemailwidgettest.h"
 #include "../archivemailwidget.h"
 
-#include <QStandardPaths>
+#include <akonadi/qtest_akonadi.h>
+
 #include <QTest>
 #include <QTreeWidget>
 using namespace Qt::Literals::StringLiterals;
@@ -15,7 +16,9 @@ using namespace Qt::Literals::StringLiterals;
 ArchiveMailWidgetTest::ArchiveMailWidgetTest(QObject *parent)
     : QObject(parent)
 {
-    QStandardPaths::setTestModeEnabled(true);
+    // akonaditest provides isolated XDG directories and the server socket;
+    // QStandardPaths test mode would hide them.
+    AkonadiTest::checkTestIsIsolated();
 }
 
 ArchiveMailWidgetTest::~ArchiveMailWidgetTest() = default;
