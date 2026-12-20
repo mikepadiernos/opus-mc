@@ -18,7 +18,7 @@ branch to be up to date:
 - `build`: on `archlinux:latest`,
   `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON`,
   `cmake --build build`, then
-  `ctest --output-on-failure --no-tests=error -R 'folderaccordiontest|messageformattabbartest|maintoolbaractionstest|sidebarpresentationtest|featureworkspacestacktest'`
+  `ctest --output-on-failure --no-tests=error -R 'folderaccordiontest|messageformattabbartest|maintoolbaractionstest|sidebarpresentationtest|featureworkspacestacktest|settingspagelisttest'`
   with `QT_QPA_PLATFORM=offscreen`
 
 Promotions leave merge commits on `review` and `main` that `develop` never
