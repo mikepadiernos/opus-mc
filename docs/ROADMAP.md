@@ -217,10 +217,12 @@ are planning estimates, not commitments:
        model updates and shell actions.
   6. **Shared shell and feature flags** (P1, M; [#59]): define the feature
      registry, action and focus contracts, build/runtime availability, and
-     capability checks. Keep Mail and essential Global services available; new
-     optional Calendar, Contacts workspace, News, Notes, Tasks, saved-workspace
-     extensions, and external integrations default off. Preserve shipped mail
-     views, recipient completion, and core shell behavior.
+     capability checks. Keep Mail and essential Global services available.
+     Optional Calendar, Contacts workspace, News, Notes, and Tasks turn on as
+     soon as they are built and their services are present, and users can turn
+     them off ([#180]); saved-workspace extensions and external integrations
+     default off. Preserve shipped mail views, recipient completion, and core
+     shell behavior.
      - Add the feature registry with build-time and runtime availability
        (registry, toolbar binding, Settings → Misc → Features, and the Contacts
        build switch are in place).
@@ -1045,7 +1047,8 @@ are planning estimates, not commitments:
     for reviewable keyword filters.
   - Apply
     [R07](philosophy/inspirations.md#r07-configurable-independent-kde-pim-workspaces)
-    to keep News optional, off by default, and independent of Mail.
+    to keep News optional and independent of Mail: on once it is available, and
+    easy to turn off.
   - Treat article content like mail content: block remote content and tracking
     images by default, and open links in the browser on request.
 - **Implementation candidate features:**
@@ -1094,15 +1097,15 @@ are planning estimates, not commitments:
      - Mark read on open, and optionally on scrolling past; keyboard navigation
        between articles and feeds, with remappable shortcuts.
      - First slice ([#168]): `KMail::NewsWorkspace` behind the
-       `OPUS_MC_WITH_NEWS` build switch and the News feature flag (off by
-       default). All Unread, Starred, and the Local Feeds tree with unread
-       counts and update errors; an article list newest first; a reader that
-       removes scripts and active content and loads no remote or local
-       resources; mark read on open, **Keep Unread**, **Star**, and **Open in
-       Browser**; **Add Feed…** by feed address and **Update**. A feed added by
-       address takes its title on the first update. **Mark All Read** for the
-       list, a feed, or a folder came with [#170]. The column navigation,
-       Compact rows, and sort order follow.
+       `OPUS_MC_WITH_NEWS` build switch and the News feature flag (on once the
+       feed resource is installed, since [#180]). All Unread, Starred, and the
+       Local Feeds tree with unread counts and update errors; an article list
+       newest first; a reader that removes scripts and active content and loads
+       no remote or local resources; mark read on open, **Keep Unread**,
+       **Star**, and **Open in Browser**; **Add Feed…** by feed address and
+       **Update**. A feed added by address takes its title on the first update.
+       **Mark All Read** for the list, a feed, or a folder came with [#170]. The
+       column navigation, Compact rows, and sort order follow.
   4. **OPML import and export** (P2, S): import and export the subscription list
      with folders, reporting feeds that fail to load. Covers the
      [Akregator import](integrations/kde.md).
@@ -1152,10 +1155,10 @@ are planning estimates, not commitments:
   - [ ] Inventory inherited KMail NNTP and news-account behavior for an optional
         newsgroups source [#10]
   - [ ] Redefine News as an RSS/Atom feed reader [#154]
-- **Dependencies:** M00 feature flags (News is off by default), the Accounts
-  window and KWallet credential references for feed and Nextcloud credentials,
-  and the column navigation and accordion. M08 owns the Nextcloud account; M04
-  owns the feed model and workspace.
+- **Dependencies:** M00 feature flags (News is on once available and can be
+  turned off), the Accounts window and KWallet credential references for feed
+  and Nextcloud credentials, and the column navigation and accordion. M08 owns
+  the Nextcloud account; M04 owns the feed model and workspace.
 - **Acceptance:** With News enabled and no account, a user can add a feed by
   page or feed address, see new articles after an update, read, star, and mark
   them, organize feeds in folders, and import and export OPML; read and starred
@@ -2074,6 +2077,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#170]: https://github.com/mikepadiernos/opus-mc/issues/170
 [#171]: https://github.com/mikepadiernos/opus-mc/issues/171
 [#175]: https://github.com/mikepadiernos/opus-mc/issues/175
+[#180]: https://github.com/mikepadiernos/opus-mc/issues/180
 [#121]: https://github.com/mikepadiernos/opus-mc/issues/121
 [#128]: https://github.com/mikepadiernos/opus-mc/issues/128
 [#127]: https://github.com/mikepadiernos/opus-mc/issues/127
