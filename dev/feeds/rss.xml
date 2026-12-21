@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: none -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<rss xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0">
+  <channel>
+    <title>Opus Test Blog</title>
+    <link>http://127.0.0.1:18090/</link>
+    <description>Synthetic RSS 2.0 fixture for the News feed reader.</description>
+    <item>
+      <title>Plain article</title>
+      <link>http://127.0.0.1:18090/posts/plain.html</link>
+      <guid isPermaLink="false">opus-test-rss-1</guid>
+      <pubDate>Tue, 01 Dec 2026 09:00:00 +0000</pubDate>
+      <dc:creator>Alice Example</dc:creator>
+      <description>A short summary with no markup.</description>
+    </item>
+    <item>
+      <title>Article with active content</title>
+      <link>http://127.0.0.1:18090/posts/active.html</link>
+      <guid isPermaLink="false">opus-test-rss-2</guid>
+      <pubDate>Wed, 02 Dec 2026 09:00:00 +0000</pubDate>
+      <description>Summary shown only when content is missing.</description>
+      <content:encoded><![CDATA[
+        <p onclick="alert('click')">The reader must show this paragraph without its handler.</p>
+        <script>alert('script');</script>
+        <style>p { display: none; }</style>
+        <iframe src="http://frame.invalid/"></iframe>
+        <p>Remote image, which must stay blocked:</p>
+        <img src="http://tracker.invalid/pixel.gif" alt="tracking pixel">
+        <p>A <a href="/posts/related.html">relative link</a> resolves against the article.</p>
+        <p>A <a href="javascript:alert('link')">script link</a> must not open.</p>
+      ]]></content:encoded>
+    </item>
+    <item>
+      <title>Article without a date</title>
+      <link>http://127.0.0.1:18090/posts/undated.html</link>
+      <guid isPermaLink="false">opus-test-rss-3</guid>
+      <description><![CDATA[<p>Sorted as the oldest article.</p>]]></description>
+    </item>
+  </channel>
+</rss>
