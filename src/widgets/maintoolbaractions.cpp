@@ -78,7 +78,7 @@ QString MainToolBarActions::featureName(Feature feature)
     case Feature::Contacts:
         return i18nc("@action feature area", "Contacts");
     case Feature::News:
-        return i18nc("@action feature area: newsgroups and feeds", "News");
+        return i18nc("@action feature area: RSS and Atom feeds", "News");
     case Feature::Tasks:
         return i18nc("@action feature area", "Tasks");
     case Feature::Notes:
