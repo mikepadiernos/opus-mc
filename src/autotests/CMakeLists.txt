@@ -476,4 +476,19 @@ if(OPUS_MC_WITH_NEWS)
         add_test(NAME ${_test} COMMAND ${_test})
         ecm_mark_as_test(${_test})
     endforeach()
+
+    add_executable(
+        opmltest
+        opmltest.cpp
+        ../news/opml.cpp
+        ../news/opml.h
+    )
+    target_link_libraries(
+        opmltest
+        Qt::Test
+        Qt::Core
+        KF6::I18n
+    )
+    add_test(NAME opmltest COMMAND opmltest)
+    ecm_mark_as_test(opmltest)
 endif()
