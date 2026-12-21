@@ -67,8 +67,8 @@ public:
     /**
      * Returns whether @p feature is on until the user chooses otherwise.
      *
-     * Mail and the Contacts workspace, which has already shipped, default on.
-     * Features that have not shipped default off.
+     * Every area defaults on, so it is turned on as soon as it is available:
+     * built, with its service present. A user's choice to turn it off is kept.
      */
     [[nodiscard]] static bool defaultEnabled(Feature feature);
 

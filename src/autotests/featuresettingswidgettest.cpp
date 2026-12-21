@@ -67,14 +67,14 @@ private Q_SLOTS:
         const QList<Feature> built{Feature::Mail, Feature::Contacts, Feature::News};
         auto config = freshConfig();
         FeatureRegistry registry(config, built);
-        registry.setEnabled(Feature::News, true);
+        registry.setEnabled(Feature::News, false);
 
         FeatureSettingsWidget widget(built);
         QSignalSpy changed(&widget, &FeatureSettingsWidget::changed);
         widget.load(registry);
         QCOMPARE(changed.count(), 0);
         QVERIFY(widget.checkBox(Feature::Contacts)->isChecked());
-        QVERIFY(widget.checkBox(Feature::News)->isChecked());
+        QVERIFY(!widget.checkBox(Feature::News)->isChecked());
 
         widget.checkBox(Feature::Contacts)->click();
         QCOMPARE(changed.count(), 1);
@@ -82,7 +82,7 @@ private Q_SLOTS:
 
         widget.save(registry);
         QVERIFY(!registry.isEnabled(Feature::Contacts));
-        QVERIFY(registry.isEnabled(Feature::News));
+        QVERIFY(!registry.isEnabled(Feature::News));
         QVERIFY(!FeatureRegistry(config, built).isEnabled(Feature::Contacts));
     }
 
@@ -92,6 +92,9 @@ private Q_SLOTS:
         FeatureRegistry registry(freshConfig(), built);
         FeatureSettingsWidget widget(built);
         widget.load(registry);
+        // Every available area starts on.
+        QVERIFY(widget.checkBox(Feature::Contacts)->isChecked());
+        QVERIFY(widget.checkBox(Feature::News)->isChecked());
         QVERIFY(!restoreDefault(widget)->isEnabled());
 
         widget.checkBox(Feature::News)->click();

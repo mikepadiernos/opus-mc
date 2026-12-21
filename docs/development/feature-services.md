@@ -28,16 +28,20 @@ before Mail.
 The following is the **planned** domain feature policy, not a list of existing
 CMake switches:
 
-| Area                      | Default  | Scope                       |
-| ------------------------- | -------- | --------------------------- |
-| Core Global and Mail      | Baseline | Essential shared services   |
-| Optional PIM workspaces   | Off      | Feature-only UI/adapters    |
-| Saved-workspace additions | Off      | New project/layout behavior |
-| External integrations     | Off      | Optional handoffs           |
+| Area                      | Default           | Scope                       |
+| ------------------------- | ----------------- | --------------------------- |
+| Core Global and Mail      | Baseline          | Essential shared services   |
+| Optional PIM workspaces   | On when available | Feature-only UI/adapters    |
+| Saved-workspace additions | Off               | New project/layout behavior |
+| External integrations     | Off               | Optional handoffs           |
 
 Optional PIM workspaces include new Calendar, Contacts, News, Notes, and Tasks.
-Core mail panes, shipped customization, and native Plasma appearance/activation
-remain baseline behavior rather than optional integrations.
+Each turns on as soon as it is available, built and with its service present
+([#180]); users can turn it off in Settings, and that choice is kept. External
+integrations, such as syncing with a Nextcloud account, stay off until the user
+adds and authorizes them. Core mail panes, shipped customization, and native
+Plasma appearance/activation remain baseline behavior rather than optional
+integrations.
 
 Use explicit build availability plus runtime enablement and backend/provider
 capability checks. A runtime toggle cannot enable compiled-out code or grant
@@ -78,17 +82,17 @@ keeps the hidden workspace, so unsaved edits survive and reappear if the feature
 is turned back on. Workspace factories still run only on first use, so a
 disabled feature creates no widgets, models, or jobs at startup.
 
-| Feature  | Build switch                                | Default    |
-| -------- | ------------------------------------------- | ---------- |
-| Mail     | Always built                                | Always on  |
-| Contacts | `OPUS_MC_WITH_CONTACTS_WORKSPACE`           | On (ships) |
-| Calendar | Not implemented                             | Off        |
-| News     | `OPUS_MC_WITH_NEWS` (needs KF6 Syndication) | Off        |
-| Tasks    | Not implemented                             | Off        |
-| Notes    | Not implemented                             | Off        |
+| Feature  | Build switch                                | Default           |
+| -------- | ------------------------------------------- | ----------------- |
+| Mail     | Always built                                | Always on         |
+| Contacts | `OPUS_MC_WITH_CONTACTS_WORKSPACE`           | On when available |
+| Calendar | Not implemented                             | On when available |
+| News     | `OPUS_MC_WITH_NEWS` (needs KF6 Syndication) | On when available |
+| Tasks    | Not implemented                             | On when available |
+| Notes    | Not implemented                             | On when available |
 
-The Contacts workspace defaults on because it already shipped; the policy above
-asks for new workspaces to default off, and that choice is tracked in [#59].
+Because choices equal to the default are not stored, an area added in a later
+build, or whose service is installed later, starts on without any setting.
 Turning Contacts off hides only the in-window workspace; the inherited **Address
 Book** command and recipient completion stay available because Mail uses them.
 
@@ -424,3 +428,4 @@ bypassed by claiming a fake-only test validates the full application.
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47
 [#57]: https://github.com/mikepadiernos/opus-mc/issues/57
 [#59]: https://github.com/mikepadiernos/opus-mc/issues/59
+[#180]: https://github.com/mikepadiernos/opus-mc/issues/180
