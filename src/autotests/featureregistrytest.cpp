@@ -59,19 +59,35 @@ private Q_SLOTS:
         QVERIFY(FeatureRegistry::compiledFeatures().contains(Feature::Mail));
     }
 
-    void defaultsKeepShippedBehaviourAndLeaveNewFeaturesOff()
+    void everyAreaIsOnByDefault()
     {
-        QVERIFY(FeatureRegistry::defaultEnabled(Feature::Mail));
-        QVERIFY(FeatureRegistry::defaultEnabled(Feature::Contacts));
-        QVERIFY(!FeatureRegistry::defaultEnabled(Feature::Calendar));
-        QVERIFY(!FeatureRegistry::defaultEnabled(Feature::News));
-        QVERIFY(!FeatureRegistry::defaultEnabled(Feature::Tasks));
-        QVERIFY(!FeatureRegistry::defaultEnabled(Feature::Notes));
-
-        FeatureRegistry registry(freshConfig(), builtWithContacts());
+        for (const Feature feature : FeatureRegistry::allFeatures()) {
+            QVERIFY2(FeatureRegistry::defaultEnabled(feature), qPrintable(FeatureRegistry::configKey(feature)));
+        }
+        const QList<Feature> built{Feature::Mail, Feature::Contacts, Feature::News};
+        FeatureRegistry registry(freshConfig(), built);
         QCOMPARE(registry.state(Feature::Contacts), State::Available);
-        QCOMPARE(registry.state(Feature::News), State::NotBuilt);
+        QCOMPARE(registry.state(Feature::News), State::Available);
+        // Areas that are not built stay unavailable until a build includes them.
         QCOMPARE(registry.state(Feature::Calendar), State::NotBuilt);
+    }
+
+    void areasTurnOnAsSoonAsTheyAreAvailable()
+    {
+        auto config = freshConfig();
+        {
+            FeatureRegistry registry(config, {Feature::Mail});
+            QCOMPARE(registry.state(Feature::News), State::NotBuilt);
+        }
+        // A later build includes News: it starts on without any choice made.
+        FeatureRegistry registry(config, {Feature::Mail, Feature::News});
+        registry.setBackendAvailable(Feature::News, false);
+        QCOMPARE(registry.state(Feature::News), State::BackendUnavailable);
+        QSignalSpy changed(&registry, &FeatureRegistry::stateChanged);
+        // Its service appears: it becomes available at once.
+        registry.setBackendAvailable(Feature::News, true);
+        QCOMPARE(registry.state(Feature::News), State::Available);
+        QCOMPARE(changed.count(), 1);
     }
 
     void compiledOutFeaturesCannotBeTurnedOn()
@@ -79,14 +95,18 @@ private Q_SLOTS:
         auto config = freshConfig();
         FeatureRegistry registry(config, {Feature::Mail});
         QSignalSpy changed(&registry, &FeatureRegistry::stateChanged);
+        registry.setEnabled(Feature::News, false);
         registry.setEnabled(Feature::News, true);
         QVERIFY(registry.isEnabled(Feature::News));
         QCOMPARE(registry.state(Feature::News), State::NotBuilt);
         QVERIFY(!registry.isActive(Feature::News));
         QVERIFY(!registry.unavailableReason(Feature::News).isEmpty());
         QCOMPARE(changed.count(), 0);
-        // The choice is kept for a build that includes the feature.
-        QCOMPARE(config->group(QLatin1StringView(FeatureRegistry::configGroupName)).readEntry(FeatureRegistry::configKey(Feature::News), false), true);
+
+        // A choice to keep it off is kept for a build that includes the feature.
+        registry.setEnabled(Feature::News, false);
+        QCOMPARE(config->group(QLatin1StringView(FeatureRegistry::configGroupName)).readEntry(FeatureRegistry::configKey(Feature::News), true), false);
+        QCOMPARE(FeatureRegistry(config, {Feature::Mail, Feature::News}).state(Feature::News), State::Disabled);
     }
 
     void choicesPersistAndDefaultsAreNotStored()
@@ -96,19 +116,19 @@ private Q_SLOTS:
         {
             FeatureRegistry registry(config, built);
             QSignalSpy changed(&registry, &FeatureRegistry::stateChanged);
-            registry.setEnabled(Feature::News, true);
+            registry.setEnabled(Feature::News, false);
             registry.setEnabled(Feature::Contacts, false);
             QCOMPARE(changed.count(), 2);
             QCOMPARE(changed.at(0).at(0).value<Feature>(), Feature::News);
-            QCOMPARE(changed.at(0).at(1).value<State>(), State::Available);
+            QCOMPARE(changed.at(0).at(1).value<State>(), State::Disabled);
             QCOMPARE(changed.at(1).at(1).value<State>(), State::Disabled);
 
-            registry.setEnabled(Feature::News, true);
+            registry.setEnabled(Feature::News, false);
             QCOMPARE(changed.count(), 2);
         }
         {
             FeatureRegistry registry(config, built);
-            QVERIFY(registry.isActive(Feature::News));
+            QCOMPARE(registry.state(Feature::News), State::Disabled);
             QCOMPARE(registry.state(Feature::Contacts), State::Disabled);
             QVERIFY(!registry.unavailableReason(Feature::Contacts).isEmpty());
             registry.setEnabled(Feature::Contacts, true);
@@ -118,14 +138,14 @@ private Q_SLOTS:
         QVERIFY(group.hasKey(FeatureRegistry::configKey(Feature::News)));
     }
 
-    void enablingOneFeatureLeavesOthersAlone()
+    void turningOneFeatureOffLeavesOthersAlone()
     {
         const QList<Feature> built{Feature::Mail, Feature::Calendar, Feature::News, Feature::Tasks, Feature::Notes};
         FeatureRegistry registry(freshConfig(), built);
-        registry.setEnabled(Feature::News, true);
-        QVERIFY(registry.isActive(Feature::News));
+        registry.setEnabled(Feature::News, false);
+        QCOMPARE(registry.state(Feature::News), State::Disabled);
         for (const Feature other : {Feature::Calendar, Feature::Tasks, Feature::Notes}) {
-            QCOMPARE(registry.state(other), State::Disabled);
+            QCOMPARE(registry.state(other), State::Available);
         }
     }
 
@@ -156,10 +176,10 @@ private Q_SLOTS:
         FeatureRegistry registry(config, built);
         FeatureRegistry other(config, built);
         QSignalSpy changed(&registry, &FeatureRegistry::stateChanged);
-        other.setEnabled(Feature::News, true);
-        QVERIFY(!registry.isActive(Feature::News));
-        registry.reload();
+        other.setEnabled(Feature::News, false);
         QVERIFY(registry.isActive(Feature::News));
+        registry.reload();
+        QVERIFY(!registry.isActive(Feature::News));
         QCOMPARE(changed.count(), 1);
         registry.reload();
         QCOMPARE(changed.count(), 1);
@@ -177,7 +197,9 @@ private Q_SLOTS:
             return new QLabel(u"contacts"_s, parent);
         });
 
-        FeatureRegistry registry(freshConfig(), {Feature::Mail, Feature::Contacts, Feature::News});
+        auto config = freshConfig();
+        FeatureRegistry(config, {Feature::Mail}).setEnabled(Feature::News, false);
+        FeatureRegistry registry(config, {Feature::Mail, Feature::Contacts, Feature::News});
         KMail::bindFeatureShell(&registry, &toolBar, &stack);
         QVERIFY(toolBar.isFeatureAvailable(Feature::Contacts));
         QCOMPARE(created, 0);

@@ -139,6 +139,16 @@ non-web addresses, documents that are not OPML, writing with escaping, a round
 trip, and unique names. They need no Akonadi server and are built when
 `OPUS_MC_WITH_NEWS` is on.
 
+`nextcloudnewsclienttest` covers the Nextcloud News API v1.3 client against an
+in-process server: secure addresses only, the subdirectory-aware API address,
+credentials only in the Authorization header, error kinds (unreachable,
+rejected credentials, missing News app, server failures, invalid answers, and
+refused changes with the server's message), redirects not followed, parsing of
+folders, feeds, and items, and every folder, feed, and item request with its
+method and body. `nextcloudnewslivetest` checks a real server only when its
+variables are set; see the
+[Nextcloud plan](../integrations/nextcloud.md#delivery-and-verification).
+
 `accentfoldericontest` covers folder-icon recolouring with synthetic named
 icons: folder name families, live accent changes, high-DPI and painted output,
 selected and disabled modes, preserved outlines, shading, and other hues, and
