@@ -302,6 +302,131 @@ names. Changing the list keeps the open page, the search text, and unsaved
 changes, and right-clicking a page does not open it. See the
 [page list](../../src/configuredialog/settingspagelist.cpp).
 
+## Troubleshooting
+
+This section covers launcher startup errors and the mail filter log. It comes
+from the current source. None of these steps have been run in a live KDE
+session, so treat them as source-verified only.
+
+### Debug logging and the mail filter log
+
+KMail's logging category is `org.kde.pim.kmail`, declared in
+[the CMake file](../../src/CMakeLists.txt). Qt logging rules choose which
+categories print debug output. This repository does not document how to set
+them, so use Qt's logging documentation for your environment.
+
+The **Logs...** entry in the application menu opens the mail filter log. It
+appears only when debug logging is enabled, and the window reads that setting
+once at startup. Enable debug logging, then restart `opus-mc`. The filter log
+is also available from **Filter Log Viewer**. See
+[the toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
+[the window setup](../../src/kmmainwin.cpp).
+
+Notification history calls the external `akonadi_newmailnotifier_agent` over
+D-Bus. If that agent is not installed, a debug message reports that it was not
+found.
+
+### Launcher startup errors
+
+The launcher prints each error to standard error with an `opus-mc:` prefix.
+When you start from the application menu, it also shows the error in a
+`kdialog` dialog. Run `opus-mc` from a terminal to see the full message.
+
+The messages are grouped by cause below.
+
+**Missing tools.** `required runtime tool is missing: <tool>` means one of
+`dbus-run-session`, `dbus-send`, `flock`, `akonadictl`, `sha256sum`, or
+`python3` is not on `PATH`. An application-menu start also needs `kdialog`.
+Without it, the launcher fails with `application-menu startup requires kdialog;
+install it or run opus-mc from a terminal`.
+
+**Invalid settings.** `OPUS_MC_SESSION_MODE must be desktop or private` and
+`OPUS_MC_PROFILE_ROOT must be an absolute path` mean an environment variable
+has a value the launcher does not accept.
+
+**Desktop session.** `the desktop session bus is unavailable` means the launcher
+found no session D-Bus address. `the isolated desktop runtime is missing;
+reinstall opus-mc` means packaged runtime files are missing. Preflight checks
+can print their own message, which the launcher shows unchanged.
+
+**Profile lock and a running copy.** The launcher locks
+`state/launcher.lock` inside the profile. Copies that use the same profile
+contend for this lock.
+
+- `could not lock the profile` means the lock failed for a reason other than
+  another running copy.
+- `already running but not ready; retry after the opus-mc window opens` means
+  a copy is starting and has not published its session bus yet.
+- `already running in <mode> session mode; close it before changing modes`
+  means a copy in the other session mode is still open. Close it first.
+- `already running but its session is unavailable; retry after restarting
+opus-mc` means the running copy's session no longer answers on D-Bus.
+
+If the running copy is ready, a new launch opens its window instead.
+
+**Backend stopped.** `The application or its backend stopped with status <n>.`
+The number is the exit status. Run `opus-mc` from a terminal for details.
+
+**Akonadi helper.** The session helper stops and starts the named Akonadi
+instance, and it refuses to act on any instance whose name does not start with
+`opus-mc-`. It reports:
+
+- `could not inspect the named Akonadi instance`
+- `could not stop the private Akonadi instance cleanly`
+- `the named backend is already running outside this launcher; stop only
+instance <name> before retrying`
+- `could not start the isolated desktop backend`
+- `the isolated desktop backend did not become available`
+
+### Checking the Akonadi instance by hand
+
+The launcher names the Akonadi instance `opus-mc-` followed by the first 16
+hexadecimal characters of the SHA-256 hash of the profile root path. The
+profile root is `OPUS_MC_PROFILE_ROOT` when set. Otherwise it is
+`${XDG_DATA_HOME:-$HOME/.local/share}/opus-mc`. The launcher resolves it to a
+full path with `realpath -m` before hashing.
+
+To compute the name for a profile root, resolve the path the same way:
+
+```sh
+profile_root="$(realpath -m -- "/absolute/path/to/profile")"
+instance="opus-mc-$(printf '%s' "$profile_root" | sha256sum | cut -c1-16)"
+akonadictl --instance "$instance" status
+```
+
+Use only `akonadictl --instance <name>` with `status`, `stop`, or `start`.
+Do not run bare `akonadictl stop` or `start`. Without `--instance`, it acts on
+the default Akonadi instance, which may belong to another setup. Close
+opus-mc before you stop the instance.
+
+### Profile adoption and reauthentication
+
+A profile that has `config/kmail2rc` or `config/akonadi/`, but no
+`state/desktop-session-v1` marker for it, was created before desktop mode. In
+desktop mode, the launcher then requires adoption. From the application menu,
+it shows a dialog. From a terminal, run:
+
+```sh
+opus-mc --adopt-desktop-session
+```
+
+Adoption moves the profile to the desktop session. The launcher's dialog
+lists the effects:
+
+- Accounts must reauthenticate, because credentials are stored in a new
+  private namespace.
+- Old wallet entries remain untouched. They are not copied or deleted.
+- The legacy migration and the new-mail notifier agents stay disabled.
+
+To keep the old session, use `OPUS_MC_SESSION_MODE=private opus-mc`. A copy
+running in one session mode must be closed before you start the other mode.
+
+### Not run in a live session
+
+Every message and step in this section was checked against the source. A
+message may change in a later release, so check the source for your version if
+a message differs.
+
 ## Documentation status
 
 Active documentation in `docs/` is the project documentation authority.
