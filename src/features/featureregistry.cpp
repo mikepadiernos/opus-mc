@@ -64,17 +64,10 @@ QString FeatureRegistry::configKey(Feature feature)
 
 bool FeatureRegistry::defaultEnabled(Feature feature)
 {
-    switch (feature) {
-    case Feature::Mail:
-    case Feature::Contacts:
-        return true;
-    case Feature::Calendar:
-    case Feature::News:
-    case Feature::Tasks:
-    case Feature::Notes:
-        return false;
-    }
-    return false;
+    Q_UNUSED(feature)
+    // Areas are on once they are available; whether they are built and their
+    // services are present decides the rest.
+    return true;
 }
 
 FeatureRegistry::FeatureRegistry(KSharedConfig::Ptr config, const QList<Feature> &built, QObject *parent)
