@@ -20,6 +20,14 @@ target_sources(
         feedstore.cpp
         feedstore.h
 )
+# Linked into the main application's shared library as well as the resource.
+set_target_properties(
+    opusmcfeedcore
+    PROPERTIES
+        POSITION_INDEPENDENT_CODE
+            ON
+)
+target_include_directories(opusmcfeedcore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(
     opusmcfeedcore
     PUBLIC

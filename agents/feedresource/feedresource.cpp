@@ -35,6 +35,16 @@ QString storePath(const QString &identifier)
     return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/opus-mc/feeds/"_s + identifier + u".json"_s;
 }
 
+/**
+ * Content types of the root and folders. Listing the article type as well lets
+ * views filtered to articles show empty folders; articles added to them are
+ * still refused, like articles added anywhere by hand.
+ */
+QStringList containerMimeTypes()
+{
+    return {Akonadi::Collection::mimeType(), QString(articleMimeType)};
+}
+
 Akonadi::CachePolicy keepForever()
 {
     // Articles exist only in Akonadi, so nothing may expire, and updates run
@@ -80,7 +90,7 @@ Akonadi::Collection FeedResource::rootCollection() const
     root.setParentCollection(Akonadi::Collection::root());
     root.setRemoteId(rootRemoteId);
     root.setName(name());
-    root.setContentMimeTypes({Akonadi::Collection::mimeType()});
+    root.setContentMimeTypes(containerMimeTypes());
     root.setRights(Akonadi::Collection::CanCreateCollection);
     root.setCachePolicy(keepForever());
     return root;
@@ -94,7 +104,7 @@ Akonadi::Collection FeedResource::folderCollection(const QString &name) const
     folder.setParentCollection(parent);
     folder.setRemoteId(folderPrefix + name);
     folder.setName(name);
-    folder.setContentMimeTypes({Akonadi::Collection::mimeType()});
+    folder.setContentMimeTypes(containerMimeTypes());
     folder.setRights(Akonadi::Collection::CanCreateCollection | Akonadi::Collection::CanChangeCollection | Akonadi::Collection::CanDeleteCollection);
     folder.setCachePolicy(keepForever());
     return folder;
@@ -214,19 +224,57 @@ void FeedResource::storeArticles(const Akonadi::Collection &collection, const QU
             status.lastError.clear();
             status.etag = result.etag;
             status.lastModified = result.lastModified;
-            recordStatus(collection, address, status);
+            QString name;
+            if (subscription->title == address.toString() && !feed.title.trimmed().isEmpty()) {
+                name = uniqueTitle(feed.title.trimmed(), address);
+                mStore.renameSubscription(address, name);
+            }
+            recordStatus(collection, address, status, name);
         }
         itemsRetrievedIncremental(articleChanges(job->items(), feed), {});
+        const int keepRead = KConfigGroup(config(), u"General"_s).readEntry("KeepReadArticles", defaultKeepReadArticles);
+        if (const Akonadi::Item::List purged = articlesToPurge(job->items(), feed, keepRead); !purged.isEmpty()) {
+            auto purge = new Akonadi::ItemDeleteJob(purged, this);
+            connect(purge, &KJob::result, this, [purge]() {
+                if (purge->error()) {
+                    qCWarning(FEEDRESOURCE_LOG) << "Cannot remove old read articles:" << purge->errorString();
+                }
+            });
+        }
     });
 }
 
-void FeedResource::recordStatus(const Akonadi::Collection &collection, const QUrl &address, const FeedStatus &status)
+void FeedResource::recordStatus(const Akonadi::Collection &collection, const QUrl &address, const FeedStatus &status, const QString &name)
 {
     mStore.setStatus(address, status);
     saveStore();
     Akonadi::Collection updated(collection.id());
+    if (!name.isEmpty()) {
+        updated.setName(name);
+    }
     updated.addAttribute(new FeedAttribute(address, status));
     new Akonadi::CollectionModifyJob(updated, this);
+}
+
+QString FeedResource::uniqueTitle(const QString &title, const QUrl &address) const
+{
+    const Subscription *subscription = mStore.find(address);
+    const QString folder = subscription ? subscription->folder : QString();
+    QSet<QString> taken;
+    for (const Subscription &other : mStore.subscriptions()) {
+        if (other.address != address && other.folder == folder) {
+            taken.insert(other.title);
+        }
+    }
+    if (folder.isEmpty()) {
+        const QStringList folders = mStore.folders();
+        taken.unite(QSet<QString>(folders.cbegin(), folders.cend()));
+    }
+    QString candidate = title;
+    for (int number = 2; taken.contains(candidate); ++number) {
+        candidate = i18nc("@title feed name made unique, %1 is the feed title, %2 a number", "%1 (%2)", title, number);
+    }
+    return candidate;
 }
 
 void FeedResource::saveStore()

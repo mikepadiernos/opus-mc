@@ -12,7 +12,8 @@ the servers expose. Ordinary builds and tests do not start containers.
   other connections to external hosts.
 - Accounts and passwords are synthetic and test-only. Never reuse them.
 - Sample messages, one calendar event, one contact, and three newsgroup
-  articles are in `dev/seed/`.
+  articles are in `dev/seed/`; static feeds for the News reader are in
+  `dev/feeds/`.
 - The INN news server lets any client that reaches it read and post without a
   login. It is reachable only through the internal network and the loopback
   port.
@@ -77,6 +78,39 @@ same test password.
   `opus.test.general` (a two-article thread) and `opus.test.announce`. It is the
   fixture for the optional newsgroups source in M04, not for the feed reader;
   add it to a disposable profile as a news account without a login.
+
+## Static feeds
+
+`dev/feeds/` holds synthetic RSS 2.0 and Atom feeds, web pages that advertise
+two feeds, one feed, or none, and an OPML subscription list, for trying the News
+feed reader without the internet. Serve them on the loopback address from the
+repository root:
+
+```sh
+python3 -m http.server 18090 --bind 127.0.0.1 --directory dev/feeds
+```
+
+- `http://127.0.0.1:18090/rss.xml`: three articles, one with a script, an event
+  handler, a frame, a remote image on a `.invalid` host, a relative link, and a
+  `javascript:` link that the reader must neutralise, and one without a date.
+- `http://127.0.0.1:18090/atom.xml`: two entries, one with only an update time
+  and a summary.
+- `index.html`, `single.html`, and `not-a-feed.html`: pages for feed discovery
+  in the Subscribe dialog.
+- `subscriptions.opml`: the blog at the top level, the notes and a missing feed
+  in the _Opus Tests_ folder, and an empty folder, for OPML import.
+
+The files point only at `127.0.0.1` and reserved `.invalid` or `.test` hosts.
+They are served directly rather than from a container: on the development Mac,
+published loopback ports of containers on the stack's internal network refused
+connections (see the INN note below). Edit a feed while
+it is served to try updates. Check them with:
+
+```sh
+python3 -m unittest discover -s tests/dev -p test_feed_fixtures.py
+```
+
+CI runs this check.
 
 > [!NOTE]
 >

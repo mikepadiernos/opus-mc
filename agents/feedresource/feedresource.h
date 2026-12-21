@@ -24,6 +24,14 @@ namespace OpusMC::Feeds
  * collection without one. Articles are items of the feed collections; read
  * and starred are the seen and flagged flags, kept only in Akonadi.
  *
+ * A feed subscribed under its own address as the name, as the News workspace
+ * does, takes the feed's title on its first successful update, made unique
+ * among the feeds and folders beside it. A name the client chose is kept.
+ *
+ * After each successful update, read and unstarred articles beyond the newest
+ * KeepReadArticles (General group, default 200, 0 keeps all) that the feed no
+ * longer lists are deleted; see articlesToPurge().
+ *
  * The feed and folder list, with each feed's update status, is kept in a JSON
  * file in the profile's data directory. Feeds update on request and every
  * UpdateIntervalMinutes (General group of the resource configuration,
@@ -69,7 +77,10 @@ private:
 
     void handleDownload(const Akonadi::Collection &collection, const QUrl &address, const FetchResult &result);
     void storeArticles(const Akonadi::Collection &collection, const QUrl &address, const Feed &feed, const FetchResult &result);
-    void recordStatus(const Akonadi::Collection &collection, const QUrl &address, const FeedStatus &status);
+    /** Saves @p status, and renames the feed to @p name when it is not empty. */
+    void recordStatus(const Akonadi::Collection &collection, const QUrl &address, const FeedStatus &status, const QString &name = {});
+    /** Returns @p title, or it with a number added, so no feed or folder beside @p address has it. */
+    [[nodiscard]] QString uniqueTitle(const QString &title, const QUrl &address) const;
     /** Deletes a collection the resource cannot keep, reports why, and finishes the change. */
     void rejectCollection(const Akonadi::Collection &collection, const QString &reason);
     void saveStore();

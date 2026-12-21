@@ -109,6 +109,7 @@ target_sources(
         configuredialog/configureaccessibilitypage.h
         configuredialog/colorlistbox.cpp
         configuredialog/settingspagelist.cpp
+        configuredialog/featuresettingswidget.cpp
         configuredialog/sidebarsettingswidget.cpp
         configuredialog/configureplugins/configurepluginslistwidget.cpp
         searchdialog/kmsearchmessagemodel.cpp
@@ -194,7 +195,7 @@ target_sources(
         widgets/folderaccordionheader.cpp
         widgets/maintoolbaractions.cpp
         widgets/featureworkspacestack.cpp
-        contacts/contactsworkspace.cpp
+        features/featureregistry.cpp
         widgets/sidebarpresentation.cpp
         widgets/kactionmenutransport.cpp
         widgets/kactionmenuaccount.cpp
@@ -262,6 +263,7 @@ target_sources(
         configuredialog/configurepluginpage.h
         configuredialog/colorlistbox.h
         configuredialog/settingspagelist.h
+        configuredialog/featuresettingswidget.h
         configuredialog/sidebarsettingswidget.h
         configuredialog/configureplugins/configurepluginslistwidget.h
         searchdialog/kmsearchmessagemodel.h
@@ -334,7 +336,7 @@ target_sources(
         widgets/folderaccordionmodel_p.h
         widgets/maintoolbaractions.h
         widgets/featureworkspacestack.h
-        contacts/contactsworkspace.h
+        features/featureregistry.h
         widgets/sidebarpresentation.h
         widgets/kactionmenutransport.h
         widgets/kactionmenuaccount.h
@@ -493,6 +495,32 @@ if(TARGET KF6::UserFeedbackWidgets)
 endif()
 
 target_sources(kmailprivate PRIVATE ${kmailprivate_LIB_SRCS})
+if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
+    target_sources(
+        kmailprivate
+        PRIVATE
+            contacts/contactsworkspace.cpp
+            contacts/contactsworkspace.h
+    )
+endif()
+if(OPUS_MC_WITH_NEWS)
+    target_sources(
+        kmailprivate
+        PRIVATE
+            news/newsarticlebrowser.cpp
+            news/newsarticlebrowser.h
+            news/newsarticlefiltermodel.cpp
+            news/newsarticlefiltermodel.h
+            news/newssubscribedialog.cpp
+            news/newssubscribedialog.h
+            news/newsworkspace.cpp
+            news/newsworkspace.h
+            news/opml.cpp
+            news/opml.h
+    )
+    # Defined in agents/feedresource, which is configured after src.
+    target_link_libraries(kmailprivate PRIVATE opusmcfeedcore)
+endif()
 
 if(COMPILE_WITH_UNITY_CMAKE_SUPPORT)
     set_target_properties(

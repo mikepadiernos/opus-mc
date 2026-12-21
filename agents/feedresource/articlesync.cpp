@@ -5,10 +5,13 @@
 
 #include "articlesync.h"
 
+#include <QDateTime>
 #include <QHash>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSet>
+
+#include <algorithm>
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -85,5 +88,52 @@ Akonadi::Item::List articleChanges(const Akonadi::Item::List &existing, const Fe
         }
     }
     return changes;
+}
+
+Akonadi::Item::List articlesToPurge(const Akonadi::Item::List &existing, const Feed &feed, int keepRead)
+{
+    if (keepRead <= 0) {
+        return {};
+    }
+    QSet<QString> listed;
+    for (const Article &article : feed.articles) {
+        listed.insert(article.id);
+    }
+    struct Candidate {
+        Akonadi::Item item;
+        QDateTime date;
+    };
+    QList<Candidate> read;
+    for (const Akonadi::Item &item : existing) {
+        if (!item.hasFlag(QByteArrayLiteral("\\SEEN")) || item.hasFlag(QByteArrayLiteral("\\FLAGGED"))) {
+            continue;
+        }
+        QDateTime date;
+        if (item.hasPayload<QByteArray>()) {
+            if (const auto article = decodeArticle(item.payload<QByteArray>())) {
+                date = article->published.isValid() ? article->published : article->updated;
+            }
+        }
+        read.append({item, date});
+    }
+    if (read.size() <= keepRead) {
+        return {};
+    }
+    std::stable_sort(read.begin(), read.end(), [](const Candidate &left, const Candidate &right) {
+        if (left.date.isValid() != right.date.isValid()) {
+            return left.date.isValid();
+        }
+        if (left.date != right.date) {
+            return left.date > right.date;
+        }
+        return left.item.id() > right.item.id();
+    });
+    Akonadi::Item::List purged;
+    for (qsizetype i = keepRead; i < read.size(); ++i) {
+        if (!listed.contains(read.at(i).item.remoteId())) {
+            purged.append(read.at(i).item);
+        }
+    }
+    return purged;
 }
 }

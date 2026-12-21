@@ -8,7 +8,13 @@
 
 #include "kmmainwin.h"
 #include "config-kmail.h"
+#if OPUS_MC_WITH_CONTACTS_WORKSPACE
 #include "contacts/contactsworkspace.h"
+#endif
+#include "features/featureregistry.h"
+#if OPUS_MC_WITH_NEWS
+#include "news/newsworkspace.h"
+#endif
 #include "kmail_debug.h"
 #include "kmmainwidget.h"
 #include "tag/tagactionmanager.h"
@@ -100,13 +106,25 @@ KMMainWin::KMMainWin(QWidget *)
 
     mKMMainWidget = new KMMainWidget(this, this, actionCollection());
     // Mail is the first workspace; other features open beside it in the same
-    // window when their toolbar buttons are chosen.
+    // window when their toolbar buttons are chosen. Factories run on first
+    // use, which the feature registry allows only for active features.
+    mFeatureRegistry = new KMail::FeatureRegistry(kmkernel->config(), KMail::FeatureRegistry::compiledFeatures(), this);
+    // The Settings window saves feature choices; apply them when it closes.
+    connect(kmkernel, &KMKernel::configChanged, mFeatureRegistry, &KMail::FeatureRegistry::reload);
     mWorkspaceStack = new KMail::FeatureWorkspaceStack(mainWidget);
     mWorkspaceStack->setObjectName(u"featureWorkspaceStack"_s);
     mWorkspaceStack->setWorkspace(KMail::MainToolBarActions::Feature::Mail, mKMMainWidget);
+#if OPUS_MC_WITH_CONTACTS_WORKSPACE
     mWorkspaceStack->setWorkspaceFactory(KMail::MainToolBarActions::Feature::Contacts, [](QWidget *parent) {
         return new KMail::ContactsWorkspace(parent);
     });
+#endif
+#if OPUS_MC_WITH_NEWS
+    KMail::NewsWorkspace::trackBackend(mFeatureRegistry);
+    mWorkspaceStack->setWorkspaceFactory(KMail::MainToolBarActions::Feature::News, [](QWidget *parent) {
+        return new KMail::NewsWorkspace(parent);
+    });
+#endif
     mainWidgetLayout->addWidget(mWorkspaceStack);
 
     // Don't initialize in constructor. We need this statusbar created
@@ -297,8 +315,7 @@ void KMMainWin::setupMainToolBarActions()
     // offers them even though the default toolbar no longer shows them.
     mMainToolBarActions = new KMail::MainToolBarActions(actionCollection(), this);
     mMainToolBarActions->setDebugLoggingEnabled(KMAIL_LOG().isDebugEnabled());
-    mMainToolBarActions->setFeatureAvailable(KMail::MainToolBarActions::Feature::Contacts,
-                                             mWorkspaceStack->hasWorkspace(KMail::MainToolBarActions::Feature::Contacts));
+    KMail::bindFeatureShell(mFeatureRegistry, mMainToolBarActions, mWorkspaceStack);
     // Window-level commands keep their shortcuts while another workspace hides
     // Mail; mail commands do not, so they cannot act on the hidden selection.
     mWorkspaceStack->setMailActions(actionCollection(),
@@ -318,9 +335,19 @@ void KMMainWin::setupMainToolBarActions()
             if (auto view = mKMMainWidget->folderTreeView()) {
                 view->setFocus(Qt::ShortcutFocusReason);
             }
-        } else if (auto contacts = qobject_cast<KMail::ContactsWorkspace *>(workspace)) {
+            return;
+        }
+#if OPUS_MC_WITH_CONTACTS_WORKSPACE
+        if (auto contacts = qobject_cast<KMail::ContactsWorkspace *>(workspace)) {
             contacts->focusPrimaryColumn();
         }
+#endif
+#if OPUS_MC_WITH_NEWS
+        if (auto news = qobject_cast<KMail::NewsWorkspace *>(workspace)) {
+            news->focusPrimaryColumn();
+        }
+#endif
+        Q_UNUSED(workspace)
     });
     connect(mMainToolBarActions, &KMail::MainToolBarActions::activitiesRequested, this, []() {
         KPIM::ProgressManager::emitShowProgressDialog();

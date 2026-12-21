@@ -102,6 +102,55 @@ private Q_SLOTS:
         QCOMPARE(changes.at(1).remoteId(), u"new"_s);
         QVERIFY(changes.at(1).flags().isEmpty());
     }
+
+    void purgeKeepsTheNewestReadArticles()
+    {
+        Akonadi::Item::List stored;
+        for (int day = 1; day <= 5; ++day) {
+            Article old = article(u"read-%1"_s.arg(day), u"Read %1"_s.arg(day));
+            old.published = QDateTime(QDate(2026, 11, day), QTime(12, 0), QTimeZone::UTC);
+            stored.append(storedItem(day, old, {seenFlag}));
+        }
+        Feed feed;
+        feed.articles = {article(u"fresh"_s, u"Fresh"_s)};
+        const auto purged = articlesToPurge(stored, feed, 2);
+        QStringList ids;
+        for (const Akonadi::Item &item : purged) {
+            ids.append(item.remoteId());
+        }
+        ids.sort();
+        QCOMPARE(ids, (QStringList{u"read-1"_s, u"read-2"_s, u"read-3"_s}));
+    }
+
+    void purgeNeverTouchesUnreadStarredOrListedArticles()
+    {
+        Article unread = article(u"unread"_s, u"Unread"_s);
+        unread.published = QDateTime(QDate(2020, 1, 1), QTime(0, 0), QTimeZone::UTC);
+        Article starred = article(u"starred"_s, u"Starred"_s);
+        starred.published = unread.published;
+        Article listed = article(u"listed"_s, u"Listed"_s);
+        listed.published = unread.published;
+        Article undated = article(u"undated"_s, u"Undated"_s);
+        undated.published = {};
+        Article recent = article(u"recent"_s, u"Recent"_s);
+        const Akonadi::Item::List stored{
+            storedItem(1, unread, {}),
+            storedItem(2, starred, {seenFlag, starredFlag}),
+            storedItem(3, listed, {seenFlag}),
+            storedItem(4, undated, {seenFlag}),
+            storedItem(5, recent, {seenFlag}),
+        };
+        Feed feed;
+        feed.articles = {listed};
+        const auto purged = articlesToPurge(stored, feed, 1);
+        // "recent" is the newest read article and stays; "listed" is still in the feed.
+        QCOMPARE(purged.size(), 1);
+        QCOMPARE(purged.constFirst().remoteId(), u"undated"_s);
+
+        QVERIFY(articlesToPurge(stored, feed, 0).isEmpty());
+        QVERIFY(articlesToPurge(stored, feed, -1).isEmpty());
+        QVERIFY(articlesToPurge(stored, feed, 10).isEmpty());
+    }
 };
 
 QTEST_GUILESS_MAIN(ArticleSyncTest)
