@@ -1,0 +1,364 @@
+/*
+    SPDX-FileCopyrightText: 2026 Mike Padiernos <mike@padiernos.me>
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#include "feedresource.h"
+
+#include "articlesync.h"
+#include "feedattribute.h"
+#include "feedresource_debug.h"
+
+#include <Akonadi/AttributeFactory>
+#include <Akonadi/CachePolicy>
+#include <Akonadi/ChangeRecorder>
+#include <Akonadi/CollectionDeleteJob>
+#include <Akonadi/CollectionModifyJob>
+#include <Akonadi/CollectionMoveJob>
+#include <Akonadi/ItemDeleteJob>
+#include <Akonadi/ItemFetchJob>
+#include <Akonadi/ItemFetchScope>
+#include <KConfigGroup>
+#include <KLocalizedString>
+#include <KSharedConfig>
+#include <QStandardPaths>
+#include <QTimer>
+
+using namespace Qt::Literals::StringLiterals;
+
+namespace OpusMC::Feeds
+{
+namespace
+{
+QString storePath(const QString &identifier)
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/opus-mc/feeds/"_s + identifier + u".json"_s;
+}
+
+Akonadi::CachePolicy keepForever()
+{
+    // Articles exist only in Akonadi, so nothing may expire, and updates run
+    // on the resource's own schedule.
+    Akonadi::CachePolicy policy;
+    policy.setInheritFromParent(false);
+    policy.setCacheTimeout(-1);
+    policy.setIntervalCheckTime(-1);
+    policy.setSyncOnDemand(false);
+    policy.setLocalParts({QLatin1StringView(Akonadi::Item::FullPayload)});
+    return policy;
+}
+} // namespace
+
+FeedResource::FeedResource(const QString &id)
+    : ResourceBase(id)
+    , mStore(storePath(id))
+    , mFetcher(new FeedFetcher(this))
+    , mUpdateTimer(new QTimer(this))
+{
+    Akonadi::AttributeFactory::registerAttribute<FeedAttribute>();
+    setName(i18nc("@title Akonadi resource name", "Local Feeds"));
+    changeRecorder()->fetchCollection(true);
+    changeRecorder()->itemFetchScope().fetchFullPayload(false);
+
+    if (!mStore.load()) {
+        qCWarning(FEEDRESOURCE_LOG) << "Cannot read the feed list" << storePath(id) << "- starting with an empty one";
+    }
+
+    const int minutes = KConfigGroup(config(), u"General"_s).readEntry("UpdateIntervalMinutes", defaultUpdateIntervalMinutes);
+    mUpdateTimer->setInterval(std::chrono::minutes(std::max(1, minutes)));
+    connect(mUpdateTimer, &QTimer::timeout, this, [this]() {
+        synchronize();
+    });
+    mUpdateTimer->start();
+}
+
+FeedResource::~FeedResource() = default;
+
+Akonadi::Collection FeedResource::rootCollection() const
+{
+    Akonadi::Collection root;
+    root.setParentCollection(Akonadi::Collection::root());
+    root.setRemoteId(rootRemoteId);
+    root.setName(name());
+    root.setContentMimeTypes({Akonadi::Collection::mimeType()});
+    root.setRights(Akonadi::Collection::CanCreateCollection);
+    root.setCachePolicy(keepForever());
+    return root;
+}
+
+Akonadi::Collection FeedResource::folderCollection(const QString &name) const
+{
+    Akonadi::Collection parent;
+    parent.setRemoteId(rootRemoteId);
+    Akonadi::Collection folder;
+    folder.setParentCollection(parent);
+    folder.setRemoteId(folderPrefix + name);
+    folder.setName(name);
+    folder.setContentMimeTypes({Akonadi::Collection::mimeType()});
+    folder.setRights(Akonadi::Collection::CanCreateCollection | Akonadi::Collection::CanChangeCollection | Akonadi::Collection::CanDeleteCollection);
+    folder.setCachePolicy(keepForever());
+    return folder;
+}
+
+Akonadi::Collection FeedResource::feedCollection(const Subscription &subscription) const
+{
+    Akonadi::Collection parent;
+    parent.setRemoteId(subscription.folder.isEmpty() ? QString(rootRemoteId) : folderPrefix + subscription.folder);
+    Akonadi::Collection feed;
+    feed.setParentCollection(parent);
+    feed.setRemoteId(subscription.address.toString());
+    feed.setName(subscription.title.isEmpty() ? subscription.address.host() : subscription.title);
+    feed.setContentMimeTypes({articleMimeType});
+    feed.setRights(Akonadi::Collection::CanChangeCollection | Akonadi::Collection::CanDeleteCollection | Akonadi::Collection::CanChangeItem
+                   | Akonadi::Collection::CanDeleteItem);
+    feed.setCachePolicy(keepForever());
+    feed.addAttribute(new FeedAttribute(subscription.address, subscription.status));
+    return feed;
+}
+
+std::optional<QString> FeedResource::folderOf(const Akonadi::Collection &collection) const
+{
+    if (collection.remoteId() == rootRemoteId) {
+        return QString();
+    }
+    if (collection.remoteId().startsWith(folderPrefix)) {
+        return collection.remoteId().mid(folderPrefix.size());
+    }
+    return std::nullopt;
+}
+
+void FeedResource::retrieveCollections()
+{
+    Akonadi::Collection::List collections{rootCollection()};
+    const QStringList folders = mStore.folders();
+    for (const QString &folder : folders) {
+        collections.append(folderCollection(folder));
+    }
+    for (const Subscription &subscription : mStore.subscriptions()) {
+        collections.append(feedCollection(subscription));
+    }
+    collectionsRetrieved(collections);
+}
+
+void FeedResource::retrieveItems(const Akonadi::Collection &collection)
+{
+    const QUrl address(collection.remoteId());
+    const Subscription *subscription = mStore.find(address);
+    if (!subscription) {
+        // The root and folders hold no articles.
+        itemsRetrieved({});
+        return;
+    }
+    mFetcher->fetch(address, subscription->status.etag, subscription->status.lastModified, [this, collection, address](const FetchResult &result) {
+        handleDownload(collection, address, result);
+    });
+}
+
+bool FeedResource::retrieveItems(const Akonadi::Item::List &items, const QSet<QByteArray> &parts)
+{
+    Q_UNUSED(items)
+    Q_UNUSED(parts)
+    // Articles are cached forever when they are stored; there is no other copy.
+    cancelTask(i18nc("@info", "This article is only stored locally and its content is no longer available."));
+    return true;
+}
+
+void FeedResource::handleDownload(const Akonadi::Collection &collection, const QUrl &address, const FetchResult &result)
+{
+    const Subscription *subscription = mStore.find(address);
+    if (!subscription) {
+        // Unsubscribed while downloading.
+        itemsRetrieved({});
+        return;
+    }
+    FeedStatus status = subscription->status;
+    QString error = result.error;
+    if (result.outcome == FetchResult::Outcome::Changed) {
+        const std::optional<Feed> feed = parseFeed(result.body, result.finalAddress);
+        if (feed) {
+            storeArticles(collection, address, *feed, result);
+            return;
+        }
+        error = i18nc("@info", "The address does not point to an RSS or Atom feed.");
+    } else if (result.outcome == FetchResult::Outcome::NotModified) {
+        status.lastUpdate = QDateTime::currentDateTimeUtc();
+        status.errorCount = 0;
+        status.lastError.clear();
+        recordStatus(collection, address, status);
+        itemsRetrievedIncremental({}, {});
+        return;
+    }
+    ++status.errorCount;
+    status.lastError = error;
+    recordStatus(collection, address, status);
+    cancelTask(error);
+}
+
+void FeedResource::storeArticles(const Akonadi::Collection &collection, const QUrl &address, const Feed &feed, const FetchResult &result)
+{
+    auto job = new Akonadi::ItemFetchJob(collection, this);
+    // Read only what Akonadi already holds; asking this resource for missing
+    // parts while it is busy with this update would never be answered.
+    job->fetchScope().setCacheOnly(true);
+    job->fetchScope().fetchFullPayload(true);
+    job->fetchScope().setAncestorRetrieval(Akonadi::ItemFetchScope::None);
+    connect(job, &KJob::result, this, [this, job, collection, address, feed, result]() {
+        if (job->error()) {
+            cancelTask(job->errorString());
+            return;
+        }
+        if (const Subscription *subscription = mStore.find(address)) {
+            FeedStatus status = subscription->status;
+            status.lastUpdate = QDateTime::currentDateTimeUtc();
+            status.errorCount = 0;
+            status.lastError.clear();
+            status.etag = result.etag;
+            status.lastModified = result.lastModified;
+            recordStatus(collection, address, status);
+        }
+        itemsRetrievedIncremental(articleChanges(job->items(), feed), {});
+    });
+}
+
+void FeedResource::recordStatus(const Akonadi::Collection &collection, const QUrl &address, const FeedStatus &status)
+{
+    mStore.setStatus(address, status);
+    saveStore();
+    Akonadi::Collection updated(collection.id());
+    updated.addAttribute(new FeedAttribute(address, status));
+    new Akonadi::CollectionModifyJob(updated, this);
+}
+
+void FeedResource::saveStore()
+{
+    if (!mStore.save()) {
+        qCWarning(FEEDRESOURCE_LOG) << "Cannot save the feed list" << storePath(identifier());
+    }
+}
+
+void FeedResource::rejectCollection(const Akonadi::Collection &collection, const QString &reason)
+{
+    Q_EMIT warning(reason);
+    changeProcessed();
+    new Akonadi::CollectionDeleteJob(collection, this);
+}
+
+void FeedResource::itemAdded(const Akonadi::Item &item, const Akonadi::Collection &collection)
+{
+    Q_UNUSED(collection)
+    Q_EMIT warning(i18nc("@info", "Articles come from their feed and cannot be added by hand."));
+    changeProcessed();
+    new Akonadi::ItemDeleteJob(item, this);
+}
+
+void FeedResource::itemChanged(const Akonadi::Item &item, const QSet<QByteArray> &parts)
+{
+    Q_UNUSED(parts)
+    // Read and starred are flags Akonadi already stored; nothing else is kept.
+    changeCommitted(item);
+}
+
+void FeedResource::itemRemoved(const Akonadi::Item &item)
+{
+    Q_UNUSED(item)
+    changeProcessed();
+}
+
+void FeedResource::collectionAdded(const Akonadi::Collection &collection, const Akonadi::Collection &parent)
+{
+    const std::optional<QString> folder = folderOf(parent);
+    if (!folder) {
+        rejectCollection(collection, i18nc("@info", "Feeds and folders can only be added to Local Feeds or one of its folders."));
+        return;
+    }
+    if (const auto *feed = collection.attribute<FeedAttribute>()) {
+        if (!mStore.addSubscription(feed->address(), collection.name(), *folder)) {
+            rejectCollection(
+                collection,
+                i18nc("@info", "Cannot subscribe to %1: use an http or https feed address that is not subscribed yet.", feed->address().toDisplayString()));
+            return;
+        }
+        saveStore();
+        Akonadi::Collection added = feedCollection(*mStore.find(feed->address()));
+        added.setId(collection.id());
+        added.setParentCollection(parent);
+        changeCommitted(added);
+        synchronizeCollection(collection.id());
+        return;
+    }
+    if (!folder->isEmpty() || !mStore.addFolder(collection.name())) {
+        rejectCollection(collection, i18nc("@info", "Folders can only be added directly to Local Feeds, each with a new name."));
+        return;
+    }
+    saveStore();
+    Akonadi::Collection added = folderCollection(collection.name());
+    added.setId(collection.id());
+    added.setParentCollection(parent);
+    changeCommitted(added);
+}
+
+void FeedResource::collectionChanged(const Akonadi::Collection &collection)
+{
+    collectionChanged(collection, {});
+}
+
+void FeedResource::collectionChanged(const Akonadi::Collection &collection, const QSet<QByteArray> &changedAttributes)
+{
+    Q_UNUSED(changedAttributes)
+    const QUrl address(collection.remoteId());
+    if (mStore.find(address)) {
+        mStore.renameSubscription(address, collection.name());
+        saveStore();
+        changeCommitted(collection);
+        return;
+    }
+    const std::optional<QString> folder = folderOf(collection);
+    if (!folder || folder->isEmpty()) {
+        changeCommitted(collection);
+        return;
+    }
+    if (*folder != collection.name() && !mStore.renameFolder(*folder, collection.name())) {
+        Q_EMIT warning(i18nc("@info", "Another folder is already called %1.", collection.name()));
+        changeProcessed();
+        Akonadi::Collection restored(collection.id());
+        restored.setName(*folder);
+        new Akonadi::CollectionModifyJob(restored, this);
+        return;
+    }
+    saveStore();
+    Akonadi::Collection renamed = collection;
+    renamed.setRemoteId(folderPrefix + collection.name());
+    changeCommitted(renamed);
+}
+
+void FeedResource::collectionMoved(const Akonadi::Collection &collection, const Akonadi::Collection &source, const Akonadi::Collection &destination)
+{
+    const std::optional<QString> folder = folderOf(destination);
+    const QUrl address(collection.remoteId());
+    if (!folder || !mStore.find(address) || !mStore.moveSubscription(address, *folder)) {
+        Q_EMIT warning(i18nc("@info", "Only feeds can be moved, to Local Feeds or one of its folders."));
+        changeProcessed();
+        new Akonadi::CollectionMoveJob(collection, source, this);
+        return;
+    }
+    saveStore();
+    changeCommitted(collection);
+}
+
+void FeedResource::collectionRemoved(const Akonadi::Collection &collection)
+{
+    const QUrl address(collection.remoteId());
+    if (mStore.find(address)) {
+        mStore.removeSubscription(address);
+    } else if (const auto folder = folderOf(collection); folder && !folder->isEmpty()) {
+        mStore.removeFolder(*folder);
+    }
+    saveStore();
+    changeProcessed();
+}
+}
+
+// No widgets: the resource has no configuration dialog.
+AKONADI_RESOURCE_CORE_MAIN(OpusMC::Feeds::FeedResource)
+
+#include "moc_feedresource.cpp"

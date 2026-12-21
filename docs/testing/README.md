@@ -94,6 +94,15 @@ identity by GUID or Atom id, then link, then text hash, relative links
 and feed discovery from `<link rel="alternate">` tags. It needs KF6 Syndication
 and makes no network requests; the build skips it when Syndication is missing.
 
+The feed resource's other tests use an in-process HTTP server on `127.0.0.1`
+instead of the network. `feedstoretest` covers the feed and folder list file,
+`feedfetchertest` conditional requests, 304 responses, redirects, and failures,
+and `articlesynctest` the article payload and the merge that keeps read and
+starred flags. `akonadi-sqlite-feedresourcetest` runs the resource in an
+isolated Akonadi environment: subscribing, updates that edit and add articles,
+unchanged feeds, failing feeds and non-feed pages, folders, and changes the
+resource undoes. It fails if Akonadi reports the article MIME type as unknown.
+
 `accentfoldericontest` covers folder-icon recolouring with synthetic named
 icons: folder name families, live accent changes, high-DPI and painted output,
 selected and disabled modes, preserved outlines, shading, and other hues, and

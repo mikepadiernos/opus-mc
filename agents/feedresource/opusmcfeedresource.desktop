@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Opus MC Local Feeds
+Comment=RSS and Atom feeds for News in Opus MC
+Type=AkonadiResource
+Exec=akonadi_opusmc_feed_resource
+Icon=application-rss+xml
+X-Akonadi-MimeTypes=application/x-vnd.opus-mc.feed-article
+X-Akonadi-Capabilities=Resource
+X-Akonadi-Identifier=akonadi_opusmc_feed_resource
