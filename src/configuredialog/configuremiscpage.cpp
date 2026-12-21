@@ -172,7 +172,7 @@ namespace
 {
 KSharedConfig::Ptr featureConfig()
 {
-    return KMKernel::self() ? KMKernel::config() : KSharedConfig::openConfig(u"kmail2rc"_s);
+    return KMKernel::self() ? KMKernel::self()->config() : KSharedConfig::openConfig(u"kmail2rc"_s);
 }
 }
 
