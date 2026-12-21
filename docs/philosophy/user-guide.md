@@ -1,9 +1,13 @@
 # Current user guidance
 
 This page records user-facing behavior verified in the current source. It is not
-a complete KMail handbook. Account-provider instructions and detailed workflows
-should be added only after verification against the current implementation and a
-live KDE session.
+a complete KMail handbook.
+
+Every section is verified against the current source only. None has been tested
+in a live KDE session, so the steps describe what the code does, not tested
+instructions. Account-provider instructions are not documented yet. Add them
+only after verification against the current implementation and a live KDE
+session.
 
 ## Account and identity setup
 
