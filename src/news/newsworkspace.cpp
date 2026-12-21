@@ -10,6 +10,7 @@
 #include "feedattribute.h"
 #include "newsarticlebrowser.h"
 #include "newsarticlefiltermodel.h"
+#include "newssources.h"
 #include "newssubscribedialog.h"
 #include "opml.h"
 
@@ -34,6 +35,7 @@
 #include <KMessageWidget>
 #include <KStandardGuiItem>
 
+#include <QComboBox>
 #include <QDesktopServices>
 #include <QFile>
 #include <QFileDialog>
@@ -50,6 +52,7 @@
 #include <QTreeView>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <memory>
 
 using namespace Qt::Literals::StringLiterals;
@@ -120,12 +123,12 @@ NewsWorkspace::NewsWorkspace(QWidget *parent)
     setupModels();
     setupWidgets();
     showShortcut(Shortcut::AllUnread);
-    // The resource reports subscriptions it refuses, such as a duplicate, as warnings.
+    // News sources report changes they refuse, such as a duplicate subscription, as warnings.
     connect(Akonadi::AgentManager::self(),
             &Akonadi::AgentManager::instanceWarning,
             this,
             [this](const Akonadi::AgentInstance &instance, const QString &message) {
-                if (mInstance.isValid() && instance.identifier() == mInstance.identifier()) {
+                if (isNewsSource(instance.type())) {
                     showError(message);
                 }
             });
@@ -134,9 +137,18 @@ NewsWorkspace::NewsWorkspace(QWidget *parent)
 
 NewsWorkspace::~NewsWorkspace() = default;
 
+bool NewsWorkspace::isNewsSource(const Akonadi::AgentType &type)
+{
+    return type.isValid() && type.mimeTypes().contains(QString(OpusMC::Feeds::articleMimeType));
+}
+
 bool NewsWorkspace::isBackendInstalled()
 {
-    return Akonadi::AgentManager::self()->type(QString(resourceType)).isValid();
+    // Local Feeds, or any other resource that follows the News source contract.
+    const Akonadi::AgentType::List types = Akonadi::AgentManager::self()->types();
+    return std::any_of(types.cbegin(), types.cend(), [](const Akonadi::AgentType &type) {
+        return isNewsSource(type);
+    });
 }
 
 void NewsWorkspace::trackBackend(FeatureRegistry *registry)
@@ -215,7 +227,11 @@ void NewsWorkspace::setupWidgets()
     moreButton->setAutoRaise(true);
     moreButton->setPopupMode(QToolButton::InstantPopup);
     auto moreMenu = new QMenu(moreButton);
-    moreMenu->addAction(QIcon::fromTheme(u"folder-new-symbolic"_s), i18nc("@action:inmenu", "New Folder…"), this, &NewsWorkspace::newFolder);
+    moreMenu->addAction(QIcon::fromTheme(u"folder-new-symbolic"_s), i18nc("@action:inmenu", "New Folder…"), this, [this]() {
+        chooseSource(i18nc("@title:window", "New Folder"), true, [this](const Akonadi::Collection &root) {
+            newFolder(root);
+        });
+    });
     moreMenu->addSeparator();
     moreMenu->addAction(QIcon::fromTheme(u"document-import-symbolic"_s), i18nc("@action:inmenu", "Import OPML…"), this, &NewsWorkspace::importOpml);
     moreMenu->addAction(QIcon::fromTheme(u"document-export-symbolic"_s), i18nc("@action:inmenu", "Export OPML…"), this, &NewsWorkspace::exportOpml);
@@ -490,7 +506,7 @@ void NewsWorkspace::setFlag(const Akonadi::Item &item, QByteArrayView flag, bool
 
 void NewsWorkspace::addFeed()
 {
-    if (mRoot.isValid()) {
+    if (!NewsSources::subscribeDestinations(mFeedTree->model()).isEmpty() || mRoot.isValid()) {
         subscribe();
     } else if (mInstance.isValid()) {
         fetchRootCollection([this]() {
@@ -503,23 +519,32 @@ void NewsWorkspace::addFeed()
 
 void NewsWorkspace::subscribe()
 {
-    const Akonadi::Collection::List folderList = folders();
-    QStringList folderNames;
-    for (const Akonadi::Collection &folder : folderList) {
-        folderNames.append(folder.name());
+    QList<NewsSources::Destination> destinations = NewsSources::subscribeDestinations(mFeedTree->model());
+    if (destinations.isEmpty() && mRoot.isValid()) {
+        // Local Feeds before its first update, when the tree does not show it yet.
+        destinations.append({mRoot, mRoot.displayName()});
     }
-    NewsSubscribeDialog dialog(folderNames, {}, this);
-    if (dialog.exec() != QDialog::Accepted || !dialog.feedAddress().isValid()) {
+    if (destinations.isEmpty()) {
+        showError(i18nc("@info", "No news source accepts new feeds."));
         return;
     }
-    Akonadi::Collection parent = mRoot;
-    for (const Akonadi::Collection &folder : folderList) {
-        if (folder.name() == dialog.folder()) {
-            parent = folder;
+    QStringList labels;
+    for (const NewsSources::Destination &destination : std::as_const(destinations)) {
+        labels.append(destination.label);
+    }
+    NewsSubscribeDialog dialog(labels, {}, this);
+    // Start in the source or folder chosen in the tree, when it accepts feeds.
+    const Akonadi::Collection::Id selected = NewsSources::collectionAt(mFeedTree->currentIndex()).id();
+    for (qsizetype i = 0; i < destinations.size(); ++i) {
+        if (destinations.at(i).collection.id() == selected) {
+            dialog.findChild<QComboBox *>()->setCurrentIndex(int(i));
         }
     }
+    if (dialog.exec() != QDialog::Accepted || !dialog.feedAddress().isValid() || dialog.location() < 0) {
+        return;
+    }
     Akonadi::Collection feed;
-    feed.setParentCollection(parent);
+    feed.setParentCollection(destinations.at(dialog.location()).collection);
     feed.setName(dialog.feedName());
     feed.setContentMimeTypes({QString(OpusMC::Feeds::articleMimeType)});
     feed.addAttribute(new FeedAttribute(dialog.feedAddress()));
@@ -531,43 +556,48 @@ void NewsWorkspace::subscribe()
     });
 }
 
-QModelIndex NewsWorkspace::rootIndex() const
+void NewsWorkspace::chooseSource(const QString &title, bool forChanges, const std::function<void(const Akonadi::Collection &)> &then)
 {
-    const QAbstractItemModel *model = mFeedTree->model();
-    for (int row = 0, count = model->rowCount(); row < count; ++row) {
-        const QModelIndex index = model->index(row, 0);
-        const auto collection = index.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
-        if ((mRoot.isValid() && collection.id() == mRoot.id()) || collection.remoteId() == "opus-mc-local-feeds"_L1) {
-            return index;
+    Akonadi::Collection::List roots;
+    const Akonadi::Collection::List all = NewsSources::sources(mFeedTree->model());
+    for (const Akonadi::Collection &root : all) {
+        if (!forChanges || NewsSources::canCreateIn(root)) {
+            roots.append(root);
         }
     }
-    return {};
-}
-
-Akonadi::Collection::List NewsWorkspace::folders() const
-{
-    Akonadi::Collection::List result;
-    const QModelIndex root = rootIndex();
-    if (!root.isValid()) {
-        return result;
-    }
-    const QAbstractItemModel *model = mFeedTree->model();
-    for (int row = 0, count = model->rowCount(root); row < count; ++row) {
-        const QModelIndex index = model->index(row, 0, root);
-        if (!isFeed(index)) {
-            result.append(index.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>());
+    if (roots.isEmpty()) {
+        if (mRoot.isValid()) {
+            then(mRoot);
+        } else if (mInstance.isValid()) {
+            fetchRootCollection([this, then]() {
+                then(mRoot);
+            });
+        } else {
+            showError(i18nc("@info", "There is no news source yet."));
         }
+        return;
     }
-    return result;
+    if (roots.size() == 1) {
+        then(roots.constFirst());
+        return;
+    }
+    QStringList names;
+    for (const Akonadi::Collection &root : std::as_const(roots)) {
+        names.append(root.displayName());
+    }
+    bool accepted = false;
+    const QString chosen = QInputDialog::getItem(this, title, i18nc("@label:listbox", "News source:"), names, 0, false, &accepted);
+    if (accepted) {
+        then(roots.at(names.indexOf(chosen)));
+    }
 }
 
 void NewsWorkspace::showFeedMenu(const QPoint &position)
 {
     const QModelIndex index = mFeedTree->indexAt(position);
-    const auto collection = index.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
-    const bool feed = collection.hasAttribute<FeedAttribute>();
-    const bool root = index.isValid() && index == rootIndex();
-    const bool folder = index.isValid() && !feed && !root;
+    const Akonadi::Collection collection = NewsSources::collectionAt(index);
+    const bool feed = NewsSources::isFeed(collection);
+    const Akonadi::Collection source = NewsSources::collectionAt(NewsSources::sourceOf(index));
 
     QMenu menu(this);
     if (index.isValid()) {
@@ -576,36 +606,44 @@ void NewsWorkspace::showFeedMenu(const QPoint &position)
             collectFeeds(index.model(), index, feeds);
             markFeedsRead(feeds);
         });
-    }
-    if (feed) {
-        menu.addAction(QIcon::fromTheme(u"view-refresh-symbolic"_s), i18nc("@action:inmenu", "Update"), this, [collection]() {
-            Akonadi::AgentManager::self()->synchronizeCollection(collection);
+        menu.addAction(QIcon::fromTheme(u"view-refresh-symbolic"_s), i18nc("@action:inmenu", "Update"), this, [collection, feed]() {
+            if (feed) {
+                Akonadi::AgentManager::self()->synchronizeCollection(collection);
+            } else {
+                Akonadi::AgentManager::self()->instance(collection.resource()).synchronize();
+            }
         });
     }
     menu.addSeparator();
     menu.addAction(QIcon::fromTheme(u"list-add-symbolic"_s), i18nc("@action:inmenu", "Add Feed…"), this, &NewsWorkspace::addFeed);
-    menu.addAction(QIcon::fromTheme(u"folder-new-symbolic"_s), i18nc("@action:inmenu", "New Folder…"), this, &NewsWorkspace::newFolder);
-    if (feed || folder) {
+    if (!index.isValid() || NewsSources::canCreateIn(source)) {
+        menu.addAction(QIcon::fromTheme(u"folder-new-symbolic"_s), i18nc("@action:inmenu", "New Folder…"), this, [this, index, source]() {
+            if (index.isValid()) {
+                newFolder(source);
+            } else {
+                chooseSource(i18nc("@title:window", "New Folder"), true, [this](const Akonadi::Collection &root) {
+                    newFolder(root);
+                });
+            }
+        });
+    }
+    if (NewsSources::canRename(collection)) {
         menu.addSeparator();
         menu.addAction(QIcon::fromTheme(u"edit-rename-symbolic"_s), i18nc("@action:inmenu", "Rename…"), this, [this, collection]() {
             renameCollection(collection);
         });
     }
-    if (feed) {
+    const QList<NewsSources::Destination> destinations = NewsSources::moveDestinations(index);
+    if (!destinations.isEmpty()) {
         QMenu *move = menu.addMenu(QIcon::fromTheme(u"go-jump-symbolic"_s), i18nc("@action:inmenu", "Move To"));
-        const Akonadi::Collection rootCollection = rootIndex().data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
-        const Akonadi::Collection::Id current = collection.parentCollection().id();
-        QList<Akonadi::Collection> destinations{rootCollection};
-        destinations.append(folders());
-        for (const Akonadi::Collection &destination : std::as_const(destinations)) {
-            const QString label = destination.id() == rootCollection.id() ? i18nc("@action:inmenu no folder", "Top Level") : destination.name();
-            QAction *action = move->addAction(QIcon::fromTheme(u"folder-symbolic"_s), label, this, [this, collection, destination]() {
-                moveFeed(collection, destination);
+        for (const NewsSources::Destination &destination : destinations) {
+            const Akonadi::Collection target = destination.collection;
+            move->addAction(QIcon::fromTheme(u"folder-symbolic"_s), destination.label, this, [this, collection, target]() {
+                moveFeed(collection, target);
             });
-            action->setEnabled(destination.isValid() && destination.id() != current);
         }
     }
-    if (feed || folder) {
+    if (NewsSources::canDelete(collection)) {
         menu.addAction(QIcon::fromTheme(u"edit-delete-symbolic"_s), i18nc("@action:inmenu", "Delete…"), this, [this, collection]() {
             deleteCollection(collection);
         });
@@ -613,14 +651,8 @@ void NewsWorkspace::showFeedMenu(const QPoint &position)
     menu.exec(mFeedTree->viewport()->mapToGlobal(position));
 }
 
-void NewsWorkspace::newFolder()
+void NewsWorkspace::newFolder(const Akonadi::Collection &source)
 {
-    if (!mRoot.isValid()) {
-        fetchRootCollection([this]() {
-            newFolder();
-        });
-        return;
-    }
     bool accepted = false;
     const QString name =
         QInputDialog::getText(this, i18nc("@title:window", "New Folder"), i18nc("@label:textbox", "Folder name:"), QLineEdit::Normal, {}, &accepted).trimmed();
@@ -628,7 +660,7 @@ void NewsWorkspace::newFolder()
         return;
     }
     Akonadi::Collection folder;
-    folder.setParentCollection(mRoot);
+    folder.setParentCollection(source);
     folder.setName(name);
     auto job = new Akonadi::CollectionCreateJob(folder, this);
     connect(job, &KJob::result, this, [this, job]() {
@@ -758,18 +790,12 @@ void NewsWorkspace::importOpml()
         showError(error);
         return;
     }
-    if (mRoot.isValid()) {
-        importDocument(*document);
-    } else if (mInstance.isValid()) {
-        fetchRootCollection([this, document]() {
-            importDocument(*document);
-        });
-    } else {
-        showError(i18nc("@info", "The local feed service is not running, so feeds cannot be imported."));
-    }
+    chooseSource(i18nc("@title:window", "Import Feeds"), true, [this, document](const Akonadi::Collection &root) {
+        importDocument(*document, root);
+    });
 }
 
-void NewsWorkspace::importDocument(const OpmlDocument &document)
+void NewsWorkspace::importDocument(const OpmlDocument &document, const Akonadi::Collection &root)
 {
     struct Import {
         int pending = 0;
@@ -799,10 +825,10 @@ void NewsWorkspace::importDocument(const OpmlDocument &document)
     };
 
     // Subscribes once every folder exists, so feeds can be placed in them.
-    const auto subscribeFeeds = [this, state, document, showSummary]() {
-        auto fetch = new Akonadi::CollectionFetchJob(mRoot, Akonadi::CollectionFetchJob::Recursive, this);
+    const auto subscribeFeeds = [this, state, document, showSummary, root]() {
+        auto fetch = new Akonadi::CollectionFetchJob(root, Akonadi::CollectionFetchJob::Recursive, this);
         fetch->fetchScope().fetchAttribute<FeedAttribute>();
-        connect(fetch, &KJob::result, this, [this, fetch, state, document, showSummary]() {
+        connect(fetch, &KJob::result, this, [this, fetch, state, document, showSummary, root]() {
             if (fetch->error()) {
                 showError(i18nc("@info %1 is the error message", "Cannot import the feeds: %1", fetch->errorString()));
                 return;
@@ -815,7 +841,7 @@ void NewsWorkspace::importDocument(const OpmlDocument &document)
                 taken[collection.parentCollection().id()].insert(collection.name());
                 if (const auto *feed = collection.attribute<FeedAttribute>()) {
                     subscribed.insert(feed->address());
-                } else if (collection.parentCollection().id() == mRoot.id()) {
+                } else if (collection.parentCollection().id() == root.id()) {
                     folderByName.insert(collection.name(), collection);
                 }
             }
@@ -824,7 +850,7 @@ void NewsWorkspace::importDocument(const OpmlDocument &document)
                     ++state->existing;
                     continue;
                 }
-                const Akonadi::Collection parent = entry.folder.isEmpty() ? mRoot : folderByName.value(entry.folder, mRoot);
+                const Akonadi::Collection parent = entry.folder.isEmpty() ? root : folderByName.value(entry.folder, root);
                 // An untitled feed is named by its address and takes its own title on the first update.
                 const QString name = uniqueName(entry.title.isEmpty() ? entry.address.toString() : entry.title, taken.value(parent.id()));
                 taken[parent.id()].insert(name);
@@ -853,7 +879,7 @@ void NewsWorkspace::importDocument(const OpmlDocument &document)
     };
 
     QSet<QString> existingFolders;
-    const Akonadi::Collection::List current = folders();
+    const Akonadi::Collection::List current = NewsSources::folders(NewsSources::indexOf(mFeedTree->model(), root.id()));
     for (const Akonadi::Collection &folder : current) {
         existingFolders.insert(folder.name());
     }
@@ -863,7 +889,7 @@ void NewsWorkspace::importDocument(const OpmlDocument &document)
             continue;
         }
         Akonadi::Collection folder;
-        folder.setParentCollection(mRoot);
+        folder.setParentCollection(root);
         folder.setName(name);
         auto create = new Akonadi::CollectionCreateJob(folder, this);
         ++*folderJobs;
@@ -881,13 +907,20 @@ void NewsWorkspace::importDocument(const OpmlDocument &document)
 
 void NewsWorkspace::exportOpml()
 {
+    chooseSource(i18nc("@title:window", "Export Feeds"), false, [this](const Akonadi::Collection &source) {
+        exportSource(source);
+    });
+}
+
+void NewsWorkspace::exportSource(const Akonadi::Collection &source)
+{
     OpmlDocument document;
-    document.title = i18nc("@title OPML document title", "Opus MC News feeds");
-    const QModelIndex root = rootIndex();
+    document.title = source.displayName();
     const QAbstractItemModel *model = mFeedTree->model();
+    const QModelIndex root = NewsSources::indexOf(model, source.id());
     const auto addFeeds = [&document, model](const QModelIndex &parent, const QString &folder) {
         for (int row = 0, count = model->rowCount(parent); row < count; ++row) {
-            const auto collection = model->index(row, 0, parent).data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+            const Akonadi::Collection collection = NewsSources::collectionAt(model->index(row, 0, parent));
             if (const auto *feed = collection.attribute<FeedAttribute>()) {
                 document.feeds.append({feed->address(), collection.displayName(), {}, folder});
             }
@@ -898,7 +931,7 @@ void NewsWorkspace::exportOpml()
         for (int row = 0, count = model->rowCount(root); row < count; ++row) {
             const QModelIndex index = model->index(row, 0, root);
             if (!isFeed(index)) {
-                const QString folder = index.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>().name();
+                const QString folder = NewsSources::collectionAt(index).name();
                 document.folders.append(folder);
                 addFeeds(index, folder);
             }
@@ -923,8 +956,17 @@ void NewsWorkspace::exportOpml()
 
 void NewsWorkspace::updateFeeds()
 {
+    // Every source the tree shows, such as Local Feeds and a Nextcloud News account.
+    QSet<QString> resources;
+    const Akonadi::Collection::List roots = NewsSources::sources(mFeedTree->model());
+    for (const Akonadi::Collection &root : roots) {
+        resources.insert(root.resource());
+    }
     if (mInstance.isValid()) {
-        mInstance.synchronize();
+        resources.insert(mInstance.identifier());
+    }
+    for (const QString &resource : std::as_const(resources)) {
+        Akonadi::AgentManager::self()->instance(resource).synchronize();
     }
 }
 

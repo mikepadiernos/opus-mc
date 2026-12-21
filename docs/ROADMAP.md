@@ -1144,6 +1144,10 @@ are planning estimates, not commitments:
 
   Plasma Impresario had no news features, so nothing carries over.
 
+- **Sources** ([#186]): News is offline first. Local Feeds needs no server, and
+  the workspace shows every resource that follows the
+  [News source contract](development/news-sources.md) as its own section, so a
+  Nextcloud News account plugs in later without workspace changes.
 - **Implementation path:** decide the feed storage path first; deliver local
   feeds end to end (subscribe, update, read, star) before feed settings, OPML,
   and retention; add Nextcloud News sync on the same model once the M00 Accounts
@@ -2050,6 +2054,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#41]: https://github.com/mikepadiernos/opus-mc/issues/41
 [#42]: https://github.com/mikepadiernos/opus-mc/issues/42
 [#43]: https://github.com/mikepadiernos/opus-mc/issues/43
+[#186]: https://github.com/mikepadiernos/opus-mc/issues/186
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47

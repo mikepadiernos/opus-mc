@@ -121,23 +121,27 @@ so filtered views show them), and changes the resource undoes. It fails if
 Akonadi reports the article MIME type as unknown.
 
 `newsarticlebrowsertest` covers the News reader: escaped title, feed, and
-author; the summary standing in for missing content; removal of scripts,
-styles, frames, objects, forms, and event handlers; refusing every resource
-(remote images, local files); resolving links against the article and refusing
+author; the summary standing in for missing content; removal of scripts, styles,
+frames, objects, forms, and event handlers; refusing every resource (remote
+images, local files); resolving links against the article and refusing
 `javascript:` and `file:` links; and links not navigating the view.
 `newsarticlefiltermodeltest` covers the article list over synthetic Akonadi
 items: All Unread, Starred, and chosen feeds, newest first; the display, font,
-and article roles; an article read while shown staying until the source
-changes; and edited payloads decoded again. `newssubscribedialogtest` covers
-the Subscribe dialog with a fake download: classifying feeds, pages with feeds,
+and article roles; an article read while shown staying until the source changes;
+and edited payloads decoded again. `newssubscribedialogtest` covers the
+Subscribe dialog with a fake download: classifying feeds, pages with feeds,
 pages without, and failures; assuming https for a bare address and refusing
 other schemes without downloading; a page with one feed opening it and several
-offering a choice; name and folder; and ignoring a late answer. `opmltest`
-covers OPML: feeds and one level of folders, deeper outlines folded into their
-top-level folder, missing titles, case-insensitive attributes, duplicates and
-non-web addresses, documents that are not OPML, writing with escaping, a round
-trip, and unique names. They need no Akonadi server and are built when
-`OPUS_MC_WITH_NEWS` is on.
+offering a choice; name and folder; and ignoring a late answer.
+`newssourcestest` covers how News reads sources from the feed tree, with Local
+Feeds and a second, Nextcloud-like source: finding sources, folders, and feeds;
+actions from collection rights; subscribe locations named by source only when
+there are several; read-only places left out; and feeds moving only within their
+own source. `opmltest` covers OPML: feeds and one level of folders, deeper
+outlines folded into their top-level folder, missing titles, case-insensitive
+attributes, duplicates and non-web addresses, documents that are not OPML,
+writing with escaping, a round trip, and unique names. They need no Akonadi
+server and are built when `OPUS_MC_WITH_NEWS` is on.
 
 `nextcloudnewsclienttest` covers the Nextcloud News API v1.3 client against an
 in-process server: secure addresses only, the subdirectory-aware API address,

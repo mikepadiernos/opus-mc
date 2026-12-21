@@ -7,6 +7,23 @@
 The application name is **Plasma Opus Mail Client**. Its short name is
 `opus-mc`.
 
+## Product principle: offline first
+
+Every feature must work on this computer without depending on a server. Build
+each feature local first, on the local store, with no account or network needed
+to open and use it. Online services such as Nextcloud are optional additions the
+user requests or turns on, and they plug into the same local model; turning one
+off or losing the connection leaves the feature working.
+
+Groom, build, and verify every feature against the
+[offline scenario](docs/philosophy/scope.md#offline-scenario): go online briefly
+and everything downloads in full; go offline and keep reading, creating,
+changing, and deleting items, across restarts; when the connection returns, the
+app sends the waiting changes in order and reports conflicts. Use Akonadi's
+offline change recording and resources that declare they need the network, never
+a second queue or cache. For News, see
+[news-sources.md](docs/development/news-sources.md).
+
 ## CI
 
 `.github/workflows/ci.yml` runs on pushes and pull requests to `develop`,
