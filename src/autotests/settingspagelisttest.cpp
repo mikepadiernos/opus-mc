@@ -161,6 +161,8 @@ private Q_SLOTS:
     void iconOnlyListKeepsNamesTooltipsAndSearchRoom()
     {
         PageWindow window;
+        // Labels are on by default, so ask for the icon-only layout this test covers.
+        window.list->setPresentation(SettingsPageList::defaultIconSize, false);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         QListView *view = window.view();
