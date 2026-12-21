@@ -140,7 +140,7 @@ are planning estimates, not commitments:
        theme icon at every size and docking position, recolored with the Plasma
        color scheme. A missing symbolic icon is a defect to fix, not a reason to
        fall back to a full-color icon.
-     - Default the icon size to 32 px, with labels off.
+     - Default the icon size to 22 px, with labels off.
      - Let users change the icon size from the toolbar context menu and
        Settings, with Restore Default.
      - Offer a setting to show labels to the right of the icons, mirrored to the
@@ -164,7 +164,7 @@ are planning estimates, not commitments:
        icons come from KCM plugin metadata, so map any full-color icon to its
        symbolic name; a missing symbolic icon is a defect to fix, not a reason
        to fall back to a full-color icon.
-     - Default the icon size to 16 px, with labels off.
+     - Default the icon size to 16 px, with labels beside the icons.
      - Let users change the icon size from the sidebar's context menu and from
        Settings, with Restore Default.
      - Offer a setting to show labels to the right of the icons, mirrored to the
