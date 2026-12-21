@@ -97,6 +97,10 @@ add_executable(
     ../widgets/folderaccordionheader.cpp
     ../widgets/folderaccordionheader_p.h
     ../widgets/folderaccordionmodel_p.h
+    ../widgets/iconnormalizationstyle.cpp
+    ../widgets/iconnormalizationstyle.h
+    ../widgets/iconnormalizer.cpp
+    ../widgets/iconnormalizer.h
 )
 target_link_libraries(
     folderaccordiontest
@@ -162,11 +166,34 @@ add_test(NAME sidebarpresentationtest COMMAND sidebarpresentationtest)
 ecm_mark_as_test(sidebarpresentationtest)
 
 add_executable(
+    iconnormalizertest
+    iconnormalizertest.cpp
+    ../configuredialog/iconnormalizationsettingswidget.cpp
+    ../configuredialog/iconnormalizationsettingswidget.h
+    ../widgets/iconnormalizationstyle.cpp
+    ../widgets/iconnormalizationstyle.h
+    ../widgets/iconnormalizer.cpp
+    ../widgets/iconnormalizer.h
+)
+target_link_libraries(
+    iconnormalizertest
+    Qt::Test
+    Qt::Widgets
+    KF6::I18n
+)
+add_test(NAME iconnormalizertest COMMAND iconnormalizertest)
+ecm_mark_as_test(iconnormalizertest)
+
+add_executable(
     settingspagelisttest
     settingspagelisttest.cpp
     ../configuredialog/settingspagelist.cpp
     ../configuredialog/settingspagelist.h
     ../configuredialog/sidebarsettingswidget.cpp
+    ../widgets/iconnormalizationstyle.cpp
+    ../widgets/iconnormalizationstyle.h
+    ../widgets/iconnormalizer.cpp
+    ../widgets/iconnormalizer.h
     ../configuredialog/sidebarsettingswidget.h
     ../widgets/sidebarpresentation.cpp
     ../widgets/sidebarpresentation.h

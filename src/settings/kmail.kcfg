@@ -169,6 +169,38 @@
       <label>Show folder quick search line edit</label>
       <default>false</default>
     </entry>
+    <entry name="NormalizeIcons" type="Bool">
+      <label>Draw icons of the same size at the same visible size; false draws every icon at its native size</label>
+      <default>true</default>
+    </entry>
+    <entry name="NormalizeMainToolBarIcons" type="Bool">
+      <label>Normalize icon sizes on the main toolbar, also when it is placed as a sidebar</label>
+      <default>true</default>
+    </entry>
+    <entry name="NormalizeToolBarIcons" type="Bool">
+      <label>Normalize icon sizes on toolbars other than the main toolbar</label>
+      <default>true</default>
+    </entry>
+    <entry name="NormalizeStatusBarIcons" type="Bool">
+      <label>Normalize icon sizes on the status bar</label>
+      <default>true</default>
+    </entry>
+    <entry name="NormalizeMenuIcons" type="Bool">
+      <label>Normalize icon sizes in menus, context menus, and the menu bar</label>
+      <default>true</default>
+    </entry>
+    <entry name="NormalizeFolderListIcons" type="Bool">
+      <label>Normalize icon sizes in the folder list and its accordion headers</label>
+      <default>true</default>
+    </entry>
+    <entry name="NormalizeSettingsListIcons" type="Bool">
+      <label>Normalize icon sizes in the Settings window's page list</label>
+      <default>true</default>
+    </entry>
+    <entry name="NormalizeOtherIcons" type="Bool">
+      <label>Normalize icon sizes everywhere else, such as buttons, tabs, and lists in dialogs</label>
+      <default>true</default>
+    </entry>
   </group>
   <group name="Composer">
     <entry name="ForwardingInlineByDefault" type="Bool">

@@ -4,6 +4,7 @@
 */
 
 #include "folderaccordionheader_p.h"
+#include "iconnormalizationstyle.h"
 
 #include <KAcceleratorManager>
 #include <QAccessibleWidget>
@@ -106,7 +107,8 @@ void FolderAccordionButton::paintEvent(QPaintEvent *)
     const int titlePadding = padding + (icon().isNull() ? 0 : arrowSize + padding);
     if (!icon().isNull()) {
         const auto iconRect = QStyle::visualRect(layoutDirection(), rect(), QRect(padding, iconTop, arrowSize, arrowSize));
-        icon().paint(&painter, iconRect, Qt::AlignCenter, isEnabled() ? QIcon::Normal : QIcon::Disabled, isChecked() ? QIcon::On : QIcon::Off);
+        KMail::IconNormalizationStyle::iconFor(icon(), this)
+            .paint(&painter, iconRect, Qt::AlignCenter, isEnabled() ? QIcon::Normal : QIcon::Disabled, isChecked() ? QIcon::On : QIcon::Off);
     }
     QRect textRect = rect().adjusted(titlePadding, 4, -padding - arrowSize - padding, -4);
     textRect = QStyle::visualRect(layoutDirection(), rect(), textRect);
