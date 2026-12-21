@@ -1131,6 +1131,10 @@ are planning estimates, not commitments:
      syncing folders, feeds, articles, and read and starred state with the News
      API v1.3. The server fetches feeds for that account. Off by default; added
      from the M00 Accounts window with explicit consent.
+     - First slice ([#182]): the News API v1.3 client in
+       `agents/nextcloudnews/`, tested offline against a fake server and, opt
+       in, against a real one. The Akonadi resource, account setup, and wallet
+       storage follow.
      - Move or copy local feeds to a Nextcloud News account, and back (P3).
   8. **Full text** (P3, M): per feed, fetch the linked page and show its main
      content instead of the feed summary, with remote content still blocked.
@@ -2046,6 +2050,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#41]: https://github.com/mikepadiernos/opus-mc/issues/41
 [#42]: https://github.com/mikepadiernos/opus-mc/issues/42
 [#43]: https://github.com/mikepadiernos/opus-mc/issues/43
+[#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47
 [#48]: https://github.com/mikepadiernos/opus-mc/issues/48
