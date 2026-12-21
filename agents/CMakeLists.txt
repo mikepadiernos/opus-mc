@@ -9,4 +9,6 @@ add_subdirectory(mailmergeagent)
 add_subdirectory(snoozeagent)
 if(KF6Syndication_FOUND)
     add_subdirectory(feedresource)
+    # Optional Nextcloud News sync shares the feed reader's article model.
+    add_subdirectory(nextcloudnews)
 endif()

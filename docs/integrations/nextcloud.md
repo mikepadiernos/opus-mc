@@ -99,7 +99,15 @@ milestone.
   [News API](https://nextcloud.github.io/news/development/api/api-v1-3/) syncs
   folders, feeds, items, and read and starred state. It is an optional source
   for M04's feed reader, alongside local feeds, and uses the same folders,
-  feeds, and read and starred model.
+  feeds, and read and starred model. The API client the resource will use is in
+  `agents/nextcloudnews/` ([#182]): every folder, feed, and item request,
+  conversion of items to the reader's articles, https only (or plain http on the
+  same computer), the app password only in the Authorization header, redirects
+  reported instead of followed, and errors that separate an unreachable server,
+  rejected credentials, a missing News app, and refused changes. Item queries
+  took about 40 seconds on a real server, so the client waits up to two minutes
+  and the resource should sync changed items with `/items/updated` rather than
+  listing everything.
 - **Mail** (IMAP and SMTP; M01): Nextcloud's Mail app is a web client, and
   mailboxes stay on an IMAP server. Opus MC keeps its own IMAP and SMTP
   accounts. Nextcloud adds contacts for completion, calendars for invitations,
@@ -246,6 +254,19 @@ connection returns.
    Tasks, Notes, and News to the [local services](../testing/local-services.md),
    with synthetic accounts and data. Never use a real account in automated
    tests.
+   - **Opt-in live check:** `nextcloudnewslivetest` runs against a real server
+     only when `OPUS_MC_NEXTCLOUD_URL`, `OPUS_MC_NEXTCLOUD_USER`, and
+     `OPUS_MC_NEXTCLOUD_PASSWORD` (an app password) are set, so CI skips it. It
+     only reads unless `OPUS_MC_NEXTCLOUD_ALLOW_WRITES=1`; then it creates an
+     _Opus MC test_ folder, subscribes to `OPUS_MC_NEXTCLOUD_TEST_FEED` (default
+     `https://kde.org/index.xml`) there, renames and moves them, stars and
+     unreads one item and restores it, and deletes both, also when a check
+     fails. Keep the variables in a file only you can read, outside the
+     repository, and pass it with `docker run --env-file` or
+     `set -a; . file; set +a`; never commit it. Use an app password you can
+     revoke. On 2026-12-21 it passed read-only and with writes against Nextcloud
+     34.0.7 with News 30.0.0-beta.2, leaving the account's folders, feeds, and
+     starred count unchanged.
 2. **Account:** Login Flow v2, the capability check, service choice, removal
    with revoke, and the optional second address.
 3. **Calendar, tasks, and contacts:** configure the DAV resource for an account,
@@ -277,3 +298,4 @@ service's support claim. Nothing in this document has been verified.
 [companion plan]:
   https://github.com/mikepadiernos/plasma-opus/blob/b004bc035a306fc1443feb543b0d7e5c9fd06775/docs/integrations/nextcloud.md
 [#36]: https://github.com/mikepadiernos/opus-mc/issues/36
+[#182]: https://github.com/mikepadiernos/opus-mc/issues/182
