@@ -6,8 +6,11 @@
 #include "sidebarpresentation.h"
 
 #include <KConfigGroup>
+#include <KLocalizedString>
 #include <KMainWindow>
+#include <KToggleAction>
 #include <KToolBar>
+#include <QSignalBlocker>
 
 namespace KMail::SidebarPresentation
 {
@@ -55,5 +58,39 @@ bool apply(KMainWindow *window, int size, bool showLabels)
     window->saveMainWindowSettings(state);
     state.syncNow();
     return true;
+}
+
+QAction *createVisibilityAction(KMainWindow *window)
+{
+    auto action = new KToggleAction(i18nc("@action:inmenu", "Show Main Toolbar"), window);
+    action->setObjectName(QLatin1StringView(visibilityActionName));
+    action->setChecked(true);
+    QObject::connect(action, &QAction::toggled, window, [window](bool shown) {
+        if (KToolBar *bar = sidebar(window)) {
+            bar->setVisible(shown);
+        }
+    });
+    return action;
+}
+
+void syncVisibilityAction(KMainWindow *window, QAction *action)
+{
+    KToolBar *bar = sidebar(window);
+    if (!bar || !action) {
+        return;
+    }
+    {
+        const QSignalBlocker blocker(action);
+        action->setChecked(!bar->isHidden());
+    }
+    // An XMLGUI rebuild keeps the toolbar, so connect only once.
+    if (!bar->property("_kmail_visibility_action_synced").toBool()) {
+        bar->setProperty("_kmail_visibility_action_synced", true);
+        QObject::connect(bar, &QToolBar::visibilityChanged, action, [action, bar]() {
+            // visibilityChanged also reports the window being shown or hidden, so read the toolbar's own state.
+            const QSignalBlocker blocker(action);
+            action->setChecked(!bar->isHidden());
+        });
+    }
 }
 } // namespace KMail::SidebarPresentation

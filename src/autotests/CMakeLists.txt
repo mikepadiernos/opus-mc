@@ -162,6 +162,32 @@ add_test(NAME sidebarpresentationtest COMMAND sidebarpresentationtest)
 ecm_mark_as_test(sidebarpresentationtest)
 
 add_executable(
+    areavisibilitytest
+    areavisibilitytest.cpp
+    ../configuredialog/areavisibilitysettingswidget.cpp
+    ../configuredialog/areavisibilitysettingswidget.h
+    ../widgets/sidebarpresentation.cpp
+    ../widgets/sidebarpresentation.h
+)
+target_compile_definitions(
+    areavisibilitytest
+    PRIVATE
+        KMMAINWIN_RC_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../kmmainwin.rc"
+        KMAIL_PART_RC_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../kmail_part.rc"
+)
+target_link_libraries(
+    areavisibilitytest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigWidgets
+    KF6::I18n
+    KF6::WidgetsAddons
+    KF6::XmlGui
+)
+add_test(NAME areavisibilitytest COMMAND areavisibilitytest)
+ecm_mark_as_test(areavisibilitytest)
+
+add_executable(
     settingspagelisttest
     settingspagelisttest.cpp
     ../configuredialog/settingspagelist.cpp

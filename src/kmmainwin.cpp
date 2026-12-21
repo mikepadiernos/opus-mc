@@ -21,6 +21,7 @@
 #include "util.h"
 #include "widgets/featureworkspacestack.h"
 #include "widgets/maintoolbaractions.h"
+#include "widgets/sidebarpresentation.h"
 #include <Libkdepim/ProgressManager>
 #include <Libkdepim/ProgressStatusBarWidget>
 #include <Libkdepim/StatusbarProgressWidget>
@@ -157,6 +158,10 @@ KMMainWin::KMMainWin(QWidget *)
     }
 
     KStandardActions::quit(this, &KMMainWin::slotQuit, actionCollection());
+    // KMainWindow saves the status bar's and toolbars' visibility with the window state.
+    createStandardStatusBarAction();
+    actionCollection()->addAction(QLatin1StringView(KMail::SidebarPresentation::visibilityActionName),
+                                  KMail::SidebarPresentation::createVisibilityAction(this));
     setupMainToolBarActions();
     createGUI(u"kmmainwin.rc"_s);
 
@@ -165,6 +170,7 @@ KMMainWin::KMMainWin(QWidget *)
     // The next line implicitly calls applyMainWindowSettings(stateConfigGroup())
     setAutoSaveSettings(stateConfigGroup(), true);
     applyDefaultMainToolBarPlacement();
+    KMail::SidebarPresentation::syncVisibilityAction(this, actionCollection()->action(QLatin1StringView(KMail::SidebarPresentation::visibilityActionName)));
 
     connect(PimCommon::BroadcastStatus::instance(), &PimCommon::BroadcastStatus::statusMsg, this, &KMMainWin::displayStatusMessage);
 
@@ -298,12 +304,14 @@ void KMMainWin::slotUpdateGui()
 
     createGUI(u"kmmainwin.rc"_s);
     applyMainWindowSettings(stateConfigGroup());
+    KMail::SidebarPresentation::syncVisibilityAction(this, actionCollection()->action(QLatin1StringView(KMail::SidebarPresentation::visibilityActionName)));
     if (mMainToolBarActions) {
         mMainToolBarActions->refreshWrappedActions();
     }
 
     // plug dynamically created actions again
     mKMMainWidget->initializeFilterActions(false);
+    mKMMainWidget->updateFolderSectionActions();
     mKMMainWidget->tagActionManager()->createActions();
     // FIXME mKMMainWidget->initializePluginActions();
 }
