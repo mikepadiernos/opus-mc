@@ -69,13 +69,18 @@ The **Sending** tab lists outgoing accounts, and its label asks you to add at
 least one. Below the list:
 
 - **Confirm action**, under **Before sending**, is stored as
-  `ConfirmBeforeSend`. Check the prompt it shows in a live session.
+  `ConfirmBeforeSend`. When it is on, the prompt reads "About to send email…"
+  with **Send Now** and **Send Later** buttons. Cancel sends nothing. A send
+  started with the send shortcut can show the prompt too, when a separate
+  setting is on. See the
+  [composer send path](../../src/editor/kmcomposerwin.cpp) and the
+  [undo send delay list](../../src/undosend/undosendcombobox.cpp).
 - **Check spelling** is stored as `CheckSpellingBeforeSend`.
 - **Send messages in outbox folder** offers **Never Automatically**,
   **On Manual Mail Checks**, and **On All Mail Checks**.
 - **Default send method** offers **Send Now** and **Send Later**.
-- **Enable Undo Send** turns on a delay selector. This review did not trace the
-  delay values.
+- **Enable Undo Send** turns on a delay selector with 10, 20, 30, 40, and 50
+  seconds, and 5 minutes.
 
 See the [account configuration page](../../src/configuredialog/configureaccountpage.cpp).
 
