@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Opus MC Nextcloud News
+Comment=Optional sync of News with a Nextcloud News account, usable offline
+Type=AkonadiResource
+Exec=akonadi_opusmc_nextcloud_news_resource
+Icon=application-rss+xml
+X-Akonadi-MimeTypes=application/x-vnd.opus-mc.feed-article
+X-Akonadi-Capabilities=Resource
+X-Akonadi-Identifier=akonadi_opusmc_nextcloud_news_resource

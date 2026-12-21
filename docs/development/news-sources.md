@@ -57,9 +57,16 @@ The shared pieces, `FeedAttribute`, the article type, and its payload, are in
 
 - **Local Feeds** (`akonadi_opusmc_feed_resource`): needs no server. It is the
   default source, created the first time News is opened.
-- **Nextcloud News** (planned): needs the user's Nextcloud server, and only when
-  the user adds the account. Its API client is in `agents/nextcloudnews`
-  ([#182]); the resource that follows this contract comes next.
+- **Nextcloud News** (`akonadi_opusmc_nextcloud_news_resource`, [#189]): needs
+  the user's Nextcloud server, and only when the user adds the account. It
+  downloads every article on the first update and only changes afterwards, keeps
+  everything locally, and sends changes made offline in order when the server is
+  reachable again. Until the Accounts window exists ([#57]), an account is set
+  with the resource's `configureAccount` D-Bus method; the app password goes to
+  the system keychain. It talks to the server through the API client in
+  `agents/nextcloudnews` ([#182]).
 
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#186]: https://github.com/mikepadiernos/opus-mc/issues/186
+[#57]: https://github.com/mikepadiernos/opus-mc/issues/57
+[#189]: https://github.com/mikepadiernos/opus-mc/issues/189

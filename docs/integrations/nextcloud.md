@@ -106,8 +106,13 @@ milestone.
   reported instead of followed, and errors that separate an unreachable server,
   rejected credentials, a missing News app, and refused changes. Item queries
   took about 40 seconds on a real server, so the client waits up to two minutes
-  and the resource should sync changed items with `/items/updated` rather than
-  listing everything.
+  and the resource syncs changed items with `/items/updated` rather than listing
+  everything. The resource is `akonadi_opusmc_nextcloud_news_resource` ([#189]);
+  it follows the [News source contract](../development/news-sources.md) and the
+  [offline scenario](../philosophy/scope.md#offline-scenario): it declares that
+  it needs the network, keeps every article locally, and replays changes made
+  offline in order. Its isolated Akonadi test runs it against an in-process News
+  server.
 - **Mail** (IMAP and SMTP; M01): Nextcloud's Mail app is a web client, and
   mailboxes stay on an IMAP server. Opus MC keeps its own IMAP and SMTP
   accounts. Nextcloud adds contacts for completion, calendars for invitations,
@@ -299,3 +304,4 @@ service's support claim. Nothing in this document has been verified.
   https://github.com/mikepadiernos/plasma-opus/blob/b004bc035a306fc1443feb543b0d7e5c9fd06775/docs/integrations/nextcloud.md
 [#36]: https://github.com/mikepadiernos/opus-mc/issues/36
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
+[#189]: https://github.com/mikepadiernos/opus-mc/issues/189
