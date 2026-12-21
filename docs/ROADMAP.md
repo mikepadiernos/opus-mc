@@ -196,9 +196,11 @@ are planning estimates, not commitments:
        [#40].
      - Record workload budgets for large folders and bulk actions, and add
        sanitizer runs on the `asan` preset [#36].
-     - Extend the opt-in local services [#43]; add an NNTP server so M04 can
-       verify reading and posting. The INN server and seeded test newsgroups are
-       in the stack; KMail has not yet been checked against them.
+     - Extend the opt-in local services [#43]: add static RSS and Atom test
+       feeds so M04 can verify subscribing and updating without the internet,
+       and an NNTP server for the optional newsgroups source. The INN server and
+       seeded test newsgroups are in the stack; KMail has not yet been checked
+       against them.
      - Start the workflow-to-test map and scripted AT-SPI scenarios.
      - Add a versioned settings schema with tests (Impresario #553), so defaults
        can change without overwriting saved choices.
@@ -1023,67 +1025,105 @@ are planning estimates, not commitments:
 **Project:** [M04 parent issue][#5] |
 [GitHub milestone](https://github.com/mikepadiernos/opus-mc/milestone/4)
 
-- **Goal:** Preserve and improve supported news-reading workflows as a distinct
-  product area.
-- **Scope:** Inventory KMail's existing news-account and NNTP behavior before
-  proposing changes. Review account setup, subscriptions, article navigation,
-  synchronization, and any inherited filtering or threading. Consider other news
-  sources only after verifying that the current KDE PIM stack supports them.
+- **Goal:** A feed reader inside Opus MC: add RSS and Atom feeds and read their
+  items as articles, modeled on the
+  [Nextcloud News](https://github.com/nextcloud/news) app ([#154]). Local feeds
+  work without any account; syncing with a Nextcloud News server is optional.
+- **Scope:** Subscriptions, folders, background updates, reading, per-feed
+  settings, OPML, offline copies, and optional Nextcloud News sync. Newsgroups
+  (NNTP) are not part of the feed reader; they may become an optional later
+  source.
 - **Recommended feature cues:**
-  - Record the inherited KMail news/NNTP feature set and tests as the baseline;
-    do not infer support from mail-only inspiration.
+  - Follow Nextcloud News for the model and behavior users expect: feeds in
+    folders, All Unread and Starred, per-feed update errors, read policies,
+    keyword filters, and OPML, so a Nextcloud News account maps onto the same
+    views.
   - Apply
     [R03](philosophy/inspirations.md#r03-reviewable-rules-reusable-templates-and-optional-feeds)
-    to evaluate optional RSS subscriptions only after documenting inherited NNTP
-    behavior; the protocols are distinct.
+    for reviewable keyword filters.
   - Apply
     [R07](philosophy/inspirations.md#r07-configurable-independent-kde-pim-workspaces)
-    to keep news optional and consistent with KDE PIM integration boundaries.
-  - Apply
-    [R14](philosophy/inspirations.md#r14-folder-aware-defaults-and-recoverable-mail-triage)
-    to evaluate NNTP thread and cross-post state only after the baseline audit.
-  - Define subscription, article-state, filtering, and offline expectations from
-    verified capabilities before expanding the news workflow.
+    to keep News optional, off by default, and independent of Mail.
+  - Treat article content like mail content: block remote content and tracking
+    images by default, and open links in the browser on request.
 - **Implementation candidate features:**
-  1. **NNTP baseline inventory** (P1, S; [#10]): record inherited news-account
-     and NNTP behavior and tests, using the M00 NNTP fixture ([#43]).
-  2. **News account and subscriptions** (P1, M; [#13]): verify existing NNTP
-     account setup, server/group browsing, subscription state, and supported
-     authentication.
-     - Use the M00 accordion component: All Unread and Starred as pinned views,
-       servers and feed sources as sections, and groups, folders, and feeds as
-       rows with a problem banner for failing feeds.
-  3. **Article reading** (P2, M): expose article state, threading, search, and
-     filtering where supported by the inherited stack.
-     - Article state and threading.
-     - Search and filtering.
-     - Thread and cross-post state.
-  4. **Posting and follow-ups** (P2, M): compose, post, and follow up to
-     articles through the inherited stack, with cross-posts shown for review,
-     verified against a real server before support is claimed.
-  5. **Offline and recovery** (P2, M): show cache and sync state, preserve user
-     actions, and report server or article retrieval failures.
-  6. **Reading preferences** (P3, S): preserve user-selected article sorting,
-     filters, and density when supported by the existing news components.
-  7. **Optional feeds** (P3, L; [#18]): scope a separate RSS feature only after
-     the NNTP baseline and required backend capabilities are documented.
-     Nextcloud News, through the M08 Nextcloud resource, is the first planned
-     feed source; see the [Nextcloud plan](integrations/nextcloud.md).
+  1. **Local feed storage and updates** (P1, L; [#18]): keep feeds and articles
+     in Akonadi like other PIM data. Check for an existing KDE PIM feed resource
+     first; otherwise build a local feed resource on KF6 Syndication (the
+     RSS/Atom parser Akregator uses) and propose it to KDE PIM.
+     - Folders and feeds as collections, articles as items; read and starred as
+       the seen and flagged states.
+     - Identify articles by the feed's GUID, or by the item URL when it has
+       none, so an edited article is not duplicated.
+     - Update in the background on a configurable interval, with conditional
+       requests (ETag and Last-Modified), and an **Update** action for one feed
+       or all.
+     - Record each feed's last update, error count, and last error.
+  2. **Subscribe and organize** (P1, M; [#13]): a Subscribe dialog with the feed
+     or web page address, automatic feed discovery from a web page, an optional
+     folder, and optional credentials kept in KWallet, never in plain text.
+     Rename, move, delete, and pin feeds; create, rename, and delete folders;
+     open the feed or site address.
+  3. **Reading workspace** (P1, M; [#13]): navigation, article list, and article
+     in the M00 column navigation and accordion.
+     - Pinned All Unread and Starred; sections are sources (Local Feeds, a
+       Nextcloud News account) listing folders and feeds with unread counts; a
+       feed that keeps failing shows the problem banner with its last error.
+     - Article list in Default (title and preview) or Compact rows, newest or
+       oldest first, unread only or all articles.
+     - Article view with title, feed, author, date, and sanitized content;
+       **Open in Browser**, **Star**, **Mark Read**/**Mark Unread**, and **Mark
+       All Read** for a feed, folder, or view.
+     - Mark read on open, and optionally on scrolling past; keyboard navigation
+       between articles and feeds, with remappable shortcuts.
+  4. **OPML import and export** (P2, S): import and export the subscription list
+     with folders, reporting feeds that fail to load. Covers the
+     [Akregator import](integrations/kde.md).
+  5. **Feed settings** (P2, M): per feed, turn updates on or off, choose its
+     order, choose whether an updated article becomes unread again, mark
+     articles older than a threshold as read, and set keyword filters (title,
+     body, and address) that mark matches read and show them as filtered.
+     Changes apply to new updates and say so.
+  6. **Offline and retention** (P2, M): keep articles readable offline, show
+     update state and failures, and remove old read articles after a retention
+     period while keeping starred and unread ones.
+  7. **Nextcloud News sync** (P2, L; M08 item 7): an optional Nextcloud News
+     account through the [Nextcloud News resource](integrations/nextcloud.md),
+     syncing folders, feeds, articles, and read and starred state with the News
+     API v1.3. The server fetches feeds for that account. Off by default; added
+     from the M00 Accounts window with explicit consent.
+     - Move or copy local feeds to a Nextcloud News account, and back (P3).
+  8. **Full text** (P3, M): per feed, fetch the linked page and show its main
+     content instead of the feed summary, with remote content still blocked.
+  9. **Newsgroups** (P3, L; [#10]): an optional NNTP source, scoped only after
+     inventorying the inherited KMail news support. The M00 INN server ([#43])
+     is its test fixture.
 
   Plasma Impresario had no news features, so nothing carries over.
 
-- **Implementation path:** record current NNTP support and tests; improve
-  subscription, article-reading, and offline recovery without changing
-  protocols; evaluate RSS only as a later, independently optional feature.
+- **Implementation path:** decide the feed storage path first; deliver local
+  feeds end to end (subscribe, update, read, star) before feed settings, OPML,
+  and retention; add Nextcloud News sync on the same model once the M00 Accounts
+  window and the Nextcloud account exist.
 - **Tracked planning work:**
-  - [ ] Inventory inherited KMail NNTP and news-account behavior [#10]
-  - [ ] Define news subscriptions, article state, and offline expectations [#13]
-  - [ ] Research news-reader references after the baseline audit [#18]
-- **Dependencies:** M00 compatibility, feature gating, and shared account state;
-  NNTP configuration/subscriptions remain News-owned.
-- **Acceptance:** Existing supported news behavior is documented and tested;
-  subscription, article, and synchronization state is understandable; no
-  unsupported source is advertised as working.
+  - [ ] Choose and verify the local feed storage and update path [#18]
+  - [ ] Define subscriptions, article state, and offline expectations for feeds
+        [#13]
+  - [ ] Inventory inherited KMail NNTP and news-account behavior for an optional
+        newsgroups source [#10]
+  - [ ] Redefine News as an RSS/Atom feed reader [#154]
+- **Dependencies:** M00 feature flags (News is off by default), the Accounts
+  window and KWallet credential references for feed and Nextcloud credentials,
+  and the column navigation and accordion. M08 owns the Nextcloud account; M04
+  owns the feed model and workspace.
+- **Acceptance:** With News enabled and no account, a user can add a feed by
+  page or feed address, see new articles after an update, read, star, and mark
+  them, organize feeds in folders, and import and export OPML; read and starred
+  state and articles survive a restart and remain readable offline. Failing
+  feeds show their error without blocking others. Remote content stays blocked
+  until allowed. With a Nextcloud News account, read and starred changes sync
+  both ways. No source is advertised as working before it is verified against
+  real feeds or a real server.
 - **Tracker:**
   [News milestone](https://github.com/mikepadiernos/opus-mc/milestone/4)
 
@@ -1986,6 +2026,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#139]: https://github.com/mikepadiernos/opus-mc/issues/139
 [#142]: https://github.com/mikepadiernos/opus-mc/issues/142
 [#144]: https://github.com/mikepadiernos/opus-mc/issues/144
+[#154]: https://github.com/mikepadiernos/opus-mc/issues/154
 [#121]: https://github.com/mikepadiernos/opus-mc/issues/121
 [#128]: https://github.com/mikepadiernos/opus-mc/issues/128
 [#127]: https://github.com/mikepadiernos/opus-mc/issues/127

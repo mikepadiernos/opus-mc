@@ -196,7 +196,7 @@ leaves other settings alone are still planned.
 - **Mail, Calendar, Contacts, News, Tasks, Notes:** select the corresponding
   feature area. Distinguish the active feature from hover and keyboard focus.
   Explain unavailable features without presenting placeholder workspaces as
-  functional. News covers newsgroups and, once M04 scopes them, feeds.
+  functional. News is the RSS and Atom feed reader.
 - **Sync:** uses the active feature and its selected account/collection scope.
   Expose the detected feature and effective scope in its accessible name,
   tooltip, and status presentation. Route requests through that feature's
@@ -240,9 +240,9 @@ layer. Bind them to the feature boundaries in the
   column layout.
 - **Contacts:** address-book selection, contact list, and detail/editor share
   the contact model and typed write operations.
-- **News:** newsgroup accounts, subscriptions, and articles from the verified
-  inherited NNTP path. Optional feeds are a separate source added only after M04
-  documents that baseline; never present a feed reader as working before then.
+- **News:** feed sources and folders, the article list, and the article view,
+  over the local feed store and an optional Nextcloud News account. Do not
+  present a source as working before it is verified.
 - **Tasks:** task-list selection, list/detail, and any optional Kanban view are
   projections of the same to-do records, not mail follow-up flags.
 - **Notes:** note-collection selection and list/editor use a verified note

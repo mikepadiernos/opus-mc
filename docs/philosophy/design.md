@@ -364,9 +364,9 @@ the count means, and where a row's color comes from:
   notes. Nextcloud Notes categories are folders.
 - **Contacts:** pinned All Contacts and Favorites; sections are sources listing
   their address books and contact groups; counts are contacts.
-- **News:** pinned All Unread and Starred; sections are sources (an NNTP server
-  or Nextcloud News) listing their folders and feeds; counts are unread out of
-  total. A feed that keeps failing shows the problem banner.
+- **News:** pinned All Unread and Starred; sections are sources (Local Feeds or
+  a Nextcloud News account) listing their folders and feeds; counts are unread
+  out of total. A feed that keeps failing shows the problem banner.
 
 Date accordions apply the same pattern to lists ordered by time, such as the
 calendar agenda and task lists by due date:
