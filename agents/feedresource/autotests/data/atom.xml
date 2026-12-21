@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Opus Test Atom</title>
+  <link href="https://atom.example.test/"/>
+  <id>urn:uuid:5d5c2e4e-6a3b-4c58-9a0e-0a3d3c6f0001</id>
+  <updated>2026-12-19T12:00:00Z</updated>
+  <entry>
+    <title>Atom entry</title>
+    <link href="entries/one"/>
+    <id>urn:uuid:5d5c2e4e-6a3b-4c58-9a0e-0a3d3c6f0002</id>
+    <published>2026-12-18T10:00:00Z</published>
+    <updated>2026-12-19T11:00:00Z</updated>
+    <author><name>Bob Example</name><email>bob@example.test</email></author>
+    <summary>Atom summary.</summary>
+    <content type="html">&lt;p&gt;Atom content.&lt;/p&gt;</content>
+  </entry>
+</feed>

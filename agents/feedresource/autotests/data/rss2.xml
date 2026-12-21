@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Opus Test Blog</title>
+    <link>https://blog.example.test/</link>
+    <description>Synthetic RSS 2.0 fixture</description>
+    <item>
+      <title>First post</title>
+      <link>/posts/first</link>
+      <guid isPermaLink="false">tag:blog.example.test,2026:first</guid>
+      <dc:creator>Alice Example</dc:creator>
+      <pubDate>Fri, 18 Dec 2026 09:30:00 +0000</pubDate>
+      <description>Short summary of the first post.</description>
+      <content:encoded><![CDATA[<p>Full <b>content</b> of the first post.</p>]]></content:encoded>
+    </item>
+    <item>
+      <title>Post without a GUID</title>
+      <link>https://blog.example.test/posts/no-guid</link>
+      <description>Identified by its link.</description>
+    </item>
+    <item>
+      <title>Neither GUID nor link</title>
+      <description>Identified by a hash of its text.</description>
+    </item>
+  </channel>
+</rss>

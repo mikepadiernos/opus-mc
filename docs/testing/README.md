@@ -87,6 +87,13 @@ another workspace hides Mail, with menu use, window-level commands, and toolbar
 feature buttons still working. The Contacts workspace itself needs Akonadi and
 is not covered by an automated test.
 
+`feedparsertest` covers the News feed parsing core with synthetic RSS 2.0, RSS
+1.0, Atom, and HTML fixtures: feed and article fields, UTC dates, article
+identity by GUID or Atom id, then link, then text hash, relative links
+(including KF6 Syndication's mangled relative RSS 2.0 links), non-feed input,
+and feed discovery from `<link rel="alternate">` tags. It needs KF6 Syndication
+and makes no network requests; the build skips it when Syndication is missing.
+
 `accentfoldericontest` covers folder-icon recolouring with synthetic named
 icons: folder name families, live accent changes, high-DPI and painted output,
 selected and disabled modes, preserved outlines, shading, and other hues, and
