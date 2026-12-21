@@ -35,4 +35,19 @@ inline constexpr QLatin1StringView articleMimeType("application/x-vnd.opus-mc.fe
  *         article with a given identity counts.
  */
 [[nodiscard]] Akonadi::Item::List articleChanges(const Akonadi::Item::List &existing, const Feed &feed);
+
+/** Read articles each feed keeps unless KeepReadArticles says otherwise. */
+inline constexpr int defaultKeepReadArticles = 200;
+
+/**
+ * Chooses the stored articles to delete after a successful update, so a feed's
+ * storage stays bounded, like Nextcloud News's auto-purge.
+ *
+ * Read, unstarred articles are ranked newest first (by publication time, else
+ * update time; undated ones count as the oldest). Those beyond the first
+ * @p keepRead are deleted, but only when @p feed no longer lists them, so a
+ * deleted article cannot return as new. Unread and starred articles are always
+ * kept, and @p keepRead of 0 or less keeps everything.
+ */
+[[nodiscard]] Akonadi::Item::List articlesToPurge(const Akonadi::Item::List &existing, const Feed &feed, int keepRead);
 }

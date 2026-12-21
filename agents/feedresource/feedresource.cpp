@@ -232,6 +232,15 @@ void FeedResource::storeArticles(const Akonadi::Collection &collection, const QU
             recordStatus(collection, address, status, name);
         }
         itemsRetrievedIncremental(articleChanges(job->items(), feed), {});
+        const int keepRead = KConfigGroup(config(), u"General"_s).readEntry("KeepReadArticles", defaultKeepReadArticles);
+        if (const Akonadi::Item::List purged = articlesToPurge(job->items(), feed, keepRead); !purged.isEmpty()) {
+            auto purge = new Akonadi::ItemDeleteJob(purged, this);
+            connect(purge, &KJob::result, this, [purge]() {
+                if (purge->error()) {
+                    qCWarning(FEEDRESOURCE_LOG) << "Cannot remove old read articles:" << purge->errorString();
+                }
+            });
+        }
     });
 }
 

@@ -111,13 +111,14 @@ and makes no network requests; the build skips it when Syndication is missing.
 The feed resource's other tests use an in-process HTTP server on `127.0.0.1`
 instead of the network. `feedstoretest` covers the feed and folder list file,
 `feedfetchertest` conditional requests, 304 responses, redirects, and failures,
-and `articlesynctest` the article payload and the merge that keeps read and
-starred flags. `akonadi-sqlite-feedresourcetest` runs the resource in an
-isolated Akonadi environment: subscribing, updates that edit and add articles,
-unchanged feeds, failing feeds and non-feed pages, feeds subscribed by address
-taking the feed's title (made unique), folders (which, like the root, list the
-article type so filtered views show them), and changes the resource undoes. It
-fails if Akonadi reports the article MIME type as unknown.
+and `articlesynctest` the article payload, the merge that keeps read and starred
+flags, and the purge of old read articles. `akonadi-sqlite-feedresourcetest`
+runs the resource in an isolated Akonadi environment: subscribing, updates that
+edit and add articles, unchanged feeds, failing feeds and non-feed pages, feeds
+subscribed by address taking the feed's title (made unique), purging read
+articles beyond the limit, folders (which, like the root, list the article type
+so filtered views show them), and changes the resource undoes. It fails if
+Akonadi reports the article MIME type as unknown.
 
 `newsarticlebrowsertest` covers the News reader: escaped title, feed, and
 author; the summary standing in for missing content; removal of scripts,

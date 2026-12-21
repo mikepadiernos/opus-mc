@@ -1119,6 +1119,10 @@ are planning estimates, not commitments:
   6. **Offline and retention** (P2, M): keep articles readable offline, show
      update state and failures, and remove old read articles after a retention
      period while keeping starred and unread ones.
+     - Retention delivered ([#175]): after each successful update the resource
+       deletes read, unstarred articles beyond the newest `KeepReadArticles`
+       (default 200, 0 keeps all) that the feed no longer lists, so nothing
+       returns as new; unread and starred articles are always kept.
   7. **Nextcloud News sync** (P2, L; M08 item 7): an optional Nextcloud News
      account through the [Nextcloud News resource](integrations/nextcloud.md),
      syncing folders, feeds, articles, and read and starred state with the News
@@ -2064,6 +2068,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#168]: https://github.com/mikepadiernos/opus-mc/issues/168
 [#170]: https://github.com/mikepadiernos/opus-mc/issues/170
 [#171]: https://github.com/mikepadiernos/opus-mc/issues/171
+[#175]: https://github.com/mikepadiernos/opus-mc/issues/175
 [#121]: https://github.com/mikepadiernos/opus-mc/issues/121
 [#128]: https://github.com/mikepadiernos/opus-mc/issues/128
 [#127]: https://github.com/mikepadiernos/opus-mc/issues/127

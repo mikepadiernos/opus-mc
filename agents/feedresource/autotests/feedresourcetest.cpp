@@ -82,6 +82,36 @@ private Q_SLOTS:
         QCOMPARE(collection(address.toString()).name(), u"Blog"_s);
     }
 
+    void oldReadArticlesArePurged()
+    {
+        QList<std::pair<QByteArray, QByteArray>> many;
+        for (int i = 0; i < defaultKeepReadArticles + 5; ++i) {
+            many.append({"m" + QByteArray::number(i), "Many " + QByteArray::number(i)});
+        }
+        mServer.responses.insert(u"/many"_s, {200, rss(many), {}});
+        const QUrl address = mServer.url(u"/many"_s);
+        {
+            auto job = subscribe(mRoot, u"Many"_s, address);
+            AKVERIFYEXEC(job);
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(articles(address).size(), defaultKeepReadArticles + 5, timeoutMs);
+
+        Akonadi::Item::List read = articles(address);
+        for (Akonadi::Item &item : read) {
+            item.setFlag(seenFlag);
+        }
+        auto modify = new Akonadi::ItemModifyJob(read, this);
+        modify->setIgnorePayload(true);
+        AKVERIFYEXEC(modify);
+
+        // The feed now lists only a new article: the oldest read ones beyond the limit go.
+        mServer.responses.insert(u"/many"_s, {200, rss({{"new", "New"}}), {}});
+        Akonadi::AgentManager::self()->synchronizeCollection(collection(address.toString()));
+        QTRY_COMPARE_WITH_TIMEOUT(articles(address).size(), defaultKeepReadArticles + 1, timeoutMs);
+        // The new article is unread and kept.
+        QVERIFY(article(address, u"new"_s).flags().isEmpty());
+    }
+
     void feedsSubscribedByAddressTakeTheFeedTitle()
     {
         const QByteArray body = rss({{"t", "Titled"}});
