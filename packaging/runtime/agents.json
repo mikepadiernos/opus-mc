@@ -37,6 +37,11 @@
         "id": "akonadi_unifiedmailbox_agent",
         "private": true
     },
+    "opusmcfeedresource.desktop": {
+        "id": "akonadi_opusmc_feed_resource",
+        "private": true,
+        "disabled": true
+    },
     "akonadiindexingagent.desktop": {
         "id": "akonadi_indexing_agent",
         "private": false
