@@ -2,7 +2,7 @@
      the same menu entries at the same place in KMail and Kontact  -->
 
 <!DOCTYPE gui>
-<gui version="568" name="kmmainwin" translationDomain="kmail">
+<gui version="569" name="kmmainwin" translationDomain="kmail">
  <MenuBar>
   <Menu noMerge="1" name="file" >
    <text>&amp;File</text>
@@ -354,9 +354,9 @@
       Move to Trash, Create To-do, and others) are still registered actions:
       Settings > Configure Toolbars lists them under Available actions. The
       action lists below hold only buttons the user opted into. Icon size
-      and labels default to 32 px icons only; the toolbar context menu
+      and labels default to 22 px icons only; the toolbar context menu
       changes both. -->
- <ToolBar noMerge="1" name="mainToolBar" fullWidth="true" iconSize="32" iconText="icononly" >
+ <ToolBar noMerge="1" name="mainToolBar" fullWidth="true" iconSize="22" iconText="icononly" >
   <text>Main Toolbar</text>
   <Action name="hamburger_menu"/>
   <Separator/>
