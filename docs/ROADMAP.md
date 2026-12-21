@@ -1069,8 +1069,8 @@ are planning estimates, not commitments:
        and starred as flags, conditional downloads that keep flags across edited
        articles, per-feed status, and an update timer. Changes it cannot accept
        are undone and reported. It is tested in an isolated Akonadi environment
-       (`feedresourcetest`) and installed disabled in the runtime agent policy
-       until the News feature flag and workspace exist.
+       (`feedresourcetest`). The runtime agent policy allows it since the News
+       workspace ([#168]); the workspace creates its instance on first use.
   2. **Subscribe and organize** (P1, M; [#13]): a Subscribe dialog with the feed
      or web page address, automatic feed discovery from a web page, an optional
      folder, and optional credentials kept in KWallet, never in plain text.
@@ -1088,6 +1088,15 @@ are planning estimates, not commitments:
        All Read** for a feed, folder, or view.
      - Mark read on open, and optionally on scrolling past; keyboard navigation
        between articles and feeds, with remappable shortcuts.
+     - First slice ([#168]): `KMail::NewsWorkspace` behind the
+       `OPUS_MC_WITH_NEWS` build switch and the News feature flag (off by
+       default). All Unread, Starred, and the Local Feeds tree with unread
+       counts and update errors; an article list newest first; a reader that
+       removes scripts and active content and loads no remote or local
+       resources; mark read on open, **Keep Unread**, **Star**, and **Open in
+       Browser**; **Add Feed…** by feed address and **Update**. A feed added by
+       address takes its title on the first update. The column navigation,
+       Compact rows, Mark All Read, and the Subscribe dialog follow.
   4. **OPML import and export** (P2, S): import and export the subscription list
      with folders, reporting feeds that fail to load. Covers the
      [Akregator import](integrations/kde.md).
@@ -2041,6 +2050,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#154]: https://github.com/mikepadiernos/opus-mc/issues/154
 [#158]: https://github.com/mikepadiernos/opus-mc/issues/158
 [#162]: https://github.com/mikepadiernos/opus-mc/issues/162
+[#168]: https://github.com/mikepadiernos/opus-mc/issues/168
 [#121]: https://github.com/mikepadiernos/opus-mc/issues/121
 [#128]: https://github.com/mikepadiernos/opus-mc/issues/128
 [#127]: https://github.com/mikepadiernos/opus-mc/issues/127

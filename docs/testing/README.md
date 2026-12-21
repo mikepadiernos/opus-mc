@@ -114,8 +114,20 @@ instead of the network. `feedstoretest` covers the feed and folder list file,
 and `articlesynctest` the article payload and the merge that keeps read and
 starred flags. `akonadi-sqlite-feedresourcetest` runs the resource in an
 isolated Akonadi environment: subscribing, updates that edit and add articles,
-unchanged feeds, failing feeds and non-feed pages, folders, and changes the
-resource undoes. It fails if Akonadi reports the article MIME type as unknown.
+unchanged feeds, failing feeds and non-feed pages, feeds subscribed by address
+taking the feed's title (made unique), folders, and changes the resource
+undoes. It fails if Akonadi reports the article MIME type as unknown.
+
+`newsarticlebrowsertest` covers the News reader: escaped title, feed, and
+author; the summary standing in for missing content; removal of scripts,
+styles, frames, objects, forms, and event handlers; refusing every resource
+(remote images, local files); resolving links against the article and refusing
+`javascript:` and `file:` links; and links not navigating the view.
+`newsarticlefiltermodeltest` covers the article list over synthetic Akonadi
+items: All Unread, Starred, and chosen feeds, newest first; the display, font,
+and article roles; an article read while shown staying until the source
+changes; and edited payloads decoded again. Both need no Akonadi server and are
+built when `OPUS_MC_WITH_NEWS` is on.
 
 `accentfoldericontest` covers folder-icon recolouring with synthetic named
 icons: folder name families, live accent changes, high-DPI and painted output,

@@ -451,3 +451,26 @@ target_link_libraries(
     KPim6::PimTextEdit
     KF6::XmlGui
 )
+
+if(OPUS_MC_WITH_NEWS)
+    foreach(_test newsarticlebrowsertest newsarticlefiltermodeltest)
+        add_executable(
+            ${_test}
+            ${_test}.cpp
+            ../news/newsarticlebrowser.cpp
+            ../news/newsarticlebrowser.h
+            ../news/newsarticlefiltermodel.cpp
+            ../news/newsarticlefiltermodel.h
+        )
+        target_link_libraries(
+            ${_test}
+            opusmcfeedcore
+            Qt::Test
+            Qt::Widgets
+            KF6::I18n
+            KPim6::AkonadiCore
+        )
+        add_test(NAME ${_test} COMMAND ${_test})
+        ecm_mark_as_test(${_test})
+    endforeach()
+endif()

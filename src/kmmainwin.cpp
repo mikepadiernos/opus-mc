@@ -12,6 +12,9 @@
 #include "contacts/contactsworkspace.h"
 #endif
 #include "features/featureregistry.h"
+#if OPUS_MC_WITH_NEWS
+#include "news/newsworkspace.h"
+#endif
 #include "kmail_debug.h"
 #include "kmmainwidget.h"
 #include "tag/tagactionmanager.h"
@@ -114,6 +117,12 @@ KMMainWin::KMMainWin(QWidget *)
 #if OPUS_MC_WITH_CONTACTS_WORKSPACE
     mWorkspaceStack->setWorkspaceFactory(KMail::MainToolBarActions::Feature::Contacts, [](QWidget *parent) {
         return new KMail::ContactsWorkspace(parent);
+    });
+#endif
+#if OPUS_MC_WITH_NEWS
+    KMail::NewsWorkspace::trackBackend(mFeatureRegistry);
+    mWorkspaceStack->setWorkspaceFactory(KMail::MainToolBarActions::Feature::News, [](QWidget *parent) {
+        return new KMail::NewsWorkspace(parent);
     });
 #endif
     mainWidgetLayout->addWidget(mWorkspaceStack);
@@ -332,9 +341,13 @@ void KMMainWin::setupMainToolBarActions()
         if (auto contacts = qobject_cast<KMail::ContactsWorkspace *>(workspace)) {
             contacts->focusPrimaryColumn();
         }
-#else
-        Q_UNUSED(workspace)
 #endif
+#if OPUS_MC_WITH_NEWS
+        if (auto news = qobject_cast<KMail::NewsWorkspace *>(workspace)) {
+            news->focusPrimaryColumn();
+        }
+#endif
+        Q_UNUSED(workspace)
     });
     connect(mMainToolBarActions, &KMail::MainToolBarActions::activitiesRequested, this, []() {
         KPIM::ProgressManager::emitShowProgressDialog();

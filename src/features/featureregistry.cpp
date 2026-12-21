@@ -46,6 +46,9 @@ QList<FeatureRegistry::Feature> FeatureRegistry::compiledFeatures()
 #if OPUS_MC_WITH_CONTACTS_WORKSPACE
     features.append(Feature::Contacts);
 #endif
+#if OPUS_MC_WITH_NEWS
+    features.append(Feature::News);
+#endif
     return features;
 }
 
