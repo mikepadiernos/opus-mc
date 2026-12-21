@@ -194,6 +194,14 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev \
   -R '^folderaccordiontest$' --output-on-failure
 ```
 
+`iconnormalizertest` covers icon content measurement, scaling to the reference
+extent at 1x and 2x with centring and the aspect ratio kept, unchanged
+near-matching and empty icons, the median reference extent, normalized icons
+keeping their name in every mode, the area of nested toolbars, menus, status
+bars, and marked widgets, the per-area options, a tool button painted with and
+without normalization, and the Settings controls. A real Plasma session,
+Breeze and third-party icon themes, and fractional scaling remain unverified.
+
 `areavisibilitytest` covers the View menu entries of `kmmainwin.rc` and
 `kmail_part.rc`, Show Main Toolbar and Show Statusbar in a window built from
 `kmmainwin.rc`, the account section action list, and the Settings **Show**
@@ -206,10 +214,10 @@ Run the default main toolbar and sidebar presentation checks with:
 
 ```sh
 cmake --build build-dev \
-  --target maintoolbaractionstest sidebarpresentationtest \
+  --target maintoolbaractionstest sidebarpresentationtest iconnormalizertest \
   featureworkspacestacktest featureregistrytest featuresettingswidgettest -j1
 QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev --output-on-failure \
-  -R 'maintoolbaractionstest|sidebarpresentationtest|feature(workspacestack|registry|settingswidget)test'
+  -R 'maintoolbaractionstest|sidebarpresentationtest|iconnormalizertest|feature(workspacestack|registry|settingswidget)test'
 ```
 
 CI runs the whole suite with `QT_QPA_PLATFORM=offscreen`:

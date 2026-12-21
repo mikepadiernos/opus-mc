@@ -19,6 +19,7 @@
 #include "kmundoredomanager.h"
 #include "searchdialog/searchwindowdialog.h"
 #include "util.h"
+#include "widgets/iconnormalizer.h"
 #include "widgets/vacationscriptindicatorwidget.h"
 #include "widgets/zoomlabelwidget.h"
 #include <MailCommon/FolderSelectionDialog>
@@ -1071,6 +1072,8 @@ void KMMainWidget::createWidgets()
     opt |= FolderTreeWidget::ShowCollectionStatisticAnimation;
     opt |= FolderTreeWidget::DontKeyFilter;
     mFolderTreeWidget = new FolderTreeWidget(this, mGUIClient, opt);
+    // The accordion places its section headers in the folder tree widget too.
+    KMail::IconNormalizer::setArea(mFolderTreeWidget, KMail::IconNormalizer::Area::FolderList);
     mFolderAccordion = new KMail::FolderAccordion(mFolderTreeWidget->folderTreeView(), KConfigGroup(mConfig, u"FolderAccordion"_s));
     connect(mFolderAccordion, &KMail::FolderAccordion::enabledChanged, this, [this](bool enabled) {
         if (auto action = actionCollection()->action(u"view_folder_accordion"_s)) {
@@ -1165,6 +1168,7 @@ void KMMainWidget::createWidgets()
 
     if (mEnableFavoriteFolderView) {
         mFavoriteCollectionsView = new FavoriteCollectionWidget(KMKernel::self()->mailCommonSettings(), mGUIClient, this);
+        KMail::IconNormalizer::setArea(mFavoriteCollectionsView, KMail::IconNormalizer::Area::FolderList);
         refreshFavoriteFoldersViewProperties();
         connect(mFavoriteCollectionsView, qOverload<const Akonadi::Collection &>(&EntityListView::currentChanged), this, &KMMainWidget::slotFolderChanged);
         connect(mFavoriteCollectionsView, &FavoriteCollectionWidget::newTabRequested, this, &KMMainWidget::slotCreateNewTab);
