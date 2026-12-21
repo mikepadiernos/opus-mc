@@ -5,6 +5,7 @@
 */
 
 #include "configuremiscpage.h"
+#include "configuredialog/featuresettingswidget.h"
 #include <PimCommon/ConfigureImmutableWidgetUtils>
 using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include "kmkernel.h"
@@ -17,6 +18,7 @@ using namespace PimCommon::ConfigureImmutableWidgetUtils;
 
 #include <KLocalizedString>
 #include <QHBoxLayout>
+#include <QVBoxLayout>
 
 #if KMAIL_WITH_KUSERFEEDBACK
 #include <KUserFeedback/FeedbackConfigWidget>
@@ -41,6 +43,9 @@ MiscPage::MiscPage(QObject *parent, const KPluginMetaData &data)
 
     auto printingTab = new MiscPagePrintingTab();
     addTab(printingTab, i18n("Printing"));
+
+    auto featuresTab = new MiscPageFeaturesTab();
+    addTab(featuresTab, i18nc("@title:tab optional areas such as Contacts", "Features"));
 #if KMAIL_WITH_KUSERFEEDBACK
     auto userFeedBackTab = new KuserFeedBackPageTab();
     addTab(userFeedBackTab, i18n("User Feedback"));
@@ -152,6 +157,40 @@ void MiscPagePrintingTab::doResetToDefaultsOther()
 void MiscPagePrintingTab::save()
 {
     mPrintingUi->save();
+}
+
+MiscPageFeaturesTab::MiscPageFeaturesTab(QWidget *parent)
+    : ConfigModuleTab(parent)
+    , mFeatureSettings(new KMail::FeatureSettingsWidget(KMail::FeatureRegistry::compiledFeatures(), this))
+{
+    auto layout = new QVBoxLayout(this);
+    layout->addWidget(mFeatureSettings);
+    connect(mFeatureSettings, &KMail::FeatureSettingsWidget::changed, this, &ConfigModuleTab::slotEmitChanged);
+}
+
+namespace
+{
+KSharedConfig::Ptr featureConfig()
+{
+    return KMKernel::self() ? KMKernel::self()->config() : KSharedConfig::openConfig(u"kmail2rc"_s);
+}
+}
+
+void MiscPageFeaturesTab::doLoadOther()
+{
+    mFeatureSettings->load(KMail::FeatureRegistry(featureConfig()));
+}
+
+void MiscPageFeaturesTab::doResetToDefaultsOther()
+{
+    mFeatureSettings->restoreDefaults();
+}
+
+void MiscPageFeaturesTab::save()
+{
+    // The main window re-reads the choices when the configuration changes.
+    KMail::FeatureRegistry registry(featureConfig());
+    mFeatureSettings->save(registry);
 }
 
 #if KMAIL_WITH_KUSERFEEDBACK

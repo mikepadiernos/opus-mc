@@ -112,17 +112,20 @@ authoritative for fork issue status.
 - **Current implementation:** `KMail::FeatureRegistry` decides which features
   may be activated from build, saved user choice, and backend availability, and
   `KMail::bindFeatureShell()` applies it to the toolbar and workspace stack. The
-  Contacts workspace has the `OPUS_MC_WITH_CONTACTS_WORKSPACE` build switch. CI
-  runs the offscreen `featureregistrytest`.
-- **Remaining work:** A Settings page for the choices; backend checks reported
-  by feature adapters, starting with the News feed resource; deferring a disable
-  while a workspace has pending writes; and a decision on whether the shipped
-  Contacts workspace should default off as the policy asks for new workspaces.
-- **Verify:** In a Plasma session, set `Contacts=false` under `[Features]` in
-  the application configuration and confirm the **Contacts** button is disabled
-  with a "turned off" tooltip while **Address Book** and recipient completion
-  still work; build with `-DOPUS_MC_WITH_CONTACTS_WORKSPACE=OFF` and confirm the
-  tooltip says the feature is not in the build.
+  Contacts workspace has the `OPUS_MC_WITH_CONTACTS_WORKSPACE` build switch, and
+  **Settings → Misc → Features** turns built features on or off. CI runs the
+  offscreen `featureregistrytest` and `featuresettingswidgettest`.
+- **Remaining work:** Backend checks reported by feature adapters, starting with
+  the News feed resource; deferring a disable while a workspace has pending
+  writes; and a decision on whether the shipped Contacts workspace should
+  default off as the policy asks for new workspaces.
+- **Verify:** In a Plasma session, turn **Contacts** off in **Settings → Misc →
+  Features**, apply, and confirm the **Contacts** button is disabled with a
+  "turned off" tooltip, the window returns to Mail if Contacts was shown, and
+  **Address Book** and recipient completion still work. Turn it back on and
+  confirm the address book returns with its selection. Build with
+  `-DOPUS_MC_WITH_CONTACTS_WORKSPACE=OFF` and confirm the tab says the build has
+  no optional areas and the tooltip says the feature is not in the build.
 
 ### Implement Activity-linked workspace integration
 

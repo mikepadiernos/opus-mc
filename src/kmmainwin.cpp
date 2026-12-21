@@ -105,7 +105,9 @@ KMMainWin::KMMainWin(QWidget *)
     // Mail is the first workspace; other features open beside it in the same
     // window when their toolbar buttons are chosen. Factories run on first
     // use, which the feature registry allows only for active features.
-    mFeatureRegistry = new KMail::FeatureRegistry(KSharedConfig::openConfig(), KMail::FeatureRegistry::compiledFeatures(), this);
+    mFeatureRegistry = new KMail::FeatureRegistry(kmkernel->config(), KMail::FeatureRegistry::compiledFeatures(), this);
+    // The Settings window saves feature choices; apply them when it closes.
+    connect(kmkernel, &KMKernel::configChanged, mFeatureRegistry, &KMail::FeatureRegistry::reload);
     mWorkspaceStack = new KMail::FeatureWorkspaceStack(mainWidget);
     mWorkspaceStack->setObjectName(u"featureWorkspaceStack"_s);
     mWorkspaceStack->setWorkspace(KMail::MainToolBarActions::Feature::Mail, mKMMainWidget);

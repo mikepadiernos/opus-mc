@@ -57,9 +57,11 @@ of this policy. A feature is active only when it is:
 
 1. **Built:** compiled in. `FeatureRegistry::compiledFeatures()` reports the
    build; a saved runtime choice cannot activate a compiled-out feature.
-2. **Enabled:** turned on by the user. Choices live in the `[Features]` group of
-   the application configuration, one boolean per feature (`Contacts`, `News`,
-   and so on); a value equal to the default is stored as no override.
+2. **Enabled:** turned on by the user in **Settings → Misc → Features**, which
+   lists only the optional features in the build. Choices live in the
+   `[Features]` group of `kmail2rc`, one boolean per feature (`Contacts`,
+   `News`, and so on); a value equal to the default is stored as no override.
+   The main window applies them when the Settings window saves.
 3. **Backend available:** reported by the feature's adapter through
    `setBackendAvailable()`. It defaults to available.
 
@@ -90,9 +92,9 @@ asks for new workspaces to default off, and that choice is tracked in [#59].
 Turning Contacts off hides only the in-window workspace; the inherited **Address
 Book** command and recipient completion stay available because Mail uses them.
 
-Still to do under [#59]: a Settings page for the choices, adapter-reported
-backend checks (the News feed resource first), and deferring a disable while a
-workspace reports pending writes.
+Still to do under [#59]: adapter-reported backend checks (the News feed resource
+first), and deferring a disable while a workspace reports pending writes. The
+Contacts workspace only reads address books, so hiding it cannot lose data.
 
 Retain account bindings and saved data when disabling a feature. Resolve dirty
 editors and pending writes explicitly before disabling, deferring until restart
