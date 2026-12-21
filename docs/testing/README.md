@@ -330,8 +330,11 @@ silently switching session modes.
   any identifier changes.
 - Add application-level tests against the local Dovecot, Stalwart, Radicale, and
   Mailpit fixtures where the inherited client exposes a stable boundary.
-- Check KMail's news reading and posting against the local INN server in the
-  [local services](local-services.md); the server and seeded newsgroups exist,
+- Add static RSS and Atom test feeds to the [local services](local-services.md)
+  for the M04 feed reader.
+- Check newsgroup reading and posting against the local INN server in the
+  [local services](local-services.md) if M04 adds that optional source; the
+  server and seeded newsgroups exist,
   but no client check has been run.
 - Add the planned disposable Nextcloud test server (M08 item 7) for the proposed
   [Nextcloud integration](../integrations/nextcloud.md) to the local services

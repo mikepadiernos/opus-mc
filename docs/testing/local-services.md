@@ -74,8 +74,9 @@ same test password.
   viewer at `http://127.0.0.1:8025`.
 - **INN** (InterNetNews 2.7) provides NNTP reading and posting at
   `127.0.0.1:10119`, or `inn:119` inside the stack, with the newsgroups
-  `opus.test.general` (a two-article thread) and `opus.test.announce`. Add it to
-  a disposable profile as a news account without a login.
+  `opus.test.general` (a two-article thread) and `opus.test.announce`. It is the
+  fixture for the optional newsgroups source in M04, not for the feed reader;
+  add it to a disposable profile as a news account without a login.
 
 > [!NOTE]
 >
