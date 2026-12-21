@@ -453,7 +453,7 @@ target_link_libraries(
 )
 
 if(OPUS_MC_WITH_NEWS)
-    foreach(_test newsarticlebrowsertest newsarticlefiltermodeltest)
+    foreach(_test newsarticlebrowsertest newsarticlefiltermodeltest newssubscribedialogtest)
         add_executable(
             ${_test}
             ${_test}.cpp
@@ -461,6 +461,8 @@ if(OPUS_MC_WITH_NEWS)
             ../news/newsarticlebrowser.h
             ../news/newsarticlefiltermodel.cpp
             ../news/newsarticlefiltermodel.h
+            ../news/newssubscribedialog.cpp
+            ../news/newssubscribedialog.h
         )
         target_link_libraries(
             ${_test}
@@ -468,6 +470,7 @@ if(OPUS_MC_WITH_NEWS)
             Qt::Test
             Qt::Widgets
             KF6::I18n
+            KF6::WidgetsAddons
             KPim6::AkonadiCore
         )
         add_test(NAME ${_test} COMMAND ${_test})

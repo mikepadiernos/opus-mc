@@ -10,13 +10,17 @@
 #include "feedattribute.h"
 #include "newsarticlebrowser.h"
 #include "newsarticlefiltermodel.h"
+#include "newssubscribedialog.h"
 
 #include <Akonadi/AgentInstanceCreateJob>
 #include <Akonadi/AgentManager>
 #include <Akonadi/AttributeFactory>
 #include <Akonadi/CollectionCreateJob>
+#include <Akonadi/CollectionDeleteJob>
 #include <Akonadi/CollectionFetchJob>
 #include <Akonadi/CollectionFetchScope>
+#include <Akonadi/CollectionModifyJob>
+#include <Akonadi/CollectionMoveJob>
 #include <Akonadi/EntityMimeTypeFilterModel>
 #include <Akonadi/EntityTreeModel>
 #include <Akonadi/ItemFetchScope>
@@ -25,7 +29,9 @@
 
 #include <KDescendantsProxyModel>
 #include <KLocalizedString>
+#include <KMessageBox>
 #include <KMessageWidget>
+#include <KStandardGuiItem>
 
 #include <QDesktopServices>
 #include <QHBoxLayout>
@@ -34,6 +40,7 @@
 #include <QLabel>
 #include <QListView>
 #include <QListWidget>
+#include <QMenu>
 #include <QSplitter>
 #include <QToolButton>
 #include <QTreeView>
@@ -151,10 +158,10 @@ void NewsWorkspace::setupModels()
     // All Unread and Starred span every feed, so every article is loaded.
     mEntities->setItemPopulationStrategy(Akonadi::EntityTreeModel::ImmediatePopulation);
 
-    auto descendants = new KDescendantsProxyModel(this);
-    descendants->setSourceModel(mEntities);
+    mDescendants = new KDescendantsProxyModel(this);
+    mDescendants->setSourceModel(mEntities);
     mArticles = new NewsArticleFilterModel(this);
-    mArticles->setSourceModel(descendants);
+    mArticles->setSourceModel(mDescendants);
 }
 
 void NewsWorkspace::setupWidgets()
@@ -229,6 +236,8 @@ void NewsWorkspace::setupWidgets()
     connect(feedList, &QAbstractItemModel::rowsInserted, mFeedTree, [this](const QModelIndex &parent) {
         mFeedTree->expand(parent);
     });
+    mFeedTree->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(mFeedTree, &QWidget::customContextMenuRequested, this, &NewsWorkspace::showFeedMenu);
     sourcesLayout->addWidget(mFeedTree, 1);
 
     connect(mShortcuts, &QListWidget::currentItemChanged, this, [this](QListWidgetItem *current) {
@@ -246,7 +255,23 @@ void NewsWorkspace::setupWidgets()
     });
 
     // Articles of the chosen source.
-    mArticleList = new QListView(splitter);
+    auto articlePane = new QWidget(splitter);
+    auto articleLayout = new QVBoxLayout(articlePane);
+    articleLayout->setContentsMargins({});
+    articleLayout->setSpacing(0);
+    auto listActions = new QHBoxLayout;
+    mMarkAllReadButton = new QToolButton(articlePane);
+    mMarkAllReadButton->setIcon(QIcon::fromTheme(u"mail-mark-read-symbolic"_s));
+    mMarkAllReadButton->setText(i18nc("@action:button", "Mark All Read"));
+    mMarkAllReadButton->setToolTip(i18nc("@info:tooltip", "Mark every article in this list read"));
+    mMarkAllReadButton->setAutoRaise(true);
+    mMarkAllReadButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    connect(mMarkAllReadButton, &QToolButton::clicked, this, &NewsWorkspace::markShownRead);
+    listActions->addStretch(1);
+    listActions->addWidget(mMarkAllReadButton);
+    articleLayout->addLayout(listActions);
+    mArticleList = new QListView(articlePane);
+    articleLayout->addWidget(mArticleList, 1);
     mArticleList->setObjectName(u"newsArticles"_s);
     mArticleList->setAccessibleName(i18nc("@info accessible name", "Articles"));
     mArticleList->setModel(mArticles);
@@ -255,6 +280,9 @@ void NewsWorkspace::setupWidgets()
     mArticleList->setFrameShape(QFrame::NoFrame);
     connect(mArticleList->selectionModel(), &QItemSelectionModel::currentChanged, this, &NewsWorkspace::showCurrentArticle);
     connect(mArticles, &QAbstractItemModel::dataChanged, this, &NewsWorkspace::updateArticleActions);
+    connect(mArticles, &QAbstractItemModel::rowsInserted, this, &NewsWorkspace::updateArticleActions);
+    connect(mArticles, &QAbstractItemModel::rowsRemoved, this, &NewsWorkspace::updateArticleActions);
+    connect(mArticles, &QAbstractItemModel::modelReset, this, &NewsWorkspace::updateArticleActions);
 
     // The reader.
     auto readerPane = new QWidget(splitter);
@@ -414,6 +442,7 @@ void NewsWorkspace::updateArticleActions()
     mStarButton->setChecked(hasArticle && NewsArticleFilterModel::isStarred(item));
     mKeepUnreadButton->setChecked(hasArticle && !NewsArticleFilterModel::isRead(item));
     mOpenButton->setEnabled(hasArticle && current.data(NewsArticleFilterModel::LinkRole).toUrl().isValid());
+    mMarkAllReadButton->setEnabled(mArticles->rowCount() > 0);
 }
 
 void NewsWorkspace::setFlag(const Akonadi::Item &item, QByteArrayView flag, bool set)
@@ -455,27 +484,237 @@ void NewsWorkspace::addFeed()
 
 void NewsWorkspace::subscribe()
 {
-    bool accepted = false;
-    const QString text =
-        QInputDialog::getText(this, i18nc("@title:window", "Add Feed"), i18nc("@label:textbox", "Feed address:"), QLineEdit::Normal, {}, &accepted);
-    if (!accepted || text.trimmed().isEmpty()) {
+    const Akonadi::Collection::List folderList = folders();
+    QStringList folderNames;
+    for (const Akonadi::Collection &folder : folderList) {
+        folderNames.append(folder.name());
+    }
+    NewsSubscribeDialog dialog(folderNames, {}, this);
+    if (dialog.exec() != QDialog::Accepted || !dialog.feedAddress().isValid()) {
         return;
     }
-    const QUrl address = QUrl::fromUserInput(text.trimmed());
-    if (!address.isValid() || (address.scheme() != "http"_L1 && address.scheme() != "https"_L1)) {
-        showError(i18nc("@info", "Enter the http or https address of an RSS or Atom feed."));
-        return;
+    Akonadi::Collection parent = mRoot;
+    for (const Akonadi::Collection &folder : folderList) {
+        if (folder.name() == dialog.folder()) {
+            parent = folder;
+        }
     }
     Akonadi::Collection feed;
-    feed.setParentCollection(mRoot);
-    // The resource replaces the address with the feed's title after the first update.
-    feed.setName(address.toString());
+    feed.setParentCollection(parent);
+    feed.setName(dialog.feedName());
     feed.setContentMimeTypes({QString(OpusMC::Feeds::articleMimeType)});
-    feed.addAttribute(new FeedAttribute(address));
+    feed.addAttribute(new FeedAttribute(dialog.feedAddress()));
     auto job = new Akonadi::CollectionCreateJob(feed, this);
     connect(job, &KJob::result, this, [this, job]() {
         if (job->error()) {
             showError(i18nc("@info %1 is the error message", "Cannot add the feed: %1", job->errorString()));
+        }
+    });
+}
+
+QModelIndex NewsWorkspace::rootIndex() const
+{
+    const QAbstractItemModel *model = mFeedTree->model();
+    for (int row = 0, count = model->rowCount(); row < count; ++row) {
+        const QModelIndex index = model->index(row, 0);
+        const auto collection = index.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+        if ((mRoot.isValid() && collection.id() == mRoot.id()) || collection.remoteId() == "opus-mc-local-feeds"_L1) {
+            return index;
+        }
+    }
+    return {};
+}
+
+Akonadi::Collection::List NewsWorkspace::folders() const
+{
+    Akonadi::Collection::List result;
+    const QModelIndex root = rootIndex();
+    if (!root.isValid()) {
+        return result;
+    }
+    const QAbstractItemModel *model = mFeedTree->model();
+    for (int row = 0, count = model->rowCount(root); row < count; ++row) {
+        const QModelIndex index = model->index(row, 0, root);
+        if (!isFeed(index)) {
+            result.append(index.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>());
+        }
+    }
+    return result;
+}
+
+void NewsWorkspace::showFeedMenu(const QPoint &position)
+{
+    const QModelIndex index = mFeedTree->indexAt(position);
+    const auto collection = index.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+    const bool feed = collection.hasAttribute<FeedAttribute>();
+    const bool root = index.isValid() && index == rootIndex();
+    const bool folder = index.isValid() && !feed && !root;
+
+    QMenu menu(this);
+    if (index.isValid()) {
+        menu.addAction(QIcon::fromTheme(u"mail-mark-read-symbolic"_s), i18nc("@action:inmenu", "Mark All Read"), this, [this, index]() {
+            QSet<Akonadi::Collection::Id> feeds;
+            collectFeeds(index.model(), index, feeds);
+            markFeedsRead(feeds);
+        });
+    }
+    if (feed) {
+        menu.addAction(QIcon::fromTheme(u"view-refresh-symbolic"_s), i18nc("@action:inmenu", "Update"), this, [collection]() {
+            Akonadi::AgentManager::self()->synchronizeCollection(collection);
+        });
+    }
+    menu.addSeparator();
+    menu.addAction(QIcon::fromTheme(u"list-add-symbolic"_s), i18nc("@action:inmenu", "Add Feed…"), this, &NewsWorkspace::addFeed);
+    menu.addAction(QIcon::fromTheme(u"folder-new-symbolic"_s), i18nc("@action:inmenu", "New Folder…"), this, &NewsWorkspace::newFolder);
+    if (feed || folder) {
+        menu.addSeparator();
+        menu.addAction(QIcon::fromTheme(u"edit-rename-symbolic"_s), i18nc("@action:inmenu", "Rename…"), this, [this, collection]() {
+            renameCollection(collection);
+        });
+    }
+    if (feed) {
+        QMenu *move = menu.addMenu(QIcon::fromTheme(u"go-jump-symbolic"_s), i18nc("@action:inmenu", "Move To"));
+        const Akonadi::Collection rootCollection = rootIndex().data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+        const Akonadi::Collection::Id current = collection.parentCollection().id();
+        QList<Akonadi::Collection> destinations{rootCollection};
+        destinations.append(folders());
+        for (const Akonadi::Collection &destination : std::as_const(destinations)) {
+            const QString label = destination.id() == rootCollection.id() ? i18nc("@action:inmenu no folder", "Top Level") : destination.name();
+            QAction *action = move->addAction(QIcon::fromTheme(u"folder-symbolic"_s), label, this, [this, collection, destination]() {
+                moveFeed(collection, destination);
+            });
+            action->setEnabled(destination.isValid() && destination.id() != current);
+        }
+    }
+    if (feed || folder) {
+        menu.addAction(QIcon::fromTheme(u"edit-delete-symbolic"_s), i18nc("@action:inmenu", "Delete…"), this, [this, collection]() {
+            deleteCollection(collection);
+        });
+    }
+    menu.exec(mFeedTree->viewport()->mapToGlobal(position));
+}
+
+void NewsWorkspace::newFolder()
+{
+    if (!mRoot.isValid()) {
+        fetchRootCollection([this]() {
+            newFolder();
+        });
+        return;
+    }
+    bool accepted = false;
+    const QString name =
+        QInputDialog::getText(this, i18nc("@title:window", "New Folder"), i18nc("@label:textbox", "Folder name:"), QLineEdit::Normal, {}, &accepted).trimmed();
+    if (!accepted || name.isEmpty()) {
+        return;
+    }
+    Akonadi::Collection folder;
+    folder.setParentCollection(mRoot);
+    folder.setName(name);
+    auto job = new Akonadi::CollectionCreateJob(folder, this);
+    connect(job, &KJob::result, this, [this, job]() {
+        if (job->error()) {
+            showError(i18nc("@info %1 is the error message", "Cannot create the folder: %1", job->errorString()));
+        }
+    });
+}
+
+void NewsWorkspace::renameCollection(const Akonadi::Collection &collection)
+{
+    bool accepted = false;
+    const QString name = QInputDialog::getText(this,
+                                               i18nc("@title:window", "Rename"),
+                                               i18nc("@label:textbox", "New name:"),
+                                               QLineEdit::Normal,
+                                               collection.displayName(),
+                                               &accepted)
+                             .trimmed();
+    if (!accepted || name.isEmpty() || name == collection.name()) {
+        return;
+    }
+    Akonadi::Collection renamed(collection.id());
+    renamed.setName(name);
+    auto job = new Akonadi::CollectionModifyJob(renamed, this);
+    connect(job, &KJob::result, this, [this, job]() {
+        if (job->error()) {
+            showError(i18nc("@info %1 is the error message", "Cannot rename: %1", job->errorString()));
+        }
+    });
+}
+
+void NewsWorkspace::deleteCollection(const Akonadi::Collection &collection)
+{
+    const bool feed = collection.hasAttribute<FeedAttribute>();
+    const QString question = feed
+        ? i18nc("@info %1 is a feed name", "Unsubscribe from %1? Its articles, including starred ones, are deleted.", collection.displayName())
+        : i18nc("@info %1 is a folder name",
+                "Delete the folder %1? The feeds in it are unsubscribed and their articles, including starred ones, are deleted.",
+                collection.displayName());
+    if (KMessageBox::warningContinueCancel(this,
+                                           question,
+                                           feed ? i18nc("@title:window", "Unsubscribe") : i18nc("@title:window", "Delete Folder"),
+                                           KStandardGuiItem::del())
+        != KMessageBox::Continue) {
+        return;
+    }
+    auto job = new Akonadi::CollectionDeleteJob(collection, this);
+    connect(job, &KJob::result, this, [this, job]() {
+        if (job->error()) {
+            showError(i18nc("@info %1 is the error message", "Cannot delete: %1", job->errorString()));
+        }
+    });
+}
+
+void NewsWorkspace::moveFeed(const Akonadi::Collection &feed, const Akonadi::Collection &destination)
+{
+    auto job = new Akonadi::CollectionMoveJob(feed, destination, this);
+    connect(job, &KJob::result, this, [this, job]() {
+        if (job->error()) {
+            showError(i18nc("@info %1 is the error message", "Cannot move the feed: %1", job->errorString()));
+        }
+    });
+}
+
+void NewsWorkspace::markFeedsRead(const QSet<Akonadi::Collection::Id> &feeds)
+{
+    Akonadi::Item::List unread;
+    for (int row = 0, count = mDescendants->rowCount(); row < count; ++row) {
+        const QModelIndex index = mDescendants->index(row, 0);
+        const auto item = index.data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
+        if (item.isValid() && !NewsArticleFilterModel::isRead(item)
+            && feeds.contains(index.data(Akonadi::EntityTreeModel::ParentCollectionRole).value<Akonadi::Collection>().id())) {
+            unread.append(item);
+        }
+    }
+    markRead(unread);
+}
+
+void NewsWorkspace::markShownRead()
+{
+    Akonadi::Item::List unread;
+    for (int row = 0, count = mArticles->rowCount(); row < count; ++row) {
+        const Akonadi::Item item = mArticles->item(mArticles->index(row, 0));
+        if (item.isValid() && !NewsArticleFilterModel::isRead(item)) {
+            unread.append(item);
+        }
+    }
+    markRead(unread);
+}
+
+void NewsWorkspace::markRead(Akonadi::Item::List items)
+{
+    if (items.isEmpty()) {
+        return;
+    }
+    for (Akonadi::Item &item : items) {
+        item.setFlag(NewsArticleFilterModel::readFlag.toByteArray());
+    }
+    auto job = new Akonadi::ItemModifyJob(items, this);
+    job->setIgnorePayload(true);
+    job->disableRevisionCheck();
+    connect(job, &KJob::result, this, [this, job]() {
+        if (job->error()) {
+            showError(i18nc("@info %1 is the error message", "Cannot mark the articles read: %1", job->errorString()));
         }
     });
 }
