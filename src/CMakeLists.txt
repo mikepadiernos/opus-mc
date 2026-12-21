@@ -198,6 +198,7 @@ target_sources(
         widgets/featureworkspacestack.cpp
         features/featureregistry.cpp
         widgets/sidebarpresentation.cpp
+        widgets/areashortcuts.cpp
         widgets/kactionmenutransport.cpp
         widgets/kactionmenuaccount.cpp
         widgets/zoomlabelwidget.cpp
