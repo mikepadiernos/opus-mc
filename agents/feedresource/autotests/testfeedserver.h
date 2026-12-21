@@ -14,6 +14,9 @@
 /**
  * A minimal HTTP/1.0 server on 127.0.0.1 for tests: serves scripted responses
  * by path and records each request's headers. One request per connection.
+ *
+ * Responses are looked up by "METHOD path" first, then by path alone. Each
+ * recorded request also holds its "method" and, when it has one, its "body".
  */
 class TestFeedServer : public QTcpServer
 {
@@ -37,7 +40,7 @@ public:
 
     /** Responses by path; unknown paths get 404. */
     QHash<QString, Response> responses;
-    /** Headers of each request received, in order, with the path under "path". */
+    /** Headers of each request received, in order, with the path under "path", the method under "method", and the body under "body". */
     QList<QHash<QByteArray, QByteArray>> requests;
 
 private:
@@ -45,11 +48,24 @@ private:
     {
         while (QTcpSocket *socket = nextPendingConnection()) {
             connect(socket, &QTcpSocket::readyRead, socket, [this, socket]() {
-                if (!socket->canReadLine() || !socket->peek(65536).contains("\r\n\r\n")) {
+                const QByteArray pending = socket->peek(1 << 20);
+                const qsizetype headerEnd = pending.indexOf("\r\n\r\n");
+                if (headerEnd < 0) {
+                    return;
+                }
+                // Wait for the whole body announced by Content-Length.
+                qsizetype bodyLength = 0;
+                for (const QByteArray &line : pending.left(headerEnd).split('\n')) {
+                    if (line.trimmed().toLower().startsWith("content-length:")) {
+                        bodyLength = line.mid(line.indexOf(':') + 1).trimmed().toLongLong();
+                    }
+                }
+                if (pending.size() < headerEnd + 4 + bodyLength) {
                     return;
                 }
                 QHash<QByteArray, QByteArray> headers;
                 const QList<QByteArray> requestLine = socket->readLine().trimmed().split(' ');
+                headers.insert("method", requestLine.value(0));
                 headers.insert("path", requestLine.value(1));
                 while (socket->canReadLine()) {
                     const QByteArray line = socket->readLine().trimmed();
@@ -59,8 +75,13 @@ private:
                     const qsizetype colon = line.indexOf(':');
                     headers.insert(line.left(colon).toLower(), line.mid(colon + 1).trimmed());
                 }
+                if (bodyLength > 0) {
+                    headers.insert("body", socket->read(bodyLength));
+                }
                 requests.append(headers);
-                const Response response = responses.value(QString::fromLatin1(headers.value("path")), Response{404, "not found", {}});
+                const QString path = QString::fromLatin1(headers.value("path"));
+                const QString keyed = QString::fromLatin1(headers.value("method")) + QLatin1Char(' ') + path;
+                const Response response = responses.value(keyed, responses.value(path, Response{404, "not found", {}}));
                 QByteArray reply = "HTTP/1.0 " + QByteArray::number(response.status) + " Test\r\n";
                 for (const auto &[name, value] : response.headers) {
                     reply += name + ": " + value + "\r\n";
