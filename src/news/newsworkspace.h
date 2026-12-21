@@ -6,6 +6,7 @@
 #pragma once
 
 #include <Akonadi/AgentInstance>
+#include <Akonadi/AgentType>
 #include <Akonadi/Collection>
 #include <Akonadi/Item>
 
@@ -63,7 +64,13 @@ public:
     /** Moves keyboard focus to the source list. */
     void focusPrimaryColumn();
 
-    /** Returns whether the feed resource is installed and visible to Akonadi. */
+    /**
+     * Returns whether @p type is a News source: a resource that declares the
+     * article type and follows docs/development/news-sources.md.
+     */
+    [[nodiscard]] static bool isNewsSource(const Akonadi::AgentType &type);
+
+    /** Returns whether any News source, such as Local Feeds, is installed. */
     [[nodiscard]] static bool isBackendInstalled();
 
     /**
@@ -91,11 +98,13 @@ private:
     void addFeed();
     void subscribe();
     void showFeedMenu(const QPoint &position);
-    /** Returns the Local Feeds index in the feed tree, or an invalid index. */
-    [[nodiscard]] QModelIndex rootIndex() const;
-    /** Returns the folders below Local Feeds, in tree order. */
-    [[nodiscard]] Akonadi::Collection::List folders() const;
-    void newFolder();
+    /**
+     * Runs @p then with the news source to act on: the only one, or the one
+     * the user picks. With @p forChanges, only sources that accept new folders
+     * and feeds are offered. Falls back to Local Feeds before it shows.
+     */
+    void chooseSource(const QString &title, bool forChanges, const std::function<void(const Akonadi::Collection &)> &then);
+    void newFolder(const Akonadi::Collection &source);
     void renameCollection(const Akonadi::Collection &collection);
     void deleteCollection(const Akonadi::Collection &collection);
     void moveFeed(const Akonadi::Collection &feed, const Akonadi::Collection &destination);
@@ -106,8 +115,9 @@ private:
     void markRead(Akonadi::Item::List items);
     void importOpml();
     /** Creates the folders @p document needs, then subscribes to its feeds that are new. */
-    void importDocument(const OpmlDocument &document);
+    void importDocument(const OpmlDocument &document, const Akonadi::Collection &root);
     void exportOpml();
+    void exportSource(const Akonadi::Collection &source);
     void updateFeeds();
     void openCurrentInBrowser();
     void showError(const QString &message);

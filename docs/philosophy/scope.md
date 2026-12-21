@@ -188,6 +188,15 @@ XrayOS. Cross-platform builds require the explicit CMake opt-in described in the
 
 ## Principles and constraints
 
+- **Offline first:** Every feature works on this computer without depending on a
+  server. Mail, calendars, contacts, news, notes, and tasks keep their data in
+  the local store, and their workspaces open and work with no account and no
+  network. Online services, such as Nextcloud sync, are optional additions that
+  the user requests or turns on, on the same local model; turning one off, or
+  losing the connection, leaves the local feature working. A feature reaches the
+  internet only for the user's own content, such as a feed the user subscribed
+  to, never to make the feature itself work. Every feature meets the
+  [offline scenario](#offline-scenario).
 - **Native and accessible:** Follow Plasma conventions, the active theme,
   assistive technology, localization, and keyboard and motion preferences.
 - **Reliable and transparent:** Identify the affected account and operation,
@@ -200,6 +209,26 @@ XrayOS. Cross-platform builds require the explicit CMake opt-in described in the
   separate so integrations stay optional.
 - **Incremental:** Prefer existing KDE PIM facilities and upstream fixes when
   appropriate, adding fork-specific behavior only where it serves the product.
+
+### Offline scenario
+
+This is the acceptance scenario for every feature with an online source:
+
+1. Go online for about a minute. Mail, calendars, contacts, news, notes, and
+   tasks download completely: every item and its content, not only what was
+   opened.
+2. Turn the internet off. Everything stays readable, and items can be created,
+   changed, deleted, moved, read, starred, and organized as usual. Each change
+   is saved locally at once and shown as waiting to sync, never as synced.
+3. Keep working offline for as long as needed, across restarts.
+4. When the internet is back, the app sends every waiting change in the order it
+   was made, fetches what changed on the server meanwhile, and reports conflicts
+   and refused changes by name instead of dropping them.
+
+Akonadi provides this: each resource keeps the full local copy, records offline
+changes, and replays them when it is online again. Resources declare that they
+need the network, so they go offline and catch up on their own; features never
+work around them with a second queue or cache.
 
 ## Related decisions
 
