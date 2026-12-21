@@ -56,7 +56,8 @@ proof that KDE PIM lacks the feature.
 3. Add the issue to the
    [project board](https://github.com/users/mikepadiernos/projects/5) and the
    milestone's checklist in the [roadmap](../ROADMAP.md).
-4. Use the matching Impresario caveat as a list of edge cases to test.
+4. Use the matching Impresario caveat as a list of edge cases to test. Its
+   items are in [EDGE.md](../EDGE.md) until they are run.
 5. Report the result as Implemented or Verified only with this project's
    evidence.
 

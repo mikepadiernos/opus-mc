@@ -33,6 +33,7 @@ docs/
   testing/        Test guidance, results, and local integration services
 
   CAVEATS.md      Verified limitations
+  EDGE.md         Planned edge-case test candidates
   ROADMAP.md      Verified direction and milestones
   TODO.md         Pending work and handoffs
   BRANDING.md     Project identity and assets
@@ -41,7 +42,7 @@ docs/
 ## Planning and tracking
 
 [Roadmap](ROADMAP.md) | [Pending tasks](TODO.md) | [Caveats](CAVEATS.md) |
-[Global foundations](ROADMAP.md#m00-global) |
+[Edge cases](EDGE.md) | [Global foundations](ROADMAP.md#m00-global) |
 [Account manager](development/feature-services.md#global-account-manager) |
 [Branding](BRANDING.md) | [Product scope](philosophy/scope.md) |
 [Inspirations](philosophy/inspirations.md) |

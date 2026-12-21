@@ -120,7 +120,7 @@ private Q_SLOTS:
     {
         FakeWeb web;
         web.responses.insert(QUrl(u"https://example.org/feed"_s), ok(rssBody, QUrl(u"https://example.org/feed"_s)));
-        NewsSubscribeDialog dialog({u"Tech"_s}, web.download());
+        NewsSubscribeDialog dialog({u"Local Feeds"_s, u"Tech"_s}, web.download());
         QVERIFY(!subscribeButton(dialog)->isEnabled());
 
         dialog.setAddress(u"example.org/feed"_s);
@@ -129,12 +129,13 @@ private Q_SLOTS:
         QCOMPARE(dialog.feedAddress(), QUrl(u"https://example.org/feed"_s));
         QCOMPARE(dialog.feedName(), u"Example News"_s);
         QVERIFY(subscribeButton(dialog)->isEnabled());
-        QVERIFY(dialog.folder().isEmpty());
+        QCOMPARE(dialog.location(), 0);
 
-        auto folder = dialog.findChild<QComboBox *>();
-        QCOMPARE(folder->count(), 2);
-        folder->setCurrentIndex(1);
-        QCOMPARE(dialog.folder(), u"Tech"_s);
+        auto location = dialog.findChild<QComboBox *>();
+        QCOMPARE(location->count(), 2);
+        QCOMPARE(location->itemText(0), u"Local Feeds"_s);
+        location->setCurrentIndex(1);
+        QCOMPARE(dialog.location(), 1);
 
         auto name = dialog.findChild<QLineEdit *>(u"feedName"_s);
         name->setText(u"   "_s);

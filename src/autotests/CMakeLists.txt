@@ -478,6 +478,23 @@ if(OPUS_MC_WITH_NEWS)
     endforeach()
 
     add_executable(
+        newssourcestest
+        newssourcestest.cpp
+        ../news/newssources.cpp
+        ../news/newssources.h
+    )
+    target_link_libraries(
+        newssourcestest
+        opusmcfeedcore
+        Qt::Test
+        Qt::Gui
+        KF6::I18n
+        KPim6::AkonadiCore
+    )
+    add_test(NAME newssourcestest COMMAND newssourcestest)
+    ecm_mark_as_test(newssourcestest)
+
+    add_executable(
         opmltest
         opmltest.cpp
         ../news/opml.cpp
