@@ -257,6 +257,15 @@ find_package(KF6NotifyConfig ${KF_MIN_VERSION} CONFIG REQUIRED)
 find_package(KF6Parts ${KF_MIN_VERSION} CONFIG REQUIRED)
 find_package(KF6Service ${KF_MIN_VERSION} CONFIG REQUIRED)
 find_package(KF6Sonnet ${KF_MIN_VERSION} CONFIG REQUIRED)
+find_package(KF6Syndication ${KF_MIN_VERSION} CONFIG)
+set_package_properties(
+    KF6Syndication
+    PROPERTIES
+        DESCRIPTION
+            "RSS and Atom parsing for the News feed reader"
+        TYPE
+            OPTIONAL
+)
 find_package(KF6WidgetsAddons ${KF_MIN_VERSION} CONFIG REQUIRED)
 find_package(KF6WindowSystem ${KF_MIN_VERSION} CONFIG REQUIRED)
 find_package(KF6XmlGui ${KF_MIN_VERSION} CONFIG REQUIRED)
