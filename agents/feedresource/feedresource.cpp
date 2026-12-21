@@ -358,6 +358,7 @@ void FeedResource::collectionRemoved(const Akonadi::Collection &collection)
 }
 }
 
-AKONADI_RESOURCE_MAIN(OpusMC::Feeds::FeedResource)
+// No widgets: the resource has no configuration dialog.
+AKONADI_RESOURCE_CORE_MAIN(OpusMC::Feeds::FeedResource)
 
 #include "moc_feedresource.cpp"
