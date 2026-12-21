@@ -1106,6 +1106,11 @@ are planning estimates, not commitments:
   4. **OPML import and export** (P2, S): import and export the subscription list
      with folders, reporting feeds that fail to load. Covers the
      [Akregator import](integrations/kde.md).
+     - Delivered ([#171]): **Import OPML…** and **Export OPML…** in the News
+       workspace's **More** menu. Import creates missing folders, skips feeds
+       already subscribed, names feeds uniquely in their folder, and reports
+       what was added, already there, or refused. Deeper OPML folders go into
+       their top-level folder, as in Nextcloud News.
   5. **Feed settings** (P2, M): per feed, turn updates on or off, choose its
      order, choose whether an updated article becomes unread again, mark
      articles older than a threshold as read, and set keyword filters (title,
@@ -2062,6 +2067,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#162]: https://github.com/mikepadiernos/opus-mc/issues/162
 [#168]: https://github.com/mikepadiernos/opus-mc/issues/168
 [#170]: https://github.com/mikepadiernos/opus-mc/issues/170
+[#171]: https://github.com/mikepadiernos/opus-mc/issues/171
 [#175]: https://github.com/mikepadiernos/opus-mc/issues/175
 [#121]: https://github.com/mikepadiernos/opus-mc/issues/121
 [#128]: https://github.com/mikepadiernos/opus-mc/issues/128

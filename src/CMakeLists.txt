@@ -515,6 +515,8 @@ if(OPUS_MC_WITH_NEWS)
             news/newssubscribedialog.h
             news/newsworkspace.cpp
             news/newsworkspace.h
+            news/opml.cpp
+            news/opml.h
     )
     # Defined in agents/feedresource, which is configured after src.
     target_link_libraries(kmailprivate PRIVATE opusmcfeedcore)

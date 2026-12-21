@@ -132,8 +132,12 @@ changes; and edited payloads decoded again. `newssubscribedialogtest` covers
 the Subscribe dialog with a fake download: classifying feeds, pages with feeds,
 pages without, and failures; assuming https for a bare address and refusing
 other schemes without downloading; a page with one feed opening it and several
-offering a choice; name and folder; and ignoring a late answer. They need no
-Akonadi server and are built when `OPUS_MC_WITH_NEWS` is on.
+offering a choice; name and folder; and ignoring a late answer. `opmltest`
+covers OPML: feeds and one level of folders, deeper outlines folded into their
+top-level folder, missing titles, case-insensitive attributes, duplicates and
+non-web addresses, documents that are not OPML, writing with escaping, a round
+trip, and unique names. They need no Akonadi server and are built when
+`OPUS_MC_WITH_NEWS` is on.
 
 `accentfoldericontest` covers folder-icon recolouring with synthetic named
 icons: folder name families, live accent changes, high-DPI and painted output,

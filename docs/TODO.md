@@ -129,16 +129,18 @@ authoritative for fork issue status.
 
 ### Verify the News workspace
 
-- **Tracking:** [#168](https://github.com/mikepadiernos/opus-mc/issues/168) and
-  [#170](https://github.com/mikepadiernos/opus-mc/issues/170).
+- **Tracking:** [#168](https://github.com/mikepadiernos/opus-mc/issues/168),
+  [#170](https://github.com/mikepadiernos/opus-mc/issues/170), and
+  [#171](https://github.com/mikepadiernos/opus-mc/issues/171).
 - **Current implementation:** With News turned on in **Settings → Misc →
   Features**, the **News** button shows `KMail::NewsWorkspace`: All Unread,
   Starred, and the Local Feeds tree, an article list, and a reader. The first
   time it is shown it creates the local feed resource instance if the profile
   has none. **Add Feed…** opens the Subscribe dialog, and the feed tree's
   context menu manages folders and feeds. CI runs `newsarticlebrowsertest`,
-  `newsarticlefiltermodeltest`, `newssubscribedialogtest`, and the resource's
-  isolated Akonadi test; the workspace itself has not run in a Plasma session.
+  `newsarticlefiltermodeltest`, `newssubscribedialogtest`, `opmltest`, and the
+  resource's isolated Akonadi test; the workspace itself has not run in a Plasma
+  session.
 - **Remaining work:** Credentials for protected feeds, Compact rows, sort order,
   and the M00 column navigation.
 - **Prerequisites:** A disposable profile, and a local web server with static
@@ -151,11 +153,13 @@ authoritative for fork issue status.
   tooltip. From the feed tree's context menu, create, rename, and delete a
   folder, move a feed between folders and the top level, delete a feed, and mark
   a feed, a folder, and the article list read; empty folders stay visible.
-  Selecting an article marks it read and keeps it in All Unread until another
-  source is chosen; **Keep Unread** and **Star** update the list and Starred;
-  links and **Open in Browser** open the default browser; remote images stay
-  blocked. Turn News off and confirm the window returns to Mail. Restart and
-  confirm read and starred state persist.
+  Import an OPML export from Nextcloud News or Akregator, confirm the folders
+  and feeds appear and a second import reports them as already subscribed, then
+  export and re-import into a fresh profile. Selecting an article marks it read
+  and keeps it in All Unread until another source is chosen; **Keep Unread** and
+  **Star** update the list and Starred; links and **Open in Browser** open the
+  default browser; remote images stay blocked. Turn News off and confirm the
+  window returns to Mail. Restart and confirm read and starred state persist.
 
 ### Implement Activity-linked workspace integration
 

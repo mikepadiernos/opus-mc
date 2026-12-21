@@ -11,6 +11,7 @@
 #include "newsarticlebrowser.h"
 #include "newsarticlefiltermodel.h"
 #include "newssubscribedialog.h"
+#include "opml.h"
 
 #include <Akonadi/AgentInstanceCreateJob>
 #include <Akonadi/AgentManager>
@@ -34,6 +35,8 @@
 #include <KStandardGuiItem>
 
 #include <QDesktopServices>
+#include <QFile>
+#include <QFileDialog>
 #include <QHBoxLayout>
 #include <QIdentityProxyModel>
 #include <QInputDialog>
@@ -41,10 +44,13 @@
 #include <QListView>
 #include <QListWidget>
 #include <QMenu>
+#include <QSaveFile>
 #include <QSplitter>
 #include <QToolButton>
 #include <QTreeView>
 #include <QVBoxLayout>
+
+#include <memory>
 
 using namespace Qt::Literals::StringLiterals;
 using OpusMC::Feeds::FeedAttribute;
@@ -202,9 +208,22 @@ void NewsWorkspace::setupWidgets()
     updateButton->setToolTip(i18nc("@info:tooltip", "Check every feed for new articles"));
     updateButton->setAutoRaise(true);
     connect(updateButton, &QToolButton::clicked, this, &NewsWorkspace::updateFeeds);
+    auto moreButton = new QToolButton(sources);
+    moreButton->setIcon(QIcon::fromTheme(u"overflow-menu-symbolic"_s));
+    moreButton->setText(i18nc("@action:button", "More"));
+    moreButton->setToolTip(i18nc("@info:tooltip", "Folders, and importing or exporting the feed list"));
+    moreButton->setAutoRaise(true);
+    moreButton->setPopupMode(QToolButton::InstantPopup);
+    auto moreMenu = new QMenu(moreButton);
+    moreMenu->addAction(QIcon::fromTheme(u"folder-new-symbolic"_s), i18nc("@action:inmenu", "New Folder…"), this, &NewsWorkspace::newFolder);
+    moreMenu->addSeparator();
+    moreMenu->addAction(QIcon::fromTheme(u"document-import-symbolic"_s), i18nc("@action:inmenu", "Import OPML…"), this, &NewsWorkspace::importOpml);
+    moreMenu->addAction(QIcon::fromTheme(u"document-export-symbolic"_s), i18nc("@action:inmenu", "Export OPML…"), this, &NewsWorkspace::exportOpml);
+    moreButton->setMenu(moreMenu);
     actions->addWidget(addButton);
     actions->addStretch(1);
     actions->addWidget(updateButton);
+    actions->addWidget(moreButton);
     sourcesLayout->addLayout(actions);
 
     mShortcuts = new QListWidget(sources);
@@ -717,6 +736,189 @@ void NewsWorkspace::markRead(Akonadi::Item::List items)
             showError(i18nc("@info %1 is the error message", "Cannot mark the articles read: %1", job->errorString()));
         }
     });
+}
+
+void NewsWorkspace::importOpml()
+{
+    const QString path = QFileDialog::getOpenFileName(this,
+                                                      i18nc("@title:window", "Import Feeds"),
+                                                      {},
+                                                      i18nc("@item:inlistbox file filter", "OPML files (*.opml *.xml);;All files (*)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        showError(i18nc("@info %1 is the error message", "Cannot read the file: %1", file.errorString()));
+        return;
+    }
+    QString error;
+    const auto document = parseOpml(file.readAll(), &error);
+    if (!document) {
+        showError(error);
+        return;
+    }
+    if (mRoot.isValid()) {
+        importDocument(*document);
+    } else if (mInstance.isValid()) {
+        fetchRootCollection([this, document]() {
+            importDocument(*document);
+        });
+    } else {
+        showError(i18nc("@info", "The local feed service is not running, so feeds cannot be imported."));
+    }
+}
+
+void NewsWorkspace::importDocument(const OpmlDocument &document)
+{
+    struct Import {
+        int pending = 0;
+        int added = 0;
+        int existing = 0;
+        QStringList failed;
+    };
+    const auto state = std::make_shared<Import>();
+    state->failed = document.skipped;
+
+    const auto showSummary = [this, state]() {
+        QString text = i18ncp("@info", "Imported %1 feed.", "Imported %1 feeds.", state->added);
+        if (state->existing > 0) {
+            text += u' ' + i18ncp("@info", "%1 was already subscribed.", "%1 were already subscribed.", state->existing);
+        }
+        if (!state->failed.isEmpty()) {
+            text += u' '
+                + i18ncp("@info %2 lists addresses",
+                         "%1 could not be added: %2",
+                         "%1 could not be added: %2",
+                         state->failed.size(),
+                         state->failed.join(u", "_s));
+        }
+        mMessage->setMessageType(state->failed.isEmpty() ? KMessageWidget::Positive : KMessageWidget::Warning);
+        mMessage->setText(text);
+        mMessage->animatedShow();
+    };
+
+    // Subscribes once every folder exists, so feeds can be placed in them.
+    const auto subscribeFeeds = [this, state, document, showSummary]() {
+        auto fetch = new Akonadi::CollectionFetchJob(mRoot, Akonadi::CollectionFetchJob::Recursive, this);
+        fetch->fetchScope().fetchAttribute<FeedAttribute>();
+        connect(fetch, &KJob::result, this, [this, fetch, state, document, showSummary]() {
+            if (fetch->error()) {
+                showError(i18nc("@info %1 is the error message", "Cannot import the feeds: %1", fetch->errorString()));
+                return;
+            }
+            QHash<QString, Akonadi::Collection> folderByName;
+            QHash<Akonadi::Collection::Id, QSet<QString>> taken;
+            QSet<QUrl> subscribed;
+            const Akonadi::Collection::List collections = fetch->collections();
+            for (const Akonadi::Collection &collection : collections) {
+                taken[collection.parentCollection().id()].insert(collection.name());
+                if (const auto *feed = collection.attribute<FeedAttribute>()) {
+                    subscribed.insert(feed->address());
+                } else if (collection.parentCollection().id() == mRoot.id()) {
+                    folderByName.insert(collection.name(), collection);
+                }
+            }
+            for (const OpmlFeed &entry : document.feeds) {
+                if (subscribed.contains(entry.address)) {
+                    ++state->existing;
+                    continue;
+                }
+                const Akonadi::Collection parent = entry.folder.isEmpty() ? mRoot : folderByName.value(entry.folder, mRoot);
+                // An untitled feed is named by its address and takes its own title on the first update.
+                const QString name = uniqueName(entry.title.isEmpty() ? entry.address.toString() : entry.title, taken.value(parent.id()));
+                taken[parent.id()].insert(name);
+                Akonadi::Collection feed;
+                feed.setParentCollection(parent);
+                feed.setName(name);
+                feed.setContentMimeTypes({QString(OpusMC::Feeds::articleMimeType)});
+                feed.addAttribute(new FeedAttribute(entry.address));
+                auto create = new Akonadi::CollectionCreateJob(feed, this);
+                ++state->pending;
+                connect(create, &KJob::result, this, [create, state, entry, showSummary]() {
+                    if (create->error()) {
+                        state->failed.append(entry.address.toDisplayString());
+                    } else {
+                        ++state->added;
+                    }
+                    if (--state->pending == 0) {
+                        showSummary();
+                    }
+                });
+            }
+            if (state->pending == 0) {
+                showSummary();
+            }
+        });
+    };
+
+    QSet<QString> existingFolders;
+    const Akonadi::Collection::List current = folders();
+    for (const Akonadi::Collection &folder : current) {
+        existingFolders.insert(folder.name());
+    }
+    auto folderJobs = std::make_shared<int>(0);
+    for (const QString &name : document.folders) {
+        if (existingFolders.contains(name)) {
+            continue;
+        }
+        Akonadi::Collection folder;
+        folder.setParentCollection(mRoot);
+        folder.setName(name);
+        auto create = new Akonadi::CollectionCreateJob(folder, this);
+        ++*folderJobs;
+        connect(create, &KJob::result, this, [folderJobs, subscribeFeeds]() {
+            // A folder that cannot be created leaves its feeds at the top level.
+            if (--*folderJobs == 0) {
+                subscribeFeeds();
+            }
+        });
+    }
+    if (*folderJobs == 0) {
+        subscribeFeeds();
+    }
+}
+
+void NewsWorkspace::exportOpml()
+{
+    OpmlDocument document;
+    document.title = i18nc("@title OPML document title", "Opus MC News feeds");
+    const QModelIndex root = rootIndex();
+    const QAbstractItemModel *model = mFeedTree->model();
+    const auto addFeeds = [&document, model](const QModelIndex &parent, const QString &folder) {
+        for (int row = 0, count = model->rowCount(parent); row < count; ++row) {
+            const auto collection = model->index(row, 0, parent).data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+            if (const auto *feed = collection.attribute<FeedAttribute>()) {
+                document.feeds.append({feed->address(), collection.displayName(), {}, folder});
+            }
+        }
+    };
+    if (root.isValid()) {
+        addFeeds(root, {});
+        for (int row = 0, count = model->rowCount(root); row < count; ++row) {
+            const QModelIndex index = model->index(row, 0, root);
+            if (!isFeed(index)) {
+                const QString folder = index.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>().name();
+                document.folders.append(folder);
+                addFeeds(index, folder);
+            }
+        }
+    }
+    const QString path = QFileDialog::getSaveFileName(this,
+                                                      i18nc("@title:window", "Export Feeds"),
+                                                      i18nc("@item default file name", "feeds.opml"),
+                                                      i18nc("@item:inlistbox file filter", "OPML files (*.opml)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(writeOpml(document)) < 0 || !file.commit()) {
+        showError(i18nc("@info %1 is the error message", "Cannot write the file: %1", file.errorString()));
+        return;
+    }
+    mMessage->setMessageType(KMessageWidget::Positive);
+    mMessage->setText(i18ncp("@info", "Exported %1 feed.", "Exported %1 feeds.", document.feeds.size()));
+    mMessage->animatedShow();
 }
 
 void NewsWorkspace::updateFeeds()

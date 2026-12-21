@@ -33,6 +33,7 @@ namespace KMail
 class FeatureRegistry;
 class NewsArticleBrowser;
 class NewsArticleFilterModel;
+struct OpmlDocument;
 
 /**
  * The News workspace: RSS and Atom feeds from the local feed resource, read in
@@ -103,6 +104,10 @@ private:
     /** Marks every unread article in the article list read. */
     void markShownRead();
     void markRead(Akonadi::Item::List items);
+    void importOpml();
+    /** Creates the folders @p document needs, then subscribes to its feeds that are new. */
+    void importDocument(const OpmlDocument &document);
+    void exportOpml();
     void updateFeeds();
     void openCurrentInBrowser();
     void showError(const QString &message);
