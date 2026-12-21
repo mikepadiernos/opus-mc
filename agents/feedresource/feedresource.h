@@ -28,6 +28,10 @@ namespace OpusMC::Feeds
  * does, takes the feed's title on its first successful update, made unique
  * among the feeds and folders beside it. A name the client chose is kept.
  *
+ * After each successful update, read and unstarred articles beyond the newest
+ * KeepReadArticles (General group, default 200, 0 keeps all) that the feed no
+ * longer lists are deleted; see articlesToPurge().
+ *
  * The feed and folder list, with each feed's update status, is kept in a JSON
  * file in the profile's data directory. Feeds update on request and every
  * UpdateIntervalMinutes (General group of the resource configuration,
