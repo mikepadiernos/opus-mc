@@ -143,8 +143,13 @@ authoritative for fork issue status.
   session.
 - **Remaining work:** Credentials for protected feeds, Compact rows, sort order,
   and the M00 column navigation.
-- **Prerequisites:** A disposable profile, and a local web server with static
-  RSS and Atom files (or public feeds).
+- **Prerequisites:** A disposable profile, and the static feeds in `dev/feeds/`
+  served with
+  `python3 -m http.server 18090 --bind 127.0.0.1 --directory dev/feeds` (see
+  [local services](testing/local-services.md#static-feeds)). Subscribe to
+  `http://127.0.0.1:18090/rss.xml` for the reader's safety checks, to
+  `index.html`, `single.html`, and `not-a-feed.html` for discovery, and import
+  `subscriptions.opml` for OPML.
 - **Verify:** Turn News on and confirm the button becomes available, and that no
   feed resource instance exists before News is first shown. Subscribe by feed
   address and by a web page that links one or several feeds; confirm the name
