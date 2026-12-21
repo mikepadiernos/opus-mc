@@ -1,17 +1,212 @@
 # Current user guidance
 
 This page records user-facing behavior verified in the current source. It is not
-a complete KMail handbook. Account-provider instructions and detailed workflows
-should be added only after verification against the current implementation and a
-live KDE session.
+a complete KMail handbook.
 
-## Account setup
+Every section is verified against the current source only. None has been tested
+in a live KDE session, so the steps describe what the code does, not tested
+instructions. Account-provider instructions are not documented yet. Add them
+only after verification against the current implementation and a live KDE
+session.
 
-The account configuration page launches the separately installed `accountwizard`
-application; KMail reports an error if that executable is missing. This
-repository does not provide verified provider-specific setup steps. See the
-[launcher](../../src/util.cpp) and
+## Account and identity setup
+
+This section is source-verified only. It has not been run in a live KDE
+session, so labels and behavior may differ in a real Plasma session. The
+account configuration page has four tabs: **Identities**, **Receiving**,
+**Sending**, and **LDAP server**. See the
 [account configuration page](../../src/configuredialog/configureaccountpage.cpp).
+
+### Provider setup
+
+**Add Mail Account…** in the **Receiving** tab starts the separately installed
+`accountwizard` application. If that executable is missing or cannot start,
+KMail shows an error. **Custom Account…** in the same menu uses KMail's built-in
+account-add flow instead. This repository does not provide provider-specific
+server settings, OAuth steps, or presets. They cannot be verified from source,
+so use your provider's documentation and the wizard's own help. See the
+[launcher](../../src/util.cpp).
+
+### Identities
+
+The **Identities** tab lists identities. Its buttons and right-click menu offer:
+
+- **Add…** creates an identity from **With empty fields**, **Use System Settings
+  values**, or **Duplicate existing identity**. The last option copies an
+  identity chosen from a list.
+- **Modify…** edits the selected identity in the identity dialog.
+- **Rename** edits the selected identity's name in the list.
+- **Remove** asks for confirmation, then removes the selected identities.
+- **Set as Default** makes the selected identity the default. It is disabled
+  when that identity is already the default.
+
+When the list grows from one identity to several, KMail turns on the identity
+field in the composer headers. Going back to one identity turns it off. The
+**Show only identity on current activity** checkbox appears only when Plasma
+activity support is enabled.
+
+The context menu hides **Remove** when only one identity exists, but the
+**Remove** button stays enabled whenever an identity is selected. Removing the
+last identity logs `Attempted to remove the last identity!` and the code then
+continues. This review did not trace whether the identity manager refuses that
+change, so do not rely on the menu to keep one identity. See the
+[identity page](../../src/identity/identityngpage.cpp),
+[identity page UI](../../src/ui/identityngpage.ui), and
+[new identity dialog](../../src/identity/newidentitydialog.cpp).
+
+### Receiving accounts
+
+Each account on the **Receiving** tab has an options menu with three checkable
+items:
+
+- **Include in Manual Mail Check** is on by default.
+- **Switch offline on KMail Shutdown** is on by default for POP3 accounts, whose
+  resource identifiers begin with `akonadi_pop3_resource`, and off for others.
+- **Check mail on startup** is off by default.
+
+**Customize account order** opens a dialog for reordering accounts. See the
+[account configuration page](../../src/configuredialog/configureaccountpage.cpp).
+
+### Sending accounts
+
+The **Sending** tab lists outgoing accounts, and its label asks you to add at
+least one. Below the list:
+
+- **Confirm action**, under **Before sending**, is stored as
+  `ConfirmBeforeSend`. When it is on, the prompt reads "About to send email…"
+  with **Send Now** and **Send Later** buttons. Cancel sends nothing. A send
+  started with the send shortcut can show the prompt too, when a separate
+  setting is on. See the
+  [composer send path](../../src/editor/kmcomposerwin.cpp) and the
+  [undo send delay list](../../src/undosend/undosendcombobox.cpp).
+- **Check spelling** is stored as `CheckSpellingBeforeSend`.
+- **Send messages in outbox folder** offers **Never Automatically**,
+  **On Manual Mail Checks**, and **On All Mail Checks**.
+- **Default send method** offers **Send Now** and **Send Later**.
+- **Enable Undo Send** turns on a delay selector with 10, 20, 30, 40, and 50
+  seconds, and 5 minutes.
+
+See the [account configuration page](../../src/configuredialog/configureaccountpage.cpp).
+
+## Mail workflows
+
+This section is source-verified only. It has not been run in a live KDE
+session. Send Later, snooze, follow-up reminders, filter execution, and
+indexing run in separate Akonadi agents. This repository starts or calls them
+but does not contain them, so their results are not verified here. For
+archiving, see [Deletion and folder archives](#deletion-and-folder-archives).
+
+### Reply and forward
+
+The reply items are **Reply…**, **Reply to All…**, **Reply to Author…**,
+**Reply to Mailing-List…**, and **Reply Without Quote…**. Their default
+shortcuts are R, A, Shift+A, L, and Shift+R. **Forward** offers **Inline…**,
+**As Attachment…**, and **Redirect…**. See the
+[message actions](../../src/messageactions.cpp).
+
+### Send later and undo send
+
+The composer offers **Send Later** and **Send Later Via**. The Send Later
+dialog is used only when the send-later agent is registered and enabled. See
+`sendLaterRegistered()` in the
+[composer](../../src/editor/kmcomposerwin.cpp).
+
+When **Confirm action** is on under **Before sending**, KMail asks "About to
+send email…" with **Send Now** and **Send Later**. **Cancel** sends nothing. A
+send started with the send shortcut can show the same prompt when its separate
+setting is on. See `confirmBeforeSend()` in the
+[composer](../../src/editor/kmcomposerwin.cpp).
+
+With **Enable Undo Send** on and the send-later agent registered and enabled,
+a sent message is scheduled for the chosen delay: 10 to 50 seconds, or 5
+minutes. KMail then shows a persistent desktop notification with an **Undo
+send** action. Choosing it removes the scheduled send, and a timer closes the
+notification. See the [undo send job](../../src/undosend/undosendcreatejob.cpp).
+The notification depends on the desktop notification service, which has not
+been verified.
+
+If the agent is not registered, the composer saves the message to the Outbox
+without a scheduled time, so no undo window applies. This is inferred from the
+send path in the [composer](../../src/editor/kmcomposerwin.cpp), lines
+2800-2812.
+
+### Follow-up reminders
+
+**Add Followup Reminder…** and **Followup Reminder Messages…** appear only when
+the `akonadi_followupreminder_agent` is available. See the
+[message actions](../../src/messageactions.cpp), lines 82, 92, and 111. The
+reminder is created from a date, a to-do collection, the To address, and the
+Subject. See the
+[reminder job](../../src/job/createfollowupreminderonexistingmessagejob.cpp).
+The reminder dialog and agent are external. Not verified: when a reminder
+fires, and where it appears.
+
+### Snooze
+
+Snooze requires `akonadi_snooze_agent`. See the
+[snooze utilities](../../src/snooze/snoozeutil.cpp). The **Snooze** menu offers:
+
+- **One hour later** and **Eight hours later**, counted from now.
+- **Tomorrow**, at 08:00 local time.
+- **Next week**, at 08:00 on the next Monday. On a Monday, it is one week
+  later.
+- **Custom…**, which opens **Snooze Until** with a **Wake up on:** date and
+  time field. See the
+  [snooze menu](../../src/snooze/snoozemenu.cpp).
+
+Messages cannot be snoozed in Drafts, Outbox, Templates, or the snooze folder.
+A wake-up time that is not in the future does nothing. See
+`canSnoozeInCollection()` in the
+[snooze utilities](../../src/snooze/snoozeutil.cpp) and the
+[message actions](../../src/messageactions.cpp).
+
+Snoozed messages are hidden from normal folders until their wake-up time. That
+comparison uses UTC. They appear in the **Snoozed** collection. See the
+[snooze filter](../../src/snooze/snoozefilterproxymodel.cpp) and the
+[collection pane](../../src/widgets/collectionpane.cpp). Not verified: whether
+the agent moves messages back to their folder at wake-up time. This repository
+does not show it.
+
+### Filters
+
+- **Configure Filters…** in the Settings menu opens the filter dialog.
+- **Manage Sieve Scripts…** opens Sieve script management. It was not traced
+  further.
+- **Create Filter** offers **Filter on Subject…**, **Filter on From…**,
+  **Filter on To…**, and **Filter on Cc…**. Message actions add **Filter on
+  Mailing-List…**. See the [main widget](../../src/kmmainwidget.cpp), lines
+  3285-3308, and the [message actions](../../src/messageactions.cpp), line 81.
+- **Apply All Filters** runs on the selected messages. **Apply Filters on
+  Folder** and **Apply Filters on Folder and All its Subfolders** run on a
+  folder. See the [main widget](../../src/kmmainwidget.cpp), lines 3546-3567.
+- **Filter Log Viewer…** starts an external component. See the
+  [main widget](../../src/kmmainwidget.cpp), lines 3081-3085.
+
+Rules are executed by the external `mailfilteragent`, which this repository
+starts or calls. Its behavior has not been verified in a live session.
+
+### Search
+
+- **Find Messages…** opens the search dialog. On a search folder, the item is
+  labeled **Edit Search…**. See the
+  [main widget](../../src/kmmainwidget.cpp), lines 3151 and 4205.
+- **Set Focus to Quick Search** moves focus to quick search. Its default
+  shortcut is Alt+Q. See the [main widget](../../src/kmmainwidget.cpp), lines
+  3694-3700.
+- In the **Find Messages** dialog, the **Search** button changes to **Stop**
+  while a search runs.
+- Results go to a search folder named in the search folder field. The default
+  name is **Last Search**. Choosing an existing search folder updates it as a
+  persistent search. See the
+  [search dialog](../../src/searchdialog/searchwindowdialog.cpp).
+- Remote search is disabled in this dialog.
+- The dialog warns when no folders are selected, when no condition is defined,
+  when the selected folders are empty or not indexed, and when a **Contains**
+  condition has fewer than four characters.
+- If some folders are not indexed, the **Incomplete index** dialog lists them.
+  **Reindex** waits for the indexer to finish. **Search Anyway** continues
+  without reindexing. See the
+  [incomplete index dialog](../../src/searchdialog/incompleteindexdialog.cpp).
 
 ## Message safety
 
@@ -110,6 +305,131 @@ icons and names below them. **Restore Default** returns to 16 px icons without
 names. Changing the list keeps the open page, the search text, and unsaved
 changes, and right-clicking a page does not open it. See the
 [page list](../../src/configuredialog/settingspagelist.cpp).
+
+## Troubleshooting
+
+This section covers launcher startup errors and the mail filter log. It comes
+from the current source. None of these steps have been run in a live KDE
+session, so treat them as source-verified only.
+
+### Debug logging and the mail filter log
+
+KMail's logging category is `org.kde.pim.kmail`, declared in
+[the CMake file](../../src/CMakeLists.txt). Qt logging rules choose which
+categories print debug output. This repository does not document how to set
+them, so use Qt's logging documentation for your environment.
+
+The **Logs...** entry in the application menu opens the mail filter log. It
+appears only when debug logging is enabled, and the window reads that setting
+once at startup. Enable debug logging, then restart `opus-mc`. The filter log
+is also available from **Filter Log Viewer**. See
+[the toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
+[the window setup](../../src/kmmainwin.cpp).
+
+Notification history calls the external `akonadi_newmailnotifier_agent` over
+D-Bus. If that agent is not installed, a debug message reports that it was not
+found.
+
+### Launcher startup errors
+
+The launcher prints each error to standard error with an `opus-mc:` prefix.
+When you start from the application menu, it also shows the error in a
+`kdialog` dialog. Run `opus-mc` from a terminal to see the full message.
+
+The messages are grouped by cause below.
+
+**Missing tools.** `required runtime tool is missing: <tool>` means one of
+`dbus-run-session`, `dbus-send`, `flock`, `akonadictl`, `sha256sum`, or
+`python3` is not on `PATH`. An application-menu start also needs `kdialog`.
+Without it, the launcher fails with `application-menu startup requires kdialog;
+install it or run opus-mc from a terminal`.
+
+**Invalid settings.** `OPUS_MC_SESSION_MODE must be desktop or private` and
+`OPUS_MC_PROFILE_ROOT must be an absolute path` mean an environment variable
+has a value the launcher does not accept.
+
+**Desktop session.** `the desktop session bus is unavailable` means the launcher
+found no session D-Bus address. `the isolated desktop runtime is missing;
+reinstall opus-mc` means packaged runtime files are missing. Preflight checks
+can print their own message, which the launcher shows unchanged.
+
+**Profile lock and a running copy.** The launcher locks
+`state/launcher.lock` inside the profile. Copies that use the same profile
+contend for this lock.
+
+- `could not lock the profile` means the lock failed for a reason other than
+  another running copy.
+- `already running but not ready; retry after the opus-mc window opens` means
+  a copy is starting and has not published its session bus yet.
+- `already running in <mode> session mode; close it before changing modes`
+  means a copy in the other session mode is still open. Close it first.
+- `already running but its session is unavailable; retry after restarting
+opus-mc` means the running copy's session no longer answers on D-Bus.
+
+If the running copy is ready, a new launch opens its window instead.
+
+**Backend stopped.** `The application or its backend stopped with status <n>.`
+The number is the exit status. Run `opus-mc` from a terminal for details.
+
+**Akonadi helper.** The session helper stops and starts the named Akonadi
+instance, and it refuses to act on any instance whose name does not start with
+`opus-mc-`. It reports:
+
+- `could not inspect the named Akonadi instance`
+- `could not stop the private Akonadi instance cleanly`
+- `the named backend is already running outside this launcher; stop only
+instance <name> before retrying`
+- `could not start the isolated desktop backend`
+- `the isolated desktop backend did not become available`
+
+### Checking the Akonadi instance by hand
+
+The launcher names the Akonadi instance `opus-mc-` followed by the first 16
+hexadecimal characters of the SHA-256 hash of the profile root path. The
+profile root is `OPUS_MC_PROFILE_ROOT` when set. Otherwise it is
+`${XDG_DATA_HOME:-$HOME/.local/share}/opus-mc`. The launcher resolves it to a
+full path with `realpath -m` before hashing.
+
+To compute the name for a profile root, resolve the path the same way:
+
+```sh
+profile_root="$(realpath -m -- "/absolute/path/to/profile")"
+instance="opus-mc-$(printf '%s' "$profile_root" | sha256sum | cut -c1-16)"
+akonadictl --instance "$instance" status
+```
+
+Use only `akonadictl --instance <name>` with `status`, `stop`, or `start`.
+Do not run bare `akonadictl stop` or `start`. Without `--instance`, it acts on
+the default Akonadi instance, which may belong to another setup. Close
+opus-mc before you stop the instance.
+
+### Profile adoption and reauthentication
+
+A profile that has `config/kmail2rc` or `config/akonadi/`, but no
+`state/desktop-session-v1` marker for it, was created before desktop mode. In
+desktop mode, the launcher then requires adoption. From the application menu,
+it shows a dialog. From a terminal, run:
+
+```sh
+opus-mc --adopt-desktop-session
+```
+
+Adoption moves the profile to the desktop session. The launcher's dialog
+lists the effects:
+
+- Accounts must reauthenticate, because credentials are stored in a new
+  private namespace.
+- Old wallet entries remain untouched. They are not copied or deleted.
+- The legacy migration and the new-mail notifier agents stay disabled.
+
+To keep the old session, use `OPUS_MC_SESSION_MODE=private opus-mc`. A copy
+running in one session mode must be closed before you start the other mode.
+
+### Not run in a live session
+
+Every message and step in this section was checked against the source. A
+message may change in a later release, so check the source for your version if
+a message differs.
 
 ## Documentation status
 

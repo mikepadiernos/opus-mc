@@ -1133,8 +1133,12 @@ are planning estimates, not commitments:
      from the M00 Accounts window with explicit consent.
      - First slice ([#182]): the News API v1.3 client in
        `agents/nextcloudnews/`, tested offline against a fake server and, opt
-       in, against a real one. The Akonadi resource, account setup, and wallet
-       storage follow.
+       in, against a real one.
+     - The resource ([#189]), `akonadi_opusmc_nextcloud_news_resource`: an
+       account's folders, feeds, and articles in Akonadi, downloaded in full and
+       then by changes, usable offline, with changes made offline sent in order
+       when back online. The app password is in the system keychain. Account
+       setup in the Accounts window ([#57]) follows.
      - Move or copy local feeds to a Nextcloud News account, and back (P3).
   8. **Full text** (P3, M): per feed, fetch the linked page and show its main
      content instead of the feed summary, with remote content still blocked.
@@ -2055,6 +2059,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#42]: https://github.com/mikepadiernos/opus-mc/issues/42
 [#43]: https://github.com/mikepadiernos/opus-mc/issues/43
 [#186]: https://github.com/mikepadiernos/opus-mc/issues/186
+[#189]: https://github.com/mikepadiernos/opus-mc/issues/189
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47
