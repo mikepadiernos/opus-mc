@@ -1059,6 +1059,12 @@ are planning estimates, not commitments:
        requests (ETag and Last-Modified), and an **Update** action for one feed
        or all.
      - Record each feed's last update, error count, and last error.
+     - No KDE PIM feed resource exists, and Akregator (Metakit) and Alligator
+       (SQLite) keep private stores, so News gets its own resource in
+       `agents/feedresource/` ([#18]). Its parsing core is implemented in [#158]
+       with offline tests (`feedparsertest`): RSS 0.9x/1.0/2.0 and Atom into
+       articles with GUID, link, or hash identity, and feed discovery from a
+       page. The resource, updates, and storage are not built yet.
   2. **Subscribe and organize** (P1, M; [#13]): a Subscribe dialog with the feed
      or web page address, automatic feed discovery from a web page, an optional
      folder, and optional credentials kept in KWallet, never in plain text.
@@ -2027,6 +2033,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#142]: https://github.com/mikepadiernos/opus-mc/issues/142
 [#144]: https://github.com/mikepadiernos/opus-mc/issues/144
 [#154]: https://github.com/mikepadiernos/opus-mc/issues/154
+[#158]: https://github.com/mikepadiernos/opus-mc/issues/158
 [#121]: https://github.com/mikepadiernos/opus-mc/issues/121
 [#128]: https://github.com/mikepadiernos/opus-mc/issues/128
 [#127]: https://github.com/mikepadiernos/opus-mc/issues/127
