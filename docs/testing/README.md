@@ -145,13 +145,18 @@ server and are built when `OPUS_MC_WITH_NEWS` is on.
 
 `nextcloudnewsclienttest` covers the Nextcloud News API v1.3 client against an
 in-process server: secure addresses only, the subdirectory-aware API address,
-credentials only in the Authorization header, error kinds (unreachable,
-rejected credentials, missing News app, server failures, invalid answers, and
-refused changes with the server's message), redirects not followed, parsing of
-folders, feeds, and items, and every folder, feed, and item request with its
-method and body. `nextcloudnewslivetest` checks a real server only when its
-variables are set; see the
-[Nextcloud plan](../integrations/nextcloud.md#delivery-and-verification).
+credentials only in the Authorization header, error kinds (unreachable, rejected
+credentials, missing News app, server failures, invalid answers, and refused
+changes with the server's message), redirects not followed, parsing of folders,
+feeds, and items, and every folder, feed, and item request with its method and
+body. `akonadi-sqlite-nextcloudnewsresourcetest` runs the Nextcloud News
+resource in an isolated Akonadi environment against an in-process News server:
+the full first download with read and starred state, changes made while the
+resource is offline reaching the server only once it is back online, later
+updates fetching only changes (including flags cleared by another client), and
+folder and feed changes sent to the server. `nextcloudnewslivetest` checks a
+real server only when its variables are set; see the [Nextcloud
+plan](../integrations/nextcloud.md#delivery-and-verification).
 
 `accentfoldericontest` covers folder-icon recolouring with synthetic named
 icons: folder name families, live accent changes, high-DPI and painted output,
