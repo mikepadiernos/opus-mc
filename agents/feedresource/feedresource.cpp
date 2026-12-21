@@ -214,19 +214,48 @@ void FeedResource::storeArticles(const Akonadi::Collection &collection, const QU
             status.lastError.clear();
             status.etag = result.etag;
             status.lastModified = result.lastModified;
-            recordStatus(collection, address, status);
+            QString name;
+            if (subscription->title == address.toString() && !feed.title.trimmed().isEmpty()) {
+                name = uniqueTitle(feed.title.trimmed(), address);
+                mStore.renameSubscription(address, name);
+            }
+            recordStatus(collection, address, status, name);
         }
         itemsRetrievedIncremental(articleChanges(job->items(), feed), {});
     });
 }
 
-void FeedResource::recordStatus(const Akonadi::Collection &collection, const QUrl &address, const FeedStatus &status)
+void FeedResource::recordStatus(const Akonadi::Collection &collection, const QUrl &address, const FeedStatus &status, const QString &name)
 {
     mStore.setStatus(address, status);
     saveStore();
     Akonadi::Collection updated(collection.id());
+    if (!name.isEmpty()) {
+        updated.setName(name);
+    }
     updated.addAttribute(new FeedAttribute(address, status));
     new Akonadi::CollectionModifyJob(updated, this);
+}
+
+QString FeedResource::uniqueTitle(const QString &title, const QUrl &address) const
+{
+    const Subscription *subscription = mStore.find(address);
+    const QString folder = subscription ? subscription->folder : QString();
+    QSet<QString> taken;
+    for (const Subscription &other : mStore.subscriptions()) {
+        if (other.address != address && other.folder == folder) {
+            taken.insert(other.title);
+        }
+    }
+    if (folder.isEmpty()) {
+        const QStringList folders = mStore.folders();
+        taken.unite(QSet<QString>(folders.cbegin(), folders.cend()));
+    }
+    QString candidate = title;
+    for (int number = 2; taken.contains(candidate); ++number) {
+        candidate = i18nc("@title feed name made unique, %1 is the feed title, %2 a number", "%1 (%2)", title, number);
+    }
+    return candidate;
 }
 
 void FeedResource::saveStore()

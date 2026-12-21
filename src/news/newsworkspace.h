@@ -1,0 +1,112 @@
+/*
+    SPDX-FileCopyrightText: 2026 Mike Padiernos <mike@padiernos.me>
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#pragma once
+
+#include <Akonadi/AgentInstance>
+#include <Akonadi/Collection>
+#include <Akonadi/Item>
+
+#include <QWidget>
+
+#include <functional>
+
+class KMessageWidget;
+class QItemSelection;
+class QListView;
+class QListWidget;
+class QModelIndex;
+class QToolButton;
+class QTreeView;
+
+namespace Akonadi
+{
+class EntityTreeModel;
+class Monitor;
+}
+
+namespace KMail
+{
+class FeatureRegistry;
+class NewsArticleBrowser;
+class NewsArticleFilterModel;
+
+/**
+ * The News workspace: RSS and Atom feeds from the local feed resource, read in
+ * the main window, laid out like Nextcloud News.
+ *
+ * The left column lists All Unread and Starred, then the feeds with their
+ * unread counts; a feed whose last update failed shows the error. The middle
+ * column lists the chosen source's articles, newest first, and the right
+ * column shows the selected article. Selecting an article marks it read;
+ * Keep Unread and Star change its state, and links open in the default
+ * browser.
+ *
+ * Nothing here runs at application startup. The workspace is created the first
+ * time News is shown, and only then creates the local feed resource if the
+ * profile has none.
+ */
+class NewsWorkspace final : public QWidget
+{
+    Q_OBJECT
+public:
+    /** Akonadi agent type of the local feed resource. */
+    static constexpr QLatin1StringView resourceType{"akonadi_opusmc_feed_resource"};
+
+    explicit NewsWorkspace(QWidget *parent = nullptr);
+    ~NewsWorkspace() override;
+
+    /** Moves keyboard focus to the source list. */
+    void focusPrimaryColumn();
+
+    /** Returns whether the feed resource is installed and visible to Akonadi. */
+    [[nodiscard]] static bool isBackendInstalled();
+
+    /**
+     * Reports to @p registry whether the feed resource is installed, now and
+     * whenever Akonadi's agent types change.
+     */
+    static void trackBackend(FeatureRegistry *registry);
+
+private:
+    enum class Shortcut {
+        AllUnread,
+        Starred,
+    };
+
+    void setupModels();
+    void setupWidgets();
+    void ensureResourceInstance();
+    /** Finds the resource's Local Feeds collection, then runs @p then if it was found. */
+    void fetchRootCollection(const std::function<void()> &then = {});
+    void showShortcut(Shortcut shortcut);
+    void showCollection(const QModelIndex &index);
+    void showCurrentArticle();
+    void updateArticleActions();
+    void setFlag(const Akonadi::Item &item, QByteArrayView flag, bool set);
+    void addFeed();
+    void subscribe();
+    void updateFeeds();
+    void openCurrentInBrowser();
+    void showError(const QString &message);
+
+    Akonadi::Monitor *mMonitor = nullptr;
+    Akonadi::EntityTreeModel *mEntities = nullptr;
+    NewsArticleFilterModel *mArticles = nullptr;
+
+    KMessageWidget *mMessage = nullptr;
+    QListWidget *mShortcuts = nullptr;
+    QTreeView *mFeedTree = nullptr;
+    QListView *mArticleList = nullptr;
+    NewsArticleBrowser *mReader = nullptr;
+    QToolButton *mStarButton = nullptr;
+    QToolButton *mKeepUnreadButton = nullptr;
+    QToolButton *mOpenButton = nullptr;
+
+    Akonadi::AgentInstance mInstance;
+    Akonadi::Collection mRoot;
+    Akonadi::Item::Id mShownItem = -1;
+};
+} // namespace KMail

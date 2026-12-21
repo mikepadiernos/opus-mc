@@ -78,23 +78,25 @@ keeps the hidden workspace, so unsaved edits survive and reappear if the feature
 is turned back on. Workspace factories still run only on first use, so a
 disabled feature creates no widgets, models, or jobs at startup.
 
-| Feature  | Build switch                      | Default    |
-| -------- | --------------------------------- | ---------- |
-| Mail     | Always built                      | Always on  |
-| Contacts | `OPUS_MC_WITH_CONTACTS_WORKSPACE` | On (ships) |
-| Calendar | Not implemented                   | Off        |
-| News     | Not implemented yet               | Off        |
-| Tasks    | Not implemented                   | Off        |
-| Notes    | Not implemented                   | Off        |
+| Feature  | Build switch                                | Default    |
+| -------- | ------------------------------------------- | ---------- |
+| Mail     | Always built                                | Always on  |
+| Contacts | `OPUS_MC_WITH_CONTACTS_WORKSPACE`           | On (ships) |
+| Calendar | Not implemented                             | Off        |
+| News     | `OPUS_MC_WITH_NEWS` (needs KF6 Syndication) | Off        |
+| Tasks    | Not implemented                             | Off        |
+| Notes    | Not implemented                             | Off        |
 
 The Contacts workspace defaults on because it already shipped; the policy above
 asks for new workspaces to default off, and that choice is tracked in [#59].
 Turning Contacts off hides only the in-window workspace; the inherited **Address
 Book** command and recipient completion stay available because Mail uses them.
 
-Still to do under [#59]: adapter-reported backend checks (the News feed resource
-first), and deferring a disable while a workspace reports pending writes. The
-Contacts workspace only reads address books, so hiding it cannot lose data.
+News reports its backend: it is unavailable when Akonadi does not list the local
+feed resource type, and it updates as agent types are installed or removed.
+Still to do under [#59]: deferring a disable while a workspace reports pending
+writes. The Contacts workspace only reads address books, so hiding it cannot
+lose data.
 
 Retain account bindings and saved data when disabling a feature. Resolve dirty
 editors and pending writes explicitly before disabling, deferring until restart

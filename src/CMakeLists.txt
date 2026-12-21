@@ -503,6 +503,20 @@ if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
             contacts/contactsworkspace.h
     )
 endif()
+if(OPUS_MC_WITH_NEWS)
+    target_sources(
+        kmailprivate
+        PRIVATE
+            news/newsarticlebrowser.cpp
+            news/newsarticlebrowser.h
+            news/newsarticlefiltermodel.cpp
+            news/newsarticlefiltermodel.h
+            news/newsworkspace.cpp
+            news/newsworkspace.h
+    )
+    # Defined in agents/feedresource, which is configured after src.
+    target_link_libraries(kmailprivate PRIVATE opusmcfeedcore)
+endif()
 
 if(COMPILE_WITH_UNITY_CMAKE_SUPPORT)
     set_target_properties(

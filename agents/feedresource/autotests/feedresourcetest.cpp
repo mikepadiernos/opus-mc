@@ -76,6 +76,32 @@ private Q_SLOTS:
         QVERIFY(first.flags().isEmpty());
         QTRY_VERIFY_WITH_TIMEOUT(status(address).lastUpdate.isValid(), timeoutMs);
         QCOMPARE(status(address).errorCount, 0);
+        // A name the client chose is kept.
+        QCOMPARE(collection(address.toString()).name(), u"Blog"_s);
+    }
+
+    void feedsSubscribedByAddressTakeTheFeedTitle()
+    {
+        const QByteArray body = rss({{"t", "Titled"}});
+        mServer.responses.insert(u"/titled"_s, {200, body, {}});
+        mServer.responses.insert(u"/titled-again"_s, {200, body, {}});
+        const QUrl first = mServer.url(u"/titled"_s);
+        const QUrl second = mServer.url(u"/titled-again"_s);
+        {
+            auto job = subscribe(mRoot, first.toString(), first);
+            AKVERIFYEXEC(job);
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(collection(first.toString()).name(), u"Test Blog"_s, timeoutMs);
+        {
+            auto job = subscribe(mRoot, second.toString(), second);
+            AKVERIFYEXEC(job);
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(collection(second.toString()).name(), u"Test Blog (2)"_s, timeoutMs);
+
+        // Later updates leave the name alone.
+        Akonadi::AgentManager::self()->synchronizeCollection(collection(first.toString()));
+        QTest::qWait(500);
+        QCOMPARE(collection(first.toString()).name(), u"Test Blog"_s);
     }
 
     void updatesKeepReadAndStarredState()

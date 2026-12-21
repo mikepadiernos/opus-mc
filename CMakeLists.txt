@@ -269,6 +269,15 @@ set_package_properties(
         TYPE
             OPTIONAL
 )
+include(CMakeDependentOption)
+# The News workspace needs the feed resource, which needs KF6 Syndication.
+cmake_dependent_option(
+    OPUS_MC_WITH_NEWS
+    "Build the News feed reader workspace"
+    ON
+    "KF6Syndication_FOUND"
+    OFF
+)
 find_package(KF6WidgetsAddons ${KF_MIN_VERSION} CONFIG REQUIRED)
 find_package(KF6WindowSystem ${KF_MIN_VERSION} CONFIG REQUIRED)
 find_package(KF6XmlGui ${KF_MIN_VERSION} CONFIG REQUIRED)
