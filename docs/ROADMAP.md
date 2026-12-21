@@ -1076,6 +1076,11 @@ are planning estimates, not commitments:
      folder, and optional credentials kept in KWallet, never in plain text.
      Rename, move, delete, and pin feeds; create, rename, and delete folders;
      open the feed or site address.
+     - Delivered ([#170]): `NewsSubscribeDialog` downloads the address once,
+       shows a feed's title or the feeds a page advertises (opening a single one
+       directly), and takes a name and optional folder. The feed tree's context
+       menu adds folders, renames, moves feeds, deletes with confirmation, and
+       marks all read. Credentials and pinning remain.
   3. **Reading workspace** (P1, M; [#13]): navigation, article list, and article
      in the M00 column navigation and accordion.
      - Pinned All Unread and Starred; sections are sources (Local Feeds, a
@@ -1095,8 +1100,9 @@ are planning estimates, not commitments:
        removes scripts and active content and loads no remote or local
        resources; mark read on open, **Keep Unread**, **Star**, and **Open in
        Browser**; **Add Feed…** by feed address and **Update**. A feed added by
-       address takes its title on the first update. The column navigation,
-       Compact rows, Mark All Read, and the Subscribe dialog follow.
+       address takes its title on the first update. **Mark All Read** for the
+       list, a feed, or a folder came with [#170]. The column navigation,
+       Compact rows, and sort order follow.
   4. **OPML import and export** (P2, S): import and export the subscription list
      with folders, reporting feeds that fail to load. Covers the
      [Akregator import](integrations/kde.md).
@@ -2051,6 +2057,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#158]: https://github.com/mikepadiernos/opus-mc/issues/158
 [#162]: https://github.com/mikepadiernos/opus-mc/issues/162
 [#168]: https://github.com/mikepadiernos/opus-mc/issues/168
+[#170]: https://github.com/mikepadiernos/opus-mc/issues/170
 [#121]: https://github.com/mikepadiernos/opus-mc/issues/121
 [#128]: https://github.com/mikepadiernos/opus-mc/issues/128
 [#127]: https://github.com/mikepadiernos/opus-mc/issues/127

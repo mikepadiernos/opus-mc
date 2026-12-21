@@ -35,6 +35,16 @@ QString storePath(const QString &identifier)
     return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/opus-mc/feeds/"_s + identifier + u".json"_s;
 }
 
+/**
+ * Content types of the root and folders. Listing the article type as well lets
+ * views filtered to articles show empty folders; articles added to them are
+ * still refused, like articles added anywhere by hand.
+ */
+QStringList containerMimeTypes()
+{
+    return {Akonadi::Collection::mimeType(), QString(articleMimeType)};
+}
+
 Akonadi::CachePolicy keepForever()
 {
     // Articles exist only in Akonadi, so nothing may expire, and updates run
@@ -80,7 +90,7 @@ Akonadi::Collection FeedResource::rootCollection() const
     root.setParentCollection(Akonadi::Collection::root());
     root.setRemoteId(rootRemoteId);
     root.setName(name());
-    root.setContentMimeTypes({Akonadi::Collection::mimeType()});
+    root.setContentMimeTypes(containerMimeTypes());
     root.setRights(Akonadi::Collection::CanCreateCollection);
     root.setCachePolicy(keepForever());
     return root;
@@ -94,7 +104,7 @@ Akonadi::Collection FeedResource::folderCollection(const QString &name) const
     folder.setParentCollection(parent);
     folder.setRemoteId(folderPrefix + name);
     folder.setName(name);
-    folder.setContentMimeTypes({Akonadi::Collection::mimeType()});
+    folder.setContentMimeTypes(containerMimeTypes());
     folder.setRights(Akonadi::Collection::CanCreateCollection | Akonadi::Collection::CanChangeCollection | Akonadi::Collection::CanDeleteCollection);
     folder.setCachePolicy(keepForever());
     return folder;

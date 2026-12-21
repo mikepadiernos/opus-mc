@@ -59,6 +59,8 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(collection(u"opus-mc-local-feeds"_s).isValid(), timeoutMs);
         mRoot = collection(u"opus-mc-local-feeds"_s);
         QCOMPARE(mRoot.name(), u"Local Feeds"_s);
+        // Views filtered to articles still show the root and folders.
+        QVERIFY(mRoot.contentMimeTypes().contains(articleMimeType));
     }
 
     void subscribingDownloadsArticles()
@@ -171,6 +173,8 @@ private Q_SLOTS:
         // The resource assigns the remote id when it processes the change.
         QTRY_VERIFY_WITH_TIMEOUT(collection(u"folder:Tech"_s).isValid(), timeoutMs);
         const Akonadi::Collection tech = collection(u"folder:Tech"_s);
+        QVERIFY(tech.contentMimeTypes().contains(articleMimeType));
+        QVERIFY(tech.contentMimeTypes().contains(Akonadi::Collection::mimeType()));
 
         mServer.responses.insert(u"/tech"_s, {200, rss({{"t", "Tech post"}}), {}});
         {

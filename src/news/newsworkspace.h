@@ -13,6 +13,7 @@
 
 #include <functional>
 
+class KDescendantsProxyModel;
 class KMessageWidget;
 class QItemSelection;
 class QListView;
@@ -88,12 +89,27 @@ private:
     void setFlag(const Akonadi::Item &item, QByteArrayView flag, bool set);
     void addFeed();
     void subscribe();
+    void showFeedMenu(const QPoint &position);
+    /** Returns the Local Feeds index in the feed tree, or an invalid index. */
+    [[nodiscard]] QModelIndex rootIndex() const;
+    /** Returns the folders below Local Feeds, in tree order. */
+    [[nodiscard]] Akonadi::Collection::List folders() const;
+    void newFolder();
+    void renameCollection(const Akonadi::Collection &collection);
+    void deleteCollection(const Akonadi::Collection &collection);
+    void moveFeed(const Akonadi::Collection &feed, const Akonadi::Collection &destination);
+    /** Marks every unread article of @p feeds read. */
+    void markFeedsRead(const QSet<Akonadi::Collection::Id> &feeds);
+    /** Marks every unread article in the article list read. */
+    void markShownRead();
+    void markRead(Akonadi::Item::List items);
     void updateFeeds();
     void openCurrentInBrowser();
     void showError(const QString &message);
 
     Akonadi::Monitor *mMonitor = nullptr;
     Akonadi::EntityTreeModel *mEntities = nullptr;
+    KDescendantsProxyModel *mDescendants = nullptr;
     NewsArticleFilterModel *mArticles = nullptr;
 
     KMessageWidget *mMessage = nullptr;
@@ -104,6 +120,7 @@ private:
     QToolButton *mStarButton = nullptr;
     QToolButton *mKeepUnreadButton = nullptr;
     QToolButton *mOpenButton = nullptr;
+    QToolButton *mMarkAllReadButton = nullptr;
 
     Akonadi::AgentInstance mInstance;
     Akonadi::Collection mRoot;
