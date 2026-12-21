@@ -84,6 +84,126 @@ least one. Below the list:
 
 See the [account configuration page](../../src/configuredialog/configureaccountpage.cpp).
 
+## Mail workflows
+
+This section is source-verified only. It has not been run in a live KDE
+session. Send Later, snooze, follow-up reminders, filter execution, and
+indexing run in separate Akonadi agents. This repository starts or calls them
+but does not contain them, so their results are not verified here. For
+archiving, see [Deletion and folder archives](#deletion-and-folder-archives).
+
+### Reply and forward
+
+The reply items are **Reply…**, **Reply to All…**, **Reply to Author…**,
+**Reply to Mailing-List…**, and **Reply Without Quote…**. Their default
+shortcuts are R, A, Shift+A, L, and Shift+R. **Forward** offers **Inline…**,
+**As Attachment…**, and **Redirect…**. See the
+[message actions](../../src/messageactions.cpp).
+
+### Send later and undo send
+
+The composer offers **Send Later** and **Send Later Via**. The Send Later
+dialog is used only when the send-later agent is registered and enabled. See
+`sendLaterRegistered()` in the
+[composer](../../src/editor/kmcomposerwin.cpp).
+
+When **Confirm action** is on under **Before sending**, KMail asks "About to
+send email…" with **Send Now** and **Send Later**. **Cancel** sends nothing. A
+send started with the send shortcut can show the same prompt when its separate
+setting is on. See `confirmBeforeSend()` in the
+[composer](../../src/editor/kmcomposerwin.cpp).
+
+With **Enable Undo Send** on and the send-later agent registered and enabled,
+a sent message is scheduled for the chosen delay: 10 to 50 seconds, or 5
+minutes. KMail then shows a persistent desktop notification with an **Undo
+send** action. Choosing it removes the scheduled send, and a timer closes the
+notification. See the [undo send job](../../src/undosend/undosendcreatejob.cpp).
+The notification depends on the desktop notification service, which has not
+been verified.
+
+If the agent is not registered, the composer saves the message to the Outbox
+without a scheduled time, so no undo window applies. This is inferred from the
+send path in the [composer](../../src/editor/kmcomposerwin.cpp), lines
+2800-2812.
+
+### Follow-up reminders
+
+**Add Followup Reminder…** and **Followup Reminder Messages…** appear only when
+the `akonadi_followupreminder_agent` is available. See the
+[message actions](../../src/messageactions.cpp), lines 82, 92, and 111. The
+reminder is created from a date, a to-do collection, the To address, and the
+Subject. See the
+[reminder job](../../src/job/createfollowupreminderonexistingmessagejob.cpp).
+The reminder dialog and agent are external. Not verified: when a reminder
+fires, and where it appears.
+
+### Snooze
+
+Snooze requires `akonadi_snooze_agent`. See the
+[snooze utilities](../../src/snooze/snoozeutil.cpp). The **Snooze** menu offers:
+
+- **One hour later** and **Eight hours later**, counted from now.
+- **Tomorrow**, at 08:00 local time.
+- **Next week**, at 08:00 on the next Monday. On a Monday, it is one week
+  later.
+- **Custom…**, which opens **Snooze Until** with a **Wake up on:** date and
+  time field. See the
+  [snooze menu](../../src/snooze/snoozemenu.cpp).
+
+Messages cannot be snoozed in Drafts, Outbox, Templates, or the snooze folder.
+A wake-up time that is not in the future does nothing. See
+`canSnoozeInCollection()` in the
+[snooze utilities](../../src/snooze/snoozeutil.cpp) and the
+[message actions](../../src/messageactions.cpp).
+
+Snoozed messages are hidden from normal folders until their wake-up time. That
+comparison uses UTC. They appear in the **Snoozed** collection. See the
+[snooze filter](../../src/snooze/snoozefilterproxymodel.cpp) and the
+[collection pane](../../src/widgets/collectionpane.cpp). Not verified: whether
+the agent moves messages back to their folder at wake-up time. This repository
+does not show it.
+
+### Filters
+
+- **Configure Filters…** in the Settings menu opens the filter dialog.
+- **Manage Sieve Scripts…** opens Sieve script management. It was not traced
+  further.
+- **Create Filter** offers **Filter on Subject…**, **Filter on From…**,
+  **Filter on To…**, and **Filter on Cc…**. Message actions add **Filter on
+  Mailing-List…**. See the [main widget](../../src/kmmainwidget.cpp), lines
+  3285-3308, and the [message actions](../../src/messageactions.cpp), line 81.
+- **Apply All Filters** runs on the selected messages. **Apply Filters on
+  Folder** and **Apply Filters on Folder and All its Subfolders** run on a
+  folder. See the [main widget](../../src/kmmainwidget.cpp), lines 3546-3567.
+- **Filter Log Viewer…** starts an external component. See the
+  [main widget](../../src/kmmainwidget.cpp), lines 3081-3085.
+
+Rules are executed by the external `mailfilteragent`, which this repository
+starts or calls. Its behavior has not been verified in a live session.
+
+### Search
+
+- **Find Messages…** opens the search dialog. On a search folder, the item is
+  labeled **Edit Search…**. See the
+  [main widget](../../src/kmmainwidget.cpp), lines 3151 and 4205.
+- **Set Focus to Quick Search** moves focus to quick search. Its default
+  shortcut is Alt+Q. See the [main widget](../../src/kmmainwidget.cpp), lines
+  3694-3700.
+- In the **Find Messages** dialog, the **Search** button changes to **Stop**
+  while a search runs.
+- Results go to a search folder named in the search folder field. The default
+  name is **Last Search**. Choosing an existing search folder updates it as a
+  persistent search. See the
+  [search dialog](../../src/searchdialog/searchwindowdialog.cpp).
+- Remote search is disabled in this dialog.
+- The dialog warns when no folders are selected, when no condition is defined,
+  when the selected folders are empty or not indexed, and when a **Contains**
+  condition has fewer than four characters.
+- If some folders are not indexed, the **Incomplete index** dialog lists them.
+  **Reindex** waits for the indexer to finish. **Search Anyway** continues
+  without reindexing. See the
+  [incomplete index dialog](../../src/searchdialog/incompleteindexdialog.cpp).
+
 ## Message safety
 
 The Security settings include a **Prefer HTML to plain text** option. KMail's
