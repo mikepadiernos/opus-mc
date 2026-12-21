@@ -326,6 +326,15 @@ Default** (22 px icons without labels). Changes survive a restart; the toolbar's
 position is not changed. See the
 [sidebar settings](../../src/configuredialog/sidebarsettingswidget.cpp).
 
+Icons of the same size are drawn at the same visible size, whichever icon theme
+draws them, so a toolbar's icons line up even where the theme draws some of
+them larger. **Settings > Configure KMail… > Appearance > Layout > Icons**
+turns this off with **Normalize icon sizes**, so every icon is drawn at its
+native size, or limits it to the main toolbar and sidebar, other toolbars, the
+status bar, menus, the folder list, the Settings page list, or everywhere else.
+The message list's own icons are not changed. See the
+[icon settings](../../src/configuredialog/iconnormalizationsettingswidget.cpp).
+
 The Settings window's page list shows small symbolic icons with each page's
 name beside its icon by default. Right-click the list, or use **Appearance >
 Layout > Settings Sidebar**, to choose 16, 22, or 32 px icons, hide the names

@@ -4,6 +4,7 @@
 */
 
 #include "settingspagelist.h"
+#include "../widgets/iconnormalizationstyle.h"
 
 #include <KConfigGroup>
 #include <KLocalizedString>
@@ -70,7 +71,7 @@ public:
         opt.features &= ~(QStyleOptionViewItem::HasDisplay | QStyleOptionViewItem::HasDecoration);
         style->drawControl(QStyle::CE_ItemViewItem, &opt, painter, opt.widget);
         const QRect iconRect = QStyle::alignedRect(opt.direction, Qt::AlignCenter, QSize(iconSize, iconSize), opt.rect);
-        icon.paint(painter, iconRect, Qt::AlignCenter, iconMode(opt));
+        KMail::IconNormalizationStyle::iconFor(icon, opt.widget).paint(painter, iconRect, Qt::AlignCenter, iconMode(opt));
     }
 
     QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override
@@ -132,6 +133,7 @@ SettingsPageList::SettingsPageList(KPageView *pageView, QObject *parent)
     // Kept for the Classic choice; the page view owns the inherited delegate.
     mClassicDelegate = pageView->itemDelegate();
     mClassicIconSize = mView->iconSize();
+    KMail::IconNormalizer::setArea(mView, KMail::IconNormalizer::Area::SettingsList);
     mDelegate = new SettingsPageDelegate(this);
     mView->installEventFilter(this);
     mView->viewport()->installEventFilter(this);

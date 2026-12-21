@@ -112,6 +112,8 @@ target_sources(
         configuredialog/featuresettingswidget.cpp
         configuredialog/areavisibilitysettingswidget.cpp
         configuredialog/sidebarsettingswidget.cpp
+        configuredialog/iconnormalizationsettingswidget.cpp
+        configuredialog/iconnormalizationsettings.cpp
         configuredialog/configureplugins/configurepluginslistwidget.cpp
         searchdialog/kmsearchmessagemodel.cpp
         searchdialog/searchpatternwarning.cpp
@@ -199,6 +201,8 @@ target_sources(
         features/featureregistry.cpp
         widgets/sidebarpresentation.cpp
         widgets/areashortcuts.cpp
+        widgets/iconnormalizer.cpp
+        widgets/iconnormalizationstyle.cpp
         widgets/kactionmenutransport.cpp
         widgets/kactionmenuaccount.cpp
         widgets/zoomlabelwidget.cpp
