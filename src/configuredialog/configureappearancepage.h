@@ -30,6 +30,7 @@ class ConfigureWidget;
 
 namespace KMail
 {
+class AreaVisibilitySettingsWidget;
 class IconNormalizationSettingsWidget;
 class SidebarSettingsWidget;
 }
@@ -113,6 +114,7 @@ private: // data
     QCheckBox *mFolderQuickSearchCB = nullptr;
     KMail::SidebarSettingsWidget *mSidebarSettings = nullptr;
     KMail::SidebarSettingsWidget *mSettingsPageListSettings = nullptr;
+    KMail::AreaVisibilitySettingsWidget *mAreaVisibility = nullptr;
     KMail::IconNormalizationSettingsWidget *mIconNormalizationSettings = nullptr;
     QCheckBox *mSettingsPageListClassic = nullptr;
     bool mSidebarChanged = false;

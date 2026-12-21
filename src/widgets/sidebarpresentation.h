@@ -9,6 +9,7 @@
 
 class KMainWindow;
 class KToolBar;
+class QAction;
 
 namespace KMail
 {
@@ -61,5 +62,23 @@ inline constexpr bool defaultShowLabels = false;
  * @return true when the sidebar exists and the settings were saved.
  */
 bool apply(KMainWindow *window, int size, bool showLabels);
+
+/** Object name of the View > Show Main Toolbar action. */
+inline constexpr const char *visibilityActionName = "view_show_main_toolbar";
+
+/**
+ * Creates View > Show Main Toolbar for @p window: a checkable action that
+ * shows and hides the sidebar, which KMainWindow saves with the window state.
+ * The sidebar is looked up when the action is used, so the action can be
+ * created before the GUI. Call syncVisibilityAction() once the GUI is built.
+ */
+[[nodiscard]] QAction *createVisibilityAction(KMainWindow *window);
+
+/**
+ * Checks @p action when the sidebar of @p window is shown and keeps it in step
+ * with the sidebar, also when the toolbar's own menu hides it. Does nothing
+ * when the window has no sidebar.
+ */
+void syncVisibilityAction(KMainWindow *window, QAction *action);
 } // namespace SidebarPresentation
 } // namespace KMail

@@ -8,6 +8,7 @@
 
 #include <PimCommon/ConfigureImmutableWidgetUtils>
 using namespace PimCommon::ConfigureImmutableWidgetUtils;
+#include "configuredialog/areavisibilitysettingswidget.h"
 #include "configuredialog/colorlistbox.h"
 #include "configuredialog/iconnormalizationsettings.h"
 #include "configuredialog/iconnormalizationsettingswidget.h"
@@ -45,6 +46,7 @@ using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include <Akonadi/TagFetchScope>
 #include <Akonadi/TagModifyJob>
 
+#include <KActionCollection>
 #include <KFontChooser>
 #include <KIconButton>
 #include <KKeySequenceWidget>
@@ -52,6 +54,7 @@ using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include <KMainWindow>
 #include <KMessageBox>
 #include <KSeparator>
+#include <KXmlGuiWindow>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLineEdit>
@@ -553,6 +556,13 @@ AppearancePageLayoutTab::AppearancePageLayoutTab(QWidget *parent)
         slotEmitChanged();
     });
 
+    auto showGroup = new QGroupBox(i18nc("@title:group", "Show"), this);
+    auto showLayout = new QVBoxLayout(showGroup);
+    mAreaVisibility = new KMail::AreaVisibilitySettingsWidget(showGroup);
+    showLayout->addWidget(mAreaVisibility);
+    formLayout->addRow(showGroup);
+    connect(mAreaVisibility, &KMail::AreaVisibilitySettingsWidget::changed, this, &ConfigModuleTab::slotEmitChanged);
+
     auto settingsListGroup = new QGroupBox(i18nc("@title:group", "Settings Sidebar"), this);
     auto settingsListLayout = new QVBoxLayout(settingsListGroup);
     mSettingsPageListSettings = new KMail::SidebarSettingsWidget(KMail::SettingsPageList::iconSizes(),
@@ -618,6 +628,26 @@ void AppearancePageLayoutTab::doLoadOther()
         mSidebarSettings->setValues(KMail::SidebarPresentation::iconSize(sidebar), KMail::SidebarPresentation::showsLabels(sidebar));
     }
 
+    // The View menu changes these too, so always show the window's current state.
+    QList<QAction *> windowAreas;
+    QList<QAction *> folderSections;
+    if (auto window = qobject_cast<KXmlGuiWindow *>(sidebarWindow())) {
+        const auto collection = window->actionCollection();
+        for (const auto name : {"options_show_menubar", "view_show_main_toolbar", "view_show_folder_list", "options_show_statusbar"}) {
+            windowAreas.append(collection->action(QLatin1StringView(name)));
+        }
+        for (const auto name : {"view_show_unified_section", "view_show_snoozed_section", "view_local_folder_section"}) {
+            folderSections.append(collection->action(QLatin1StringView(name)));
+        }
+        const auto actions = collection->actions();
+        for (QAction *action : actions) {
+            if (action->objectName().startsWith(u"view_show_folder_section_"_s)) {
+                folderSections.append(action);
+            }
+        }
+    }
+    mAreaVisibility->setActions(windowAreas, folderSections);
+
     mSettingsPageListChanged = false;
     mSettingsPageListSettings->setValues(KMail::SettingsPageList::savedIconSize(), KMail::SettingsPageList::savedShowLabels());
     {
@@ -633,6 +663,7 @@ void AppearancePageLayoutTab::doResetToDefaultsOther()
     mSidebarSettings->restoreDefaults();
     mSettingsPageListSettings->restoreDefaults();
     mSettingsPageListClassic->setChecked(KMail::SettingsPageList::defaultClassic);
+    mAreaVisibility->restoreDefaults();
     mIconNormalizationSettings->restoreDefaults();
 }
 
@@ -647,6 +678,7 @@ void AppearancePageLayoutTab::save()
     // Main windows apply the saved choice when Settings reports the change.
     KMail::IconNormalizationSettings::save(mIconNormalizationSettings->options());
     KMailSettings::self()->setToolTipDisplayPolicy(mFolderToolTipsGroup->checkedId());
+    mAreaVisibility->apply();
     // Apply only a changed choice, so saving other settings never overwrites a
     // context-menu change made while this page was open.
     if (mSidebarChanged) {

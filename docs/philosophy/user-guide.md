@@ -268,9 +268,23 @@ open at a time. Focus a header and press **Enter** or **Space** to open or close
 it. Reorder accounts by dragging an account header onto another, with
 **Alt+Up/Down**, or with **Move Account Up/Down** in the header's context menu.
 Disable **View > Accordion Folder List** to return to the Classic folder tree;
-the choice is saved. **View > Show Local Folder Section** hides Local Folders in
-accordion mode. See the
-[folder accordion implementation](../../src/widgets/folderaccordion.cpp).
+the choice is saved. **View > Folder Sections** shows or hides **Unified
+Mailboxes**, **Snoozed**, **Local Folders**, and each account section in
+accordion mode; hiding the open section opens the next shown one. Hidden
+sections keep their mail, folders, and counts, and stay hidden after a restart.
+See the [folder accordion implementation](../../src/widgets/folderaccordion.cpp).
+
+### Showing and hiding main window areas
+
+The **View** menu shows or hides the **Menubar**, the **Main Toolbar** (the
+sidebar), the **Folder List** with any favourite folders, the **Message
+Preview**, and the **Statusbar**; every area is shown by default and choices
+survive a restart. Hiding the message preview sets **Settings > Configure
+KMail… > Appearance > Layout > Message preview pane** to hidden, and showing it
+again restores the position it had. The same page's **Show** group lists the
+menu bar, main toolbar, folder list, status bar, and folder sections, applied on
+**Apply** or **OK**. With the menu bar hidden, use the hamburger menu or
+**Ctrl+M** to show it again.
 
 ### Main toolbar
 

@@ -121,7 +121,7 @@ default existed.
 The default button set is implemented in #111, with offscreen tests
 (`maintoolbaractionstest`); it is not yet verified in a real Plasma session:
 
-- `src/kmmainwin.rc` (version 569) lists the hamburger menu, Mail, Calendar,
+- `src/kmmainwin.rc` (version 570) lists the hamburger menu, Mail, Calendar,
   Contacts, News, Tasks, Notes, the expanding spacer, Sync, and the Application
   menu, at 22 px with labels off. `KMail::MainToolBarActions` registers the new
   actions, each with a `-symbolic` icon; News uses `rss-symbolic`.
@@ -216,6 +216,39 @@ Icon normalization is implemented in #213, with offscreen tests
   its native size. **Defaults** restores the switch and every area.
 - The message list's row icons are drawn by messagelib's own delegate and are
   not normalized; see [Caveats](../CAVEATS.md#icon-normalization).
+
+Showing and hiding main window areas is implemented in #214, with offscreen
+tests (`areavisibilitytest` and `folderaccordiontest`); it is not yet verified
+in a real Plasma session:
+
+- **View** lists **Show Menubar** (`options_show_menubar`), **Show Main
+  Toolbar** (`view_show_main_toolbar`), **Show Folder List**
+  (`view_show_folder_list`), **Show Message Preview**
+  (`view_show_message_preview`), and **Show Statusbar**
+  (`options_show_statusbar`). `kmail_part.rc` (version 567) lists only the
+  folder list and message preview, which the part owns.
+- **View > Folder Sections** lists **Show Unified Mailboxes Section**
+  (`view_show_unified_section`), **Show Snoozed Section**
+  (`view_show_snoozed_section`), **Show Local Folder Section**
+  (`view_local_folder_section`), and one action per account in the
+  `view_account_sections` action list, named
+  `view_show_folder_section_account_<collection ID>` so an assigned shortcut
+  stays with the account. They are enabled only in accordion mode.
+- Persistence: the menu bar uses `ShowMenuBar`; the toolbar and status bar are
+  saved with the window state by `KMainWindow`; the folder list uses
+  `ShowFolderList` (`Geometry` group, default on); the message preview sets
+  `readerWindowMode` to hidden and remembers the shown position in
+  `LastShownReaderWindowMode` (default below), then lays out every main window
+  again; folder sections are saved as `HiddenSections` in the `FolderAccordion`
+  group, which replaces `ShowLocal`. `ShowLocal` is still read when
+  `HiddenSections` is absent and still written for older versions. View menu
+  changes apply at once.
+- **Settings > Appearance > Layout > Show** lists the same areas, except the
+  message preview, which the page's **Message preview pane** choice already
+  covers, and the folder sections. It triggers the View actions on Apply or OK,
+  and **Defaults** shows every area.
+- While the folder list is hidden, its width is not saved, so it returns at its
+  previous width.
 
 KDE's toolbar machinery already provides much of the customization above:
 **Configure Toolbars** adds, removes, and reorders buttons and separators, and

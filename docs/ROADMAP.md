@@ -1655,6 +1655,7 @@ are planning estimates, not commitments:
   - [x] Replace the main toolbar's inherited buttons with the default set [#111]
   - [x] Add News to the main toolbar feature buttons [#121]
   - [ ] Normalize icon sizes across the app [#213]
+  - [ ] Show and hide main window areas and folder sections [#214]
 - **Dependencies:** M00 core shell/activation contracts and the inherited
   interface; preserve settings and consume shared feature/account availability.
   Add feature entry points only when their capabilities are verified.
@@ -2091,5 +2092,6 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#180]: https://github.com/mikepadiernos/opus-mc/issues/180
 [#121]: https://github.com/mikepadiernos/opus-mc/issues/121
 [#213]: https://github.com/mikepadiernos/opus-mc/issues/213
+[#214]: https://github.com/mikepadiernos/opus-mc/issues/214
 [#128]: https://github.com/mikepadiernos/opus-mc/issues/128
 [#127]: https://github.com/mikepadiernos/opus-mc/issues/127

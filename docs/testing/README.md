@@ -202,6 +202,14 @@ bars, and marked widgets, the per-area options, a tool button painted with and
 without normalization, and the Settings controls. A real Plasma session,
 Breeze and third-party icon themes, and fractional scaling remain unverified.
 
+`areavisibilitytest` covers the View menu entries of `kmmainwin.rc` and
+`kmail_part.rc`, Show Main Toolbar and Show Statusbar in a window built from
+`kmmainwin.rc`, the account section action list, and the Settings **Show**
+controls, including Show Menubar acting on its trigger. `folderaccordiontest`
+covers hiding each section individually, the section list, persistence, and the
+migration of `ShowLocal`. A real Plasma session and the message preview
+relayout remain unverified.
+
 Run the default main toolbar and sidebar presentation checks with:
 
 ```sh

@@ -359,6 +359,14 @@
       </choices>
       <default>below</default>
     </entry>
+    <entry name="ShowFolderList" type="Bool">
+      <label>Show the folder list and favourite folders in the main window</label>
+      <default>true</default>
+    </entry>
+    <entry name="LastShownReaderWindowMode" type="Int">
+      <label>Message preview pane position that View &gt; Show Message Preview restores: 1 below the message list, 2 next to it</label>
+      <default>1</default>
+    </entry>
     <entry name="FolderList" type="Enum">
       <label>Folder list:</label>
       <choices>

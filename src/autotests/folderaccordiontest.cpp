@@ -700,6 +700,95 @@ private Q_SLOTS:
             QVERIFY(!disclosure(view, 4)->isChecked());
         }
     }
+
+    void sectionsCanBeHiddenIndividually()
+    {
+        QTemporaryDir directory;
+        const QString path = directory.filePath(QStringLiteral("settings"));
+        QStandardItemModel source;
+        populate(source);
+        using Section = KMail::FolderAccordion::Section;
+        {
+            KConfig config(path, KConfig::SimpleConfig);
+            FolderTreePane pane;
+            auto &view = pane.view;
+            view.setModel(&source);
+            KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
+            QSignalSpy changed(&accordion, &KMail::FolderAccordion::sectionsChanged);
+            accordion.refresh();
+            QCOMPARE(changed.count(), 1);
+            const QList<Section> expected{
+                {QStringLiteral("unified"), QStringLiteral("Localized unified name"), true},
+                {QStringLiteral("snoozed"), QStringLiteral("Localized snoozed name"), true},
+                {QStringLiteral("local"), QStringLiteral("Localized local name"), true},
+                {QStringLiteral("account:5"), QStringLiteral("second@example.org"), true},
+                {QStringLiteral("account:4"), QStringLiteral("first@example.org"), true},
+            };
+            QCOMPARE(accordion.sections().size(), expected.size());
+            for (const auto &section : expected) {
+                QVERIFY2(accordion.sections().contains(section), qPrintable(section.id));
+            }
+            QCOMPARE(view.rootIndex().data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong(), 1);
+
+            accordion.setSectionVisible(QStringLiteral("unified"), false);
+            QVERIFY(view.isRowHidden(0, {}));
+            QCOMPARE(view.rootIndex().data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong(), 2);
+            QCOMPARE(changed.count(), 2);
+            accordion.setSectionVisible(QStringLiteral("unified"), false);
+            QCOMPARE(changed.count(), 2);
+
+            QSignalSpy local(&accordion, &KMail::FolderAccordion::localFoldersVisibleChanged);
+            accordion.setSectionVisible(QStringLiteral("local"), false);
+            QCOMPARE(local.count(), 1);
+            QVERIFY(!accordion.localFoldersVisible());
+            accordion.setSectionVisible(QStringLiteral("account:5"), false);
+            accordion.setSectionVisible(QStringLiteral("account:99"), false);
+            for (const auto &section : accordion.sections()) {
+                const bool hidden = section.id == u"unified" || section.id == u"local" || section.id == u"account:5";
+                QCOMPARE(section.visible, !hidden);
+                const auto row = rootIds(view).indexOf(section.id.startsWith(u"account:") ? section.id.mid(8).toLongLong()
+                                                           : section.id == u"unified"     ? 1
+                                                           : section.id == u"snoozed"     ? 2
+                                                                                          : 3);
+                QCOMPARE(view.isRowHidden(row, {}), hidden);
+            }
+            accordion.setEnabled(false);
+            QVERIFY(!view.isRowHidden(0, {}));
+        }
+        {
+            KConfig config(path, KConfig::SimpleConfig);
+            KConfigGroup group(&config, QStringLiteral("FolderAccordion"));
+            QCOMPARE(group.readEntry("ShowLocal", true), false);
+            FolderTreePane pane;
+            auto &view = pane.view;
+            view.setModel(&source);
+            KMail::FolderAccordion accordion(&view, group);
+            accordion.refresh();
+            QVERIFY(!accordion.isSectionVisible(QStringLiteral("unified")));
+            QVERIFY(!accordion.isSectionVisible(QStringLiteral("account:99")));
+            QVERIFY(accordion.isSectionVisible(QStringLiteral("snoozed")));
+            accordion.setSectionVisible(QStringLiteral("local"), true);
+            QVERIFY(accordion.localFoldersVisible());
+            QCOMPARE(group.readEntry("ShowLocal", false), true);
+        }
+    }
+
+    void localSectionChoiceIsMigrated()
+    {
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
+        KConfigGroup group(&config, QStringLiteral("FolderAccordion"));
+        group.writeEntry("ShowLocal", false);
+        QStandardItemModel source;
+        populate(source);
+        FolderTreePane pane;
+        pane.view.setModel(&source);
+        KMail::FolderAccordion accordion(&pane.view, group);
+        accordion.refresh();
+        QVERIFY(!accordion.localFoldersVisible());
+        QVERIFY(!accordion.isSectionVisible(QStringLiteral("local")));
+        QVERIFY(accordion.isSectionVisible(QStringLiteral("unified")));
+    }
 };
 
 QTEST_MAIN(FolderAccordionTest)

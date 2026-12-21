@@ -146,6 +146,24 @@ the repository as currently cloned.
   a real Plasma session remain unverified.
 - **Tracking:** [#213](https://github.com/mikepadiernos/opus-mc/issues/213).
 
+## Hiding main window areas
+
+- **Current behavior:** **View** shows or hides the menu bar, main toolbar,
+  folder list, message preview, and status bar, and **View > Folder Sections**
+  each folder section. Folder sections can be hidden only in accordion mode;
+  the Classic folder tree always shows every top-level folder. Showing or
+  hiding the message preview changes the **Message preview pane** setting and
+  lays out every main window again. Kontact's embedded mail part offers only
+  the folder list, message preview, and folder sections.
+- **Impact:** Hiding the message preview briefly rebuilds the window's panes
+  and menus. A hidden folder list cannot be used to choose folders; the
+  **Go** menu, folder shortcuts, and search still work.
+- **Recommendation:** Show the folder list again from **View**, or from
+  **Settings > Appearance > Layout > Show**.
+- **Verification:** `areavisibilitytest` and `folderaccordiontest` run
+  offscreen. A real Plasma session and Kontact remain unverified.
+- **Tracking:** [#214](https://github.com/mikepadiernos/opus-mc/issues/214).
+
 ## Default application registration
 
 - **Current behavior:** `install.sh --default-mail` opts the invoking user into

@@ -5,7 +5,9 @@
 
 #pragma once
 
+#include <QList>
 #include <QObject>
+#include <QString>
 #include <memory>
 
 class KConfigGroup;
@@ -24,6 +26,34 @@ public:
 
     /** Returns the saved presentation choice. */
     [[nodiscard]] bool isEnabled() const;
+    /** A section of the accordion, as View > Show lists it. */
+    struct Section {
+        /** Stable identifier: "unified", "snoozed", "local", or "account:" and the account's collection ID. */
+        QString id;
+        /** The section's title. */
+        QString name;
+        /** Whether the section is shown in accordion mode. */
+        bool visible = true;
+        [[nodiscard]] bool operator==(const Section &other) const = default;
+    };
+
+    /** Identifier of the Unified Mailboxes section. */
+    static constexpr auto unifiedSectionId = "unified";
+    /** Identifier of the Snoozed section. */
+    static constexpr auto snoozedSectionId = "snoozed";
+    /** Identifier of the Local Folders section. */
+    static constexpr auto localSectionId = "local";
+
+    /** Returns the current sections in display order, including hidden ones. */
+    [[nodiscard]] QList<Section> sections() const;
+    /** Returns whether the section @p id is shown in accordion mode; unknown sections are shown. */
+    [[nodiscard]] bool isSectionVisible(const QString &id) const;
+    /**
+     * Shows or hides the section @p id in accordion mode, without filtering out
+     * its collections. The choice is saved, also for a section that is not
+     * currently listed. Hiding the open section opens the next visible one.
+     */
+    void setSectionVisible(const QString &id, bool visible);
     /** Returns whether the Local section is visible in accordion mode. */
     [[nodiscard]] bool localFoldersVisible() const;
     /** Reapplies presentation after native view configuration is restored. */
@@ -38,6 +68,8 @@ public:
 Q_SIGNALS:
     void enabledChanged(bool enabled);
     void localFoldersVisibleChanged(bool visible);
+    /** Emitted when sections are added, removed, renamed, reordered, shown, or hidden. */
+    void sectionsChanged();
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;

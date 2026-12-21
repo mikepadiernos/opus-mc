@@ -70,7 +70,7 @@ public:
         , config(group)
         , model(new FolderAccordionModel(owner))
         , enabled(config.readEntry("Enabled", true))
-        , showLocal(config.readEntry("ShowLocal", true))
+        , hiddenSections(initialHiddenSections(config))
         , accountOrder(config.readEntry("AccountOrder", QStringList()))
         , classicHeader(config.readEntry("ClassicHeader", QByteArray()))
         , classicDecorated(view->rootIsDecorated())
@@ -99,6 +99,30 @@ public:
         for (auto it = headers.cbegin(); it != headers.cend(); ++it) {
             delete it.value().data();
         }
+    }
+
+    static QStringList initialHiddenSections(const KConfigGroup &config)
+    {
+        if (config.hasKey("HiddenSections")) {
+            return config.readEntry("HiddenSections", QStringList());
+        }
+        // Before sections could be hidden individually, only Local could.
+        return config.readEntry("ShowLocal", true) ? QStringList() : QStringList{QString::fromLatin1(FolderAccordion::localSectionId)};
+    }
+
+    bool shown(const QModelIndex &index) const
+    {
+        return !hiddenSections.contains(sectionId(index));
+    }
+
+    QList<FolderAccordion::Section> currentSections() const
+    {
+        QList<FolderAccordion::Section> list;
+        for (int row = 0; row < model->rowCount(); ++row) {
+            const auto index = model->index(row, 0);
+            list.append({sectionId(index), index.data(Qt::DisplayRole).toString(), shown(index)});
+        }
+        return list;
     }
 
     void syncConfig()
@@ -347,7 +371,7 @@ public:
         bool legacy = false;
         for (int row = 0; row < model->rowCount(); ++row) {
             const auto index = model->index(row, 0);
-            if (!showLocal && sectionKind(index) == SectionKind::Local) {
+            if (!shown(index)) {
                 continue;
             }
             const auto key = sectionKey(index);
@@ -375,12 +399,12 @@ public:
             return {};
         }
         const auto preferred = indexForKey(activeKey);
-        if (preferred.isValid() && (showLocal || sectionKind(preferred) != SectionKind::Local)) {
+        if (preferred.isValid() && shown(preferred)) {
             return preferred;
         }
         for (int row = 0; row < model->rowCount(); ++row) {
             const auto index = model->index(row, 0);
-            if (showLocal || sectionKind(index) != SectionKind::Local) {
+            if (shown(index)) {
                 return index;
             }
         }
@@ -461,7 +485,7 @@ public:
             const auto index = model->index(row, 0);
             const auto key = sectionKey(index);
             available.insert(key);
-            view->setRowHidden(row, {}, enabled && !showLocal && sectionKind(index) == SectionKind::Local);
+            view->setRowHidden(row, {}, enabled && !shown(index));
             if (enabled) {
                 previous = placeSection(index, root, previous);
             } else if (auto section = headers.value(key)) {
@@ -490,7 +514,8 @@ public:
     KConfigGroup config;
     FolderAccordionModel *const model;
     bool enabled;
-    bool showLocal;
+    QStringList hiddenSections;
+    QList<FolderAccordion::Section> lastSections;
     QStringList accountOrder;
     QByteArray classicHeader;
     const bool classicDecorated;
@@ -535,7 +560,7 @@ FolderAccordion::FolderAccordion(QTreeView *view, const KConfigGroup &config)
             while (index.parent().isValid()) {
                 index = index.parent();
             }
-            if (sectionKey(index) != d->displayedKey && (d->showLocal || sectionKind(index) != SectionKind::Local)) {
+            if (sectionKey(index) != d->displayedKey && d->shown(index)) {
                 d->toggleSection(sectionKey(index), true);
             }
         }
@@ -551,9 +576,39 @@ bool FolderAccordion::isEnabled() const
     return d->enabled;
 }
 
+QList<FolderAccordion::Section> FolderAccordion::sections() const
+{
+    return d->currentSections();
+}
+
+bool FolderAccordion::isSectionVisible(const QString &id) const
+{
+    return !d->hiddenSections.contains(id);
+}
+
+void FolderAccordion::setSectionVisible(const QString &id, bool visible)
+{
+    if (isSectionVisible(id) == visible) {
+        return;
+    }
+    if (visible) {
+        d->hiddenSections.removeAll(id);
+    } else {
+        d->hiddenSections.append(id);
+    }
+    d->config.writeEntry("HiddenSections", d->hiddenSections);
+    // Kept for older versions, which read only the Local choice.
+    d->config.writeEntry("ShowLocal", isSectionVisible(QString::fromLatin1(localSectionId)));
+    d->syncConfig();
+    refresh();
+    if (id == QLatin1StringView(localSectionId)) {
+        Q_EMIT localFoldersVisibleChanged(visible);
+    }
+}
+
 bool FolderAccordion::localFoldersVisible() const
 {
-    return d->showLocal;
+    return isSectionVisible(QString::fromLatin1(localSectionId));
 }
 
 void FolderAccordion::refresh()
@@ -579,6 +634,10 @@ void FolderAccordion::refresh()
     d->applyViewPresentation();
     d->arrangeSections(root);
     d->applied = d->enabled;
+    if (auto current = d->currentSections(); current != d->lastSections) {
+        d->lastSections = current;
+        Q_EMIT sectionsChanged();
+    }
 }
 
 void FolderAccordion::setEnabled(bool enabled)
@@ -600,13 +659,7 @@ void FolderAccordion::setEnabled(bool enabled)
 
 void FolderAccordion::setLocalFoldersVisible(bool visible)
 {
-    if (d->showLocal != visible) {
-        d->showLocal = visible;
-        d->config.writeEntry("ShowLocal", visible);
-        d->syncConfig();
-        refresh();
-        Q_EMIT localFoldersVisibleChanged(visible);
-    }
+    setSectionVisible(QString::fromLatin1(localSectionId), visible);
 }
 
 bool FolderAccordion::moveAccount(const QString &key, int offset)
