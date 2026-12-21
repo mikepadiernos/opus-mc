@@ -109,6 +109,7 @@ target_sources(
         configuredialog/configureaccessibilitypage.h
         configuredialog/colorlistbox.cpp
         configuredialog/settingspagelist.cpp
+        configuredialog/featuresettingswidget.cpp
         configuredialog/sidebarsettingswidget.cpp
         configuredialog/configureplugins/configurepluginslistwidget.cpp
         searchdialog/kmsearchmessagemodel.cpp
@@ -262,6 +263,7 @@ target_sources(
         configuredialog/configurepluginpage.h
         configuredialog/colorlistbox.h
         configuredialog/settingspagelist.h
+        configuredialog/featuresettingswidget.h
         configuredialog/sidebarsettingswidget.h
         configuredialog/configureplugins/configurepluginslistwidget.h
         searchdialog/kmsearchmessagemodel.h

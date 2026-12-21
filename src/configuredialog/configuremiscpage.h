@@ -12,6 +12,10 @@
 #include <memory>
 
 class Ui_MiscMainTab;
+namespace KMail
+{
+class FeatureSettingsWidget;
+}
 namespace MailCommon
 {
 class FolderRequester;
@@ -55,6 +59,21 @@ private:
 
 private:
     MessageViewer::InvitationSettings *const mInvitationUi;
+};
+
+/** Turns optional feature areas, such as the Contacts workspace, on or off. */
+class MiscPageFeaturesTab : public ConfigModuleTab
+{
+    Q_OBJECT
+public:
+    explicit MiscPageFeaturesTab(QWidget *parent = nullptr);
+    void save() override;
+
+private:
+    void doLoadOther() override;
+    void doResetToDefaultsOther() override;
+
+    KMail::FeatureSettingsWidget *const mFeatureSettings;
 };
 
 class KMAIL_EXPORT MiscPage : public ConfigModuleWithTabs

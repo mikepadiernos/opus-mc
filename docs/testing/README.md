@@ -96,6 +96,11 @@ stack: unavailable buttons explain why, no workspace is created at startup, and
 turning off the feature on screen returns to Mail while keeping its workspace
 and unsaved state.
 
+`featuresettingswidgettest` covers **Settings → Misc → Features**: only built
+features other than Mail are offered, each with a description; an explanation
+shows when the build has none; choices load from and save to the registry; and
+**Restore Default** returns to the shipped defaults.
+
 `feedparsertest` covers the News feed parsing core with synthetic RSS 2.0, RSS
 1.0, Atom, and HTML fixtures: feed and article fields, UTC dates, article
 identity by GUID or Atom id, then link, then text hash, relative links
@@ -152,9 +157,9 @@ Run the default main toolbar and sidebar presentation checks with:
 ```sh
 cmake --build build-dev \
   --target maintoolbaractionstest sidebarpresentationtest \
-  featureworkspacestacktest featureregistrytest -j1
+  featureworkspacestacktest featureregistrytest featuresettingswidgettest -j1
 QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev --output-on-failure \
-  -R 'maintoolbaractionstest|sidebarpresentationtest|featureworkspacestacktest|featureregistrytest'
+  -R 'maintoolbaractionstest|sidebarpresentationtest|feature(workspacestack|registry|settingswidget)test'
 ```
 
 CI runs the whole suite with `QT_QPA_PLATFORM=offscreen`:
