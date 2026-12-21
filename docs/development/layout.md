@@ -213,6 +213,15 @@ in a real Plasma session:
   and **Defaults** shows every area.
 - While the folder list is hidden, its width is not saved, so it returns at its
   previous width.
+- Default shortcuts, implemented in #215 (`KMail::AreaShortcuts`), are
+  Ctrl+Alt+1 Show Main Toolbar, Ctrl+Alt+2 Show Folder List, Ctrl+Alt+3 Show
+  Message Preview, Ctrl+Alt+4 Show Statusbar, Ctrl+Alt+5 Show Unified
+  Mailboxes Section, Ctrl+Alt+6 Show Snoozed Section, and Ctrl+Alt+7 Show Local
+  Folder Section; Show Menubar keeps KDE's Ctrl+M. They are assigned before
+  `createGUI()`, so shortcuts saved in **Configure Keyboard Shortcuts** replace
+  them; Kontact's part assigns those of the actions it owns. Account section
+  actions have no default; when an account appears after the GUI is built, the
+  GUI factory reapplies saved shortcuts so an assigned one takes effect.
 
 KDE's toolbar machinery already provides much of the customization above:
 **Configure Toolbars** adds, removes, and reorders buttons and separators, and

@@ -199,8 +199,11 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev \
 `kmmainwin.rc`, the account section action list, and the Settings **Show**
 controls, including Show Menubar acting on its trigger. `folderaccordiontest`
 covers hiding each section individually, the section list, persistence, and the
-migration of `ShowLocal`. A real Plasma session and the message preview
-relayout remain unverified.
+migration of `ShowLocal`. It also checks that the seven default area
+shortcuts are Ctrl+Alt+1 to Ctrl+Alt+7, distinct and outside KDE's standard
+shortcuts, and assigned to actions in the View menu. A real Plasma session, the
+message preview relayout, and conflicts with shortcuts registered by the PIM
+libraries at run time remain unverified.
 
 Run the default main toolbar and sidebar presentation checks with:
 

@@ -286,6 +286,21 @@ menu bar, main toolbar, folder list, status bar, and folder sections, applied on
 **Apply** or **OK**. With the menu bar hidden, use the hamburger menu or
 **Ctrl+M** to show it again.
 
+| Area | Default shortcut |
+| --- | --- |
+| Main toolbar (sidebar) | Ctrl+Alt+1 |
+| Folder list | Ctrl+Alt+2 |
+| Message preview | Ctrl+Alt+3 |
+| Status bar | Ctrl+Alt+4 |
+| Unified Mailboxes section | Ctrl+Alt+5 |
+| Snoozed section | Ctrl+Alt+6 |
+| Local Folders section | Ctrl+Alt+7 |
+| Menu bar | Ctrl+M |
+
+Each shortcut shows a hidden area or hides a shown one. Change them, or give an
+account section its own shortcut, in **Settings > Configure Keyboard
+Shortcuts…**.
+
 ### Main toolbar
 
 The main toolbar's default buttons are the hamburger menu, **Mail**,
