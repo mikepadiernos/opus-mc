@@ -181,6 +181,42 @@ session:
   the menu without opening the page. The choice is saved in the application
   configuration (`Settings Page List` group).
 
+Icon normalization is implemented in #213, with offscreen tests
+(`iconnormalizertest`); it is not yet verified in a real Plasma session:
+
+- Icon themes draw icons of one nominal size at different visible sizes. Breeze
+  has 32 px artwork that fills the canvas for some symbolic icons, such as Mail
+  and Sync, and only fixed 24 px artwork, drawn in the middle of a 32 px slot,
+  for others, such as Calendar and Network.
+- `KMail::IconNormalizer` measures an icon's visible content (pixels above a
+  small alpha threshold) and scales and centres it so its larger dimension
+  matches the reference extent: the median extent of the theme's Network,
+  Activities, History, Logs, and Calendar symbolic icons at the same size and
+  scale. Content within one pixel, or a tenth of the extent, stays unchanged,
+  so near-matching icons stay crisp. Icons keep their requested slot size, so
+  layouts do not change.
+- `KMail::IconNormalizationStyle` wraps the application style and replaces the
+  icon in the options of tool buttons, menu items, item views, buttons, tabs,
+  headers, combo boxes, and tool boxes before the wrapped style draws them, so
+  it works with Breeze and other styles. `KMMainWin` wraps a replaced style
+  again after a widget style change. The folder accordion's headers and the
+  icon-only Settings page list draw their icons themselves and call
+  `IconNormalizationStyle::iconFor()`.
+- Areas follow the nearest known ancestor: menus and the menu bar, the status
+  bar, the main toolbar (`mainToolBar`), other toolbars, and widgets marked with
+  `IconNormalizer::setArea()`: the folder list, favourite folders, and the
+  Settings page list. Everything else is **Everywhere else**.
+- **Settings > Appearance > Layout > Icons** offers **Normalize icon sizes**
+  and one check box per area. Each is stored in the application configuration's
+  `UserInterface` group and defaults to on: `NormalizeIcons`,
+  `NormalizeMainToolBarIcons`, `NormalizeToolBarIcons`,
+  `NormalizeStatusBarIcons`, `NormalizeMenuIcons`, `NormalizeFolderListIcons`,
+  `NormalizeSettingsListIcons`, and `NormalizeOtherIcons`. Changes apply on
+  Apply or OK, without a restart; turning the switch off draws every icon at
+  its native size. **Defaults** restores the switch and every area.
+- The message list's row icons are drawn by messagelib's own delegate and are
+  not normalized; see [Caveats](../CAVEATS.md#icon-normalization).
+
 KDE's toolbar machinery already provides much of the customization above:
 **Configure Toolbars** adds, removes, and reorders buttons and separators, and
 its **Defaults** button restores this set. The toolbar's context menu changes

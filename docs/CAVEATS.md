@@ -125,6 +125,27 @@ the repository as currently cloned.
 - **Tracking:** [#111](https://github.com/mikepadiernos/opus-mc/issues/111) and
   [#117](https://github.com/mikepadiernos/opus-mc/issues/117).
 
+## Icon normalization
+
+- **Current behavior:** Icons in the main toolbar, other toolbars, the status
+  bar, menus, the folder list, the Settings page list, and other standard
+  controls are drawn at the visible size of the theme's Network, Activities,
+  History, Logs, and Calendar icons, unless **Settings > Appearance > Layout >
+  Icons** turns this off for an area or everywhere. The message list's row
+  icons, such as the status and attachment icons, are drawn by messagelib's own
+  delegate and keep their native size. Kontact's embedded mail part is not
+  affected; only the Opus MC main window applies the setting.
+- **Impact:** An icon theme whose message-list icons differ in size still shows
+  that difference. Enlarged small icons can look slightly softer than native
+  artwork.
+- **Recommendation:** Turn off **Normalize icon sizes**, or the affected area,
+  to see the theme's native artwork. Normalizing message-list icons needs a
+  messagelib change and is not planned.
+- **Verification:** `iconnormalizertest` runs offscreen with synthetic icons and
+  the Fusion style. Breeze, Starkly, other icon themes, fractional scaling, and
+  a real Plasma session remain unverified.
+- **Tracking:** [#213](https://github.com/mikepadiernos/opus-mc/issues/213).
+
 ## Default application registration
 
 - **Current behavior:** `install.sh --default-mail` opts the invoking user into
