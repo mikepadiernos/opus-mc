@@ -9,6 +9,8 @@
 #include <PimCommon/ConfigureImmutableWidgetUtils>
 using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include "configuredialog/colorlistbox.h"
+#include "configuredialog/iconnormalizationsettings.h"
+#include "configuredialog/iconnormalizationsettingswidget.h"
 #include "configuredialog/settingspagelist.h"
 #include "configuredialog/sidebarsettingswidget.h"
 #include "kmkernel.h"
@@ -571,6 +573,13 @@ AppearancePageLayoutTab::AppearancePageLayoutTab(QWidget *parent)
         mSettingsPageListChanged = true;
         slotEmitChanged();
     });
+
+    auto iconsGroup = new QGroupBox(i18nc("@title:group", "Icons"), this);
+    auto iconsLayout = new QVBoxLayout(iconsGroup);
+    mIconNormalizationSettings = new KMail::IconNormalizationSettingsWidget(iconsGroup);
+    iconsLayout->addWidget(mIconNormalizationSettings);
+    formLayout->addRow(iconsGroup);
+    connect(mIconNormalizationSettings, &KMail::IconNormalizationSettingsWidget::changed, this, &ConfigModuleTab::slotEmitChanged);
 }
 
 void AppearancePageLayoutTab::doLoadOther()
@@ -616,6 +625,7 @@ void AppearancePageLayoutTab::doLoadOther()
         mSettingsPageListClassic->setChecked(KMail::SettingsPageList::savedClassic());
     }
     mSettingsPageListSettings->setEnabled(!mSettingsPageListClassic->isChecked());
+    mIconNormalizationSettings->setOptions(KMail::IconNormalizationSettings::load());
 }
 
 void AppearancePageLayoutTab::doResetToDefaultsOther()
@@ -623,6 +633,7 @@ void AppearancePageLayoutTab::doResetToDefaultsOther()
     mSidebarSettings->restoreDefaults();
     mSettingsPageListSettings->restoreDefaults();
     mSettingsPageListClassic->setChecked(KMail::SettingsPageList::defaultClassic);
+    mIconNormalizationSettings->restoreDefaults();
 }
 
 void AppearancePageLayoutTab::save()
@@ -633,6 +644,8 @@ void AppearancePageLayoutTab::save()
         saveButtonGroup(mFavoriteFoldersViewGroup, KMKernel::self()->mailCommonSettings()->favoriteCollectionViewModeItem());
     }
     saveCheckBox(mFolderQuickSearchCB, KMailSettings::self()->enableFolderQuickSearchItem());
+    // Main windows apply the saved choice when Settings reports the change.
+    KMail::IconNormalizationSettings::save(mIconNormalizationSettings->options());
     KMailSettings::self()->setToolTipDisplayPolicy(mFolderToolTipsGroup->checkedId());
     // Apply only a changed choice, so saving other settings never overwrites a
     // context-menu change made while this page was open.
