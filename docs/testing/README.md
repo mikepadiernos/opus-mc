@@ -194,6 +194,14 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev \
   -R '^folderaccordiontest$' --output-on-failure
 ```
 
+`areavisibilitytest` covers the View menu entries of `kmmainwin.rc` and
+`kmail_part.rc`, Show Main Toolbar and Show Statusbar in a window built from
+`kmmainwin.rc`, the account section action list, and the Settings **Show**
+controls, including Show Menubar acting on its trigger. `folderaccordiontest`
+covers hiding each section individually, the section list, persistence, and the
+migration of `ShowLocal`. A real Plasma session and the message preview
+relayout remain unverified.
+
 Run the default main toolbar and sidebar presentation checks with:
 
 ```sh

@@ -105,8 +105,9 @@ open section fills the remaining pane height, with earlier headers above it and
 later headers at the bottom. Its folders scroll inside that space without
 scrolling the other headers away. Closing the open section leaves all headers
 collapsed. Disable **View > Accordion Folder List** to return to the **Classic**
-folder tree; the choice is saved. **View > Show Local Folder Section** hides
-Local only in accordion mode.
+folder tree; the choice is saved. **View > Folder Sections** hides Unified
+Mailboxes, Snoozed, Local Folders, or any account section, only in accordion
+mode.
 
 The two presentations share the same collection tree, selection model, folder
 delegate, filtering, and folder actions. No accounts, folders, subscriptions, or
