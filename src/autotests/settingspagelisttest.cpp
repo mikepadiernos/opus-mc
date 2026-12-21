@@ -148,12 +148,12 @@ private Q_SLOTS:
         }
     }
 
-    void startsWithSmallIconsAndNoLabels()
+    void startsWithSmallIconsAndLabels()
     {
         PageWindow window;
         QVERIFY(window.view());
         QCOMPARE(window.list->iconSize(), 16);
-        QVERIFY(!window.list->showLabels());
+        QVERIFY(window.list->showLabels());
         QCOMPARE(window.view()->iconSize(), QSize(16, 16));
         QVERIFY(window.itemDelegate() != nullptr);
     }
@@ -267,15 +267,15 @@ private Q_SLOTS:
         QCOMPARE(window.list->iconSize(), 22);
 
         menu->findChild<QAction *>(u"settingsShowLabels"_s)->trigger();
-        QVERIFY(window.list->showLabels());
+        QVERIFY(!window.list->showLabels());
 
         menu.reset(window.list->createContextMenu(&window));
         restore = menu->findChild<QAction *>(u"settingsRestoreDefault"_s);
         QVERIFY(restore->isEnabled());
-        QVERIFY(menu->findChild<QAction *>(u"settingsShowLabels"_s)->isChecked());
+        QVERIFY(!menu->findChild<QAction *>(u"settingsShowLabels"_s)->isChecked());
         restore->trigger();
         QCOMPARE(window.list->iconSize(), SettingsPageList::defaultIconSize);
-        QVERIFY(!window.list->showLabels());
+        QVERIFY(window.list->showLabels());
     }
 
     void classicRestoresTheInheritedListAndIsReversible()
