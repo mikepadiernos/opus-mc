@@ -87,6 +87,15 @@ another workspace hides Mail, with menu use, window-level commands, and toolbar
 feature buttons still working. The Contacts workspace itself needs Akonadi and
 is not covered by an automated test.
 
+`featureregistrytest` covers the feature registry: Mail always active, shipped
+and unshipped defaults, compiled-out features that a saved choice cannot turn
+on, persistence with defaults stored as no override, enabling one feature
+leaving the others off, missing backends reported separately, and reloading
+choices made elsewhere. It also checks the binding to the toolbar and workspace
+stack: unavailable buttons explain why, no workspace is created at startup, and
+turning off the feature on screen returns to Mail while keeping its workspace
+and unsaved state.
+
 `feedparsertest` covers the News feed parsing core with synthetic RSS 2.0, RSS
 1.0, Atom, and HTML fixtures: feed and article fields, UTC dates, article
 identity by GUID or Atom id, then link, then text hash, relative links
@@ -143,9 +152,9 @@ Run the default main toolbar and sidebar presentation checks with:
 ```sh
 cmake --build build-dev \
   --target maintoolbaractionstest sidebarpresentationtest \
-  featureworkspacestacktest -j1
+  featureworkspacestacktest featureregistrytest -j1
 QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev --output-on-failure \
-  -R 'maintoolbaractionstest|sidebarpresentationtest|featureworkspacestacktest'
+  -R 'maintoolbaractionstest|sidebarpresentationtest|featureworkspacestacktest|featureregistrytest'
 ```
 
 CI runs the whole suite with `QT_QPA_PLATFORM=offscreen`:

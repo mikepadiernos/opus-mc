@@ -8,7 +8,10 @@
 
 #include "kmmainwin.h"
 #include "config-kmail.h"
+#if OPUS_MC_WITH_CONTACTS_WORKSPACE
 #include "contacts/contactsworkspace.h"
+#endif
+#include "features/featureregistry.h"
 #include "kmail_debug.h"
 #include "kmmainwidget.h"
 #include "tag/tagactionmanager.h"
@@ -100,13 +103,17 @@ KMMainWin::KMMainWin(QWidget *)
 
     mKMMainWidget = new KMMainWidget(this, this, actionCollection());
     // Mail is the first workspace; other features open beside it in the same
-    // window when their toolbar buttons are chosen.
+    // window when their toolbar buttons are chosen. Factories run on first
+    // use, which the feature registry allows only for active features.
+    mFeatureRegistry = new KMail::FeatureRegistry(KSharedConfig::openConfig(), KMail::FeatureRegistry::compiledFeatures(), this);
     mWorkspaceStack = new KMail::FeatureWorkspaceStack(mainWidget);
     mWorkspaceStack->setObjectName(u"featureWorkspaceStack"_s);
     mWorkspaceStack->setWorkspace(KMail::MainToolBarActions::Feature::Mail, mKMMainWidget);
+#if OPUS_MC_WITH_CONTACTS_WORKSPACE
     mWorkspaceStack->setWorkspaceFactory(KMail::MainToolBarActions::Feature::Contacts, [](QWidget *parent) {
         return new KMail::ContactsWorkspace(parent);
     });
+#endif
     mainWidgetLayout->addWidget(mWorkspaceStack);
 
     // Don't initialize in constructor. We need this statusbar created
@@ -297,8 +304,7 @@ void KMMainWin::setupMainToolBarActions()
     // offers them even though the default toolbar no longer shows them.
     mMainToolBarActions = new KMail::MainToolBarActions(actionCollection(), this);
     mMainToolBarActions->setDebugLoggingEnabled(KMAIL_LOG().isDebugEnabled());
-    mMainToolBarActions->setFeatureAvailable(KMail::MainToolBarActions::Feature::Contacts,
-                                             mWorkspaceStack->hasWorkspace(KMail::MainToolBarActions::Feature::Contacts));
+    KMail::bindFeatureShell(mFeatureRegistry, mMainToolBarActions, mWorkspaceStack);
     // Window-level commands keep their shortcuts while another workspace hides
     // Mail; mail commands do not, so they cannot act on the hidden selection.
     mWorkspaceStack->setMailActions(actionCollection(),
@@ -318,9 +324,15 @@ void KMMainWin::setupMainToolBarActions()
             if (auto view = mKMMainWidget->folderTreeView()) {
                 view->setFocus(Qt::ShortcutFocusReason);
             }
-        } else if (auto contacts = qobject_cast<KMail::ContactsWorkspace *>(workspace)) {
+            return;
+        }
+#if OPUS_MC_WITH_CONTACTS_WORKSPACE
+        if (auto contacts = qobject_cast<KMail::ContactsWorkspace *>(workspace)) {
             contacts->focusPrimaryColumn();
         }
+#else
+        Q_UNUSED(workspace)
+#endif
     });
     connect(mMainToolBarActions, &KMail::MainToolBarActions::activitiesRequested, this, []() {
         KPIM::ProgressManager::emitShowProgressDialog();

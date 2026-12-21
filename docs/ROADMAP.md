@@ -221,7 +221,9 @@ are planning estimates, not commitments:
      optional Calendar, Contacts workspace, News, Notes, Tasks, saved-workspace
      extensions, and external integrations default off. Preserve shipped mail
      views, recipient completion, and core shell behavior.
-     - Add the feature registry with build-time and runtime availability.
+     - Add the feature registry with build-time and runtime availability
+       (registry, toolbar binding, and the Contacts build switch are in place;
+       the Settings page is pending).
      - Define the shared action, focus, and capability-check contracts.
      - Gate feature-only dependencies, adapters, UI, handlers, and startup jobs,
        not just their visible controls.

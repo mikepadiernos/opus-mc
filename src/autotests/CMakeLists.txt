@@ -203,6 +203,29 @@ target_link_libraries(
 add_test(NAME featureworkspacestacktest COMMAND featureworkspacestacktest)
 ecm_mark_as_test(featureworkspacestacktest)
 
+add_executable(
+    featureregistrytest
+    featureregistrytest.cpp
+    ../features/featureregistry.cpp
+    ../features/featureregistry.h
+    ../widgets/featureworkspacestack.cpp
+    ../widgets/featureworkspacestack.h
+    ../widgets/maintoolbaractions.cpp
+    ../widgets/maintoolbaractions.h
+)
+target_include_directories(featureregistrytest PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_link_libraries(
+    featureregistrytest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::WidgetsAddons
+    KF6::XmlGui
+)
+add_test(NAME featureregistrytest COMMAND featureregistrytest)
+ecm_mark_as_test(featureregistrytest)
+
 ########### dbus test ###############
 add_executable(
     displaymessageformatactionmenutest
