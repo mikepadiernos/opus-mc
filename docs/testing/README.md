@@ -72,7 +72,8 @@ remain unverified.
 
 `settingspagelisttest` builds a List-face `KPageWidget` with KMail page icons
 and covers the symbolic icon of every `kmail_config_*.json` page, the 16 px
-icon-only default, accessible names and tooltips without labels, room for the
+default with labels beside the icons, accessible names and tooltips without
+labels, room for the
 search field, labels widening the list for a long name, kept page, search
 filter, and unsaved edits across presentation changes, restart persistence,
 Restore Default removing the saved overrides, a right-click that opens the menu

@@ -376,14 +376,15 @@ private Q_SLOTS:
         const QStringList entries = rcToolBarEntries(&version);
         QVERIFY2(!entries.isEmpty(), KMMAINWIN_RC_PATH);
         // Bumped from 567 when News was added, so a saved copy of an older toolbar
-        // cannot hide the new button.
-        QVERIFY(version >= 568);
+        // cannot hide the new button. Bumped from 568 when the default icon size
+        // changed, so a saved copy cannot override it.
+        QVERIFY(version >= 569);
 
-        // 32 px icons with labels off, as the roadmap's sidebar defaults require.
+        // 22 px icons with labels off, as the roadmap's sidebar defaults require.
         QFile file(QStringLiteral(KMMAINWIN_RC_PATH));
         QVERIFY(file.open(QIODevice::ReadOnly));
         const QByteArray rc = file.readAll();
-        QVERIFY(rc.contains(R"(name="mainToolBar" fullWidth="true" iconSize="32" iconText="icononly")"));
+        QVERIFY(rc.contains(R"(name="mainToolBar" fullWidth="true" iconSize="22" iconText="icononly")"));
 
         QStringList actionsOnly;
         for (const QString &entry : entries) {
@@ -414,7 +415,7 @@ private Q_SLOTS:
         QVERIFY(bar);
         QCOMPARE(window.toolBarArea(bar), Qt::LeftToolBarArea);
         QCOMPARE(bar->orientation(), Qt::Vertical);
-        QCOMPARE(bar->iconSize(), QSize(32, 32));
+        QCOMPARE(bar->iconSize(), QSize(22, 22));
         QCOMPARE(bar->toolButtonStyle(), Qt::ToolButtonIconOnly);
 
         QStringList onToolBar;

@@ -73,7 +73,7 @@ shown in the reference screenshots:
   Mail, Print, Reply, Reply All, Forward, previous/next message, Archive, and
   Move to Trash. List only actions implemented for the relevant window or
   feature; screenshots are layout references, not proof of new capabilities.
-- **Presentation:** default to 32 px symbolic icons with labels off; users can
+- **Presentation:** default to 22 px symbolic icons with labels off; users can
   change the icon size and show labels to the right of the icons. Preserve
   supported icon size and icon/text choices when docking changes. Rotate the
   layout, not the icons or text. The expanding spacer follows the toolbar's
@@ -121,9 +121,9 @@ default existed.
 The default button set is implemented in #111, with offscreen tests
 (`maintoolbaractionstest`); it is not yet verified in a real Plasma session:
 
-- `src/kmmainwin.rc` (version 568) lists the hamburger menu, Mail, Calendar,
+- `src/kmmainwin.rc` (version 569) lists the hamburger menu, Mail, Calendar,
   Contacts, News, Tasks, Notes, the expanding spacer, Sync, and the Application
-  menu, at 32 px with labels off. `KMail::MainToolBarActions` registers the new
+  menu, at 22 px with labels off. `KMail::MainToolBarActions` registers the new
   actions, each with a `-symbolic` icon; News uses `rss-symbolic`.
 - Mail is the checked feature. Contacts is available and opens the address book
   in the main window through `KMail::FeatureWorkspaceStack`, which creates
@@ -147,7 +147,7 @@ Sidebar presentation is implemented in #117, with offscreen tests
 
 - **Settings > Appearance > Layout > Sidebar** offers the icon size (16 to 64
   px, plus any size chosen from the context menu), **Show labels beside icons**,
-  and **Restore Default** (32 px, labels off).
+  and **Restore Default** (22 px, labels off).
 - `KMail::SidebarPresentation` edits the same `KToolBar` icon size and text
   position as the toolbar context menu and saves the window state at once, so an
   XMLGUI rebuild or a restart keeps the choice. A value equal to the
@@ -168,11 +168,11 @@ session:
   `accessories-text-editor` and `preferences-desktop-theme`, which have no
   symbolic variant, to `document-edit-symbolic` and
   `preferences-desktop-theme-global-symbolic`.
-- The default is 16 px icons without labels; 22 and 32 px and labels beside the
-  icons are offered from the list's context menu and from **Appearance > Layout
-  > Settings Sidebar**, with **Restore Default**. Without labels, each page
-  > shows its name as a tooltip and keeps its accessible name, and the list
-  > stays wide enough for the search field.
+- The default is 16 px icons with labels beside the icons. The list's context
+  menu and **Appearance > Layout > Settings Sidebar** offer 22 and 32 px icons
+  and labels off, with **Restore Default**. Without labels, each page shows its
+  name as a tooltip and keeps its accessible name, and the list stays wide
+  enough for the search field.
 - **Classic page list** restores KDE's own delegate and icon size, as the
   [Classic naming](../philosophy/design.md#classic-naming) rule requires; the
   Opus MC choices are kept for switching back.

@@ -293,17 +293,18 @@ by default; add them back with **Settings > Configure Toolbars…**. See the
 
 **Settings > Configure KMail… > Appearance > Layout > Sidebar** sets the
 toolbar's icon size (16 to 64 px), **Show labels beside icons**, and **Restore
-Default** (32 px icons without labels). Changes survive a restart; the toolbar's
+Default** (22 px icons without labels). Changes survive a restart; the toolbar's
 position is not changed. See the
 [sidebar settings](../../src/configuredialog/sidebarsettingswidget.cpp).
 
-The Settings window's page list shows small symbolic icons without names by
-default; hover over an icon to see the page name. Right-click the list, or use
-**Appearance > Layout > Settings Sidebar**, to choose 16, 22, or 32 px icons,
-show names beside the icons, or switch to the **Classic page list** with large
-icons and names below them. **Restore Default** returns to 16 px icons without
-names. Changing the list keeps the open page, the search text, and unsaved
-changes, and right-clicking a page does not open it. See the
+The Settings window's page list shows small symbolic icons with each page's
+name beside its icon by default. Right-click the list, or use **Appearance >
+Layout > Settings Sidebar**, to choose 16, 22, or 32 px icons, hide the names
+(each name then shows as a tooltip), or switch to the **Classic page list**
+with large icons and names below them. **Restore Default** returns to 16 px
+icons with names beside them. Changing the list keeps the open page, the
+search text, and unsaved changes, and right-clicking a page does not open
+it. See the
 [page list](../../src/configuredialog/settingspagelist.cpp).
 
 ## Troubleshooting

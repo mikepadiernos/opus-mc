@@ -27,7 +27,7 @@ namespace SidebarPresentation
 /** Object name of the sidebar toolbar in kmmainwin.rc. */
 inline constexpr const char *toolBarName = "mainToolBar";
 /** Icon size from kmmainwin.rc, in pixels. */
-inline constexpr int defaultIconSize = 32;
+inline constexpr int defaultIconSize = 22;
 /** Labels are off by default, as kmmainwin.rc sets iconText="icononly". */
 inline constexpr bool defaultShowLabels = false;
 

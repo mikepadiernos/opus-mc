@@ -39,8 +39,8 @@ class SettingsPageList final : public QObject
 public:
     /** Icon size used until the user chooses one, in pixels. */
     static constexpr int defaultIconSize = 16;
-    /** Labels are off until the user turns them on. */
-    static constexpr bool defaultShowLabels = false;
+    /** Labels show beside the icons until the user turns them off. */
+    static constexpr bool defaultShowLabels = true;
     /** The Opus MC presentation is the default; Classic is one step away. */
     static constexpr bool defaultClassic = false;
 
