@@ -50,7 +50,8 @@ struct FeedProbeResult {
  * The user enters a feed or web page address and chooses Find. A feed shows
  * its title; a page lists the feeds it advertises to choose from, and one with
  * a single feed opens it directly. The name starts as the feed's title and can
- * be changed, and the feed can go into a folder. Subscribe is enabled once a
+ * be changed, and the feed goes into one of the offered locations: a source's
+ * top level or one of its folders. Subscribe is enabled once a
  * feed has been found and has a name.
  */
 class NewsSubscribeDialog final : public QDialog
@@ -61,10 +62,11 @@ public:
     using Download = std::function<void(const QUrl &address, std::function<void(const OpusMC::Feeds::FetchResult &)> done)>;
 
     /**
-     * @param folders the folders a feed may go into; the top level is always offered.
+     * @param locations names of the places the feed may go, such as
+     *        "Local Feeds" and "Local Feeds › Tech"; the first is chosen first.
      * @param download how addresses are downloaded; a FeedFetcher when empty.
      */
-    explicit NewsSubscribeDialog(const QStringList &folders, const Download &download = {}, QWidget *parent = nullptr);
+    explicit NewsSubscribeDialog(const QStringList &locations, const Download &download = {}, QWidget *parent = nullptr);
     ~NewsSubscribeDialog() override;
 
     /** Fills in the address field, for example from the clipboard. */
@@ -76,8 +78,8 @@ public:
     /** Returns the chosen feed's address; empty until a feed is found. */
     [[nodiscard]] QUrl feedAddress() const;
     [[nodiscard]] QString feedName() const;
-    /** Returns the chosen folder, or an empty string for the top level. */
-    [[nodiscard]] QString folder() const;
+    /** Returns the position of the chosen location in the list given to the constructor. */
+    [[nodiscard]] int location() const;
 
 private:
     void probe(const QUrl &address);

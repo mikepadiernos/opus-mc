@@ -1,0 +1,65 @@
+<!--
+SPDX-FileCopyrightText: none
+SPDX-License-Identifier: CC0-1.0
+-->
+
+# News sources
+
+News is [offline first](../philosophy/scope.md#principles-and-constraints): it
+works with no server and no account. **Local Feeds**, the
+`akonadi_opusmc_feed_resource`, downloads the feeds the user subscribes to
+directly and keeps everything in the local Akonadi store. Other sources, such as
+a Nextcloud News account, are optional: the user adds them, and they appear
+beside Local Feeds without changing how News works. Turning one off, or losing
+its server, leaves Local Feeds and every article already stored readable.
+
+The News workspace knows no particular source. Any Akonadi resource that follows
+this contract appears in it as a section of its own ([#186]).
+
+## Contract
+
+- **Declare the article type.** The resource's agent description lists
+  `application/x-vnd.opus-mc.feed-article` in `X-Akonadi-MimeTypes`. News counts
+  as available when any installed agent type declares it.
+- **One root per source.** The resource has one top-level collection, named for
+  the source (for example _Local Feeds_ or the account's server). Its content
+  types are `inode/directory` and the article type, so views filtered to
+  articles show it, with its empty folders.
+- **Folders and feeds below it.** Folders are collections without a
+  `FeedAttribute`, with the same content types as the root; feeds are
+  collections with a `FeedAttribute` (address and update status) and the article
+  type as their content type. Folders are one level deep, as in Nextcloud News.
+- **Articles are items** of the feed collections, with the article type and a
+  payload written by `OpusMC::Feeds::encodeArticle()`. Read is `\SEEN` and
+  starred is `\FLAGGED`; the resource stores both locally and keeps them across
+  updates. An online source records changes made offline and sends them when the
+  connection returns.
+- **Rights decide what users may change.** Set `CanCreateCollection` where new
+  folders or feeds may go, and `CanChangeCollection` and `CanDeleteCollection`
+  where renaming and deleting are allowed. The workspace offers only what the
+  rights allow, and moves feeds only within their own source.
+- **Refuse changes visibly.** Undo a change the source cannot accept, and report
+  why with the agent's `warning()`; the workspace shows the message.
+- **Keep it local.** Cache policies keep every article locally without expiry,
+  so stored articles stay readable offline. Retention removes old read articles
+  in the resource; starred and unread articles are kept.
+- **Work through outages.** A source that downloads anything declares that it
+  needs the network, so Akonadi takes it offline when the connection drops.
+  While offline, reading, starring, subscribing, renaming, moving, and deleting
+  still apply locally at once and are recorded; when the connection returns, the
+  source sends the recorded changes in order, then updates. This is the
+  [offline scenario](../philosophy/scope.md#offline-scenario).
+
+The shared pieces, `FeedAttribute`, the article type, and its payload, are in
+`agents/feedresource` (`opusmcfeedcore`), which every source links.
+
+## Sources
+
+- **Local Feeds** (`akonadi_opusmc_feed_resource`): needs no server. It is the
+  default source, created the first time News is opened.
+- **Nextcloud News** (planned): needs the user's Nextcloud server, and only when
+  the user adds the account. Its API client is in `agents/nextcloudnews`
+  ([#182]); the resource that follows this contract comes next.
+
+[#182]: https://github.com/mikepadiernos/opus-mc/issues/182
+[#186]: https://github.com/mikepadiernos/opus-mc/issues/186

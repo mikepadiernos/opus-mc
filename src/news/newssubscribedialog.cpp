@@ -49,7 +49,7 @@ FeedProbeResult probeFeed(const QUrl &requested, const OpusMC::Feeds::FetchResul
     return probe;
 }
 
-NewsSubscribeDialog::NewsSubscribeDialog(const QStringList &folders, const Download &download, QWidget *parent)
+NewsSubscribeDialog::NewsSubscribeDialog(const QStringList &locations, const Download &download, QWidget *parent)
     : QDialog(parent)
     , mDownload(download)
     , mAddress(new QLineEdit(this))
@@ -98,11 +98,10 @@ NewsSubscribeDialog::NewsSubscribeDialog(const QStringList &folders, const Downl
     mName->setObjectName(u"feedName"_s);
     mName->setEnabled(false);
     form->addRow(i18nc("@label:textbox", "&Name:"), mName);
-    mFolder->addItem(QIcon::fromTheme(u"folder-symbolic"_s), i18nc("@item:inlistbox no folder", "Top level"), QString());
-    for (const QString &name : folders) {
-        mFolder->addItem(QIcon::fromTheme(u"folder-symbolic"_s), name, name);
+    for (const QString &name : locations) {
+        mFolder->addItem(QIcon::fromTheme(u"folder-symbolic"_s), name);
     }
-    form->addRow(i18nc("@label:listbox", "&Folder:"), mFolder);
+    form->addRow(i18nc("@label:listbox where the feed is added", "&Location:"), mFolder);
     layout->addLayout(form);
     layout->addStretch(1);
 
@@ -152,9 +151,9 @@ QString NewsSubscribeDialog::feedName() const
     return mName->text().trimmed();
 }
 
-QString NewsSubscribeDialog::folder() const
+int NewsSubscribeDialog::location() const
 {
-    return mFolder->currentData().toString();
+    return mFolder->currentIndex();
 }
 
 void NewsSubscribeDialog::find()
