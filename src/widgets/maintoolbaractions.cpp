@@ -121,7 +121,9 @@ void MainToolBarActions::updateFeatureAction(Feature feature)
     action->setEnabled(available);
     action->setChecked(available && feature == mActiveFeature);
     QString tip;
-    if (!available) {
+    if (!available && !mUnavailableReasons[index(feature)].isEmpty()) {
+        tip = mUnavailableReasons[index(feature)];
+    } else if (!available) {
         tip = i18nc("@info:tooltip %1 is a feature area such as Calendar", "%1 is not available yet", name);
     } else if (feature == mActiveFeature) {
         tip = i18nc("@info:tooltip %1 is a feature area such as Mail", "%1 (current)", name);
@@ -335,13 +337,22 @@ bool MainToolBarActions::isFeatureAvailable(Feature feature) const
     return mFeatureAvailable[index(feature)];
 }
 
-void MainToolBarActions::setFeatureAvailable(Feature feature, bool available)
+void MainToolBarActions::setFeatureAvailable(Feature feature, bool available, const QString &unavailableReason)
 {
     // Mail is the application's core feature and always stays available.
-    if (feature == Feature::Mail || mFeatureAvailable[index(feature)] == available) {
+    if (feature == Feature::Mail) {
+        return;
+    }
+    const QString reason = available ? QString() : unavailableReason;
+    if (mFeatureAvailable[index(feature)] == available) {
+        if (mUnavailableReasons[index(feature)] != reason) {
+            mUnavailableReasons[index(feature)] = reason;
+            updateFeatureAction(feature);
+        }
         return;
     }
     mFeatureAvailable[index(feature)] = available;
+    mUnavailableReasons[index(feature)] = reason;
     if (!available && mActiveFeature == feature) {
         mActiveFeature = Feature::Mail;
         for (const Feature other : allFeatures) {

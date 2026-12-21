@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: none -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Opus Test Notes</title>
+  <id>urn:opus-mc:test:atom</id>
+  <link rel="alternate" href="http://127.0.0.1:18090/"/>
+  <link rel="self" href="http://127.0.0.1:18090/atom.xml"/>
+  <updated>2026-12-03T10:00:00Z</updated>
+  <author>
+    <name>Bob Example</name>
+  </author>
+  <entry>
+    <title>First Atom entry</title>
+    <id>urn:opus-mc:test:atom:1</id>
+    <link rel="alternate" href="http://127.0.0.1:18090/notes/1.html"/>
+    <published>2026-12-03T10:00:00Z</published>
+    <updated>2026-12-03T10:00:00Z</updated>
+    <content type="html">&lt;p&gt;Atom content with &lt;em&gt;emphasis&lt;/em&gt;.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>Updated Atom entry</title>
+    <id>urn:opus-mc:test:atom:2</id>
+    <link rel="alternate" href="http://127.0.0.1:18090/notes/2.html"/>
+    <updated>2026-12-04T10:00:00Z</updated>
+    <summary>Has only an update time and a summary.</summary>
+  </entry>
+</feed>

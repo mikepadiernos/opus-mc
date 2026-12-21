@@ -39,8 +39,7 @@
     },
     "opusmcfeedresource.desktop": {
         "id": "akonadi_opusmc_feed_resource",
-        "private": true,
-        "disabled": true
+        "private": true
     },
     "akonadiindexingagent.desktop": {
         "id": "akonadi_indexing_agent",

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: none -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<opml version="2.0">
+  <head>
+    <title>Opus test subscriptions</title>
+  </head>
+  <body>
+    <outline type="rss" text="Opus Test Blog" title="Opus Test Blog" xmlUrl="http://127.0.0.1:18090/rss.xml" htmlUrl="http://127.0.0.1:18090/"/>
+    <outline text="Opus Tests" title="Opus Tests">
+      <outline type="rss" text="Opus Test Notes" title="Opus Test Notes" xmlUrl="http://127.0.0.1:18090/atom.xml"/>
+      <outline type="rss" text="Missing feed" title="Missing feed" xmlUrl="http://127.0.0.1:18090/missing.xml"/>
+    </outline>
+    <outline text="Empty folder" title="Empty folder"/>
+  </body>
+</opml>

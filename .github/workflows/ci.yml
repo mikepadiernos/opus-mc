@@ -98,3 +98,4 @@ jobs:
           runuser -u builder -- env HOME=/home/builder bash tests/install-test.sh
           runuser -u builder -- env HOME=/home/builder python3 -m unittest discover -s tests -p test_default_mail.py
           runuser -u builder -- env HOME=/home/builder python3 -m unittest discover -s tests -p test_runtime_data.py
+          runuser -u builder -- env HOME=/home/builder python3 -m unittest discover -s tests/dev -p test_feed_fixtures.py

@@ -221,7 +221,9 @@ are planning estimates, not commitments:
      optional Calendar, Contacts workspace, News, Notes, Tasks, saved-workspace
      extensions, and external integrations default off. Preserve shipped mail
      views, recipient completion, and core shell behavior.
-     - Add the feature registry with build-time and runtime availability.
+     - Add the feature registry with build-time and runtime availability
+       (registry, toolbar binding, Settings → Misc → Features, and the Contacts
+       build switch are in place).
      - Define the shared action, focus, and capability-check contracts.
      - Gate feature-only dependencies, adapters, UI, handlers, and startup jobs,
        not just their visible controls.
@@ -1067,13 +1069,18 @@ are planning estimates, not commitments:
        and starred as flags, conditional downloads that keep flags across edited
        articles, per-feed status, and an update timer. Changes it cannot accept
        are undone and reported. It is tested in an isolated Akonadi environment
-       (`feedresourcetest`) and installed disabled in the runtime agent policy
-       until the News feature flag and workspace exist.
+       (`feedresourcetest`). The runtime agent policy allows it since the News
+       workspace ([#168]); the workspace creates its instance on first use.
   2. **Subscribe and organize** (P1, M; [#13]): a Subscribe dialog with the feed
      or web page address, automatic feed discovery from a web page, an optional
      folder, and optional credentials kept in KWallet, never in plain text.
      Rename, move, delete, and pin feeds; create, rename, and delete folders;
      open the feed or site address.
+     - Delivered ([#170]): `NewsSubscribeDialog` downloads the address once,
+       shows a feed's title or the feeds a page advertises (opening a single one
+       directly), and takes a name and optional folder. The feed tree's context
+       menu adds folders, renames, moves feeds, deletes with confirmation, and
+       marks all read. Credentials and pinning remain.
   3. **Reading workspace** (P1, M; [#13]): navigation, article list, and article
      in the M00 column navigation and accordion.
      - Pinned All Unread and Starred; sections are sources (Local Feeds, a
@@ -1086,9 +1093,24 @@ are planning estimates, not commitments:
        All Read** for a feed, folder, or view.
      - Mark read on open, and optionally on scrolling past; keyboard navigation
        between articles and feeds, with remappable shortcuts.
+     - First slice ([#168]): `KMail::NewsWorkspace` behind the
+       `OPUS_MC_WITH_NEWS` build switch and the News feature flag (off by
+       default). All Unread, Starred, and the Local Feeds tree with unread
+       counts and update errors; an article list newest first; a reader that
+       removes scripts and active content and loads no remote or local
+       resources; mark read on open, **Keep Unread**, **Star**, and **Open in
+       Browser**; **Add Feed…** by feed address and **Update**. A feed added by
+       address takes its title on the first update. **Mark All Read** for the
+       list, a feed, or a folder came with [#170]. The column navigation,
+       Compact rows, and sort order follow.
   4. **OPML import and export** (P2, S): import and export the subscription list
      with folders, reporting feeds that fail to load. Covers the
      [Akregator import](integrations/kde.md).
+     - Delivered ([#171]): **Import OPML…** and **Export OPML…** in the News
+       workspace's **More** menu. Import creates missing folders, skips feeds
+       already subscribed, names feeds uniquely in their folder, and reports
+       what was added, already there, or refused. Deeper OPML folders go into
+       their top-level folder, as in Nextcloud News.
   5. **Feed settings** (P2, M): per feed, turn updates on or off, choose its
      order, choose whether an updated article becomes unread again, mark
      articles older than a threshold as read, and set keyword filters (title,
@@ -1097,6 +1119,10 @@ are planning estimates, not commitments:
   6. **Offline and retention** (P2, M): keep articles readable offline, show
      update state and failures, and remove old read articles after a retention
      period while keeping starred and unread ones.
+     - Retention delivered ([#175]): after each successful update the resource
+       deletes read, unstarred articles beyond the newest `KeepReadArticles`
+       (default 200, 0 keeps all) that the feed no longer lists, so nothing
+       returns as new; unread and starred articles are always kept.
   7. **Nextcloud News sync** (P2, L; M08 item 7): an optional Nextcloud News
      account through the [Nextcloud News resource](integrations/nextcloud.md),
      syncing folders, feeds, articles, and read and starred state with the News
@@ -2039,6 +2065,10 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#154]: https://github.com/mikepadiernos/opus-mc/issues/154
 [#158]: https://github.com/mikepadiernos/opus-mc/issues/158
 [#162]: https://github.com/mikepadiernos/opus-mc/issues/162
+[#168]: https://github.com/mikepadiernos/opus-mc/issues/168
+[#170]: https://github.com/mikepadiernos/opus-mc/issues/170
+[#171]: https://github.com/mikepadiernos/opus-mc/issues/171
+[#175]: https://github.com/mikepadiernos/opus-mc/issues/175
 [#121]: https://github.com/mikepadiernos/opus-mc/issues/121
 [#128]: https://github.com/mikepadiernos/opus-mc/issues/128
 [#127]: https://github.com/mikepadiernos/opus-mc/issues/127

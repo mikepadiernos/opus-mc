@@ -203,6 +203,54 @@ target_link_libraries(
 add_test(NAME featureworkspacestacktest COMMAND featureworkspacestacktest)
 ecm_mark_as_test(featureworkspacestacktest)
 
+add_executable(
+    featureregistrytest
+    featureregistrytest.cpp
+    ../features/featureregistry.cpp
+    ../features/featureregistry.h
+    ../widgets/featureworkspacestack.cpp
+    ../widgets/featureworkspacestack.h
+    ../widgets/maintoolbaractions.cpp
+    ../widgets/maintoolbaractions.h
+)
+target_include_directories(featureregistrytest PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_link_libraries(
+    featureregistrytest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::WidgetsAddons
+    KF6::XmlGui
+)
+add_test(NAME featureregistrytest COMMAND featureregistrytest)
+ecm_mark_as_test(featureregistrytest)
+
+add_executable(
+    featuresettingswidgettest
+    featuresettingswidgettest.cpp
+    ../configuredialog/featuresettingswidget.cpp
+    ../configuredialog/featuresettingswidget.h
+    ../features/featureregistry.cpp
+    ../features/featureregistry.h
+    ../widgets/featureworkspacestack.cpp
+    ../widgets/featureworkspacestack.h
+    ../widgets/maintoolbaractions.cpp
+    ../widgets/maintoolbaractions.h
+)
+target_include_directories(featuresettingswidgettest PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_link_libraries(
+    featuresettingswidgettest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::WidgetsAddons
+    KF6::XmlGui
+)
+add_test(NAME featuresettingswidgettest COMMAND featuresettingswidgettest)
+ecm_mark_as_test(featuresettingswidgettest)
+
 ########### dbus test ###############
 add_executable(
     displaymessageformatactionmenutest
@@ -403,3 +451,44 @@ target_link_libraries(
     KPim6::PimTextEdit
     KF6::XmlGui
 )
+
+if(OPUS_MC_WITH_NEWS)
+    foreach(_test newsarticlebrowsertest newsarticlefiltermodeltest newssubscribedialogtest)
+        add_executable(
+            ${_test}
+            ${_test}.cpp
+            ../news/newsarticlebrowser.cpp
+            ../news/newsarticlebrowser.h
+            ../news/newsarticlefiltermodel.cpp
+            ../news/newsarticlefiltermodel.h
+            ../news/newssubscribedialog.cpp
+            ../news/newssubscribedialog.h
+        )
+        target_link_libraries(
+            ${_test}
+            opusmcfeedcore
+            Qt::Test
+            Qt::Widgets
+            KF6::I18n
+            KF6::WidgetsAddons
+            KPim6::AkonadiCore
+        )
+        add_test(NAME ${_test} COMMAND ${_test})
+        ecm_mark_as_test(${_test})
+    endforeach()
+
+    add_executable(
+        opmltest
+        opmltest.cpp
+        ../news/opml.cpp
+        ../news/opml.h
+    )
+    target_link_libraries(
+        opmltest
+        Qt::Test
+        Qt::Core
+        KF6::I18n
+    )
+    add_test(NAME opmltest COMMAND opmltest)
+    ecm_mark_as_test(opmltest)
+endif()

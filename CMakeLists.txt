@@ -8,6 +8,9 @@ set(PIM_REQUIRED_VERSION "6.9.0")
 project(kmail VERSION ${PIM_VERSION})
 
 option(OPUS_MC_ENABLE_CROSS_PLATFORM_SUPPORT "Allow building on platforms outside Linux/Arch, CachyOS, and XrayOS" OFF)
+# Feature areas compiled into the application. A compiled-out feature cannot be
+# turned on at runtime; see docs/development/feature-services.md.
+option(OPUS_MC_WITH_CONTACTS_WORKSPACE "Build the Contacts workspace shown in the main window" ON)
 if(NOT OPUS_MC_ENABLE_CROSS_PLATFORM_SUPPORT)
     if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
         message(FATAL_ERROR "opus-mc supports Linux targets only by default.")
@@ -265,6 +268,15 @@ set_package_properties(
             "RSS and Atom parsing for the News feed reader"
         TYPE
             OPTIONAL
+)
+include(CMakeDependentOption)
+# The News workspace needs the feed resource, which needs KF6 Syndication.
+cmake_dependent_option(
+    OPUS_MC_WITH_NEWS
+    "Build the News feed reader workspace"
+    ON
+    "KF6Syndication_FOUND"
+    OFF
 )
 find_package(KF6WidgetsAddons ${KF_MIN_VERSION} CONFIG REQUIRED)
 find_package(KF6WindowSystem ${KF_MIN_VERSION} CONFIG REQUIRED)

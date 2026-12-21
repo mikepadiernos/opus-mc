@@ -50,6 +50,54 @@ The current platform opt-in, `OPUS_MC_ENABLE_CROSS_PLATFORM_SUPPORT`, remains
 separate: domain flags do not expand the supported Plasma/Arch-family policy. Do
 not advertise proposed flag names as working build commands.
 
+#### Feature registry (implemented)
+
+`KMail::FeatureRegistry` (`src/features/featureregistry.h`) is the first slice
+of this policy. A feature is active only when it is:
+
+1. **Built:** compiled in. `FeatureRegistry::compiledFeatures()` reports the
+   build; a saved runtime choice cannot activate a compiled-out feature.
+2. **Enabled:** turned on by the user in **Settings → Misc → Features**, which
+   lists only the optional features in the build. Choices live in the
+   `[Features]` group of `kmail2rc`, one boolean per feature (`Contacts`,
+   `News`, and so on); a value equal to the default is stored as no override.
+   The main window applies them when the Settings window saves.
+3. **Backend available:** reported by the feature's adapter through
+   `setBackendAvailable()`. It defaults to available.
+
+Mail is always built, enabled, and available. Enabling one feature never enables
+another. The registry emits `stateChanged()` once per feature whose state
+changed, including after `reload()` re-reads the configuration.
+
+`KMail::bindFeatureShell()` keeps the toolbar's feature buttons and the
+workspace stack in step with the registry. A button is available only when its
+feature is active and has a workspace; otherwise its tooltip gives the reason
+("not included in this build", "turned off", or "the service it needs is not
+running"). Turning off the feature on screen returns the window to Mail but
+keeps the hidden workspace, so unsaved edits survive and reappear if the feature
+is turned back on. Workspace factories still run only on first use, so a
+disabled feature creates no widgets, models, or jobs at startup.
+
+| Feature  | Build switch                                | Default    |
+| -------- | ------------------------------------------- | ---------- |
+| Mail     | Always built                                | Always on  |
+| Contacts | `OPUS_MC_WITH_CONTACTS_WORKSPACE`           | On (ships) |
+| Calendar | Not implemented                             | Off        |
+| News     | `OPUS_MC_WITH_NEWS` (needs KF6 Syndication) | Off        |
+| Tasks    | Not implemented                             | Off        |
+| Notes    | Not implemented                             | Off        |
+
+The Contacts workspace defaults on because it already shipped; the policy above
+asks for new workspaces to default off, and that choice is tracked in [#59].
+Turning Contacts off hides only the in-window workspace; the inherited **Address
+Book** command and recipient completion stay available because Mail uses them.
+
+News reports its backend: it is unavailable when Akonadi does not list the local
+feed resource type, and it updates as agent types are installed or removed.
+Still to do under [#59]: deferring a disable while a workspace reports pending
+writes. The Contacts workspace only reads address books, so hiding it cannot
+lose data.
+
 Retain account bindings and saved data when disabling a feature. Resolve dirty
 editors and pending writes explicitly before disabling, deferring until restart
 when safe live shutdown is unavailable. Do not silently drop queued mail, revoke

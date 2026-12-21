@@ -87,6 +87,20 @@ another workspace hides Mail, with menu use, window-level commands, and toolbar
 feature buttons still working. The Contacts workspace itself needs Akonadi and
 is not covered by an automated test.
 
+`featureregistrytest` covers the feature registry: Mail always active, shipped
+and unshipped defaults, compiled-out features that a saved choice cannot turn
+on, persistence with defaults stored as no override, enabling one feature
+leaving the others off, missing backends reported separately, and reloading
+choices made elsewhere. It also checks the binding to the toolbar and workspace
+stack: unavailable buttons explain why, no workspace is created at startup, and
+turning off the feature on screen returns to Mail while keeping its workspace
+and unsaved state.
+
+`featuresettingswidgettest` covers **Settings → Misc → Features**: only built
+features other than Mail are offered, each with a description; an explanation
+shows when the build has none; choices load from and save to the registry; and
+**Restore Default** returns to the shipped defaults.
+
 `feedparsertest` covers the News feed parsing core with synthetic RSS 2.0, RSS
 1.0, Atom, and HTML fixtures: feed and article fields, UTC dates, article
 identity by GUID or Atom id, then link, then text hash, relative links
@@ -97,11 +111,33 @@ and makes no network requests; the build skips it when Syndication is missing.
 The feed resource's other tests use an in-process HTTP server on `127.0.0.1`
 instead of the network. `feedstoretest` covers the feed and folder list file,
 `feedfetchertest` conditional requests, 304 responses, redirects, and failures,
-and `articlesynctest` the article payload and the merge that keeps read and
-starred flags. `akonadi-sqlite-feedresourcetest` runs the resource in an
-isolated Akonadi environment: subscribing, updates that edit and add articles,
-unchanged feeds, failing feeds and non-feed pages, folders, and changes the
-resource undoes. It fails if Akonadi reports the article MIME type as unknown.
+and `articlesynctest` the article payload, the merge that keeps read and starred
+flags, and the purge of old read articles. `akonadi-sqlite-feedresourcetest`
+runs the resource in an isolated Akonadi environment: subscribing, updates that
+edit and add articles, unchanged feeds, failing feeds and non-feed pages, feeds
+subscribed by address taking the feed's title (made unique), purging read
+articles beyond the limit, folders (which, like the root, list the article type
+so filtered views show them), and changes the resource undoes. It fails if
+Akonadi reports the article MIME type as unknown.
+
+`newsarticlebrowsertest` covers the News reader: escaped title, feed, and
+author; the summary standing in for missing content; removal of scripts,
+styles, frames, objects, forms, and event handlers; refusing every resource
+(remote images, local files); resolving links against the article and refusing
+`javascript:` and `file:` links; and links not navigating the view.
+`newsarticlefiltermodeltest` covers the article list over synthetic Akonadi
+items: All Unread, Starred, and chosen feeds, newest first; the display, font,
+and article roles; an article read while shown staying until the source
+changes; and edited payloads decoded again. `newssubscribedialogtest` covers
+the Subscribe dialog with a fake download: classifying feeds, pages with feeds,
+pages without, and failures; assuming https for a bare address and refusing
+other schemes without downloading; a page with one feed opening it and several
+offering a choice; name and folder; and ignoring a late answer. `opmltest`
+covers OPML: feeds and one level of folders, deeper outlines folded into their
+top-level folder, missing titles, case-insensitive attributes, duplicates and
+non-web addresses, documents that are not OPML, writing with escaping, a round
+trip, and unique names. They need no Akonadi server and are built when
+`OPUS_MC_WITH_NEWS` is on.
 
 `accentfoldericontest` covers folder-icon recolouring with synthetic named
 icons: folder name families, live accent changes, high-DPI and painted output,
@@ -143,9 +179,9 @@ Run the default main toolbar and sidebar presentation checks with:
 ```sh
 cmake --build build-dev \
   --target maintoolbaractionstest sidebarpresentationtest \
-  featureworkspacestacktest -j1
+  featureworkspacestacktest featureregistrytest featuresettingswidgettest -j1
 QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev --output-on-failure \
-  -R 'maintoolbaractionstest|sidebarpresentationtest|featureworkspacestacktest'
+  -R 'maintoolbaractionstest|sidebarpresentationtest|feature(workspacestack|registry|settingswidget)test'
 ```
 
 CI runs the whole suite with `QT_QPA_PLATFORM=offscreen`:

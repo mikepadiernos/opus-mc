@@ -59,6 +59,8 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(collection(u"opus-mc-local-feeds"_s).isValid(), timeoutMs);
         mRoot = collection(u"opus-mc-local-feeds"_s);
         QCOMPARE(mRoot.name(), u"Local Feeds"_s);
+        // Views filtered to articles still show the root and folders.
+        QVERIFY(mRoot.contentMimeTypes().contains(articleMimeType));
     }
 
     void subscribingDownloadsArticles()
@@ -76,6 +78,62 @@ private Q_SLOTS:
         QVERIFY(first.flags().isEmpty());
         QTRY_VERIFY_WITH_TIMEOUT(status(address).lastUpdate.isValid(), timeoutMs);
         QCOMPARE(status(address).errorCount, 0);
+        // A name the client chose is kept.
+        QCOMPARE(collection(address.toString()).name(), u"Blog"_s);
+    }
+
+    void oldReadArticlesArePurged()
+    {
+        QList<std::pair<QByteArray, QByteArray>> many;
+        for (int i = 0; i < defaultKeepReadArticles + 5; ++i) {
+            many.append({"m" + QByteArray::number(i), "Many " + QByteArray::number(i)});
+        }
+        mServer.responses.insert(u"/many"_s, {200, rss(many), {}});
+        const QUrl address = mServer.url(u"/many"_s);
+        {
+            auto job = subscribe(mRoot, u"Many"_s, address);
+            AKVERIFYEXEC(job);
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(articles(address).size(), defaultKeepReadArticles + 5, timeoutMs);
+
+        Akonadi::Item::List read = articles(address);
+        for (Akonadi::Item &item : read) {
+            item.setFlag(seenFlag);
+        }
+        auto modify = new Akonadi::ItemModifyJob(read, this);
+        modify->setIgnorePayload(true);
+        AKVERIFYEXEC(modify);
+
+        // The feed now lists only a new article: the oldest read ones beyond the limit go.
+        mServer.responses.insert(u"/many"_s, {200, rss({{"new", "New"}}), {}});
+        Akonadi::AgentManager::self()->synchronizeCollection(collection(address.toString()));
+        QTRY_COMPARE_WITH_TIMEOUT(articles(address).size(), defaultKeepReadArticles + 1, timeoutMs);
+        // The new article is unread and kept.
+        QVERIFY(article(address, u"new"_s).flags().isEmpty());
+    }
+
+    void feedsSubscribedByAddressTakeTheFeedTitle()
+    {
+        const QByteArray body = rss({{"t", "Titled"}});
+        mServer.responses.insert(u"/titled"_s, {200, body, {}});
+        mServer.responses.insert(u"/titled-again"_s, {200, body, {}});
+        const QUrl first = mServer.url(u"/titled"_s);
+        const QUrl second = mServer.url(u"/titled-again"_s);
+        {
+            auto job = subscribe(mRoot, first.toString(), first);
+            AKVERIFYEXEC(job);
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(collection(first.toString()).name(), u"Test Blog"_s, timeoutMs);
+        {
+            auto job = subscribe(mRoot, second.toString(), second);
+            AKVERIFYEXEC(job);
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(collection(second.toString()).name(), u"Test Blog (2)"_s, timeoutMs);
+
+        // Later updates leave the name alone.
+        Akonadi::AgentManager::self()->synchronizeCollection(collection(first.toString()));
+        QTest::qWait(500);
+        QCOMPARE(collection(first.toString()).name(), u"Test Blog"_s);
     }
 
     void updatesKeepReadAndStarredState()
@@ -145,6 +203,8 @@ private Q_SLOTS:
         // The resource assigns the remote id when it processes the change.
         QTRY_VERIFY_WITH_TIMEOUT(collection(u"folder:Tech"_s).isValid(), timeoutMs);
         const Akonadi::Collection tech = collection(u"folder:Tech"_s);
+        QVERIFY(tech.contentMimeTypes().contains(articleMimeType));
+        QVERIFY(tech.contentMimeTypes().contains(Akonadi::Collection::mimeType()));
 
         mServer.responses.insert(u"/tech"_s, {200, rss({{"t", "Tech post"}}), {}});
         {
