@@ -86,9 +86,10 @@ public:
 
     /**
      * Marks a feature workspace as available or not. Unavailable features stay
-     * on the toolbar, disabled, with a tooltip that explains why.
+     * on the toolbar, disabled, with a tooltip that explains why:
+     * @p unavailableReason when given, otherwise a generic "not available yet".
      */
-    void setFeatureAvailable(Feature feature, bool available);
+    void setFeatureAvailable(Feature feature, bool available, const QString &unavailableReason = {});
 
     /** Reports background work for the Activities entry; zero means idle. */
     void setActiveOperationCount(int count);
@@ -129,6 +130,7 @@ private:
     QActionGroup *const mFeatureGroup;
     std::array<QAction *, 6> mFeatureActions = {};
     std::array<bool, 6> mFeatureAvailable = {true, false, false, false, false, false};
+    std::array<QString, 6> mUnavailableReasons = {};
     Feature mActiveFeature = Feature::Mail;
     QAction *mSyncAction = nullptr;
     KActionMenu *mApplicationMenu = nullptr;

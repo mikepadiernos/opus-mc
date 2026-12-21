@@ -194,7 +194,7 @@ target_sources(
         widgets/folderaccordionheader.cpp
         widgets/maintoolbaractions.cpp
         widgets/featureworkspacestack.cpp
-        contacts/contactsworkspace.cpp
+        features/featureregistry.cpp
         widgets/sidebarpresentation.cpp
         widgets/kactionmenutransport.cpp
         widgets/kactionmenuaccount.cpp
@@ -334,7 +334,7 @@ target_sources(
         widgets/folderaccordionmodel_p.h
         widgets/maintoolbaractions.h
         widgets/featureworkspacestack.h
-        contacts/contactsworkspace.h
+        features/featureregistry.h
         widgets/sidebarpresentation.h
         widgets/kactionmenutransport.h
         widgets/kactionmenuaccount.h
@@ -493,6 +493,14 @@ if(TARGET KF6::UserFeedbackWidgets)
 endif()
 
 target_sources(kmailprivate PRIVATE ${kmailprivate_LIB_SRCS})
+if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
+    target_sources(
+        kmailprivate
+        PRIVATE
+            contacts/contactsworkspace.cpp
+            contacts/contactsworkspace.h
+    )
+endif()
 
 if(COMPILE_WITH_UNITY_CMAKE_SUPPORT)
     set_target_properties(
