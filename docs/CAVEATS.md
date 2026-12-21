@@ -160,10 +160,10 @@ the repository as currently cloned.
 
 - **Current behavior:** The active user guidance covers source-verified safety
   and workflow details, but is not a complete manual.
-- **Impact:** Provider-specific setup, detailed mail workflows, and
-  troubleshooting are not yet documented as current `opus-mc` behavior. Account
-  and identity setup is documented as source-verified only, not as tested in a
-  live KDE session.
+- **Impact:** Provider-specific setup and troubleshooting are not yet
+  documented as current `opus-mc` behavior. Account and identity setup and mail
+  workflows are documented as source-verified only, not as tested in a live KDE
+  session.
 - **Recommendation:** Verify each topic against the current source and a live
   KDE session before adding it. Archived material in `docs/.old/` is not a
   source of truth.
