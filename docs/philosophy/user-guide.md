@@ -5,13 +5,79 @@ a complete KMail handbook. Account-provider instructions and detailed workflows
 should be added only after verification against the current implementation and a
 live KDE session.
 
-## Account setup
+## Account and identity setup
 
-The account configuration page launches the separately installed `accountwizard`
-application; KMail reports an error if that executable is missing. This
-repository does not provide verified provider-specific setup steps. See the
-[launcher](../../src/util.cpp) and
+This section is source-verified only. It has not been run in a live KDE
+session, so labels and behavior may differ in a real Plasma session. The
+account configuration page has four tabs: **Identities**, **Receiving**,
+**Sending**, and **LDAP server**. See the
 [account configuration page](../../src/configuredialog/configureaccountpage.cpp).
+
+### Provider setup
+
+**Add Mail Account…** in the **Receiving** tab starts the separately installed
+`accountwizard` application. If that executable is missing or cannot start,
+KMail shows an error. **Custom Account…** in the same menu uses KMail's built-in
+account-add flow instead. This repository does not provide provider-specific
+server settings, OAuth steps, or presets. They cannot be verified from source,
+so use your provider's documentation and the wizard's own help. See the
+[launcher](../../src/util.cpp).
+
+### Identities
+
+The **Identities** tab lists identities. Its buttons and right-click menu offer:
+
+- **Add…** creates an identity from **With empty fields**, **Use System Settings
+  values**, or **Duplicate existing identity**. The last option copies an
+  identity chosen from a list.
+- **Modify…** edits the selected identity in the identity dialog.
+- **Rename** edits the selected identity's name in the list.
+- **Remove** asks for confirmation, then removes the selected identities.
+- **Set as Default** makes the selected identity the default. It is disabled
+  when that identity is already the default.
+
+When the list grows from one identity to several, KMail turns on the identity
+field in the composer headers. Going back to one identity turns it off. The
+**Show only identity on current activity** checkbox appears only when Plasma
+activity support is enabled.
+
+The context menu hides **Remove** when only one identity exists, but the
+**Remove** button stays enabled whenever an identity is selected. Removing the
+last identity logs `Attempted to remove the last identity!` and the code then
+continues. This review did not trace whether the identity manager refuses that
+change, so do not rely on the menu to keep one identity. See the
+[identity page](../../src/identity/identityngpage.cpp),
+[identity page UI](../../src/ui/identityngpage.ui), and
+[new identity dialog](../../src/identity/newidentitydialog.cpp).
+
+### Receiving accounts
+
+Each account on the **Receiving** tab has an options menu with three checkable
+items:
+
+- **Include in Manual Mail Check** is on by default.
+- **Switch offline on KMail Shutdown** is on by default for POP3 accounts, whose
+  resource identifiers begin with `akonadi_pop3_resource`, and off for others.
+- **Check mail on startup** is off by default.
+
+**Customize account order** opens a dialog for reordering accounts. See the
+[account configuration page](../../src/configuredialog/configureaccountpage.cpp).
+
+### Sending accounts
+
+The **Sending** tab lists outgoing accounts, and its label asks you to add at
+least one. Below the list:
+
+- **Confirm action**, under **Before sending**, is stored as
+  `ConfirmBeforeSend`. Check the prompt it shows in a live session.
+- **Check spelling** is stored as `CheckSpellingBeforeSend`.
+- **Send messages in outbox folder** offers **Never Automatically**,
+  **On Manual Mail Checks**, and **On All Mail Checks**.
+- **Default send method** offers **Send Now** and **Send Later**.
+- **Enable Undo Send** turns on a delay selector. This review did not trace the
+  delay values.
+
+See the [account configuration page](../../src/configuredialog/configureaccountpage.cpp).
 
 ## Message safety
 
