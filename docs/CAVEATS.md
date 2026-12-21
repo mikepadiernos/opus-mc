@@ -164,9 +164,12 @@ the repository as currently cloned.
   `opus-mc` behavior. Account and identity setup, mail workflows, and
   troubleshooting are documented as source-verified only, not as tested in a
   live KDE session.
-- **Recommendation:** Verify each topic against the current source and a live
-  KDE session before adding it. Archived material in `docs/.old/` is not a
-  source of truth.
+- **Recommendation:** Add a topic once it is verified against the current
+  source, and mark it "source-verified only" until a live KDE session confirms
+  it. Only call a topic "tested" after the live run, tracked in
+  [#207](https://github.com/mikepadiernos/opus-mc/issues/207). Provider-specific
+  setup stays out of the guide until it is verified. Archived material in
+  `docs/.old/` is not a source of truth.
 
 ## Related documentation
 
