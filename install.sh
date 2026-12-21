@@ -213,6 +213,7 @@ readonly ARCH_PACKAGES=(
 	kmailtransport kpimtextedit kmime libgravatar libkdepim libkleo
 	libksieve mailcommon messagelib pimcommon ktnef ktextaddons gpgmepp qgpgme-qt6
 	libgpg-error plasma-activities plasma-integration kdoctools libsecret libkgapi kwallet ksmtp
+	syndication
 )
 
 print_deps() {

@@ -61,7 +61,7 @@ jobs:
             kpimtextedit libkleo kidentitymanagement akonadi akonadi-contacts \
             akonadi-calendar akonadi-mime akonadi-search kmailtransport mailcommon \
             messagelib libkgapi libgravatar ktnef libksieve kldap kdepim-runtime \
-            breeze-icons \
+            breeze-icons syndication \
             xorg-server-xvfb \
             python desktop-file-utils xdg-utils glib2
 
