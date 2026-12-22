@@ -4,6 +4,7 @@
 */
 
 #include "../widgets/folderaccordion.h"
+#include "../accounts/accountcolors.h"
 #include "namedtesticon.h"
 
 #include <Akonadi/Collection>
@@ -231,6 +232,48 @@ private Q_SLOTS:
         QCOMPARE(disclosure(view, 4)->text(), QStringLiteral("R&D@example.org"));
         QVERIFY(disclosure(view, 4)->accessibleName().startsWith(QStringLiteral("R&D@example.org ")));
         QVERIFY(disclosure(view, 4)->shortcut().isEmpty());
+    }
+
+    void accountColorsFillOnlyAccountHeaders()
+    {
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
+        KMail::AccountColors colors(KSharedConfig::openConfig(directory.filePath(QStringLiteral("colors")), KConfig::SimpleConfig));
+        const QColor blue(0x3d, 0xae, 0xe9);
+        colors.setColor(QStringLiteral("akonadi_imap_resource_1"), blue);
+        QStandardItemModel source;
+        populate(source);
+        FolderTreePane pane;
+        auto &view = pane.view;
+        view.setModel(&source);
+        KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
+        accordion.setAccountColors(&colors);
+        accordion.refresh();
+        const auto toggle = [&view](qint64 id) {
+            auto section = view.parentWidget()->findChild<QWidget *>(QStringLiteral("folderAccordionSection_%1").arg(id));
+            return section ? section->findChild<QToolButton *>(QStringLiteral("folderAccordionToggle")) : nullptr;
+        };
+        const QColor themeBase = view.palette().color(QPalette::Base);
+        QVERIFY(toggle(4) && toggle(5) && toggle(3));
+
+        // The colored account fills its header, with black or white text that stays readable.
+        QCOMPARE(toggle(4)->palette().color(QPalette::Base), blue);
+        const QColor text = toggle(4)->palette().color(QPalette::Text);
+        QCOMPARE(text, KMail::AccountColors::readableTextColor(blue));
+        QCOMPARE(toggle(4)->palette().color(QPalette::PlaceholderText), text);
+        QVERIFY(KMail::AccountColors::contrastRatio(blue, text) >= 4.5);
+        QCOMPARE(toggle(5)->palette().color(QPalette::Base), themeBase);
+
+        // Local Folders is not an account section, so it keeps the theme.
+        colors.setColor(QStringLiteral("akonadi_maildir_resource_0"), QColor(Qt::red));
+        QCOMPARE(toggle(3)->palette().color(QPalette::Base), themeBase);
+
+        // A change applies at once; None follows the theme again.
+        colors.setColor(QStringLiteral("akonadi_imap_resource_2"), QColor(Qt::black));
+        QCOMPARE(toggle(5)->palette().color(QPalette::Base), QColor(Qt::black));
+        QCOMPARE(toggle(5)->palette().color(QPalette::Text), QColor(Qt::white));
+        colors.setColor(QStringLiteral("akonadi_imap_resource_1"), QColor());
+        QCOMPARE(toggle(4)->palette().color(QPalette::Base), themeBase);
     }
 
     void flatTopAlignedHeaders_data()

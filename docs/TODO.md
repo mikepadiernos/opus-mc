@@ -160,6 +160,27 @@ authoritative for fork issue status.
   Offline and **Sync Now** is disabled for it; **Work Online** brings it back.
   Confirm **Settings…** and a double-click open the account's own settings.
 
+### Verify account colors
+
+- **Tracking:** [#57](https://github.com/mikepadiernos/opus-mc/issues/57).
+- **Current implementation:** **Account Color** in an account header's context
+  menu offers a palette of named colors, **Custom…**, and **None**.
+  `KMail::AccountColors` saves the choice per account resource in the app's
+  configuration, and colored headers use black or white text, whichever
+  contrasts more; one of the two always reaches 4.5:1. `accountcolorstest`
+  covers the contrast rule, storage, and the menu, and `folderaccordiontest`
+  covers which headers are filled.
+  The Accounts window's **Color** button and context menu offer the same
+  choices, and an account's color shows as its icon in the list.
+- **Remaining work:** The leading-edge stripe instead of a fill in
+  high-contrast color schemes.
+- **Verify:** In a Plasma session with Breeze and Breeze Dark, give one
+  account a light color (Yellow) and one a dark color (Purple). Confirm the
+  text and the expand arrow switch between black and white, the header keeps
+  its focus frame, the color survives a restart, and **None** returns the
+  header to the theme. Change a color from the Accounts window and confirm the
+  header follows at once.
+
 ### Verify the offline scenario for calendars and contacts
 
 - **Tracking:** [#188](https://github.com/mikepadiernos/opus-mc/issues/188).
