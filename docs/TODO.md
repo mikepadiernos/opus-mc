@@ -223,7 +223,8 @@ authoritative for fork issue status.
   the Subscribe dialog or with **Credentials…** in the feed's menu; the
   password is only in the system keychain, and is sent only over HTTPS or to
   this computer (#263).
-- **Remaining work:** Pinned feeds and the M00 column navigation.
+  **Pin to Top** in a feed's menu lists it under All Unread and Starred (#271).
+- **Remaining work:** The M00 column navigation.
 - **Prerequisites:** A disposable profile, and the static feeds in `dev/feeds/`
   served with
   `python3 -m http.server 18090 --bind 127.0.0.1 --directory dev/feeds` (see
@@ -250,7 +251,9 @@ authoritative for fork issue status.
   the Subscribe dialog asks for it on the 401 answer, that the feed updates, and
   that KWallet Manager shows the password under `opus-mc-feeds` and the feed
   list file does not. Change it with **Credentials…**, then unsubscribe and
-  confirm the keychain entry is gone.
+  confirm the keychain entry is gone. Pin two feeds, confirm they appear under
+  Starred in pin order and show their articles, survive a restart and a rename,
+  and that **Unpin** from either list removes them.
   Selecting an article marks it read and keeps it in All Unread until another
   source is chosen; **Keep Unread** and **Star** update the list and Starred;
   links and **Open in Browser** open the default browser; remote images stay

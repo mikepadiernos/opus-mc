@@ -1137,7 +1137,8 @@ are planning estimates, not commitments:
            shows a feed's title or the feeds a page advertises (opening a single
            one directly), and takes a name and optional folder. The feed tree's
            context menu adds folders, renames, moves feeds, deletes with
-           confirmation, and marks all read. Pinning remains.
+           confirmation, and marks all read. **Pin to Top** ([#271]) lists a
+           feed under All Unread and Starred.
      - [x] Credentials ([#263]): the Subscribe dialog takes an optional user
            name and password, and asks for them when a feed answers 401.
            **Credentials…** in a Local Feeds feed's menu changes or removes
@@ -2170,6 +2171,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#189]: https://github.com/mikepadiernos/opus-mc/issues/189
 [#261]: https://github.com/mikepadiernos/opus-mc/issues/261
 [#263]: https://github.com/mikepadiernos/opus-mc/issues/263
+[#271]: https://github.com/mikepadiernos/opus-mc/issues/271
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47
