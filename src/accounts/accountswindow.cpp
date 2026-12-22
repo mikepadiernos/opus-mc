@@ -8,6 +8,7 @@
 #include "accountlistmodel.h"
 #include "features/featureregistry.h"
 
+#include <Akonadi/AgentConfigurationDialog>
 #include <Akonadi/AgentInstance>
 #include <Akonadi/AgentManager>
 #include <Akonadi/AgentType>
@@ -24,6 +25,9 @@
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QHBoxLayout>
+#include <QPointer>
+#include <QToolButton>
 
 #include <QDialogButtonBox>
 #include <QHeaderView>
@@ -65,6 +69,9 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, QWidget *parent)
     , mEmptyLabel(new QLabel(this))
     , mOfflineLimitMessage(new KMessageWidget(this))
     , mKeepEverythingAction(new QAction(QIcon::fromTheme(u"folder-download-symbolic"_s), i18nc("@action:button", "Keep Everything Offline"), this))
+    , mSyncAction(new QAction(QIcon::fromTheme(u"view-refresh-symbolic"_s), i18nc("@action:button", "Sync Now"), this))
+    , mToggleOnlineAction(new QAction(this))
+    , mConfigureAction(new QAction(QIcon::fromTheme(u"configure-symbolic"_s), i18nc("@action:button", "Settings…"), this))
 {
     setObjectName(u"accountsWindow"_s);
     setWindowTitle(i18nc("@title:window", "Accounts"));
@@ -91,6 +98,32 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, QWidget *parent)
     mView->header()->setSectionResizeMode(AccountListModel::AreasColumn, QHeaderView::ResizeToContents);
     mView->header()->setSectionResizeMode(AccountListModel::StateColumn, QHeaderView::ResizeToContents);
     layout->addWidget(mView);
+
+    // Actions for the current account, also in its context menu; double-click opens its settings.
+    mSyncAction->setObjectName(u"syncAccount"_s);
+    mSyncAction->setToolTip(i18nc("@info:tooltip", "Download what changed and send waiting changes now"));
+    mToggleOnlineAction->setObjectName(u"toggleAccountOnline"_s);
+    mConfigureAction->setObjectName(u"configureAccount"_s);
+    mConfigureAction->setToolTip(i18nc("@info:tooltip", "Change the account's server, sign-in, and sync settings"));
+    connect(mSyncAction, &QAction::triggered, this, &AccountsWindow::syncCurrentAccount);
+    connect(mToggleOnlineAction, &QAction::triggered, this, &AccountsWindow::toggleCurrentAccountOnline);
+    connect(mConfigureAction, &QAction::triggered, this, &AccountsWindow::configureCurrentAccount);
+    auto actionRow = new QHBoxLayout;
+    for (QAction *action : {mSyncAction, mToggleOnlineAction, mConfigureAction}) {
+        auto button = new QToolButton(this);
+        button->setDefaultAction(action);
+        button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        actionRow->addWidget(button);
+        mView->addAction(action);
+    }
+    actionRow->addStretch();
+    layout->addLayout(actionRow);
+    mView->setContextMenuPolicy(Qt::ActionsContextMenu);
+    connect(mView, &QAbstractItemView::doubleClicked, this, [this]() {
+        if (mConfigureAction->isEnabled()) {
+            configureCurrentAccount();
+        }
+    });
 
     mOfflineLimitMessage->setObjectName(u"offlineLimitMessage"_s);
     mOfflineLimitMessage->setMessageType(KMessageWidget::Information);
@@ -128,9 +161,16 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, QWidget *parent)
 
     connect(mModel, &QAbstractItemModel::dataChanged, this, &AccountsWindow::updateOfflineLimitMessage);
     connect(mView->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &AccountsWindow::updateOfflineLimitMessage);
+    connect(mModel, &QAbstractItemModel::dataChanged, this, &AccountsWindow::updateAccountActions);
+    connect(mModel, &QAbstractItemModel::rowsRemoved, this, &AccountsWindow::updateAccountActions);
+    connect(mView->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &AccountsWindow::updateAccountActions);
 
     loadAccounts();
     updateInactiveAreas();
+    if (mSortedModel->rowCount() > 0) {
+        mView->setCurrentIndex(mSortedModel->index(0, AccountListModel::NameColumn));
+    }
+    updateAccountActions();
     mView->setFocus(Qt::OtherFocusReason);
 
     resize(560, 340);
@@ -153,6 +193,7 @@ AccountRecord AccountsWindow::recordFor(const Akonadi::AgentInstance &instance)
     record.icon = instance.type().icon();
     record.mimeTypes = instance.type().mimeTypes();
     record.online = instance.isOnline();
+    record.configurable = !instance.type().capabilities().contains(u"NoConfig"_s);
     record.statusMessage = instance.statusMessage();
     switch (instance.status()) {
     case Akonadi::AgentInstance::Idle:
@@ -298,6 +339,64 @@ void AccountsWindow::updateEmptyState()
     const bool empty = mModel->rowCount() == 0;
     mView->setVisible(!empty);
     mEmptyLabel->setVisible(empty);
+}
+
+QString AccountsWindow::currentAccount() const
+{
+    const QModelIndex current = mView->currentIndex();
+    return current.isValid() ? current.data(AccountListModel::IdentifierRole).toString() : QString();
+}
+
+void AccountsWindow::updateAccountActions()
+{
+    const int row = mModel->rowOf(currentAccount());
+    if (row < 0) {
+        for (QAction *action : {mSyncAction, mToggleOnlineAction, mConfigureAction}) {
+            action->setEnabled(false);
+        }
+        mToggleOnlineAction->setText(i18nc("@action:button", "Work Offline"));
+        mToggleOnlineAction->setIcon(QIcon::fromTheme(u"network-disconnect-symbolic"_s));
+        return;
+    }
+    const AccountRecord &record = mModel->accountAt(row);
+    const AccountListModel::Actions actions = AccountListModel::availableActions(record);
+    mSyncAction->setEnabled(actions.testFlag(AccountListModel::Action::Sync));
+    mToggleOnlineAction->setEnabled(actions.testFlag(AccountListModel::Action::ToggleOnline));
+    mConfigureAction->setEnabled(actions.testFlag(AccountListModel::Action::Configure));
+    mToggleOnlineAction->setText(AccountListModel::toggleOnlineText(record));
+    mToggleOnlineAction->setIcon(QIcon::fromTheme(record.online ? u"network-disconnect-symbolic"_s : u"network-connect-symbolic"_s));
+    mToggleOnlineAction->setToolTip(record.online ? i18nc("@info:tooltip", "Stop syncing this account; changes wait on this computer")
+                                                  : i18nc("@info:tooltip", "Sync this account again and send its waiting changes"));
+}
+
+void AccountsWindow::syncCurrentAccount()
+{
+    const QString identifier = currentAccount();
+    if (!identifier.isEmpty()) {
+        Akonadi::AgentManager::self()->instance(identifier).synchronize();
+    }
+}
+
+void AccountsWindow::toggleCurrentAccountOnline()
+{
+    const QString identifier = currentAccount();
+    if (identifier.isEmpty()) {
+        return;
+    }
+    Akonadi::AgentInstance instance = Akonadi::AgentManager::self()->instance(identifier);
+    instance.setIsOnline(!instance.isOnline());
+}
+
+void AccountsWindow::configureCurrentAccount()
+{
+    const QString identifier = currentAccount();
+    if (identifier.isEmpty()) {
+        return;
+    }
+    // The resource's own dialog, as in Settings; the window follows any change it makes.
+    QPointer<Akonadi::AgentConfigurationDialog> dialog = new Akonadi::AgentConfigurationDialog(Akonadi::AgentManager::self()->instance(identifier), this);
+    dialog->exec();
+    delete dialog;
 }
 
 #include "moc_accountswindow.cpp"
