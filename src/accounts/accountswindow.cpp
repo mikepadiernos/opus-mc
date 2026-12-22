@@ -11,11 +11,19 @@
 #include <Akonadi/AgentInstance>
 #include <Akonadi/AgentManager>
 #include <Akonadi/AgentType>
+#include <Akonadi/ServerManager>
 
 #include <KConfigGroup>
 #include <KLocalizedString>
+#include <KMessageWidget>
 #include <KSharedConfig>
 #include <KWindowConfig>
+
+#include <QAction>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 
 #include <QDialogButtonBox>
 #include <QHeaderView>
@@ -31,7 +39,22 @@ using namespace KMail;
 namespace
 {
 constexpr auto configGroupName = "AccountsWindow"_L1;
+// KDE's CalDAV/CardDAV resource. By default it keeps only recent events
+// (limitSyncRange, three months), which the offline scenario cannot accept.
+constexpr auto davResourceType = "akonadi_davgroupware_resource"_L1;
+constexpr auto davSettingsInterface = "org.kde.Akonadi.davGroupware.Settings"_L1;
+
+/** Calls @p method on the DAV settings of the resource @p identifier without blocking. */
+QDBusPendingCall callDavSettings(const QString &identifier, const QString &method, const QVariantList &arguments = {})
+{
+    QDBusMessage message = QDBusMessage::createMethodCall(Akonadi::ServerManager::agentServiceName(Akonadi::ServerManager::Resource, identifier),
+                                                          u"/Settings"_s,
+                                                          davSettingsInterface,
+                                                          method);
+    message.setArguments(arguments);
+    return QDBusConnection::sessionBus().asyncCall(message);
 }
+} // namespace
 
 AccountsWindow::AccountsWindow(FeatureRegistry *features, QWidget *parent)
     : QDialog(parent)
@@ -40,6 +63,8 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, QWidget *parent)
     , mSortedModel(new QSortFilterProxyModel(this))
     , mView(new QTreeView(this))
     , mEmptyLabel(new QLabel(this))
+    , mOfflineLimitMessage(new KMessageWidget(this))
+    , mKeepEverythingAction(new QAction(QIcon::fromTheme(u"folder-download-symbolic"_s), i18nc("@action:button", "Keep Everything Offline"), this))
 {
     setObjectName(u"accountsWindow"_s);
     setWindowTitle(i18nc("@title:window", "Accounts"));
@@ -67,6 +92,16 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, QWidget *parent)
     mView->header()->setSectionResizeMode(AccountListModel::StateColumn, QHeaderView::ResizeToContents);
     layout->addWidget(mView);
 
+    mOfflineLimitMessage->setObjectName(u"offlineLimitMessage"_s);
+    mOfflineLimitMessage->setMessageType(KMessageWidget::Information);
+    mOfflineLimitMessage->setCloseButtonVisible(false);
+    mOfflineLimitMessage->setWordWrap(true);
+    mOfflineLimitMessage->addAction(mKeepEverythingAction);
+    mOfflineLimitMessage->hide();
+    mKeepEverythingAction->setToolTip(i18nc("@info:tooltip", "Download every event of this account and keep it on this computer"));
+    connect(mKeepEverythingAction, &QAction::triggered, this, &AccountsWindow::keepEverythingOffline);
+    layout->addWidget(mOfflineLimitMessage);
+
     mEmptyLabel->setObjectName(u"accountListEmpty"_s);
     mEmptyLabel->setText(i18nc("@info", "No accounts yet."));
     mEmptyLabel->setAlignment(Qt::AlignCenter);
@@ -90,6 +125,9 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, QWidget *parent)
     if (mFeatures) {
         connect(mFeatures, &FeatureRegistry::stateChanged, this, &AccountsWindow::updateInactiveAreas);
     }
+
+    connect(mModel, &QAbstractItemModel::dataChanged, this, &AccountsWindow::updateOfflineLimitMessage);
+    connect(mView->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &AccountsWindow::updateOfflineLimitMessage);
 
     loadAccounts();
     updateInactiveAreas();
@@ -144,6 +182,9 @@ void AccountsWindow::loadAccounts()
     }
     mModel->setAccounts(accounts);
     updateEmptyState();
+    for (const Akonadi::AgentInstance &instance : instances) {
+        readOfflineLimit(instance);
+    }
 }
 
 void AccountsWindow::updateAccount(const Akonadi::AgentInstance &instance)
@@ -151,7 +192,91 @@ void AccountsWindow::updateAccount(const Akonadi::AgentInstance &instance)
     if (AccountListModel::isAccount(instance.type().capabilities(), instance.type().mimeTypes())) {
         mModel->updateAccount(recordFor(instance));
         updateEmptyState();
+        // Also after a change in the account's own settings dialog.
+        readOfflineLimit(instance);
     }
+}
+
+void AccountsWindow::readOfflineLimit(const Akonadi::AgentInstance &instance)
+{
+    if (instance.type().identifier() != davResourceType) {
+        return;
+    }
+    // A local D-Bus read of the resource's settings; it starts no sync.
+    const QString identifier = instance.identifier();
+    auto limited = new QDBusPendingCallWatcher(callDavSettings(identifier, u"limitSyncRange"_s), this);
+    connect(limited, &QDBusPendingCallWatcher::finished, this, [this, identifier](QDBusPendingCallWatcher *call) {
+        call->deleteLater();
+        const QDBusPendingReply<bool> reply = *call;
+        if (reply.isError() || !reply.value()) {
+            mModel->setOfflineLimit(identifier, {});
+            return;
+        }
+        auto count = new QDBusPendingCallWatcher(callDavSettings(identifier, u"syncRangeStartNumber"_s), this);
+        connect(count, &QDBusPendingCallWatcher::finished, this, [this, identifier](QDBusPendingCallWatcher *countCall) {
+            countCall->deleteLater();
+            const QDBusPendingReply<QString> countReply = *countCall;
+            auto unit = new QDBusPendingCallWatcher(callDavSettings(identifier, u"syncRangeStartType"_s), this);
+            const int number = countReply.isError() ? -1 : countReply.value().toInt();
+            connect(unit, &QDBusPendingCallWatcher::finished, this, [this, identifier, number](QDBusPendingCallWatcher *unitCall) {
+                unitCall->deleteLater();
+                const QDBusPendingReply<QString> unitReply = *unitCall;
+                mModel->setOfflineLimit(identifier, unitReply.isError() ? QString() : AccountListModel::eventRangeText(number, unitReply.value()));
+            });
+        });
+    });
+}
+
+void AccountsWindow::updateOfflineLimitMessage()
+{
+    // The selected account when it has a limit, otherwise the first one that has.
+    QString identifier;
+    const QModelIndex current = mView->currentIndex();
+    if (current.isValid() && !current.data(AccountListModel::OfflineLimitRole).toString().isEmpty()) {
+        identifier = current.data(AccountListModel::IdentifierRole).toString();
+    }
+    for (int row = 0; identifier.isEmpty() && row < mSortedModel->rowCount(); ++row) {
+        const QModelIndex index = mSortedModel->index(row, AccountListModel::NameColumn);
+        if (!index.data(AccountListModel::OfflineLimitRole).toString().isEmpty()) {
+            identifier = index.data(AccountListModel::IdentifierRole).toString();
+        }
+    }
+    mOfflineLimitAccount = identifier;
+    if (identifier.isEmpty()) {
+        mOfflineLimitMessage->animatedHide();
+        return;
+    }
+    const QModelIndex row = mModel->index(mModel->rowOf(identifier), AccountListModel::NameColumn);
+    mOfflineLimitMessage->setText(i18nc("@info %1 is an account name, %2 a sentence such as: Events older than 3 months are not kept on this computer.",
+                                        "%1: %2 Keep everything to have the whole calendar available offline.",
+                                        row.data(Qt::DisplayRole).toString(),
+                                        mModel->offlineLimit(identifier)));
+    mKeepEverythingAction->setEnabled(true);
+    mOfflineLimitMessage->animatedShow();
+}
+
+void AccountsWindow::keepEverythingOffline()
+{
+    const QString identifier = mOfflineLimitAccount;
+    if (identifier.isEmpty()) {
+        return;
+    }
+    mKeepEverythingAction->setEnabled(false);
+    auto changed = new QDBusPendingCallWatcher(callDavSettings(identifier, u"setLimitSyncRange"_s, {false}), this);
+    connect(changed, &QDBusPendingCallWatcher::finished, this, [this, identifier](QDBusPendingCallWatcher *call) {
+        call->deleteLater();
+        if (call->isError()) {
+            mKeepEverythingAction->setEnabled(true);
+            return;
+        }
+        auto saved = new QDBusPendingCallWatcher(callDavSettings(identifier, u"save"_s), this);
+        connect(saved, &QDBusPendingCallWatcher::finished, this, [this, identifier](QDBusPendingCallWatcher *saveCall) {
+            saveCall->deleteLater();
+            mModel->setOfflineLimit(identifier, {});
+            // The resource reads the range on every sync; this one fetches the older events.
+            Akonadi::AgentManager::self()->instance(identifier).synchronize();
+        });
+    });
 }
 
 void AccountsWindow::updateInactiveAreas()

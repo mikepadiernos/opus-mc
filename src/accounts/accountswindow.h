@@ -7,6 +7,8 @@
 
 #include <QDialog>
 
+class KMessageWidget;
+class QAction;
 class QLabel;
 class QSortFilterProxyModel;
 class QTreeView;
@@ -44,11 +46,18 @@ private:
     void updateAccount(const Akonadi::AgentInstance &instance);
     void updateInactiveAreas();
     void updateEmptyState();
+    void readOfflineLimit(const Akonadi::AgentInstance &instance);
+    void updateOfflineLimitMessage();
+    void keepEverythingOffline();
 
     FeatureRegistry *const mFeatures;
     AccountListModel *const mModel;
     QSortFilterProxyModel *const mSortedModel;
     QTreeView *const mView;
     QLabel *const mEmptyLabel;
+    KMessageWidget *const mOfflineLimitMessage;
+    QAction *const mKeepEverythingAction;
+    /** The account mOfflineLimitMessage is about. */
+    QString mOfflineLimitAccount;
 };
 } // namespace KMail
