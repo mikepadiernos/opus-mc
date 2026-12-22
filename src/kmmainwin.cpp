@@ -8,6 +8,8 @@
 
 #include "kmmainwin.h"
 #include "config-kmail.h"
+
+#include "accounts/accountswindow.h"
 #if OPUS_MC_WITH_CONTACTS_WORKSPACE
 #include "contacts/contactsworkspace.h"
 #endif
@@ -251,6 +253,7 @@ void KMMainWin::updateHamburgerMenu()
     menu->addAction(actionCollection()->action(u"send_queued_via"_s));
     menu->addSeparator();
 
+    menu->addAction(actionCollection()->action(QLatin1StringView(KMail::MainToolBarActions::accountsActionName)));
     menu->addAction(actionCollection()->action(u"kmail_configure_kmail"_s));
     menu->addAction(actionCollection()->action(u"kmail_configure_notifications"_s));
     menu->addSeparator();
@@ -379,6 +382,7 @@ void KMMainWin::setupMainToolBarActions()
 #endif
         Q_UNUSED(workspace)
     });
+    connect(mMainToolBarActions, &KMail::MainToolBarActions::accountsRequested, this, &KMMainWin::showAccountsWindow);
     connect(mMainToolBarActions, &KMail::MainToolBarActions::activitiesRequested, this, []() {
         KPIM::ProgressManager::emitShowProgressDialog();
     });
@@ -399,6 +403,18 @@ void KMMainWin::setupMainToolBarActions()
             mMainToolBarActions->setActiveOperationCount(mActiveOperationCount);
         }
     });
+}
+
+void KMMainWin::showAccountsWindow()
+{
+    // One window, raised again when asked for a second time; closing deletes it.
+    if (!mAccountsWindow) {
+        mAccountsWindow = new KMail::AccountsWindow(mFeatureRegistry, this);
+        mAccountsWindow->setAttribute(Qt::WA_DeleteOnClose);
+    }
+    mAccountsWindow->show();
+    mAccountsWindow->raise();
+    mAccountsWindow->activateWindow();
 }
 
 void KMMainWin::applyDefaultMainToolBarPlacement()

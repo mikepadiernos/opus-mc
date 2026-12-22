@@ -237,18 +237,30 @@ private Q_SLOTS:
         QVERIFY(!actions.syncAction()->toolTip().isEmpty());
     }
 
-    void applicationMenuListsNetworkActivitiesHistoryAndLogs()
+    void applicationMenuListsAccountsNetworkActivitiesHistoryAndLogs()
     {
         KActionCollection collection(this);
         addWrappedCommands(&collection);
         MainToolBarActions actions(&collection);
         const QList<QAction *> entries = actions.applicationMenu()->menu()->actions();
-        QCOMPARE(entries.size(), 4);
-        QCOMPARE(entries.at(0), actions.networkAction());
-        QCOMPARE(entries.at(1), actions.activitiesAction());
-        QCOMPARE(entries.at(2), actions.historyAction());
-        QCOMPARE(entries.at(3), actions.logsAction());
+        QCOMPARE(entries.size(), 5);
+        QCOMPARE(entries.at(0), actions.accountsAction());
+        QCOMPARE(entries.at(1), actions.networkAction());
+        QCOMPARE(entries.at(2), actions.activitiesAction());
+        QCOMPARE(entries.at(3), actions.historyAction());
+        QCOMPARE(entries.at(4), actions.logsAction());
         QCOMPARE(actions.applicationMenu()->popupMode(), QToolButton::InstantPopup);
+    }
+
+    void accountsRequestsTheAccountsWindow()
+    {
+        KActionCollection collection(this);
+        MainToolBarActions actions(&collection);
+        QCOMPARE(collection.action(QLatin1StringView(MainToolBarActions::accountsActionName)), actions.accountsAction());
+        QVERIFY(actions.accountsAction()->isEnabled());
+        QSignalSpy requested(&actions, &MainToolBarActions::accountsRequested);
+        actions.accountsAction()->trigger();
+        QCOMPARE(requested.count(), 1);
     }
 
     void networkFollowsAndTriggersTheWorkOfflineCommand()
@@ -355,6 +367,7 @@ private Q_SLOTS:
         MainToolBarActions actions(&collection);
         QList<QAction *> own = {actions.syncAction(),
                                 actions.applicationMenu(),
+                                actions.accountsAction(),
                                 actions.networkAction(),
                                 actions.activitiesAction(),
                                 actions.historyAction(),
