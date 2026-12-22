@@ -130,6 +130,27 @@ authoritative for fork issue status.
   `-DOPUS_MC_WITH_CONTACTS_WORKSPACE=OFF` and confirm the tab says the build has
   no optional areas and the tooltip says the feature is not in the build.
 
+### Verify the Accounts window
+
+- **Tracking:** [#57](https://github.com/mikepadiernos/opus-mc/issues/57).
+- **Current implementation:** **Accounts…** in the toolbar's **Application**
+  menu, the **Settings** menu, and the hamburger menu opens
+  `KMail::AccountsWindow`. It lists every Akonadi resource that serves an area,
+  with its areas and state, and follows changes while open.
+  `accountlistmodeltest` covers the area mapping, the state wording, and areas
+  that are off; the window itself has not run in a Plasma session.
+- **Remaining work:** Adding, editing, and removing accounts; reauthentication
+  and recovery actions; opening it from feature setup and first-run setup;
+  account colors; and KDE Online Accounts linking.
+- **Verify:** In a Plasma session with an IMAP account, a DAV account, and the
+  local feeds, open **Application > Accounts…** and confirm each account shows
+  its areas (DAV as Calendar, Contacts, Tasks). Go offline and confirm the
+  states change to Offline while the window is open, and back when online. Turn
+  Calendar off in **Settings → Misc → Features** and confirm the DAV row marks
+  Calendar and Tasks as off and stays listed. Confirm a second **Accounts…**
+  raises the same window, the main window stays usable while it is open, and
+  Esc closes it.
+
 ### Verify the offline scenario for calendars and contacts
 
 - **Tracking:** [#188](https://github.com/mikepadiernos/opus-mc/issues/188).

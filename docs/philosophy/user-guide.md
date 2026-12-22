@@ -335,11 +335,15 @@ right. **Mail** returns to your mail as you left it. The address book here is
 read-only; **Address Book** in the menus still opens the separate address book
 application for editing. While Contacts is shown, mail keyboard shortcuts do
 nothing, so they cannot act on mail you cannot see. **Sync** checks mail in
-every account. The **Application** menu holds **Network**, **Activities**,
-**Folder History…**, and, while debug logging is on, **Logs…**. The inherited
-buttons, such as New Message, Reply, and Forward, are no longer on the toolbar
-by default; add them back with **Settings > Configure Toolbars…**. See the
-[toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
+every account. The **Application** menu holds **Accounts…**, **Network**,
+**Activities**, **Folder History…**, and, while debug logging is on, **Logs…**.
+**Accounts…** opens the Accounts window: every account, the areas it serves,
+such as Mail or Calendar, and whether it is ready, syncing, offline, or needs
+attention. Areas that are off are marked, and their accounts stay listed. The
+window stays open beside the main window and follows changes as they happen. The
+inherited buttons, such as New Message, Reply, and Forward, are no longer on the
+toolbar by default; add them back with **Settings > Configure Toolbars…**. See
+the [toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
 [toolbar definition](../../src/kmmainwin.rc).
 
 **Settings > Configure KMail… > Appearance > Layout > Sidebar** sets the
