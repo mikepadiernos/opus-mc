@@ -36,6 +36,8 @@ struct Subscription {
     /** Folder name, or empty for a feed at the top level. */
     QString folder;
     FeedStatus status;
+    /** User name for a protected feed, or empty. Its password is only in the system keychain. */
+    QString user;
 };
 
 /**
@@ -86,6 +88,8 @@ public:
     bool removeSubscription(const QUrl &address);
     /** @return false when @p address is not subscribed. */
     bool setStatus(const QUrl &address, const FeedStatus &status);
+    /** Sets the user name of a protected feed; empty for none. @return false when @p address is not subscribed. */
+    bool setUser(const QUrl &address, const QString &user);
 
 private:
     Subscription *findMutable(const QUrl &address);
