@@ -90,6 +90,8 @@ add_executable(
     folderaccordiontest
     folderaccordiontest.cpp
     namedtesticon.h
+    ../accounts/accountcolors.cpp
+    ../accounts/accountcolors.h
     ../widgets/accentfoldericon.cpp
     ../widgets/accentfoldericon.h
     ../widgets/folderaccordion.cpp
@@ -328,6 +330,23 @@ target_link_libraries(
 )
 add_test(NAME accountlistmodeltest COMMAND accountlistmodeltest)
 ecm_mark_as_test(accountlistmodeltest)
+
+add_executable(
+    accountcolorstest
+    accountcolorstest.cpp
+    ../accounts/accountcolors.cpp
+    ../accounts/accountcolors.h
+)
+target_include_directories(accountcolorstest PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_link_libraries(
+    accountcolorstest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+)
+add_test(NAME accountcolorstest COMMAND accountcolorstest)
+ecm_mark_as_test(accountcolorstest)
 
 add_executable(
     featuresettingswidgettest
