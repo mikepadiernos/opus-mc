@@ -164,6 +164,22 @@ the repository as currently cloned.
   offscreen. A real Plasma session and Kontact remain unverified.
 - **Tracking:** [#214](https://github.com/mikepadiernos/opus-mc/issues/214).
 
+## Hiding the HTML tab
+
+- **Current behavior:** With **Hide the HTML tab for plain-text messages** on
+  (the default), the message format tabs show only **Plain Text**, and
+  **Calendar** when present, for a message with no HTML part. The check walks
+  the MIME tree. Encrypted messages keep the tab, because their HTML is not
+  visible until decryption.
+- **Impact:** With **Prefer HTML to plain text** set globally or per folder, a
+  plain-text message may still be drawn as HTML while its only tab reads
+  **Plain Text**. This is not yet confirmed on a live session.
+- **Recommendation:** Turn the option off in **Settings > Appearance > Layout >
+  Reader** if the single tab is confusing.
+- **Verification:** `messageformattabbartest` covers the tab bar with HTML
+  hidden. The reader's MIME check and a live KDE session remain unverified.
+- **Tracking:** [#221](https://github.com/mikepadiernos/opus-mc/issues/221).
+
 ## Default application registration
 
 - **Current behavior:** `install.sh --default-mail` opts the invoking user into
