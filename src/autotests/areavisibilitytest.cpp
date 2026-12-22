@@ -4,11 +4,13 @@
 */
 
 #include "../configuredialog/areavisibilitysettingswidget.h"
+#include "../widgets/areashortcuts.h"
 #include "../widgets/sidebarpresentation.h"
 
 #include <KActionCollection>
 #include <KConfigGroup>
 #include <KStandardAction>
+#include <KStandardShortcut>
 #include <KToggleAction>
 #include <KToolBar>
 #include <KXmlGuiWindow>
@@ -83,6 +85,7 @@ public:
             actionCollection()->addAction(QLatin1StringView(name), action);
         }
         statusBar()->show();
+        KMail::AreaShortcuts::assignDefaults(actionCollection());
         createGUI(QStringLiteral(KMMAINWIN_RC_PATH));
         // As KMMainWin does; applying the window settings checks Show Statusbar.
         setStateConfigGroup(u"Main Window"_s);
@@ -169,6 +172,41 @@ private Q_SLOTS:
         window.plugActionList(u"view_account_sections"_s, {account});
         QVERIFY(sections->actions().contains(account));
         QVERIFY(sections->actions().contains(window.actionCollection()->action(u"view_show_unified_section"_s)));
+    }
+
+    void areaActionsHaveDefaultShortcuts()
+    {
+        const auto defaults = KMail::AreaShortcuts::defaults();
+        QCOMPARE(defaults.size(), 7);
+        QSet<QKeySequence> standard;
+        for (int id = KStandardShortcut::AccelNone + 1; id < KStandardShortcut::StandardShortcutCount; ++id) {
+            for (const QKeySequence &sequence : KStandardShortcut::shortcut(static_cast<KStandardShortcut::StandardShortcut>(id))) {
+                standard.insert(sequence);
+            }
+        }
+        QSet<QKeySequence> seen;
+        int digit = Qt::Key_1;
+        for (const auto &entry : defaults) {
+            QCOMPARE(entry.shortcut, QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key(digit++)));
+            QVERIFY2(!seen.contains(entry.shortcut), entry.actionName);
+            QVERIFY2(!standard.contains(entry.shortcut), entry.actionName);
+            seen.insert(entry.shortcut);
+        }
+
+        int version = 0;
+        const QStringList entries = viewMenuEntries(QStringLiteral(KMMAINWIN_RC_PATH), &version);
+        AreaWindow window;
+        for (const auto &entry : defaults) {
+            const QString name = QLatin1StringView(entry.actionName);
+            QVERIFY2(entries.contains(name), entry.actionName);
+            QAction *action = window.actionCollection()->action(name);
+            QVERIFY2(action, entry.actionName);
+            QCOMPARE(window.actionCollection()->defaultShortcut(action), entry.shortcut);
+            QCOMPARE(action->shortcut(), entry.shortcut);
+        }
+        // Show Menubar keeps KDE's standard shortcut.
+        QCOMPARE(window.actionCollection()->action(u"options_show_menubar"_s)->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_M));
+        KMail::AreaShortcuts::assignDefaults(nullptr);
     }
 
     void settingsListAndApplyTheAreas()

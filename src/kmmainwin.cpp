@@ -20,6 +20,7 @@
 #include "kmmainwidget.h"
 #include "tag/tagactionmanager.h"
 #include "util.h"
+#include "widgets/areashortcuts.h"
 #include "widgets/featureworkspacestack.h"
 #include "widgets/maintoolbaractions.h"
 #include "widgets/sidebarpresentation.h"
@@ -166,6 +167,8 @@ KMMainWin::KMMainWin(QWidget *)
     actionCollection()->addAction(QLatin1StringView(KMail::SidebarPresentation::visibilityActionName),
                                   KMail::SidebarPresentation::createVisibilityAction(this));
     setupMainToolBarActions();
+    // Before createGUI(), which applies the shortcuts the user saved over these defaults.
+    KMail::AreaShortcuts::assignDefaults(actionCollection());
     createGUI(u"kmmainwin.rc"_s);
 
     // must be after createGUI, otherwise e.g toolbar settings are not loaded

@@ -19,6 +19,7 @@
 #include "kmundoredomanager.h"
 #include "searchdialog/searchwindowdialog.h"
 #include "util.h"
+#include "widgets/areashortcuts.h"
 #include "widgets/iconnormalizer.h"
 #include "widgets/vacationscriptindicatorwidget.h"
 #include "widgets/zoomlabelwidget.h"
@@ -139,6 +140,7 @@
 #include <KSelectAction>
 #include <KStringHandler>
 #include <KToggleAction>
+#include <KXMLGUIFactory>
 
 #include <QAction>
 #include <QApplication>
@@ -3046,6 +3048,8 @@ void KMMainWidget::setupActions()
             },
             Qt::QueuedConnection);
     });
+    // Kontact's mail part has no KMMainWin to assign these.
+    KMail::AreaShortcuts::assignDefaults(actionCollection());
 
     const QList<int> iconSizes = KMail::FolderIconSize::iconSizes();
     auto iconSizeAction = new KSelectAction(i18nc("@action:inmenu", "Folder Icon Size"), this);
@@ -4448,6 +4452,7 @@ void KMMainWidget::updateFolderSectionActions()
     const bool enabled = mFolderAccordion->isEnabled();
     QList<QAction *> accountActions;
     QHash<QString, QAction *> current;
+    bool added = false;
     for (const auto &section : mFolderAccordion->sections()) {
         if (!section.id.startsWith(u"account:"_s)) {
             const auto name = section.id == QLatin1StringView(KMail::FolderAccordion::unifiedSectionId) ? u"view_show_unified_section"_s
@@ -4461,6 +4466,7 @@ void KMMainWidget::updateFolderSectionActions()
         }
         QAction *action = mAccountSectionActions.take(section.id);
         if (!action) {
+            added = true;
             action = new KToggleAction(this);
             // The collection ID keeps an assigned shortcut with the account across renames.
             actionCollection()->addAction(u"view_show_folder_section_"_s + QString(section.id).replace(u':', u'_'), action);
@@ -4484,6 +4490,10 @@ void KMMainWidget::updateFolderSectionActions()
     if (mGUIClient && mGUIClient->factory()) {
         mGUIClient->unplugActionList(u"view_account_sections"_s);
         mGUIClient->plugActionList(u"view_account_sections"_s, accountActions);
+        if (added) {
+            // Shortcuts the user assigned are applied only to actions that existed when the GUI was built.
+            mGUIClient->factory()->refreshActionProperties();
+        }
     }
 }
 
