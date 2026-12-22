@@ -294,10 +294,12 @@ are planning estimates, not commitments:
            (Impresario #371).
      - [ ] Decide whether to modernize, replace, or drop the inherited Snap
            recipe, and which distribution packages to support.
-     - [ ] Report crashes and opt-in telemetry as Opus MC: set its own crash
-           component name and bug address instead of `kmail2` and
-           `bugs.kde.org`, and give KUserFeedback its own product and server or
-           turn it off. See
+     - [ ] Report crashes and opt-in telemetry as Opus MC. Delivered ([#243]):
+           crash reports name the product `opus-mc` and the project's issue
+           tracker instead of `bugs.kde.org`, keeping the `kmail2` component
+           name that configuration paths derive from. Telemetry is compiled out
+           unless a build supplies its own server, and then reports as Opus MC.
+           Not yet checked with DrKonqi in a real Plasma session. See
            [KDE integration](integrations/kde.md#identity-and-kde-services).
      - [ ] Retire the private-session rollback only after the gates above pass.
   9. [ ] **Global Accounts window** (P2, L; [#57]): provide a dedicated
@@ -2188,3 +2190,4 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#128]: https://github.com/mikepadiernos/opus-mc/issues/128
 [#127]: https://github.com/mikepadiernos/opus-mc/issues/127
 [#224]: https://github.com/mikepadiernos/opus-mc/issues/224
+[#243]: https://github.com/mikepadiernos/opus-mc/issues/243
