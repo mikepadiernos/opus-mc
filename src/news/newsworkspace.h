@@ -12,6 +12,8 @@
 
 #include <QWidget>
 
+#include <memory>
+
 #include <functional>
 
 class KDescendantsProxyModel;
@@ -31,6 +33,7 @@ class Monitor;
 
 namespace KMail
 {
+class NewsPins;
 class FeatureRegistry;
 class NewsArticleBrowser;
 class NewsArticleFilterModel;
@@ -87,6 +90,10 @@ private:
 
     void setupModels();
     void setupWidgets();
+    /** Lists the pinned feeds under All Unread and Starred, keeping the current choice. */
+    void updatePinnedFeeds();
+    void schedulePinnedFeedsUpdate();
+    void showPinnedFeedMenu(const QPoint &position);
     /** Adds the article list's display options to @p menu and applies the saved choices. */
     void setupListOptions(QMenu *menu);
     void ensureResourceInstance();
@@ -135,6 +142,8 @@ private:
 
     KMessageWidget *mMessage = nullptr;
     QListWidget *mShortcuts = nullptr;
+    std::unique_ptr<NewsPins> mPins;
+    bool mPinnedFeedsUpdateScheduled = false;
     QTreeView *mFeedTree = nullptr;
     QListView *mArticleList = nullptr;
     NewsArticleBrowser *mReader = nullptr;
