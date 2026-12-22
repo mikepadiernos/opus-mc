@@ -18,6 +18,9 @@
  * dispatcher, checks that the message is still waiting and the server has not
  * received it, brings the dispatcher back online, and checks that the message
  * was sent and left the outbox.
+ *
+ * It also checks the Bcc safety gate (#265): a Bcc recipient receives the
+ * message, the copy on the wire has no Bcc header, and the Sent copy keeps it.
  */
 
 #include <Akonadi/AddressAttribute>
@@ -25,6 +28,7 @@
 #include <Akonadi/AgentInstanceCreateJob>
 #include <Akonadi/AgentManager>
 #include <Akonadi/ItemFetchJob>
+#include <Akonadi/ItemFetchScope>
 #include <Akonadi/MessageQueueJob>
 #include <Akonadi/SentBehaviourAttribute>
 #include <Akonadi/ServerManager>
@@ -40,12 +44,16 @@
 #include <QApplication>
 #include <QDBusConnection>
 #include <QDateTime>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QTest>
 #include <QTimer>
 #include <QUrlQuery>
 
+#include <algorithm>
 #include <utility>
 
 using namespace Qt::Literals::StringLiterals;
@@ -74,13 +82,9 @@ public Q_SLOTS:
     }
 };
 
-/** Returns what Mailpit's search API answers for messages with @p subject. */
-QByteArray mailpitSearch(QNetworkAccessManager &network, const QUrl &base, const QString &subject)
+/** Returns the body of a GET request to @p url, or nothing on failure. */
+QByteArray httpGet(QNetworkAccessManager &network, const QUrl &url)
 {
-    QUrl url = base.resolved(QUrl(u"api/v1/search"_s));
-    QUrlQuery query;
-    query.addQueryItem(u"query"_s, u"subject:\"%1\""_s.arg(subject));
-    url.setQuery(query);
     QNetworkReply *reply = network.get(QNetworkRequest(url));
     QEventLoop loop;
     QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
@@ -89,6 +93,37 @@ QByteArray mailpitSearch(QNetworkAccessManager &network, const QUrl &base, const
     const QByteArray body = reply->isFinished() ? reply->readAll() : QByteArray();
     reply->deleteLater();
     return body;
+}
+
+/**
+ * Returns the header block of a message as the sender sent it, lowercased:
+ * without the trace headers Mailpit adds in front, which include a Bcc line of
+ * its own that lists the envelope recipients missing from To and Cc.
+ */
+QByteArray sentHeaders(const QByteArray &raw)
+{
+    QByteArray message = raw;
+    message.replace("\r\n", "\n");
+    const QByteArray headers = message.left(message.indexOf("\n\n") + 1);
+    QList<QByteArray> lines = headers.split('\n');
+    while (!lines.isEmpty()) {
+        const QByteArray line = lines.constFirst().toLower();
+        if (!(line.startsWith("bcc:") || line.startsWith("return-path:") || line.startsWith("received:") || line.startsWith(' ') || line.startsWith('\t'))) {
+            break;
+        }
+        lines.removeFirst();
+    }
+    return '\n' + lines.join('\n').toLower();
+}
+
+/** Returns what Mailpit's search API answers for messages with @p subject. */
+QByteArray mailpitSearch(QNetworkAccessManager &network, const QUrl &base, const QString &subject)
+{
+    QUrl url = base.resolved(QUrl(u"api/v1/search"_s));
+    QUrlQuery query;
+    query.addQueryItem(u"query"_s, u"subject:\"%1\""_s.arg(subject));
+    url.setQuery(query);
+    return httpGet(network, url);
 }
 } // namespace
 
@@ -109,6 +144,21 @@ private:
     bool serverReceived()
     {
         return mailpitSearch(mNetwork, mMailpit, mSubject).contains(mSubject.toUtf8());
+    }
+
+    /** Whether @p collection holds a message with @p subject whose raw data contains @p text. */
+    bool holds(const Akonadi::Collection &collection, const QString &subject, const QByteArray &text)
+    {
+        auto fetch = new Akonadi::ItemFetchJob(collection, this);
+        fetch->fetchScope().fetchFullPayload(true);
+        if (!fetch->exec()) {
+            return false;
+        }
+        const auto items = fetch->items();
+        return std::any_of(items.cbegin(), items.cend(), [&](const Akonadi::Item &item) {
+            const QByteArray data = item.payloadData();
+            return data.contains(subject.toUtf8()) && data.contains(text);
+        });
     }
 
     int waitingInOutbox()
@@ -194,6 +244,50 @@ private Q_SLOTS:
         QTRY_COMPARE_WITH_TIMEOUT(waitingInOutbox(), 0, timeoutMs);
         // Filters ran before sending (8, BeforeOutbound) and after it (2, Outbound).
         QCOMPARE(mFilterAgent.filterSets, (QList<int>{8, 2}));
+    }
+
+    void bccLeavesTheWireCopyButStaysInSent()
+    {
+        mDispatcher.setIsOnline(true);
+        QTRY_VERIFY_WITH_TIMEOUT(Akonadi::AgentManager::self()->instance(mDispatcher.identifier()).isOnline(), 30000);
+        auto request = new Akonadi::SpecialMailCollectionsRequestJob(this);
+        request->requestDefaultCollection(Akonadi::SpecialMailCollections::SentMail);
+        AKVERIFYEXEC(request);
+        const Akonadi::Collection sent = Akonadi::SpecialMailCollections::self()->defaultCollection(Akonadi::SpecialMailCollections::SentMail);
+        QVERIFY(sent.isValid());
+
+        // As the composer queues it: the Bcc header in the message, the address in the envelope.
+        const QString subject = u"Bcc check "_s + QString::number(QDateTime::currentMSecsSinceEpoch());
+        MessagePtr message(new KMime::Message);
+        const QString raw =
+            u"From: Alice Example <alice@example.test>\nTo: bob@example.test\nBcc: carol@example.test\nSubject: %1\nDate: %2\n"
+            u"Message-ID: <%3@opus.test>\n\nBcc fixture.\n"_s.arg(subject,
+                                                                  QDateTime::currentDateTimeUtc().toString(Qt::RFC2822Date),
+                                                                  QString::number(QDateTime::currentMSecsSinceEpoch()));
+        message->setContent(raw.toUtf8());
+        message->parse();
+        auto queue = new Akonadi::MessageQueueJob(this);
+        queue->setMessage(message);
+        queue->transportAttribute().setTransportId(mTransportId);
+        queue->addressAttribute().setFrom(u"alice@example.test"_s);
+        queue->addressAttribute().setTo({u"bob@example.test"_s});
+        queue->addressAttribute().setBcc({u"carol@example.test"_s});
+        queue->sentBehaviourAttribute().setSentBehaviour(Akonadi::SentBehaviourAttribute::MoveToDefaultSentCollection);
+        AKVERIFYEXEC(queue);
+
+        // Delivered to the Bcc recipient, with no Bcc header on the wire.
+        QByteArray found;
+        QTRY_VERIFY_WITH_TIMEOUT((found = mailpitSearch(mNetwork, mMailpit, subject)).contains(subject.toUtf8()), timeoutMs);
+        const QJsonArray messages = QJsonDocument::fromJson(found).object().value("messages"_L1).toArray();
+        QCOMPARE(messages.size(), 1);
+        const QJsonObject summary = messages.at(0).toObject();
+        QVERIFY2(QJsonDocument(summary.value("Bcc"_L1).toArray()).toJson().contains("carol@example.test"), found.constData());
+        const QByteArray wire = httpGet(mNetwork, mMailpit.resolved(QUrl(u"api/v1/message/%1/raw"_s.arg(summary.value("ID"_L1).toString()))));
+        QVERIFY(wire.contains(subject.toUtf8()));
+        QVERIFY2(!sentHeaders(wire).contains("\nbcc:"), wire.constData());
+
+        // The Sent copy keeps it, for the sender's own record.
+        QTRY_VERIFY_WITH_TIMEOUT(holds(sent, subject, "Bcc: carol@example.test"), timeoutMs);
     }
 };
 
