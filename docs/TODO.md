@@ -137,10 +137,15 @@ authoritative for fork issue status.
   IMAP resource against the local Dovecot server, and changes made offline (a
   flag and a new message) reach the server only after reconnecting. The IMAP
   resource caches all mail locally by default (`DisconnectedModeEnabled`).
-  News sources follow the same pattern (#189).
-- **Remaining work:** The same check for calendars, tasks, and contacts with the
-  DAV resource against the local Radicale server, and mail composed offline
-  waiting in the outbox until the connection returns.
+  Calendars and contacts pass: `davofflinescenariotest` runs KDE's DAV resource
+  against the local Radicale server, and an event changed, a contact added, and
+  a contact deleted offline reach the server only after reconnecting. News
+  sources follow the same pattern (#189).
+- **Remaining work:** The DAV resource downloads only events from the last
+  three months by default (`limitSyncRange`), so older events are not available
+  offline until the range is widened. Mail composed offline must still be
+  checked waiting in the outbox until the connection returns, and conflicts
+  reported on reconnect.
 - **Verify:** In a Plasma session, also confirm the desktop path: the IMAP
   resource rereads its password from the wallet when it reconnects, and the
   folder list shows the account as offline meanwhile.
