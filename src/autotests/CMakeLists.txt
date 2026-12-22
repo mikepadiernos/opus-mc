@@ -607,3 +607,14 @@ target_link_libraries(
 )
 add_test(NAME messagelistselectiontest COMMAND messagelistselectiontest)
 ecm_mark_as_test(messagelistselectiontest)
+
+add_executable(aboutdatatest aboutdatatest.cpp)
+target_link_libraries(
+    aboutdatatest
+    Qt::Test
+    KF6::CoreAddons
+    KF6::I18n
+    kmailprivate
+)
+add_test(NAME aboutdatatest COMMAND aboutdatatest)
+ecm_mark_as_test(aboutdatatest)
