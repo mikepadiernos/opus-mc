@@ -273,6 +273,7 @@ private:
     KMAIL_NO_EXPORT void slotStartCheckMail();
     KMAIL_NO_EXPORT void slotEndCheckMail();
     KMAIL_NO_EXPORT void restoreCollectionFolderViewConfig();
+    KMAIL_NO_EXPORT void applyFolderIconSize();
     /** Update message actions */
     KMAIL_NO_EXPORT void updateMessageActions(bool fast = false);
     KMAIL_NO_EXPORT void updateMessageActionsDelayed();
