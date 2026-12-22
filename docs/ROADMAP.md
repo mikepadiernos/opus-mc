@@ -230,7 +230,8 @@ are planning estimates, not commitments:
      - Gate feature-only dependencies, adapters, UI, handlers, and startup jobs,
        not just their visible controls.
      - Handle disabling and re-enabling a feature with dirty state or pending
-       writes.
+       writes (done in [#59]: a disable hides the workspace without discarding
+       it, and writes go through Akonadi).
   7. **Miller/Yazi-style column navigation** (P1, L): provide one shared
      column-navigation framework, built on the action and focus contracts above,
      for every feature's navigation. Mail uses it first (primary unified
