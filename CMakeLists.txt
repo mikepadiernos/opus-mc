@@ -411,19 +411,26 @@ endif()
 ecm_set_disabled_deprecation_versions(QT 6.12.0
     KF 6.33.0
 )
-find_package(KF6UserFeedback ${KF_MIN_VERSION} CONFIG)
-set_package_properties(
-    KF6UserFeedback
-    PROPERTIES
-        DESCRIPTION
-            "User Feedback lib"
-        TYPE
-            OPTIONAL
-        PURPOSE
-            "Allow to send Telemetry Information (optional)."
-)
-
-if(TARGET KF6::UserFeedbackWidgets)
+# Telemetry is off unless a build supplies Opus MC's own KUserFeedback server,
+# so the inherited provider never reports to KDE's server as KMail.
+option(OPUS_MC_WITH_TELEMETRY "Offer opt-in KUserFeedback telemetry sent to OPUS_MC_TELEMETRY_SERVER" OFF)
+set(OPUS_MC_TELEMETRY_SERVER "" CACHE STRING "Opus MC's own KUserFeedback server (https:// URL)")
+if(OPUS_MC_WITH_TELEMETRY)
+    if(NOT OPUS_MC_TELEMETRY_SERVER MATCHES "^https://")
+        message(FATAL_ERROR "OPUS_MC_WITH_TELEMETRY needs OPUS_MC_TELEMETRY_SERVER set to an https:// URL.")
+    endif()
+    if(OPUS_MC_TELEMETRY_SERVER MATCHES "^https://([^/]*\\.)?kde\\.org(/|$)")
+        message(FATAL_ERROR "OPUS_MC_TELEMETRY_SERVER must be Opus MC's own server, not KDE's.")
+    endif()
+    find_package(KF6UserFeedback ${KF_MIN_VERSION} CONFIG REQUIRED)
+    set_package_properties(
+        KF6UserFeedback
+        PROPERTIES
+            DESCRIPTION
+                "User Feedback lib"
+            PURPOSE
+                "Opt-in telemetry sent to OPUS_MC_TELEMETRY_SERVER."
+    )
     set(KMAIL_WITH_KUSERFEEDBACK true)
 endif()
 
