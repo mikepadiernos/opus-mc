@@ -411,6 +411,9 @@ void KMMainWin::showAccountsWindow()
     if (!mAccountsWindow) {
         mAccountsWindow = new KMail::AccountsWindow(mFeatureRegistry, mKMMainWidget->accountColors(), this);
         mAccountsWindow->setAttribute(Qt::WA_DeleteOnClose);
+        connect(mAccountsWindow, &KMail::AccountsWindow::mailAccountRequested, mAccountsWindow, [window = mAccountsWindow.data()]() {
+            KMail::Util::executeAccountWizard(window);
+        });
     }
     mAccountsWindow->show();
     mAccountsWindow->raise();

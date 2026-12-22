@@ -105,7 +105,24 @@ AccountListModel::Actions AccountListModel::availableActions(const AccountRecord
     if (record.configurable) {
         actions |= Action::Configure;
     }
+    if (!record.essential) {
+        actions |= Action::Remove;
+    }
     return actions;
+}
+
+QString AccountListModel::removalQuestion(const AccountRecord &record)
+{
+    const QList<Feature> areas = areasFor(record.mimeTypes);
+    QStringList names;
+    for (const Feature area : areas) {
+        names.append(MainToolBarActions::featureName(area));
+    }
+    return i18nc("@info %1 is an account name, %2 the areas it serves, such as Mail, Calendar",
+                 "Remove the account %1 (%2) from Opus MC? Its copy on this computer is deleted, including changes made offline that have not "
+                 "been sent yet. Nothing on the server is changed.",
+                 record.name,
+                 names.join(i18nc("@item separator between area names", ", ")));
 }
 
 QString AccountListModel::toggleOnlineText(const AccountRecord &record)

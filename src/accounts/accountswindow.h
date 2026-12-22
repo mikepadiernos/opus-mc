@@ -45,6 +45,10 @@ public:
 
     [[nodiscard]] static AccountRecord recordFor(const Akonadi::AgentInstance &instance);
 
+Q_SIGNALS:
+    /** Asks for the mail account wizard, which the main window runs. */
+    void mailAccountRequested();
+
 private:
     void loadAccounts();
     void updateAccount(const Akonadi::AgentInstance &instance);
@@ -59,6 +63,8 @@ private:
     void syncCurrentAccount();
     void toggleCurrentAccountOnline();
     void configureCurrentAccount();
+    void addOtherAccount();
+    void removeCurrentAccount();
     void updateAccountColor(const QString &identifier);
 
     FeatureRegistry *const mFeatures;
@@ -71,6 +77,7 @@ private:
     QAction *const mSyncAction;
     QAction *const mToggleOnlineAction;
     QAction *const mConfigureAction;
+    QAction *const mRemoveAction;
     QAction *const mColorAction;
     AccountColors *const mColors;
     /** The account mOfflineLimitMessage is about. */

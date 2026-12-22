@@ -10,15 +10,21 @@
 #include "features/featureregistry.h"
 
 #include <Akonadi/AgentConfigurationDialog>
+#include <Akonadi/AgentFilterProxyModel>
 #include <Akonadi/AgentInstance>
+#include <Akonadi/AgentInstanceCreateJob>
 #include <Akonadi/AgentManager>
 #include <Akonadi/AgentType>
+#include <Akonadi/AgentTypeDialog>
 #include <Akonadi/ServerManager>
+#include <Akonadi/SpecialMailCollections>
 
 #include <KConfigGroup>
 #include <KLocalizedString>
+#include <KMessageBox>
 #include <KMessageWidget>
 #include <KSharedConfig>
+#include <KStandardGuiItem>
 #include <KWindowConfig>
 
 #include <QAction>
@@ -74,6 +80,7 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     , mSyncAction(new QAction(QIcon::fromTheme(u"view-refresh-symbolic"_s), i18nc("@action:button", "Sync Now"), this))
     , mToggleOnlineAction(new QAction(this))
     , mConfigureAction(new QAction(QIcon::fromTheme(u"configure-symbolic"_s), i18nc("@action:button", "Settings…"), this))
+    , mRemoveAction(new QAction(QIcon::fromTheme(u"list-remove-symbolic"_s), i18nc("@action:button", "Remove…"), this))
     , mColorAction(new QAction(QIcon::fromTheme(u"color-management-symbolic"_s), i18nc("@action:button account color", "Color"), this))
     , mColors(colors)
 {
@@ -112,6 +119,9 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     connect(mSyncAction, &QAction::triggered, this, &AccountsWindow::syncCurrentAccount);
     connect(mToggleOnlineAction, &QAction::triggered, this, &AccountsWindow::toggleCurrentAccountOnline);
     connect(mConfigureAction, &QAction::triggered, this, &AccountsWindow::configureCurrentAccount);
+    mRemoveAction->setObjectName(u"removeAccount"_s);
+    mRemoveAction->setToolTip(i18nc("@info:tooltip", "Remove the account and its copy on this computer; the server is not changed"));
+    connect(mRemoveAction, &QAction::triggered, this, &AccountsWindow::removeCurrentAccount);
     // The color choices of the current account, built when the menu opens.
     mColorAction->setObjectName(u"accountColor"_s);
     mColorAction->setToolTip(i18nc("@info:tooltip", "Choose the color of the account's header in the folder list"));
@@ -125,8 +135,21 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     });
     mColorAction->setVisible(mColors != nullptr);
 
+    // Adding: the inherited mail account wizard, or any resource that serves an area.
+    auto addButton = new QToolButton(this);
+    addButton->setObjectName(u"addAccount"_s);
+    addButton->setIcon(QIcon::fromTheme(u"list-add-symbolic"_s));
+    addButton->setText(i18nc("@action:button", "Add Account"));
+    addButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    addButton->setPopupMode(QToolButton::InstantPopup);
+    auto addMenu = new QMenu(addButton);
+    addMenu->addAction(QIcon::fromTheme(u"mail-message-new-symbolic"_s), i18nc("@action:inmenu", "Mail Account…"), this, &AccountsWindow::mailAccountRequested);
+    addMenu->addAction(QIcon::fromTheme(u"list-add-symbolic"_s), i18nc("@action:inmenu", "Other Account…"), this, &AccountsWindow::addOtherAccount);
+    addButton->setMenu(addMenu);
+
     auto actionRow = new QHBoxLayout;
-    for (QAction *action : {mSyncAction, mToggleOnlineAction, mConfigureAction, mColorAction}) {
+    actionRow->addWidget(addButton);
+    for (QAction *action : {mSyncAction, mToggleOnlineAction, mConfigureAction, mColorAction, mRemoveAction}) {
         auto button = new QToolButton(this);
         button->setDefaultAction(action);
         button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -217,6 +240,11 @@ AccountRecord AccountsWindow::recordFor(const Akonadi::AgentInstance &instance)
     record.mimeTypes = instance.type().mimeTypes();
     record.online = instance.isOnline();
     record.configurable = !instance.type().capabilities().contains(u"NoConfig"_s);
+    // Local Folders holds the outbox, drafts, and sent mail; Local Feeds is the default news source.
+    const auto *specialCollections = Akonadi::SpecialMailCollections::self();
+    record.essential = (specialCollections->hasDefaultCollection(Akonadi::SpecialMailCollections::Root)
+                        && specialCollections->defaultCollection(Akonadi::SpecialMailCollections::Root).resource() == instance.identifier())
+        || instance.type().identifier() == "akonadi_opusmc_feed_resource"_L1;
     record.statusMessage = instance.statusMessage();
     switch (instance.status()) {
     case Akonadi::AgentInstance::Idle:
@@ -383,7 +411,7 @@ void AccountsWindow::updateAccountActions()
 {
     const int row = mModel->rowOf(currentAccount());
     if (row < 0) {
-        for (QAction *action : {mSyncAction, mToggleOnlineAction, mConfigureAction, mColorAction}) {
+        for (QAction *action : {mSyncAction, mToggleOnlineAction, mConfigureAction, mColorAction, mRemoveAction}) {
             action->setEnabled(false);
         }
         mToggleOnlineAction->setText(i18nc("@action:button", "Work Offline"));
@@ -395,6 +423,9 @@ void AccountsWindow::updateAccountActions()
     mSyncAction->setEnabled(actions.testFlag(AccountListModel::Action::Sync));
     mToggleOnlineAction->setEnabled(actions.testFlag(AccountListModel::Action::ToggleOnline));
     mConfigureAction->setEnabled(actions.testFlag(AccountListModel::Action::Configure));
+    mRemoveAction->setEnabled(actions.testFlag(AccountListModel::Action::Remove));
+    mRemoveAction->setToolTip(record.essential ? i18nc("@info:tooltip", "Opus MC needs this account, so it cannot be removed")
+                                               : i18nc("@info:tooltip", "Remove the account and its copy on this computer; the server is not changed"));
     mColorAction->setEnabled(true);
     mToggleOnlineAction->setText(AccountListModel::toggleOnlineText(record));
     mToggleOnlineAction->setIcon(QIcon::fromTheme(record.online ? u"network-disconnect-symbolic"_s : u"network-connect-symbolic"_s));
@@ -430,6 +461,63 @@ void AccountsWindow::configureCurrentAccount()
     QPointer<Akonadi::AgentConfigurationDialog> dialog = new Akonadi::AgentConfigurationDialog(Akonadi::AgentManager::self()->instance(identifier), this);
     dialog->exec();
     delete dialog;
+}
+
+void AccountsWindow::addOtherAccount()
+{
+    QPointer<Akonadi::AgentTypeDialog> dialog = new Akonadi::AgentTypeDialog(this);
+    dialog->setWindowTitle(i18nc("@title:window", "Add Account"));
+    dialog->agentFilterProxyModel()->addCapabilityFilter(u"Resource"_s);
+    for (const auto &mimeType : {u"message/rfc822"_s,
+                                 u"text/calendar"_s,
+                                 u"application/x-vnd.akonadi.calendar.event"_s,
+                                 u"application/x-vnd.akonadi.calendar.todo"_s,
+                                 u"text/directory"_s,
+                                 u"application/x-vnd.opus-mc.feed-article"_s,
+                                 u"text/x-vnd.akonadi.note"_s}) {
+        dialog->agentFilterProxyModel()->addMimeTypeFilter(mimeType);
+    }
+    if (dialog->exec() != QDialog::Accepted || !dialog) {
+        delete dialog;
+        return;
+    }
+    const Akonadi::AgentType type = dialog->agentType();
+    delete dialog;
+    if (!type.isValid()) {
+        return;
+    }
+    // Creates the account and opens its own settings; the list shows it when it appears.
+    auto create = new Akonadi::AgentInstanceCreateJob(type, this);
+    create->configure(this);
+    connect(create, &KJob::result, this, [this, create]() {
+        if (create->error()) {
+            KMessageBox::error(this, create->errorString(), i18nc("@title:window", "Cannot Add the Account"));
+        }
+    });
+    create->start();
+}
+
+void AccountsWindow::removeCurrentAccount()
+{
+    const int row = mModel->rowOf(currentAccount());
+    if (row < 0) {
+        return;
+    }
+    const AccountRecord record = mModel->accountAt(row);
+    if (!AccountListModel::availableActions(record).testFlag(AccountListModel::Action::Remove)) {
+        return;
+    }
+    if (KMessageBox::warningContinueCancel(this,
+                                           AccountListModel::removalQuestion(record),
+                                           i18nc("@title:window", "Remove Account"),
+                                           KStandardGuiItem::remove(),
+                                           KStandardGuiItem::cancel(),
+                                           QString(),
+                                           KMessageBox::Dangerous)
+        != KMessageBox::Continue) {
+        return;
+    }
+    Akonadi::AgentManager::self()->removeInstance(Akonadi::AgentManager::self()->instance(record.identifier));
 }
 
 #include "moc_accountswindow.cpp"
