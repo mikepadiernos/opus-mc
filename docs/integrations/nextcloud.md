@@ -112,7 +112,10 @@ milestone.
   [offline scenario](../philosophy/scope.md#offline-scenario): it declares that
   it needs the network, keeps every article locally, and replays changes made
   offline in order. Its isolated Akonadi test runs it against an in-process News
-  server.
+  server. `akonadi-sqlite-nextcloudnewsresourcelivetest` is an opt-in, read-only
+  check of the resource against a real server with the same variables as the
+  client's live check: it mirrors every feed and compares one feed's unread
+  count with the server's. It has not been run yet.
 - **Mail** (IMAP and SMTP; M01): Nextcloud's Mail app is a web client, and
   mailboxes stay on an IMAP server. Opus MC keeps its own IMAP and SMTP
   accounts. Nextcloud adds contacts for completion, calendars for invitations,

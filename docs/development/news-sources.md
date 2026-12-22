@@ -48,7 +48,9 @@ this contract appears in it as a section of its own ([#186]).
   While offline, reading, starring, subscribing, renaming, moving, and deleting
   still apply locally at once and are recorded; when the connection returns, the
   source sends the recorded changes in order, then updates. This is the
-  [offline scenario](../philosophy/scope.md#offline-scenario).
+  [offline scenario](../philosophy/scope.md#offline-scenario). The feed tree
+  marks a source "(offline)" or "(needs attention)" from its resource's online
+  state and status ([#224]), so the user knows changes are waiting.
 
 The shared pieces, `FeedAttribute`, the article type, and its payload, are in
 `agents/feedresource` (`opusmcfeedcore`), which every source links.
@@ -70,3 +72,4 @@ The shared pieces, `FeedAttribute`, the article type, and its payload, are in
 [#186]: https://github.com/mikepadiernos/opus-mc/issues/186
 [#57]: https://github.com/mikepadiernos/opus-mc/issues/57
 [#189]: https://github.com/mikepadiernos/opus-mc/issues/189
+[#224]: https://github.com/mikepadiernos/opus-mc/issues/224

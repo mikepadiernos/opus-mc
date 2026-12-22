@@ -225,6 +225,12 @@ selected; folder preferences take precedence over the global setting. Switching
 tabs keeps their order and does not save a new default. Opening another message
 returns to its default. Messages with a calendar part also offer **Calendar**.
 
+When a message has no HTML part, the **HTML** tab is hidden and only
+**Plain Text** (and **Calendar**, if present) is shown. This is on by default.
+To keep the **HTML** tab for every message, turn off **Hide the HTML tab for
+plain-text messages** in **Settings > Appearance > Layout**, in the Reader
+section. Messages that may gain HTML after decryption keep the tab.
+
 The tabs use flat, centered labels with a darkened theme accent in dark themes,
 and native styling in light or high-contrast themes. They support keyboard
 navigation and do not enable loading external references when switching formats.
@@ -268,9 +274,38 @@ open at a time. Focus a header and press **Enter** or **Space** to open or close
 it. Reorder accounts by dragging an account header onto another, with
 **Alt+Up/Down**, or with **Move Account Up/Down** in the header's context menu.
 Disable **View > Accordion Folder List** to return to the Classic folder tree;
-the choice is saved. **View > Show Local Folder Section** hides Local Folders in
-accordion mode. See the
-[folder accordion implementation](../../src/widgets/folderaccordion.cpp).
+the choice is saved. **View > Folder Sections** shows or hides **Unified
+Mailboxes**, **Snoozed**, **Local Folders**, and each account section in
+accordion mode; hiding the open section opens the next shown one. Hidden
+sections keep their mail, folders, and counts, and stay hidden after a restart.
+See the [folder accordion implementation](../../src/widgets/folderaccordion.cpp).
+
+### Showing and hiding main window areas
+
+The **View** menu shows or hides the **Menubar**, the **Main Toolbar** (the
+sidebar), the **Folder List** with any favourite folders, the **Message
+Preview**, and the **Statusbar**; every area is shown by default and choices
+survive a restart. Hiding the message preview sets **Settings > Configure
+KMail… > Appearance > Layout > Message preview pane** to hidden, and showing it
+again restores the position it had. The same page's **Show** group lists the
+menu bar, main toolbar, folder list, status bar, and folder sections, applied on
+**Apply** or **OK**. With the menu bar hidden, use the hamburger menu or
+**Ctrl+M** to show it again.
+
+| Area | Default shortcut |
+| --- | --- |
+| Main toolbar (sidebar) | Ctrl+Alt+1 |
+| Folder list | Ctrl+Alt+2 |
+| Message preview | Ctrl+Alt+3 |
+| Status bar | Ctrl+Alt+4 |
+| Unified Mailboxes section | Ctrl+Alt+5 |
+| Snoozed section | Ctrl+Alt+6 |
+| Local Folders section | Ctrl+Alt+7 |
+| Menu bar | Ctrl+M |
+
+Each shortcut shows a hidden area or hides a shown one. Change them, or give an
+account section its own shortcut, in **Settings > Configure Keyboard
+Shortcuts…**.
 
 ### Main toolbar
 
@@ -293,17 +328,27 @@ by default; add them back with **Settings > Configure Toolbars…**. See the
 
 **Settings > Configure KMail… > Appearance > Layout > Sidebar** sets the
 toolbar's icon size (16 to 64 px), **Show labels beside icons**, and **Restore
-Default** (32 px icons without labels). Changes survive a restart; the toolbar's
+Default** (22 px icons without labels). Changes survive a restart; the toolbar's
 position is not changed. See the
 [sidebar settings](../../src/configuredialog/sidebarsettingswidget.cpp).
 
-The Settings window's page list shows small symbolic icons without names by
-default; hover over an icon to see the page name. Right-click the list, or use
-**Appearance > Layout > Settings Sidebar**, to choose 16, 22, or 32 px icons,
-show names beside the icons, or switch to the **Classic page list** with large
-icons and names below them. **Restore Default** returns to 16 px icons without
-names. Changing the list keeps the open page, the search text, and unsaved
-changes, and right-clicking a page does not open it. See the
+Icons of the same size are drawn at the same visible size, whichever icon theme
+draws them, so a toolbar's icons line up even where the theme draws some of
+them larger. **Settings > Configure KMail… > Appearance > Layout > Icons**
+turns this off with **Normalize icon sizes**, so every icon is drawn at its
+native size, or limits it to the main toolbar and sidebar, other toolbars, the
+status bar, menus, the folder list, the Settings page list, or everywhere else.
+The message list's own icons are not changed. See the
+[icon settings](../../src/configuredialog/iconnormalizationsettingswidget.cpp).
+
+The Settings window's page list shows small symbolic icons with each page's
+name beside its icon by default. Right-click the list, or use **Appearance >
+Layout > Settings Sidebar**, to choose 16, 22, or 32 px icons, hide the names
+(each name then shows as a tooltip), or switch to the **Classic page list**
+with large icons and names below them. **Restore Default** returns to 16 px
+icons with names beside them. Changing the list keeps the open page, the
+search text, and unsaved changes, and right-clicking a page does not open
+it. See the
 [page list](../../src/configuredialog/settingspagelist.cpp).
 
 ## Troubleshooting

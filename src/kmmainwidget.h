@@ -21,6 +21,7 @@
 #include <KXMLGUIClient>
 #include <MailCommon/FolderSettings>
 #include <MessageList/View>
+#include <QHash>
 #include <QPointer>
 #include <QTimer>
 
@@ -185,6 +186,13 @@ public:
 
     void clearPluginActions();
 
+    /**
+     * Updates the View > Folder Sections actions from the folder accordion and
+     * plugs the account sections into the menu again, also after the GUI is
+     * rebuilt.
+     */
+    void updateFolderSectionActions();
+
     void replyMessageTo(const Akonadi::Item &item, bool replyToAll);
 
     void replyMessage(const Akonadi::Item &item,
@@ -222,6 +230,14 @@ protected:
     void showEvent(QShowEvent *event) override;
 
 private:
+    /** Shows or hides the folder list and favourite folders, as View > Show Folder List chooses. */
+    KMAIL_NO_EXPORT void applyFolderListVisibility();
+    /**
+     * Shows the message preview in its last shown position, or hides it, by
+     * changing the Message preview pane setting, and lays out every main
+     * window again.
+     */
+    KMAIL_NO_EXPORT void setMessagePreviewShown(bool shown);
     KMAIL_NO_EXPORT void assignLoadExternalReference();
     KMAIL_NO_EXPORT KMail::MessageActions *messageActions() const;
 
@@ -257,6 +273,7 @@ private:
     KMAIL_NO_EXPORT void slotStartCheckMail();
     KMAIL_NO_EXPORT void slotEndCheckMail();
     KMAIL_NO_EXPORT void restoreCollectionFolderViewConfig();
+    KMAIL_NO_EXPORT void applyFolderIconSize();
     /** Update message actions */
     KMAIL_NO_EXPORT void updateMessageActions(bool fast = false);
     KMAIL_NO_EXPORT void updateMessageActionsDelayed();
@@ -633,6 +650,8 @@ private:
 
     MailCommon::FolderTreeWidget *mFolderTreeWidget = nullptr;
     KMail::FolderAccordion *mFolderAccordion = nullptr;
+    /** View > Folder Sections actions of account sections, keyed by section identifier. */
+    QHash<QString, QAction *> mAccountSectionActions;
 
     KMail::VacationScriptIndicatorWidget *mVacationScriptIndicator = nullptr;
     bool mVacationIndicatorActive = false;

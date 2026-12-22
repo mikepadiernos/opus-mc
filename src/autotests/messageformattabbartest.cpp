@@ -22,6 +22,9 @@ private Q_SLOTS:
     void defaultChangeReordersTabs();
     void darkAccentIsFlatAndTracksSelection();
     void rightToLeftKeepsDefaultAtLeadingEdge();
+    void hiddenHtmlTabLeavesPlainTextOnly();
+    void hiddenHtmlTabKeepsCalendar();
+    void showingHtmlTabRestoresIt();
 };
 
 void MessageFormatTabBarTest::defaults_data()
@@ -147,6 +150,40 @@ void MessageFormatTabBarTest::rightToLeftKeepsDefaultAtLeadingEdge()
     QTest::keyClick(&tabs, Qt::Key_Left);
     QCOMPARE(spy.count(), 1);
     QCOMPARE(spy.at(0).at(0).value<MessageFormatTabBar::Format>(), MessageFormatTabBar::PlainText);
+}
+
+void MessageFormatTabBarTest::hiddenHtmlTabLeavesPlainTextOnly()
+{
+    MessageFormatTabBar tabs;
+    tabs.setFormats(false, MessageFormatTabBar::PlainText, false, false);
+    QCOMPARE(tabs.count(), 1);
+    QCOMPARE(tabs.tabData(0).value<MessageFormatTabBar::Format>(), MessageFormatTabBar::PlainText);
+    QCOMPARE(tabs.currentIndex(), 0);
+    tabs.setFormats(true, MessageFormatTabBar::PlainText, false, false);
+    QCOMPARE(tabs.count(), 1);
+    QCOMPARE(tabs.tabData(0).value<MessageFormatTabBar::Format>(), MessageFormatTabBar::PlainText);
+    QCOMPARE(tabs.currentIndex(), 0);
+}
+
+void MessageFormatTabBarTest::hiddenHtmlTabKeepsCalendar()
+{
+    MessageFormatTabBar tabs;
+    tabs.setFormats(false, MessageFormatTabBar::Calendar, true, false);
+    QCOMPARE(tabs.count(), 2);
+    QCOMPARE(tabs.tabData(0).value<MessageFormatTabBar::Format>(), MessageFormatTabBar::PlainText);
+    QCOMPARE(tabs.tabData(1).value<MessageFormatTabBar::Format>(), MessageFormatTabBar::Calendar);
+    QCOMPARE(tabs.currentIndex(), 1);
+}
+
+void MessageFormatTabBarTest::showingHtmlTabRestoresIt()
+{
+    MessageFormatTabBar tabs;
+    tabs.setFormats(false, MessageFormatTabBar::PlainText, false, false);
+    QCOMPARE(tabs.count(), 1);
+    tabs.setFormats(false, MessageFormatTabBar::Html);
+    QCOMPARE(tabs.count(), 2);
+    QCOMPARE(tabs.tabData(1).value<MessageFormatTabBar::Format>(), MessageFormatTabBar::Html);
+    QCOMPARE(tabs.currentIndex(), 1);
 }
 
 QTEST_MAIN(MessageFormatTabBarTest)

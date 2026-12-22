@@ -71,6 +71,23 @@ public:
     QVariant data(const QModelIndex &index, int role) const override
     {
         const auto collection = QIdentityProxyModel::data(index, Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+        if (!index.parent().isValid() && (role == Qt::DisplayRole || role == Qt::DecorationRole || role == Qt::ToolTipRole)) {
+            // A source: say when it is offline or needs attention.
+            const Akonadi::AgentInstance instance = Akonadi::AgentManager::self()->instance(collection.resource());
+            const auto state = NewsSources::sourceState(!instance.isValid() || instance.isOnline(), instance.isValid() ? int(instance.status()) : 0);
+            if (state != NewsSources::SourceState::Online) {
+                switch (role) {
+                case Qt::DisplayRole:
+                    return state == NewsSources::SourceState::Offline
+                        ? i18nc("@item source name, offline", "%1 (offline)", collection.displayName())
+                        : i18nc("@item source name, needs attention", "%1 (needs attention)", collection.displayName());
+                case Qt::DecorationRole:
+                    return QIcon::fromTheme(state == NewsSources::SourceState::Offline ? u"network-offline-symbolic"_s : u"data-warning-symbolic"_s);
+                default:
+                    return NewsSources::sourceStateText(state, instance.statusMessage());
+                }
+            }
+        }
         const auto *feed = collection.attribute<FeedAttribute>();
         const bool failing = feed && feed->status().errorCount > 0;
         switch (role) {
@@ -259,6 +276,14 @@ void NewsWorkspace::setupWidgets()
     collections->addMimeTypeInclusionFilter(Akonadi::Collection::mimeType());
     collections->setHeaderGroup(Akonadi::EntityTreeModel::CollectionTreeHeaders);
     auto feedList = new FeedListModel(this);
+    // Refresh the source rows when a resource goes offline, comes back, or changes status.
+    const auto refreshSources = [feedList]() {
+        if (const int rows = feedList->rowCount(); rows > 0) {
+            Q_EMIT feedList->dataChanged(feedList->index(0, 0), feedList->index(rows - 1, 0));
+        }
+    };
+    connect(Akonadi::AgentManager::self(), &Akonadi::AgentManager::instanceOnline, feedList, refreshSources);
+    connect(Akonadi::AgentManager::self(), &Akonadi::AgentManager::instanceStatusChanged, feedList, refreshSources);
     feedList->setSourceModel(collections);
 
     mFeedTree = new QTreeView(sources);

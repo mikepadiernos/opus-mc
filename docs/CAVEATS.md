@@ -125,6 +125,61 @@ the repository as currently cloned.
 - **Tracking:** [#111](https://github.com/mikepadiernos/opus-mc/issues/111) and
   [#117](https://github.com/mikepadiernos/opus-mc/issues/117).
 
+## Icon normalization
+
+- **Current behavior:** Icons in the main toolbar, other toolbars, the status
+  bar, menus, the folder list, the Settings page list, and other standard
+  controls are drawn at the visible size of the theme's Network, Activities,
+  History, Logs, and Calendar icons, unless **Settings > Appearance > Layout >
+  Icons** turns this off for an area or everywhere. The message list's row
+  icons, such as the status and attachment icons, are drawn by messagelib's own
+  delegate and keep their native size. Kontact's embedded mail part is not
+  affected; only the Opus MC main window applies the setting.
+- **Impact:** An icon theme whose message-list icons differ in size still shows
+  that difference. Enlarged small icons can look slightly softer than native
+  artwork.
+- **Recommendation:** Turn off **Normalize icon sizes**, or the affected area,
+  to see the theme's native artwork. Normalizing message-list icons needs a
+  messagelib change and is not planned.
+- **Verification:** `iconnormalizertest` runs offscreen with synthetic icons and
+  the Fusion style. Breeze, Starkly, other icon themes, fractional scaling, and
+  a real Plasma session remain unverified.
+- **Tracking:** [#213](https://github.com/mikepadiernos/opus-mc/issues/213).
+
+## Hiding main window areas
+
+- **Current behavior:** **View** shows or hides the menu bar, main toolbar,
+  folder list, message preview, and status bar, and **View > Folder Sections**
+  each folder section. Folder sections can be hidden only in accordion mode;
+  the Classic folder tree always shows every top-level folder. Showing or
+  hiding the message preview changes the **Message preview pane** setting and
+  lays out every main window again. Kontact's embedded mail part offers only
+  the folder list, message preview, and folder sections.
+- **Impact:** Hiding the message preview briefly rebuilds the window's panes
+  and menus. A hidden folder list cannot be used to choose folders; the
+  **Go** menu, folder shortcuts, and search still work.
+- **Recommendation:** Show the folder list again from **View**, or from
+  **Settings > Appearance > Layout > Show**.
+- **Verification:** `areavisibilitytest` and `folderaccordiontest` run
+  offscreen. A real Plasma session and Kontact remain unverified.
+- **Tracking:** [#214](https://github.com/mikepadiernos/opus-mc/issues/214).
+
+## Hiding the HTML tab
+
+- **Current behavior:** With **Hide the HTML tab for plain-text messages** on
+  (the default), the message format tabs show only **Plain Text**, and
+  **Calendar** when present, for a message with no HTML part. The check walks
+  the MIME tree. Encrypted messages keep the tab, because their HTML is not
+  visible until decryption.
+- **Impact:** With **Prefer HTML to plain text** set globally or per folder, a
+  plain-text message may still be drawn as HTML while its only tab reads
+  **Plain Text**. This is not yet confirmed on a live session.
+- **Recommendation:** Turn the option off in **Settings > Appearance > Layout >
+  Reader** if the single tab is confusing.
+- **Verification:** `messageformattabbartest` covers the tab bar with HTML
+  hidden. The reader's MIME check and a live KDE session remain unverified.
+- **Tracking:** [#221](https://github.com/mikepadiernos/opus-mc/issues/221).
+
 ## Default application registration
 
 - **Current behavior:** `install.sh --default-mail` opts the invoking user into
@@ -164,9 +219,12 @@ the repository as currently cloned.
   `opus-mc` behavior. Account and identity setup, mail workflows, and
   troubleshooting are documented as source-verified only, not as tested in a
   live KDE session.
-- **Recommendation:** Verify each topic against the current source and a live
-  KDE session before adding it. Archived material in `docs/.old/` is not a
-  source of truth.
+- **Recommendation:** Add a topic once it is verified against the current
+  source, and mark it "source-verified only" until a live KDE session confirms
+  it. Only call a topic "tested" after the live run, tracked in
+  [#207](https://github.com/mikepadiernos/opus-mc/issues/207). Provider-specific
+  setup stays out of the guide until it is verified. Archived material in
+  `docs/.old/` is not a source of truth.
 
 ## Related documentation
 

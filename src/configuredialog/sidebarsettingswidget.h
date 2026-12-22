@@ -49,7 +49,7 @@ public:
     [[nodiscard]] bool showLabels() const;
 
     /**
-     * Selects the default size and turns labels off. Emits changed() when this
+     * Selects the default size and label setting. Emits changed() when this
      * differs from the current selection.
      */
     void restoreDefaults();
