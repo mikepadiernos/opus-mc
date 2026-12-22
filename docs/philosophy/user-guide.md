@@ -344,14 +344,14 @@ every account. The **Application** menu holds **Accounts…**, **Network**,
 such as Mail or Calendar, and whether it is ready, syncing, offline, or needs
 attention. Areas that are off are marked, and their accounts stay listed. A
 calendar account that keeps only recent events says so, with **Keep Everything
-Offline** to download the whole calendar. For the selected account, **Sync
-Now** syncs it at once, **Work Offline** or **Work Online** stops or resumes its
-syncing while its changes wait on this computer, and **Settings…** (or a
-double-click) opens its settings. The window stays open beside the main window
-and follows changes as they happen. The inherited buttons, such as New
-Message, Reply, and Forward, are no longer on the toolbar by default; add them
-back with **Settings > Configure Toolbars…**. See the
-[toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
+Offline** to download the whole calendar. For the selected account, **Sync Now**
+syncs it at once, **Work Offline** or **Work Online** stops or resumes its
+syncing while its changes wait on this computer, **Settings…** (or a
+double-click) opens its settings, and **Color** sets its account color. The
+window stays open beside the main window and follows changes as they happen. The
+inherited buttons, such as New Message, Reply, and Forward, are no longer on the
+toolbar by default; add them back with **Settings > Configure Toolbars…**. See
+the [toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
 [toolbar definition](../../src/kmmainwin.rc).
 
 **Settings > Configure KMail… > Appearance > Layout > Sidebar** sets the

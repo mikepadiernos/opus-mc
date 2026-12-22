@@ -170,13 +170,16 @@ authoritative for fork issue status.
   contrasts more; one of the two always reaches 4.5:1. `accountcolorstest`
   covers the contrast rule, storage, and the menu, and `folderaccordiontest`
   covers which headers are filled.
-- **Remaining work:** Setting the color from the Accounts window, and the
-  leading-edge stripe instead of a fill in high-contrast color schemes.
+  The Accounts window's **Color** button and context menu offer the same
+  choices, and an account's color shows as its icon in the list.
+- **Remaining work:** The leading-edge stripe instead of a fill in
+  high-contrast color schemes.
 - **Verify:** In a Plasma session with Breeze and Breeze Dark, give one
   account a light color (Yellow) and one a dark color (Purple). Confirm the
   text and the expand arrow switch between black and white, the header keeps
   its focus frame, the color survives a restart, and **None** returns the
-  header to the theme.
+  header to the theme. Change a color from the Accounts window and confirm the
+  header follows at once.
 
 ### Verify the offline scenario for calendars and contacts
 
