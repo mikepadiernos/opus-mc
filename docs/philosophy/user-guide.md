@@ -294,6 +294,10 @@ the choice is saved. **View > Folder Sections** shows or hides **Unified
 Mailboxes**, **Snoozed**, **Local Folders**, and each account section in
 accordion mode; hiding the open section opens the next shown one. Hidden
 sections keep their mail, folders, and counts, and stay hidden after a restart.
+**Account Color** in an account header's context menu fills the header with a
+color from the palette or a custom one, with black or white text, whichever is
+easier to read; **None**, the default, follows the theme. With high contrast
+turned on in System Settings, the color shows as a stripe at the header's edge.
 See the [folder accordion implementation](../../src/widgets/folderaccordion.cpp).
 
 ### Showing and hiding main window areas
@@ -327,19 +331,29 @@ Shortcuts…**.
 
 The main toolbar's default buttons are the hamburger menu, **Mail**,
 **Calendar**, **Contacts**, **News**, **Tasks**, **Notes**, **Sync**, and the
-**Application** menu. **Mail** and **Contacts** are available; the other feature
-buttons are disabled with a tooltip saying the feature is not available yet.
+**Application** menu. **Mail**, **Contacts**, and **News** are available; the
+other feature buttons are disabled with a tooltip saying the feature is not
+available yet.
 **Contacts** replaces the mail view with the address book: address books on the
 left, a searchable list of contacts and groups, and the selected entry on the
 right. **Mail** returns to your mail as you left it. The address book here is
 read-only; **Address Book** in the menus still opens the separate address book
 application for editing. While Contacts is shown, mail keyboard shortcuts do
 nothing, so they cannot act on mail you cannot see. **Sync** checks mail in
-every account. The **Application** menu holds **Network**, **Activities**,
-**Folder History…**, and, while debug logging is on, **Logs…**. The inherited
-buttons, such as New Message, Reply, and Forward, are no longer on the toolbar
-by default; add them back with **Settings > Configure Toolbars…**. See the
-[toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
+every account. The **Application** menu holds **Accounts…**, **Network**,
+**Activities**, **Folder History…**, and, while debug logging is on, **Logs…**.
+**Accounts…** opens the Accounts window: every account, the areas it serves,
+such as Mail or Calendar, and whether it is ready, syncing, offline, or needs
+attention. Areas that are off are marked, and their accounts stay listed. A
+calendar account that keeps only recent events says so, with **Keep Everything
+Offline** to download the whole calendar. For the selected account, **Sync Now**
+syncs it at once, **Work Offline** or **Work Online** stops or resumes its
+syncing while its changes wait on this computer, **Settings…** (or a
+double-click) opens its settings, and **Color** sets its account color. The
+window stays open beside the main window and follows changes as they happen. The
+inherited buttons, such as New Message, Reply, and Forward, are no longer on the
+toolbar by default; add them back with **Settings > Configure Toolbars…**. See
+the [toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
 [toolbar definition](../../src/kmmainwin.rc).
 
 **Settings > Configure KMail… > Appearance > Layout > Sidebar** sets the
@@ -366,6 +380,39 @@ icons with names beside them. Changing the list keeps the open page, the
 search text, and unsaved changes, and right-clicking a page does not open
 it. See the
 [page list](../../src/configuredialog/settingspagelist.cpp).
+
+## News
+
+**News** reads RSS and Atom feeds. It needs no server: feeds are downloaded to
+this computer, and every article stays readable offline. A Nextcloud News
+account can be another source; adding one from the app is planned (see
+[Nextcloud](../integrations/nextcloud.md)).
+
+- **Subscribe:** **Add Feed…** takes the address of a feed, or of a web page
+  that links to feeds, and finds them. Choose a name and a folder. For a feed
+  that needs a password, check **This feed needs a user name and password**; the
+  password is kept in the system keychain and only sent over a secure
+  connection.
+- **Read:** **All Unread** and **Starred** collect articles from every feed, and
+  the tree lists each source with its folders and feeds and their unread counts.
+  Opening an article marks it read; **Keep Unread**, **Star**, and **Open in
+  Browser** act on it. The reader shows the article without scripts and loads no
+  remote content.
+- **Organize:** the feed tree's context menu adds folders, renames, moves, and
+  deletes feeds, marks a feed or folder read, updates it, and changes a feed's
+  **Credentials…**. **Pin to Top** lists a feed under All Unread and Starred.
+  **Mark All Read** above the article list marks the list read.
+- **View:** **View** above the article list chooses **Default Rows**, with a
+  short preview, or **Compact Rows**, **Newest First** or **Oldest First**, and
+  **Unread Only**. The choices are kept.
+- **OPML:** **More > Import OPML…** and **Export OPML…** move a subscription
+  list from and to Nextcloud News, Akregator, and other feed readers.
+- **Keeping articles:** after each update, read articles the feed no longer
+  lists are removed beyond the newest 200 of the feed. Unread and starred
+  articles are always kept.
+
+Turn News off in **Settings → Misc → Features** to hide it; its feeds and
+articles are kept. See the [News workspace](../../src/news/newsworkspace.cpp).
 
 ## Troubleshooting
 

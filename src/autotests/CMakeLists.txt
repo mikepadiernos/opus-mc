@@ -90,6 +90,8 @@ add_executable(
     folderaccordiontest
     folderaccordiontest.cpp
     namedtesticon.h
+    ../accounts/accountcolors.cpp
+    ../accounts/accountcolors.h
     ../widgets/accentfoldericon.cpp
     ../widgets/accentfoldericon.h
     ../widgets/folderaccordion.cpp
@@ -309,6 +311,55 @@ target_link_libraries(
 )
 add_test(NAME featureregistrytest COMMAND featureregistrytest)
 ecm_mark_as_test(featureregistrytest)
+
+add_executable(
+    temporaryattachmentcleanuptest
+    temporaryattachmentcleanuptest.cpp
+    ../temporaryattachmentcleanup.cpp
+    ../temporaryattachmentcleanup.h
+)
+target_link_libraries(temporaryattachmentcleanuptest Qt::Test)
+add_test(NAME temporaryattachmentcleanuptest COMMAND temporaryattachmentcleanuptest)
+ecm_mark_as_test(temporaryattachmentcleanuptest)
+
+add_executable(
+    accountlistmodeltest
+    accountlistmodeltest.cpp
+    ../accounts/accountcolors.cpp
+    ../accounts/accountcolors.h
+    ../accounts/accountlistmodel.cpp
+    ../accounts/accountlistmodel.h
+    ../widgets/maintoolbaractions.cpp
+    ../widgets/maintoolbaractions.h
+)
+target_include_directories(accountlistmodeltest PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_link_libraries(
+    accountlistmodeltest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::XmlGui
+)
+add_test(NAME accountlistmodeltest COMMAND accountlistmodeltest)
+ecm_mark_as_test(accountlistmodeltest)
+
+add_executable(
+    accountcolorstest
+    accountcolorstest.cpp
+    ../accounts/accountcolors.cpp
+    ../accounts/accountcolors.h
+)
+target_include_directories(accountcolorstest PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_link_libraries(
+    accountcolorstest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+)
+add_test(NAME accountcolorstest COMMAND accountcolorstest)
+ecm_mark_as_test(accountcolorstest)
 
 add_executable(
     featuresettingswidgettest
@@ -562,6 +613,21 @@ if(OPUS_MC_WITH_NEWS)
     endforeach()
 
     add_executable(
+        newspinstest
+        newspinstest.cpp
+        ../news/newspins.cpp
+        ../news/newspins.h
+    )
+    target_link_libraries(
+        newspinstest
+        Qt::Test
+        KF6::ConfigCore
+        KPim6::AkonadiCore
+    )
+    add_test(NAME newspinstest COMMAND newspinstest)
+    ecm_mark_as_test(newspinstest)
+
+    add_executable(
         newssourcestest
         newssourcestest.cpp
         ../news/newssources.cpp
@@ -618,3 +684,6 @@ target_link_libraries(
 )
 add_test(NAME aboutdatatest COMMAND aboutdatatest)
 ecm_mark_as_test(aboutdatatest)
+
+# Opt-in offline scenario checks against local test servers.
+add_subdirectory(offlinescenario)

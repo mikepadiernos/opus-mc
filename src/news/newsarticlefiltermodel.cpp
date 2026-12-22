@@ -12,6 +12,7 @@
 #include <QFont>
 #include <QIcon>
 #include <QLocale>
+#include <QTextDocumentFragment>
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -46,6 +47,68 @@ NewsArticleFilterModel::~NewsArticleFilterModel() = default;
 NewsArticleFilterModel::Source NewsArticleFilterModel::source() const
 {
     return mSource;
+}
+
+QString NewsArticleFilterModel::previewText(const OpusMC::Feeds::Article &article, int length)
+{
+    const QString html = article.summary.isEmpty() ? article.content : article.summary;
+    if (html.isEmpty()) {
+        return {};
+    }
+    // Plain text of the markup, without loading anything it refers to.
+    QString text = QTextDocumentFragment::fromHtml(html).toPlainText();
+    // Images and other objects become U+FFFC; they have no text to preview.
+    text.remove(QChar::ObjectReplacementCharacter);
+    text = text.simplified();
+    if (text.size() <= length) {
+        return text;
+    }
+    QString shortened = text.left(length);
+    if (const qsizetype space = shortened.lastIndexOf(u' '); space > length / 2) {
+        shortened.truncate(space);
+    }
+    return shortened + u'…';
+}
+
+NewsArticleFilterModel::RowStyle NewsArticleFilterModel::rowStyle() const
+{
+    return mRowStyle;
+}
+
+void NewsArticleFilterModel::setRowStyle(RowStyle style)
+{
+    if (style == mRowStyle) {
+        return;
+    }
+    mRowStyle = style;
+    if (rowCount() > 0) {
+        Q_EMIT dataChanged(index(0, 0), index(rowCount() - 1, 0), {Qt::DisplayRole, Qt::ToolTipRole});
+    }
+}
+
+bool NewsArticleFilterModel::newestFirst() const
+{
+    return mNewestFirst;
+}
+
+void NewsArticleFilterModel::setNewestFirst(bool newestFirst)
+{
+    mNewestFirst = newestFirst;
+    sort(0, newestFirst ? Qt::DescendingOrder : Qt::AscendingOrder);
+}
+
+bool NewsArticleFilterModel::unreadOnly() const
+{
+    return mUnreadOnly;
+}
+
+void NewsArticleFilterModel::setUnreadOnly(bool unreadOnly)
+{
+    if (unreadOnly == mUnreadOnly) {
+        return;
+    }
+    mUnreadOnly = unreadOnly;
+    invalidate();
 }
 
 void NewsArticleFilterModel::setSource(Source source)
@@ -93,6 +156,18 @@ std::optional<OpusMC::Feeds::Article> NewsArticleFilterModel::article(const QMod
     return decoded(itemAt(index));
 }
 
+QString NewsArticleFilterModel::cachedPreview(const Akonadi::Item &item) const
+{
+    if (!decoded(item)) {
+        return {};
+    }
+    CachedArticle &entry = mCache[item.id()];
+    if (!entry.preview) {
+        entry.preview = entry.article ? previewText(*entry.article) : QString();
+    }
+    return *entry.preview;
+}
+
 std::optional<OpusMC::Feeds::Article> NewsArticleFilterModel::decoded(const Akonadi::Item &item) const
 {
     if (!item.isValid() || !item.hasPayload<QByteArray>()) {
@@ -127,6 +202,9 @@ bool NewsArticleFilterModel::filterAcceptsRow(int sourceRow, const QModelIndex &
     }
     if (mKept.contains(item.id())) {
         return true;
+    }
+    if (mUnreadOnly && isRead(item)) {
+        return false;
     }
     switch (mSource) {
     case Source::AllUnread:
@@ -184,16 +262,26 @@ QVariant NewsArticleFilterModel::data(const QModelIndex &index, int role) const
         return isRead(item);
     case StarredRole:
         return isStarred(item);
-    case Qt::DisplayRole: {
+    case Qt::DisplayRole:
+    case Qt::ToolTipRole: {
         QString details = feedTitle;
         if (date.isValid()) {
             const QString when = QLocale().toString(date.toLocalTime(), QLocale::ShortFormat);
             details = details.isEmpty() ? when : i18nc("@item feed name and article date", "%1 · %2", details, when);
         }
-        return details.isEmpty() ? title : title + u'\n' + details;
+        if (mRowStyle == RowStyle::Compact) {
+            // One line per article; the details move to the tooltip.
+            return role == Qt::DisplayRole || details.isEmpty() ? title : QString(title + u'\n' + details);
+        }
+        if (role == Qt::ToolTipRole) {
+            return title;
+        }
+        QString text = details.isEmpty() ? title : QString(title + u'\n' + details);
+        if (const QString preview = cachedPreview(item); !preview.isEmpty()) {
+            text += u'\n' + preview;
+        }
+        return text;
     }
-    case Qt::ToolTipRole:
-        return title;
     case Qt::AccessibleDescriptionRole: {
         QStringList state;
         state.append(isRead(item) ? i18nc("@info article state", "Read") : i18nc("@info article state", "Unread"));

@@ -1,0 +1,6 @@
+<config>
+  <!-- KDE Wallet cannot prompt in a headless test; resources then keep a
+       password set over D-Bus in memory. -->
+  <confighome>xdgconfig</confighome>
+  <envvar name="AKONADI_DISABLE_AGENT_AUTOSTART">true</envvar>
+</config>

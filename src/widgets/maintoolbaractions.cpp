@@ -193,7 +193,7 @@ void MainToolBarActions::createApplicationMenu()
 {
     mApplicationMenu = new KActionMenu(QIcon::fromTheme(u"applications-system-symbolic"_s), i18nc("@action", "Application"), this);
     mApplicationMenu->setPopupMode(QToolButton::InstantPopup);
-    const QString menuTip = i18nc("@info:tooltip", "Network, activities, history, and logs");
+    const QString menuTip = i18nc("@info:tooltip", "Accounts, network, activities, history, and logs");
     mApplicationMenu->setToolTip(menuTip);
     mApplicationMenu->setStatusTip(menuTip);
     mCollection->addAction(QLatin1StringView(applicationMenuActionName), mApplicationMenu);
@@ -208,6 +208,14 @@ void MainToolBarActions::createApplicationMenu()
             mWrappedNetworkAction->trigger();
         }
     });
+
+    mAccountsAction = new QAction(QIcon::fromTheme(u"system-users-symbolic"_s), i18nc("@action", "Accounts…"), this);
+    const QString accountsTip = i18nc("@info:tooltip", "Show every account and whether it is online");
+    mAccountsAction->setToolTip(accountsTip);
+    mAccountsAction->setStatusTip(accountsTip);
+    mCollection->addAction(QLatin1StringView(accountsActionName), mAccountsAction);
+    connect(mAccountsAction, &QAction::triggered, this, &MainToolBarActions::accountsRequested);
+    mApplicationMenu->addAction(mAccountsAction);
     mApplicationMenu->addAction(mNetworkAction);
 
     mActivitiesAction = new QAction(QIcon::fromTheme(u"view-process-system-symbolic"_s), QString(), this);
@@ -310,6 +318,11 @@ KActionMenu *MainToolBarActions::applicationMenu() const
 QAction *MainToolBarActions::networkAction() const
 {
     return mNetworkAction;
+}
+
+QAction *MainToolBarActions::accountsAction() const
+{
+    return mAccountsAction;
 }
 
 QAction *MainToolBarActions::activitiesAction() const

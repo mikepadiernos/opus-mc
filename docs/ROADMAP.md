@@ -184,9 +184,9 @@ are planning estimates, not commitments:
            its accessible name and tooltip.
      - [x] Keep page selection, search, and unsaved changes in the open dialog
            when the presentation changes.
-     - [ ] Test that every settings page resolves a symbolic icon, that long
+     - [x] Test that every settings page resolves a symbolic icon, that long
            translated labels stay readable, and that labels and size survive
-           restart.
+           restart (`settingspagelisttest`).
      - [x] Keep the inherited page list available as the **Classic** choice.
      - [x] Implemented in [#139] for `ConfigureDialog` with offscreen tests
            (`settingspagelisttest`): an item delegate set through the public
@@ -307,14 +307,23 @@ are planning estimates, not commitments:
          across features, with explicit service bindings, capabilities,
          authorization, state, and recovery; retain feature-specific identities,
          collections, and sync semantics.
-     - [ ] Show a read-only account list with service bindings and state.
-     - [ ] Open it from a global Accounts action, from feature setup, and from
-           first-run setup.
+     - [x] Show a read-only account list with service bindings and state:
+           **Application > Accounts…** lists every account with the areas it
+           serves and whether it is ready, syncing, offline, or needs
+           attention, and marks areas that are off.
+     - [ ] Open it from a global Accounts action (done), from feature setup,
+           and from first-run setup.
      - [ ] Add authorization state and recovery actions without activating
-           disabled features or requesting new scopes on inspection.
+           disabled features or requesting new scopes on inspection. Sync Now,
+           Work Offline/Online, and Settings… per account are done;
+           authorization state and reauthentication remain.
      - [ ] Preserve drafts and navigation while the window is open.
      - [ ] Let each account have a color, also set from its accordion header,
-           that M07's accordion appearance uses.
+           that M07's accordion appearance uses. Done for the accordion
+           header (**Account Color** in its context menu) and the Accounts
+           window (**Color**). With the system's high-contrast preference
+           (Qt 6.10 and later), the color is a leading-edge stripe instead of a
+           fill.
   10. [ ] **Shared credential access** (P2, M): support explicit manual setup
           and optional KDE Online Accounts/KAccounts linking using authorized
           provider/broker APIs. Store credential references, not secrets, in
@@ -467,13 +476,24 @@ are planning estimates, not commitments:
          [R22](philosophy/inspirations.md#r22-outgoing-mail-and-link-safety)):
          verification gates for correctness and privacy, checked against KMime,
          Akonadi, and the composer before adding code.
-     - [ ] Strip CR and LF from header values; generate Message-IDs with a host
-           name.
-     - [ ] Remove Bcc from the wire copy but keep it in the Sent copy and
-           drafts.
-     - [ ] Create cache and draft files owner-only (directories 0700, files
-           0600).
-     - [ ] Remove temporary copies of opened attachments after a day.
+     - [x] Strip CR and LF from header values; generate Message-IDs with a host
+           name ([#265]): KMime keeps unstructured values as given, so the gate
+           is the composer, which cleans the subject and From
+           (`cleanedUpHeaderString`); the D-Bus, command-line, and mailto:
+           paths all open the composer. KMime falls back to `local.domain`
+           when no host name is given.
+     - [x] Remove Bcc from the wire copy but keep it in the Sent copy and
+           drafts ([#265]): the mail dispatcher removes the header from the
+           copy it sends, and `outboxofflinescenariotest` checks the wire copy
+           and the Sent copy against Mailpit.
+     - [x] Create cache and draft files owner-only (directories 0700, files
+           0600) ([#265]): the launcher sets `umask 077` before creating the
+           profile, so the app and its Akonadi instance inherit it;
+           `tests/install-test.sh` checks the modes.
+     - [x] Remove temporary copies of opened attachments after a day ([#265]):
+           the reader removes its copies 10 s after moving on, and the
+           background tasks remove this user's copies older than a day, such
+           as those a crash left behind.
   3. [ ] **Independent Mail operation** (P1, M): consume M00's native runtime
          and verify account-aware mail workflows under clean and
          KMail-coexistence conditions. Runtime identity, packaging, and shared
@@ -523,7 +543,10 @@ are planning estimates, not commitments:
          [folder roles](philosophy/design.md#folder-roles-and-navigation-proposed)):
      - [ ] **Go to Folder** over the inherited Jump to Folder, with role entries
            for the active account.
-     - [ ] **Next Unread Folder** that wraps around and focuses the list.
+     - [x] **Next Unread Folder** that wraps around and focuses the list. The
+           inherited command already wraps (mailcommon's
+           `selectNextUnreadFolder`); Next and Previous Unread Folder now also
+           move the focus to the message list when they change the folder.
      - [ ] Rename that keeps the subscription and refuses hierarchy separators;
            unavailable offline and for Inbox.
      - [ ] **Empty Trash** and **Empty Junk**, with confirmation.
@@ -1130,15 +1153,22 @@ are planning estimates, not commitments:
            shows a feed's title or the feeds a page advertises (opening a single
            one directly), and takes a name and optional folder. The feed tree's
            context menu adds folders, renames, moves feeds, deletes with
-           confirmation, and marks all read. Credentials and pinning remain.
+           confirmation, and marks all read. **Pin to Top** ([#271]) lists a
+           feed under All Unread and Starred.
+     - [x] Credentials ([#263]): the Subscribe dialog takes an optional user
+           name and password, and asks for them when a feed answers 401.
+           **Credentials…** in a Local Feeds feed's menu changes or removes
+           them. The password is only in the system keychain, and is sent with
+           HTTP Basic authentication only over HTTPS or to this computer.
   3. [ ] **Reading workspace** (P1, M; [#13]; partly done): navigation, article
          list, and article in the M00 column navigation and accordion.
      - [x] Pinned All Unread and Starred; sections are sources (Local Feeds, a
            Nextcloud News account) listing folders and feeds with unread counts;
            a feed that keeps failing shows the problem banner with its last
            error.
-     - [ ] Article list in Default (title and preview) or Compact rows, newest
-           or oldest first, unread only or all articles.
+     - [x] Article list in Default (title and preview) or Compact rows, newest
+           or oldest first, unread only or all articles ([#261]): the list's
+           **View** menu, saved for every list.
      - [x] Article view with title, feed, author, date, and sanitized content;
            **Open in Browser**, **Star**, **Mark Read**/**Mark Unread**, and
            **Mark All Read** for a feed, folder, or view.
@@ -2155,6 +2185,10 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#43]: https://github.com/mikepadiernos/opus-mc/issues/43
 [#186]: https://github.com/mikepadiernos/opus-mc/issues/186
 [#189]: https://github.com/mikepadiernos/opus-mc/issues/189
+[#261]: https://github.com/mikepadiernos/opus-mc/issues/261
+[#263]: https://github.com/mikepadiernos/opus-mc/issues/263
+[#265]: https://github.com/mikepadiernos/opus-mc/issues/265
+[#271]: https://github.com/mikepadiernos/opus-mc/issues/271
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47

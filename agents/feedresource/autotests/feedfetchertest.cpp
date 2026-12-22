@@ -17,10 +17,14 @@ using Outcome = OpusMC::Feeds::FetchResult::Outcome;
 
 namespace
 {
-FetchResult fetchNow(FeedFetcher &fetcher, const QUrl &address, const QByteArray &etag = {}, const QByteArray &lastModified = {})
+FetchResult fetchNow(FeedFetcher &fetcher,
+                     const QUrl &address,
+                     const QByteArray &etag = {},
+                     const QByteArray &lastModified = {},
+                     const OpusMC::Feeds::Credentials &credentials = {})
 {
     std::optional<FetchResult> result;
-    fetcher.fetch(address, etag, lastModified, [&result](const FetchResult &done) {
+    fetcher.fetch(address, etag, lastModified, credentials, [&result](const FetchResult &done) {
         result = done;
     });
     if (!QTest::qWaitFor([&result]() {
@@ -82,6 +86,67 @@ private Q_SLOTS:
         QCOMPARE(result.outcome, Outcome::Failed);
         QVERIFY2(result.error.contains(u"500"_s), qPrintable(result.error));
         QVERIFY(result.body.isEmpty());
+    }
+
+    void sendsCredentialsWithBasicAuthentication()
+    {
+        TestFeedServer server;
+        server.responses.insert(u"/private"_s, {200, "<rss/>", {}});
+        FeedFetcher fetcher;
+        const FetchResult result = fetchNow(fetcher, server.url(u"/private"_s), {}, {}, {u"alice"_s, u"s3cr\u00e9t:x"_s});
+        QCOMPARE(result.outcome, Outcome::Changed);
+        QCOMPARE(server.requests.at(0).value("authorization"), QByteArray("Basic " + QByteArray("alice:s3cr\xc3\xa9t:x").toBase64()));
+
+        // Without credentials, nothing is sent.
+        fetchNow(fetcher, server.url(u"/private"_s));
+        QVERIFY(!server.requests.at(1).contains("authorization"));
+    }
+
+    void credentialsNeedASecureConnection()
+    {
+        QVERIFY(FeedFetcher::mayCarryCredentials(QUrl(u"https://example.org/feed"_s)));
+        QVERIFY(FeedFetcher::mayCarryCredentials(QUrl(u"http://localhost:8080/feed"_s)));
+        QVERIFY(FeedFetcher::mayCarryCredentials(QUrl(u"http://127.0.0.1/feed"_s)));
+        QVERIFY(FeedFetcher::mayCarryCredentials(QUrl(u"http://[::1]/feed"_s)));
+        QVERIFY(!FeedFetcher::mayCarryCredentials(QUrl(u"http://example.org/feed"_s)));
+        QVERIFY(!FeedFetcher::mayCarryCredentials(QUrl(u"http://192.168.1.10/feed"_s)));
+        QVERIFY(!FeedFetcher::mayCarryCredentials(QUrl(u"ftp://example.org/feed"_s)));
+
+        // Refused before connecting, so the password never leaves the computer.
+        FeedFetcher fetcher;
+        const FetchResult result = fetchNow(fetcher, QUrl(u"http://example.invalid/feed"_s), {}, {}, {u"alice"_s, u"secret"_s});
+        QCOMPARE(result.outcome, Outcome::Failed);
+        QVERIFY2(result.error.contains(u"https://"_s), qPrintable(result.error));
+        QVERIFY(!result.authenticationRequired);
+    }
+
+    void reportsWhenAPasswordIsNeededOrRefused()
+    {
+        TestFeedServer server;
+        server.responses.insert(u"/private"_s, {401, "no", {{"WWW-Authenticate", "Basic realm=\"feeds\""}}});
+        FeedFetcher fetcher;
+        const FetchResult anonymous = fetchNow(fetcher, server.url(u"/private"_s));
+        QCOMPARE(anonymous.outcome, Outcome::Failed);
+        QVERIFY(anonymous.authenticationRequired);
+        QVERIFY(anonymous.error.contains(u"needs a user name and password"_s));
+
+        const FetchResult refused = fetchNow(fetcher, server.url(u"/private"_s), {}, {}, {u"alice"_s, u"wrong"_s});
+        QCOMPARE(refused.outcome, Outcome::Failed);
+        QVERIFY(refused.authenticationRequired);
+        QVERIFY(refused.error.contains(u"refused"_s));
+    }
+
+    void credentialsDoNotFollowRedirectsToAnotherServer()
+    {
+        TestFeedServer origin;
+        TestFeedServer other;
+        other.responses.insert(u"/feed"_s, {200, "<rss/>", {}});
+        // Another port is another origin.
+        origin.responses.insert(u"/private"_s, {302, {}, {{"Location", other.url(u"/feed"_s).toEncoded()}}});
+        FeedFetcher fetcher;
+        const FetchResult result = fetchNow(fetcher, origin.url(u"/private"_s), {}, {}, {u"alice"_s, u"secret"_s});
+        QCOMPARE(result.outcome, Outcome::Failed);
+        QVERIFY(other.requests.isEmpty());
     }
 
     void reportsUnreachableServers()

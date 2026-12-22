@@ -63,7 +63,7 @@ The shared pieces, `FeedAttribute`, the article type, and its payload, are in
   the user's Nextcloud server, and only when the user adds the account. It
   downloads every article on the first update and only changes afterwards, keeps
   everything locally, and sends changes made offline in order when the server is
-  reachable again. Until the Accounts window exists ([#57]), an account is set
+  reachable again. Until the Accounts window can add accounts ([#57]), one is set
   with the resource's `configureAccount` D-Bus method; the app password goes to
   the system keychain. It talks to the server through the API client in
   `agents/nextcloudnews` ([#182]).
