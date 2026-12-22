@@ -200,6 +200,7 @@ target_sources(
         widgets/featureworkspacestack.cpp
         features/featureregistry.cpp
         widgets/sidebarpresentation.cpp
+        widgets/areashortcuts.cpp
         widgets/foldericonsize.cpp
         widgets/iconnormalizer.cpp
         widgets/iconnormalizationstyle.cpp

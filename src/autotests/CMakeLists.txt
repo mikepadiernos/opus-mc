@@ -170,6 +170,8 @@ add_executable(
     areavisibilitytest.cpp
     ../configuredialog/areavisibilitysettingswidget.cpp
     ../configuredialog/areavisibilitysettingswidget.h
+    ../widgets/areashortcuts.cpp
+    ../widgets/areashortcuts.h
     ../widgets/sidebarpresentation.cpp
     ../widgets/sidebarpresentation.h
 )
