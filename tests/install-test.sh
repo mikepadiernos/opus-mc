@@ -66,6 +66,7 @@ printf '%s\n' "config=$XDG_CONFIG_HOME" "data=$XDG_DATA_HOME" \
     "argc=$#" "mode=$OPUS_MC_SESSION_MODE" \
     "namespace=${OPUS_MC_PROFILE_NAMESPACE:-legacy}" >"$MOCK_RUNTIME_LOG"
 printf 'arg=%s\n' "$@" >>"$MOCK_RUNTIME_LOG"
+printf 'umask=%s\n' "$(umask)" >>"$MOCK_RUNTIME_LOG"
 dbus-send --session --dest=org.freedesktop.DBus --type=method_call --print-reply \
     /org/freedesktop/DBus org.freedesktop.DBus.GetId >>"$MOCK_RUNTIME_LOG"
 printf 'opus profile\n' >"$XDG_CONFIG_HOME/kmail2rc"
@@ -298,6 +299,19 @@ contains "$runtime_log" "state=$profile/state"
 contains "$runtime_log" 'instance=opus-mc-'
 contains "$runtime_log" 'argc=3'
 contains "$runtime_log" "arg=$literal_subject"
+# Owner-only local data (#265): the app and its backend inherit umask 077, so
+# mail, caches, drafts, and settings are created 0600 in 0700 directories.
+contains "$runtime_log" 'umask=0077'
+for dir in "$profile/config" "$profile/data" "$profile/cache" "$profile/state"; do
+	[[ "$(stat -c %a "$dir")" == 700 ]] || {
+		printf 'profile directory is not owner-only: %s\n' "$dir" >&2
+		exit 1
+	}
+done
+[[ "$(stat -c %a "$profile/config/kmail2rc")" == 600 ]] || {
+	printf 'profile file is not owner-only: %s\n' "$profile/config/kmail2rc" >&2
+	exit 1
+}
 instance="$(sed -n 's/^instance=//p' "$runtime_log")"
 [[ ! -e "$akonadi_log" ]]
 mkdir -p "$tmp/home/.local/share/icons/test-theme"

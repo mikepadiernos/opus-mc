@@ -187,7 +187,8 @@ On 2026-12-22 it passed in 74 s against Radicale 3.8.1 with Debian's KDE PIM
 dispatcher agent offline, queues a message in the local outbox, and restarts
 the dispatcher. It checks that the message is still waiting and Mailpit has not
 received it, then reconnects and checks that Mailpit received it and the outbox
-is empty:
+is empty. It also checks the Bcc safety gate: a Bcc recipient gets the message,
+the copy on the wire has no Bcc header, and the Sent copy keeps it:
 
 ```sh
 OPUS_MC_TEST_SMTP_HOST=mailpit OPUS_MC_TEST_SMTP_PORT=1025 \

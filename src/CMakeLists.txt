@@ -201,6 +201,7 @@ target_sources(
         features/featureregistry.cpp
         accounts/accountcolors.cpp
         accounts/accountlistmodel.cpp
+        temporaryattachmentcleanup.cpp
         accounts/accountswindow.cpp
         widgets/sidebarpresentation.cpp
         widgets/areashortcuts.cpp
@@ -350,6 +351,7 @@ target_sources(
         features/featureregistry.h
         accounts/accountcolors.h
         accounts/accountlistmodel.h
+        temporaryattachmentcleanup.h
         accounts/accountswindow.h
         widgets/sidebarpresentation.h
         widgets/foldericonsize.h
