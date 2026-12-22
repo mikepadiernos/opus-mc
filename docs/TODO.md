@@ -130,6 +130,21 @@ authoritative for fork issue status.
   `-DOPUS_MC_WITH_CONTACTS_WORKSPACE=OFF` and confirm the tab says the build has
   no optional areas and the tooltip says the feature is not in the build.
 
+### Verify the offline scenario for calendars and contacts
+
+- **Tracking:** [#188](https://github.com/mikepadiernos/opus-mc/issues/188).
+- **Current implementation:** Mail passes: `imapofflinescenariotest` runs KDE's
+  IMAP resource against the local Dovecot server, and changes made offline (a
+  flag and a new message) reach the server only after reconnecting. The IMAP
+  resource caches all mail locally by default (`DisconnectedModeEnabled`).
+  News sources follow the same pattern (#189).
+- **Remaining work:** The same check for calendars, tasks, and contacts with the
+  DAV resource against the local Radicale server, and mail composed offline
+  waiting in the outbox until the connection returns.
+- **Verify:** In a Plasma session, also confirm the desktop path: the IMAP
+  resource rereads its password from the wallet when it reconnects, and the
+  folder list shows the account as offline meanwhile.
+
 ### Verify the News workspace
 
 - **Tracking:** [#168](https://github.com/mikepadiernos/opus-mc/issues/168),
