@@ -14,6 +14,7 @@
 #include <KSharedConfig>
 #include <MailCommon/FolderCollectionMonitor>
 #include <MailCommon/JobScheduler>
+#include <QCoreApplication>
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -38,10 +39,27 @@ ArchiveMailKernel::ArchiveMailKernel(QObject *parent)
     mJobScheduler = new MailCommon::JobScheduler(this);
 }
 
+namespace
+{
+ArchiveMailKernel *sSelf = nullptr;
+
+void deleteArchiveMailKernel()
+{
+    delete sSelf;
+    sSelf = nullptr;
+}
+} // namespace
+
 ArchiveMailKernel *ArchiveMailKernel::self()
 {
-    static ArchiveMailKernel s_self;
-    return &s_self;
+    if (!sSelf) {
+        sSelf = new ArchiveMailKernel;
+        // The kernel owns an Akonadi session, monitor, and models. Delete it
+        // while the application still exists; as a function-local static it
+        // was destroyed after the application and crashed on exit.
+        qAddPostRoutine(deleteArchiveMailKernel);
+    }
+    return sSelf;
 }
 
 KIdentityManagementCore::IdentityManager *ArchiveMailKernel::identityManager()

@@ -228,7 +228,7 @@ CI runs the whole suite with `QT_QPA_PLATFORM=offscreen`:
 
 ```sh
 dbus-run-session -- ctest --output-on-failure --no-tests=error --timeout 300 \
-  -E '^akonadi-sqlite-(kmcomposerwintest|kmcommandstest|archivemailwidgettest)$'
+  -E '^akonadi-sqlite-(kmcomposerwintest|kmcommandstest)$'
 ```
 
 CI runs the suite and the script tests below as an unprivileged `builder` user
@@ -240,13 +240,13 @@ set `QT_FORCE_STDERR_LOGGING`; without a terminal Qt would send those warnings
 to the journal.
 
 The Akonadi-isolated tests run inside `akonaditest`'s isolated directories and
-do not enable `QStandardPaths` test mode. Three of them still fail on every run
-on the CI image and are excluded until
+do not enable `QStandardPaths` test mode. Two of them still fail on every run on
+the CI image and are excluded until
 [#144](https://github.com/mikepadiernos/opus-mc/issues/144) is fixed:
-`kmcommandstest` does not find the composer's crypto indicator labels,
-`kmcomposerwintest` fails crypto cases and times out, and
-`archivemailwidgettest` crashes after its cases pass. The other two
-Akonadi-isolated tests run.
+`kmcommandstest` does not find the composer's crypto indicator labels, and
+`kmcomposerwintest` fails crypto cases and times out. `archivemailwidgettest`
+runs again: it crashed on exit because the archive mail kernel was a static
+destroyed after the application.
 
 CI then runs `tests/install-test.sh`, `tests/test_default_mail.py`, and
 `tests/test_runtime_data.py`. The headless KWin menu smoke test, the
