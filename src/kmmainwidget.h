@@ -68,6 +68,7 @@ class WebHitTestResult;
 
 namespace KMail
 {
+class AccountColors;
 class FolderAccordion;
 class SearchWindowDialog;
 class VacationScriptIndicatorWidget;
@@ -146,6 +147,8 @@ public:
     [[nodiscard]] QWidget *vacationScriptIndicator() const;
     [[nodiscard]] QWidget *dkimWidgetInfo() const;
     [[nodiscard]] MailCommon::FolderTreeView *folderTreeView() const;
+    /** The account colors the folder accordion and the Accounts window share. */
+    [[nodiscard]] KMail::AccountColors *accountColors() const;
 
     /** Returns the XML GUI client. */
     KXMLGUIClient *guiClient() const;
@@ -436,6 +439,8 @@ private Q_SLOTS:
     KMAIL_NO_EXPORT void slotSelectFocusedMessage();
 
     KMAIL_NO_EXPORT void slotNextUnreadFolder();
+    /** Focuses the message list when the current folder is no longer @p before. */
+    KMAIL_NO_EXPORT void focusMessageListAfterFolderJump(const Akonadi::Collection &before);
     KMAIL_NO_EXPORT void slotPrevUnreadFolder();
 
     /** etc. */
@@ -650,6 +655,7 @@ private:
 
     MailCommon::FolderTreeWidget *mFolderTreeWidget = nullptr;
     KMail::FolderAccordion *mFolderAccordion = nullptr;
+    KMail::AccountColors *mAccountColors = nullptr;
     /** View > Folder Sections actions of account sections, keyed by section identifier. */
     QHash<QString, QAction *> mAccountSectionActions;
 

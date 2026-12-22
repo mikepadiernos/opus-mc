@@ -12,6 +12,8 @@
 
 #include <QWidget>
 
+#include <memory>
+
 #include <functional>
 
 class KDescendantsProxyModel;
@@ -31,6 +33,7 @@ class Monitor;
 
 namespace KMail
 {
+class NewsPins;
 class FeatureRegistry;
 class NewsArticleBrowser;
 class NewsArticleFilterModel;
@@ -87,6 +90,12 @@ private:
 
     void setupModels();
     void setupWidgets();
+    /** Lists the pinned feeds under All Unread and Starred, keeping the current choice. */
+    void updatePinnedFeeds();
+    void schedulePinnedFeedsUpdate();
+    void showPinnedFeedMenu(const QPoint &position);
+    /** Adds the article list's display options to @p menu and applies the saved choices. */
+    void setupListOptions(QMenu *menu);
     void ensureResourceInstance();
     /** Finds the resource's Local Feeds collection, then runs @p then if it was found. */
     void fetchRootCollection(const std::function<void()> &then = {});
@@ -107,6 +116,10 @@ private:
     void newFolder(const Akonadi::Collection &source);
     void renameCollection(const Akonadi::Collection &collection);
     void deleteCollection(const Akonadi::Collection &collection);
+    /** Sets, changes, or removes the user name and password of a Local Feeds feed. */
+    void editCredentials(const Akonadi::Collection &collection);
+    /** Saves @p user in the feed's settings; the resource then updates it again. */
+    void setFeedUser(const Akonadi::Collection &collection, const QString &user);
     void moveFeed(const Akonadi::Collection &feed, const Akonadi::Collection &destination);
     /** Marks every unread article of @p feeds read. */
     void markFeedsRead(const QSet<Akonadi::Collection::Id> &feeds);
@@ -129,6 +142,8 @@ private:
 
     KMessageWidget *mMessage = nullptr;
     QListWidget *mShortcuts = nullptr;
+    std::unique_ptr<NewsPins> mPins;
+    bool mPinnedFeedsUpdateScheduled = false;
     QTreeView *mFeedTree = nullptr;
     QListView *mArticleList = nullptr;
     NewsArticleBrowser *mReader = nullptr;
@@ -136,6 +151,7 @@ private:
     QToolButton *mKeepUnreadButton = nullptr;
     QToolButton *mOpenButton = nullptr;
     QToolButton *mMarkAllReadButton = nullptr;
+    QToolButton *mListOptionsButton = nullptr;
 
     Akonadi::AgentInstance mInstance;
     Akonadi::Collection mRoot;

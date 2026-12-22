@@ -8,8 +8,10 @@
 #include "articlesync.h"
 #include "features/featureregistry.h"
 #include "feedattribute.h"
+#include "feedcredentials.h"
 #include "newsarticlebrowser.h"
 #include "newsarticlefiltermodel.h"
+#include "newspins.h"
 #include "newssources.h"
 #include "newssubscribedialog.h"
 #include "opml.h"
@@ -29,25 +31,33 @@
 #include <Akonadi/ItemModifyJob>
 #include <Akonadi/Monitor>
 
+#include <KConfigGroup>
 #include <KDescendantsProxyModel>
 #include <KLocalizedString>
 #include <KMessageBox>
 #include <KMessageWidget>
+#include <KSharedConfig>
 #include <KStandardGuiItem>
 
+#include <QActionGroup>
 #include <QComboBox>
 #include <QDesktopServices>
+#include <QDialogButtonBox>
 #include <QFile>
 #include <QFileDialog>
+#include <QFormLayout>
 #include <QHBoxLayout>
 #include <QIdentityProxyModel>
 #include <QInputDialog>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListView>
 #include <QListWidget>
 #include <QMenu>
+#include <QPushButton>
 #include <QSaveFile>
 #include <QSplitter>
+#include <QTimer>
 #include <QToolButton>
 #include <QTreeView>
 #include <QVBoxLayout>
@@ -199,6 +209,59 @@ void NewsWorkspace::setupModels()
     mArticles->setSourceModel(mDescendants);
 }
 
+void NewsWorkspace::setupListOptions(QMenu *menu)
+{
+    // Saved for every list; each choice applies at once.
+    KConfigGroup config(KSharedConfig::openConfig(), u"News"_s);
+    mArticles->setRowStyle(config.readEntry("CompactRows", false) ? NewsArticleFilterModel::RowStyle::Compact : NewsArticleFilterModel::RowStyle::Default);
+    mArticles->setNewestFirst(!config.readEntry("OldestFirst", false));
+    mArticles->setUnreadOnly(config.readEntry("UnreadOnly", false));
+    const auto save = [](const char *key, bool value) {
+        KConfigGroup group(KSharedConfig::openConfig(), u"News"_s);
+        group.writeEntry(key, value);
+        group.sync();
+    };
+
+    const auto addChoice = [menu](QActionGroup *group, const QString &text, bool checked) {
+        QAction *action = menu->addAction(text);
+        action->setCheckable(true);
+        action->setChecked(checked);
+        group->addAction(action);
+        return action;
+    };
+    auto rows = new QActionGroup(menu);
+    const bool compact = mArticles->rowStyle() == NewsArticleFilterModel::RowStyle::Compact;
+    addChoice(rows, i18nc("@action:inmenu article rows with title and preview", "Default Rows"), !compact);
+    QAction *compactRows = addChoice(rows, i18nc("@action:inmenu article rows with the title only", "Compact Rows"), compact);
+    connect(rows, &QActionGroup::triggered, this, [this, compactRows, save](QAction *chosen) {
+        const bool isCompact = chosen == compactRows;
+        mArticles->setRowStyle(isCompact ? NewsArticleFilterModel::RowStyle::Compact : NewsArticleFilterModel::RowStyle::Default);
+        // Compact rows stay on one line and elide; wrapping also lays the rows out again.
+        mArticleList->setWordWrap(!isCompact);
+        save("CompactRows", isCompact);
+    });
+
+    menu->addSeparator();
+    auto order = new QActionGroup(menu);
+    addChoice(order, i18nc("@action:inmenu sort order", "Newest First"), mArticles->newestFirst());
+    QAction *oldestFirst = addChoice(order, i18nc("@action:inmenu sort order", "Oldest First"), !mArticles->newestFirst());
+    connect(order, &QActionGroup::triggered, this, [this, oldestFirst, save](QAction *chosen) {
+        const bool oldest = chosen == oldestFirst;
+        mArticles->setNewestFirst(!oldest);
+        save("OldestFirst", oldest);
+    });
+
+    menu->addSeparator();
+    QAction *unreadOnly = menu->addAction(i18nc("@action:inmenu", "Unread Only"));
+    unreadOnly->setCheckable(true);
+    unreadOnly->setChecked(mArticles->unreadOnly());
+    unreadOnly->setToolTip(i18nc("@info:tooltip", "Hide read articles in feeds, folders, and Starred"));
+    connect(unreadOnly, &QAction::toggled, this, [this, save](bool checked) {
+        mArticles->setUnreadOnly(checked);
+        save("UnreadOnly", checked);
+    });
+}
+
 void NewsWorkspace::setupWidgets()
 {
     auto layout = new QVBoxLayout(this);
@@ -269,6 +332,8 @@ void NewsWorkspace::setupWidgets()
     starred->setData(Qt::UserRole, static_cast<int>(Shortcut::Starred));
     mShortcuts->setFixedHeight(mShortcuts->sizeHintForRow(0) * mShortcuts->count() + 2 * mShortcuts->frameWidth());
     mShortcuts->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    mShortcuts->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(mShortcuts, &QWidget::customContextMenuRequested, this, &NewsWorkspace::showPinnedFeedMenu);
     sourcesLayout->addWidget(mShortcuts);
 
     auto collections = new Akonadi::EntityMimeTypeFilterModel(this);
@@ -299,12 +364,25 @@ void NewsWorkspace::setupWidgets()
     mFeedTree->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(mFeedTree, &QWidget::customContextMenuRequested, this, &NewsWorkspace::showFeedMenu);
     sourcesLayout->addWidget(mFeedTree, 1);
+    // Pinned feeds follow renames, removals, and feeds appearing as the sources load.
+    mPins = std::make_unique<NewsPins>(KSharedConfig::openConfig());
+    connect(feedList, &QAbstractItemModel::rowsInserted, this, &NewsWorkspace::schedulePinnedFeedsUpdate);
+    connect(feedList, &QAbstractItemModel::rowsRemoved, this, &NewsWorkspace::schedulePinnedFeedsUpdate);
+    connect(feedList, &QAbstractItemModel::dataChanged, this, &NewsWorkspace::schedulePinnedFeedsUpdate);
+    connect(feedList, &QAbstractItemModel::modelReset, this, &NewsWorkspace::schedulePinnedFeedsUpdate);
 
     connect(mShortcuts, &QListWidget::currentItemChanged, this, [this](QListWidgetItem *current) {
-        if (current) {
-            mFeedTree->clearSelection();
-            showShortcut(static_cast<Shortcut>(current->data(Qt::UserRole).toInt()));
+        if (!current) {
+            return;
         }
+        mFeedTree->clearSelection();
+        if (const int shortcut = current->data(Qt::UserRole).toInt(); shortcut >= 0) {
+            showShortcut(static_cast<Shortcut>(shortcut));
+            return;
+        }
+        // A pinned feed.
+        mArticles->setFeeds({current->data(Qt::UserRole + 1).value<Akonadi::Collection::Id>()});
+        showCurrentArticle();
     });
     connect(mFeedTree->selectionModel(), &QItemSelectionModel::currentChanged, this, [this](const QModelIndex &current) {
         if (current.isValid()) {
@@ -327,7 +405,18 @@ void NewsWorkspace::setupWidgets()
     mMarkAllReadButton->setAutoRaise(true);
     mMarkAllReadButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     connect(mMarkAllReadButton, &QToolButton::clicked, this, &NewsWorkspace::markShownRead);
+    mListOptionsButton = new QToolButton(articlePane);
+    mListOptionsButton->setObjectName(u"newsListOptions"_s);
+    mListOptionsButton->setIcon(QIcon::fromTheme(u"view-sort-symbolic"_s));
+    mListOptionsButton->setText(i18nc("@action:button", "View"));
+    mListOptionsButton->setToolTip(i18nc("@info:tooltip", "Row style, sort order, and unread articles only"));
+    mListOptionsButton->setAutoRaise(true);
+    mListOptionsButton->setPopupMode(QToolButton::InstantPopup);
+    auto listOptions = new QMenu(mListOptionsButton);
+    setupListOptions(listOptions);
+    mListOptionsButton->setMenu(listOptions);
     listActions->addStretch(1);
+    listActions->addWidget(mListOptionsButton);
     listActions->addWidget(mMarkAllReadButton);
     articleLayout->addLayout(listActions);
     mArticleList = new QListView(articlePane);
@@ -336,7 +425,7 @@ void NewsWorkspace::setupWidgets()
     mArticleList->setAccessibleName(i18nc("@info accessible name", "Articles"));
     mArticleList->setModel(mArticles);
     mArticleList->setUniformItemSizes(false);
-    mArticleList->setWordWrap(true);
+    mArticleList->setWordWrap(mArticles->rowStyle() == NewsArticleFilterModel::RowStyle::Default);
     mArticleList->setFrameShape(QFrame::NoFrame);
     connect(mArticleList->selectionModel(), &QItemSelectionModel::currentChanged, this, &NewsWorkspace::showCurrentArticle);
     connect(mArticles, &QAbstractItemModel::dataChanged, this, &NewsWorkspace::updateArticleActions);
@@ -451,6 +540,57 @@ void NewsWorkspace::fetchRootCollection(const std::function<void()> &then)
             showError(i18nc("@info", "The local feed service is still starting. Try again in a moment."));
         }
     });
+}
+
+void NewsWorkspace::schedulePinnedFeedsUpdate()
+{
+    if (!mPinnedFeedsUpdateScheduled) {
+        mPinnedFeedsUpdateScheduled = true;
+        QTimer::singleShot(0, this, &NewsWorkspace::updatePinnedFeeds);
+    }
+}
+
+void NewsWorkspace::updatePinnedFeeds()
+{
+    mPinnedFeedsUpdateScheduled = false;
+    QListWidgetItem *current = mShortcuts->currentItem();
+    const QVariant currentFeed = current && current->data(Qt::UserRole).toInt() < 0 ? current->data(Qt::UserRole + 1) : QVariant();
+    const QSignalBlocker blocker(mShortcuts);
+    // All Unread and Starred stay; the pinned feeds follow them.
+    while (mShortcuts->count() > 2) {
+        delete mShortcuts->takeItem(2);
+    }
+    const QList<Akonadi::Collection::Id> pinned = mPins->feeds();
+    for (const Akonadi::Collection::Id id : pinned) {
+        // A feed that is not listed yet, for example while its source loads, keeps its pin.
+        const QModelIndex index = NewsSources::indexOf(mFeedTree->model(), id);
+        if (!index.isValid()) {
+            continue;
+        }
+        auto item = new QListWidgetItem(QIcon::fromTheme(u"pin-symbolic"_s), NewsSources::collectionAt(index).displayName(), mShortcuts);
+        item->setData(Qt::UserRole, -1);
+        item->setData(Qt::UserRole + 1, QVariant::fromValue(id));
+        item->setToolTip(i18nc("@info:tooltip", "Pinned feed"));
+        if (currentFeed.isValid() && currentFeed.value<Akonadi::Collection::Id>() == id) {
+            mShortcuts->setCurrentItem(item);
+        }
+    }
+    mShortcuts->setFixedHeight(mShortcuts->sizeHintForRow(0) * mShortcuts->count() + 2 * mShortcuts->frameWidth());
+}
+
+void NewsWorkspace::showPinnedFeedMenu(const QPoint &position)
+{
+    QListWidgetItem *item = mShortcuts->itemAt(position);
+    if (!item || item->data(Qt::UserRole).toInt() >= 0) {
+        return;
+    }
+    const auto id = item->data(Qt::UserRole + 1).value<Akonadi::Collection::Id>();
+    QMenu menu(this);
+    menu.addAction(QIcon::fromTheme(u"window-unpin-symbolic"_s), i18nc("@action:inmenu", "Unpin"), this, [this, id]() {
+        mPins->setPinned(id, false);
+        updatePinnedFeeds();
+    });
+    menu.exec(mShortcuts->viewport()->mapToGlobal(position));
 }
 
 void NewsWorkspace::showShortcut(Shortcut shortcut)
@@ -572,12 +712,113 @@ void NewsWorkspace::subscribe()
     feed.setParentCollection(destinations.at(dialog.location()).collection);
     feed.setName(dialog.feedName());
     feed.setContentMimeTypes({QString(OpusMC::Feeds::articleMimeType)});
-    feed.addAttribute(new FeedAttribute(dialog.feedAddress()));
-    auto job = new Akonadi::CollectionCreateJob(feed, this);
+    const OpusMC::Feeds::Credentials credentials = dialog.credentials();
+    feed.addAttribute(new FeedAttribute(dialog.feedAddress(), {}, credentials.user));
+    const auto create = [this, feed]() {
+        auto job = new Akonadi::CollectionCreateJob(feed, this);
+        connect(job, &KJob::result, this, [this, job]() {
+            if (job->error()) {
+                showError(i18nc("@info %1 is the error message", "Cannot add the feed: %1", job->errorString()));
+            }
+        });
+    };
+    if (credentials.isEmpty()) {
+        create();
+        return;
+    }
+    // The password goes to the keychain first, so the first update finds it.
+    OpusMC::Feeds::FeedCredentials::writePassword(dialog.feedAddress(), credentials.password, this, [this, create](bool stored, const QString &error) {
+        if (!stored) {
+            showError(
+                i18nc("@info %1 is the keychain's reason", "The feed was not added, because its password cannot be kept in the system keychain: %1", error));
+            return;
+        }
+        create();
+    });
+}
+
+void NewsWorkspace::setFeedUser(const Akonadi::Collection &collection, const QString &user)
+{
+    const auto *attribute = collection.attribute<FeedAttribute>();
+    if (!attribute) {
+        return;
+    }
+    if (user == attribute->user()) {
+        // Same user name, new password: nothing to save, just try again.
+        Akonadi::AgentManager::self()->synchronizeCollection(collection);
+        return;
+    }
+    Akonadi::Collection changed(collection.id());
+    changed.addAttribute(new FeedAttribute(attribute->address(), attribute->status(), user));
+    auto job = new Akonadi::CollectionModifyJob(changed, this);
     connect(job, &KJob::result, this, [this, job]() {
         if (job->error()) {
-            showError(i18nc("@info %1 is the error message", "Cannot add the feed: %1", job->errorString()));
+            showError(i18nc("@info %1 is the error message", "Cannot save the feed's user name: %1", job->errorString()));
         }
+    });
+}
+
+void NewsWorkspace::editCredentials(const Akonadi::Collection &collection)
+{
+    const auto *attribute = collection.attribute<FeedAttribute>();
+    if (!attribute) {
+        return;
+    }
+    const QUrl address = attribute->address();
+    const QString currentUser = attribute->user();
+
+    QDialog dialog(this);
+    dialog.setWindowTitle(i18nc("@title:window %1 is a feed name", "Credentials for %1", collection.displayName()));
+    auto layout = new QVBoxLayout(&dialog);
+    auto note = new QLabel(i18nc("@info", "The password is kept in the system keychain and only sent over a secure connection."), &dialog);
+    note->setWordWrap(true);
+    layout->addWidget(note);
+    auto form = new QFormLayout;
+    auto user = new QLineEdit(currentUser, &dialog);
+    user->setObjectName(u"credentialsUser"_s);
+    auto password = new QLineEdit(&dialog);
+    password->setObjectName(u"credentialsPassword"_s);
+    password->setEchoMode(QLineEdit::Password);
+    if (!currentUser.isEmpty()) {
+        password->setPlaceholderText(i18nc("@info:placeholder", "Unchanged"));
+    }
+    form->addRow(i18nc("@label:textbox", "&User name:"), user);
+    form->addRow(i18nc("@label:textbox", "&Password:"), password);
+    layout->addLayout(form);
+    auto buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+    QPushButton *remove = buttons->addButton(i18nc("@action:button", "Remove Credentials"), QDialogButtonBox::DestructiveRole);
+    remove->setEnabled(!currentUser.isEmpty());
+    bool removing = false;
+    connect(remove, &QPushButton::clicked, &dialog, [&dialog, &removing]() {
+        removing = true;
+        dialog.accept();
+    });
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    const QString newUser = user->text().trimmed();
+    if (removing || newUser.isEmpty()) {
+        OpusMC::Feeds::FeedCredentials::removePassword(address);
+        setFeedUser(collection, QString());
+        return;
+    }
+    if (password->text().isEmpty()) {
+        if (newUser != currentUser) {
+            // A new user name needs its own password.
+            showError(i18nc("@info", "Enter the password for %1.", newUser));
+        }
+        return;
+    }
+    OpusMC::Feeds::FeedCredentials::writePassword(address, password->text(), this, [this, collection, newUser](bool stored, const QString &error) {
+        if (!stored) {
+            showError(i18nc("@info %1 is the keychain's reason", "The password cannot be kept in the system keychain: %1", error));
+            return;
+        }
+        setFeedUser(collection, newUser);
     });
 }
 
@@ -650,6 +891,22 @@ void NewsWorkspace::showFeedMenu(const QPoint &position)
                     newFolder(root);
                 });
             }
+        });
+    }
+    if (feed) {
+        const bool pinned = mPins->isPinned(collection.id());
+        menu.addAction(QIcon::fromTheme(pinned ? u"window-unpin-symbolic"_s : u"pin-symbolic"_s),
+                       pinned ? i18nc("@action:inmenu", "Unpin") : i18nc("@action:inmenu", "Pin to Top"),
+                       this,
+                       [this, collection, pinned]() {
+                           mPins->setPinned(collection.id(), !pinned);
+                           updatePinnedFeeds();
+                       });
+    }
+    if (feed && mRoot.isValid() && collection.resource() == mRoot.resource()) {
+        // Server accounts such as Nextcloud News fetch feeds themselves.
+        menu.addAction(QIcon::fromTheme(u"lock-symbolic"_s), i18nc("@action:inmenu", "Credentials…"), this, [this, collection]() {
+            editCredentials(collection);
         });
     }
     if (NewsSources::canRename(collection)) {

@@ -28,6 +28,7 @@
 #include <TemplateParser/CustomTemplatesMenu>
 #include <TextAddonsWidgets/ExecutableUtils>
 
+#include "accounts/accountcolors.h"
 #include "dialog/archivefolderdialog.h"
 #include "foldershortcutactionmanager.h"
 #include "job/markallmessagesasreadinfolderandsubfolderjob.h"
@@ -1111,6 +1112,8 @@ void KMMainWidget::createWidgets()
     // The accordion places its section headers in the folder tree widget too.
     KMail::IconNormalizer::setArea(mFolderTreeWidget, KMail::IconNormalizer::Area::FolderList);
     mFolderAccordion = new KMail::FolderAccordion(mFolderTreeWidget->folderTreeView(), KConfigGroup(mConfig, u"FolderAccordion"_s));
+    mAccountColors = new KMail::AccountColors(mConfig, this);
+    mFolderAccordion->setAccountColors(mAccountColors);
     connect(mFolderAccordion, &KMail::FolderAccordion::enabledChanged, this, [this](bool enabled) {
         if (auto action = actionCollection()->action(u"view_folder_accordion"_s)) {
             action->setChecked(enabled);
@@ -3973,9 +3976,20 @@ void KMMainWidget::slotNextUnreadFolder()
     if (!mFolderTreeWidget) {
         return;
     }
+    const Akonadi::Collection before = mCurrentCollection;
     mGoToFirstUnreadMessageInSelectedFolder = true;
+    // Wraps around to the first folder when none follows.
     mFolderTreeWidget->folderTreeView()->selectNextUnreadFolder();
     mGoToFirstUnreadMessageInSelectedFolder = false;
+    focusMessageListAfterFolderJump(before);
+}
+
+void KMMainWidget::focusMessageListAfterFolderJump(const Akonadi::Collection &before)
+{
+    // Continue reading where the unread mail is, not in the folder list.
+    if (mCurrentCollection != before && mMessagePane) {
+        mMessagePane->focusView();
+    }
 }
 
 void KMMainWidget::slotPrevUnreadFolder()
@@ -3983,9 +3997,12 @@ void KMMainWidget::slotPrevUnreadFolder()
     if (!mFolderTreeWidget) {
         return;
     }
+    const Akonadi::Collection before = mCurrentCollection;
     mGoToFirstUnreadMessageInSelectedFolder = true;
+    // Wraps around to the last folder when none comes before.
     mFolderTreeWidget->folderTreeView()->selectPrevUnreadFolder();
     mGoToFirstUnreadMessageInSelectedFolder = false;
+    focusMessageListAfterFolderJump(before);
 }
 
 void KMMainWidget::slotExpandThread()
@@ -4954,6 +4971,11 @@ QWidget *KMMainWidget::vacationScriptIndicator() const
 QWidget *KMMainWidget::zoomLabelIndicator() const
 {
     return mZoomLabelIndicator;
+}
+
+KMail::AccountColors *KMMainWidget::accountColors() const
+{
+    return mAccountColors;
 }
 
 FolderTreeView *KMMainWidget::folderTreeView() const

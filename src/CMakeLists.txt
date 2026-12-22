@@ -199,6 +199,10 @@ target_sources(
         widgets/maintoolbaractions.cpp
         widgets/featureworkspacestack.cpp
         features/featureregistry.cpp
+        accounts/accountcolors.cpp
+        accounts/accountlistmodel.cpp
+        temporaryattachmentcleanup.cpp
+        accounts/accountswindow.cpp
         widgets/sidebarpresentation.cpp
         widgets/areashortcuts.cpp
         widgets/messagelistselection.cpp
@@ -345,6 +349,10 @@ target_sources(
         widgets/maintoolbaractions.h
         widgets/featureworkspacestack.h
         features/featureregistry.h
+        accounts/accountcolors.h
+        accounts/accountlistmodel.h
+        temporaryattachmentcleanup.h
+        accounts/accountswindow.h
         widgets/sidebarpresentation.h
         widgets/foldericonsize.h
         widgets/kactionmenutransport.h
@@ -520,6 +528,8 @@ if(OPUS_MC_WITH_NEWS)
             news/newsarticlebrowser.h
             news/newsarticlefiltermodel.cpp
             news/newsarticlefiltermodel.h
+            news/newspins.cpp
+            news/newspins.h
             news/newssources.cpp
             news/newssources.h
             news/newssubscribedialog.cpp

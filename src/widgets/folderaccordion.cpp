@@ -4,6 +4,7 @@
 */
 
 #include "folderaccordion.h"
+#include "../accounts/accountcolors.h"
 #include "folderaccordionheader_p.h"
 #include "folderaccordionmodel_p.h"
 
@@ -226,6 +227,9 @@ public:
         });
         if (sectionKind(index) == SectionKind::Account) {
             menu.addSeparator();
+            if (accountColors) {
+                accountColors->addMenu(&menu, accountResource(index), view);
+            }
             const auto keys = accountKeys();
             auto up = menu.addAction(i18nc("@action:inmenu", "Move Account Up"), q, [this, key]() {
                 q->moveAccount(key, -1);
@@ -411,6 +415,31 @@ public:
         return {};
     }
 
+    static QString accountResource(const QModelIndex &index)
+    {
+        return index.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>().resource();
+    }
+
+    /** Fills a colored account's header with its color and black or white text; others follow the theme. */
+    void applyAccountColor(SectionWidget *section, const QModelIndex &index) const
+    {
+        const QColor fill = accountColors && sectionKind(index) == SectionKind::Account ? accountColors->color(accountResource(index)) : QColor();
+        if (!fill.isValid() || accountColors->highContrast()) {
+            // High contrast keeps the theme's colors; the account color becomes a stripe.
+            section->toggle->setPalette(QPalette());
+            section->toggle->stripe = fill;
+            return;
+        }
+        section->toggle->stripe = QColor();
+        QPalette palette = view->palette();
+        const QColor text = AccountColors::readableTextColor(fill);
+        palette.setColor(QPalette::Base, fill);
+        for (const auto role : {QPalette::Text, QPalette::WindowText, QPalette::ButtonText, QPalette::PlaceholderText}) {
+            palette.setColor(role, text);
+        }
+        section->toggle->setPalette(palette);
+    }
+
     SectionWidget *updateSection(const QModelIndex &index)
     {
         const QString key = sectionKey(index);
@@ -435,6 +464,7 @@ public:
         }
         section->setFont(view->font());
         section->setPalette(view->palette());
+        applyAccountColor(section, index);
         section->setLayoutDirection(view->layoutDirection());
         const QString title = index.data(Qt::DisplayRole).toString();
         section->toggle->setText(title);
@@ -531,6 +561,7 @@ public:
     bool applied = false;
     bool refreshPending = false;
     QHash<QString, QPointer<SectionWidget>> headers;
+    QPointer<AccountColors> accountColors;
 };
 
 FolderAccordion::FolderAccordion(QTreeView *view, const KConfigGroup &config)
@@ -609,6 +640,22 @@ void FolderAccordion::setSectionVisible(const QString &id, bool visible)
 bool FolderAccordion::localFoldersVisible() const
 {
     return isSectionVisible(QString::fromLatin1(localSectionId));
+}
+
+void FolderAccordion::setAccountColors(AccountColors *colors)
+{
+    if (d->accountColors == colors) {
+        return;
+    }
+    if (d->accountColors) {
+        disconnect(d->accountColors, nullptr, this, nullptr);
+    }
+    d->accountColors = colors;
+    if (colors) {
+        connect(colors, &AccountColors::colorChanged, this, &FolderAccordion::refresh);
+        connect(colors, &AccountColors::highContrastChanged, this, &FolderAccordion::refresh);
+    }
+    refresh();
 }
 
 void FolderAccordion::refresh()

@@ -13,6 +13,8 @@ target_sources(
         articlesync.h
         feedattribute.cpp
         feedattribute.h
+        feedcredentials.cpp
+        feedcredentials.h
         feedfetcher.cpp
         feedfetcher.h
         feedparser.cpp
@@ -36,6 +38,7 @@ target_link_libraries(
         KF6::I18n
         KF6::Syndication
         KPim6::AkonadiCore
+        qt6keychain
 )
 
 add_executable(akonadi_opusmc_feed_resource)
