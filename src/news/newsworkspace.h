@@ -107,6 +107,10 @@ private:
     void newFolder(const Akonadi::Collection &source);
     void renameCollection(const Akonadi::Collection &collection);
     void deleteCollection(const Akonadi::Collection &collection);
+    /** Sets, changes, or removes the user name and password of a Local Feeds feed. */
+    void editCredentials(const Akonadi::Collection &collection);
+    /** Saves @p user in the feed's settings; the resource then updates it again. */
+    void setFeedUser(const Akonadi::Collection &collection, const QString &user);
     void moveFeed(const Akonadi::Collection &feed, const Akonadi::Collection &destination);
     /** Marks every unread article of @p feeds read. */
     void markFeedsRead(const QSet<Akonadi::Collection::Id> &feeds);

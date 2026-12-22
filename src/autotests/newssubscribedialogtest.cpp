@@ -6,6 +6,7 @@
 #include "../news/newssubscribedialog.h"
 
 #include <KMessageWidget>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QLineEdit>
@@ -57,11 +58,13 @@ FetchResult failed(const QString &error)
 struct FakeWeb {
     QHash<QUrl, FetchResult> responses;
     QList<QUrl> requested;
+    QList<OpusMC::Feeds::Credentials> credentials;
 
     NewsSubscribeDialog::Download download()
     {
-        return [this](const QUrl &address, std::function<void(const FetchResult &)> done) {
+        return [this](const QUrl &address, const OpusMC::Feeds::Credentials &sent, std::function<void(const FetchResult &)> done) {
             requested.append(address);
+            credentials.append(sent);
             done(responses.value(address, failed(u"Not found"_s)));
         };
     }
@@ -203,10 +206,50 @@ private Q_SLOTS:
         QVERIFY(dialog.findChild<KMessageWidget *>()->isVisibleTo(&dialog));
     }
 
+    void protectedFeedsAskForCredentialsAndUseThem()
+    {
+        FakeWeb web;
+        const QUrl address(u"https://example.org/private"_s);
+        FetchResult denied = failed(u"This feed needs a user name and password."_s);
+        denied.authenticationRequired = true;
+        web.responses.insert(address, denied);
+        NewsSubscribeDialog dialog({u"Local Feeds"_s}, web.download());
+        auto needsPassword = dialog.findChild<QCheckBox *>(u"feedNeedsPassword"_s);
+        auto user = dialog.findChild<QLineEdit *>(u"feedUser"_s);
+        auto password = dialog.findChild<QLineEdit *>(u"feedPassword"_s);
+        QVERIFY(needsPassword && user && password);
+        QVERIFY(!needsPassword->isChecked());
+        QVERIFY(!user->isVisibleTo(&dialog));
+        QVERIFY(dialog.credentials().isEmpty());
+
+        // A 401 answer opens the credentials and keeps the feed unfound.
+        dialog.setAddress(address.toString());
+        dialog.find();
+        QVERIFY(web.credentials.constFirst().isEmpty());
+        QVERIFY(needsPassword->isChecked());
+        QVERIFY(user->isVisibleTo(&dialog));
+        QCOMPARE(password->echoMode(), QLineEdit::Password);
+        QVERIFY(dialog.feedAddress().isEmpty());
+
+        // Find again sends them, and the dialog returns them for the keychain.
+        user->setText(u" alice "_s);
+        password->setText(u"secret"_s);
+        web.responses.insert(address, ok(rssBody, address));
+        dialog.find();
+        QCOMPARE(web.credentials.constLast().user, u"alice"_s);
+        QCOMPARE(web.credentials.constLast().password, u"secret"_s);
+        QCOMPARE(dialog.feedAddress(), address);
+        QCOMPARE(dialog.credentials().user, u"alice"_s);
+
+        // Unchecking means no credentials, whatever the fields hold.
+        needsPassword->setChecked(false);
+        QVERIFY(dialog.credentials().isEmpty());
+    }
+
     void lateAnswersAreIgnored()
     {
         std::function<void(const FetchResult &)> pending;
-        NewsSubscribeDialog dialog({}, [&pending](const QUrl &, std::function<void(const FetchResult &)> done) {
+        NewsSubscribeDialog dialog({}, [&pending](const QUrl &, const OpusMC::Feeds::Credentials &, std::function<void(const FetchResult &)> done) {
             pending = std::move(done);
         });
         dialog.setAddress(u"https://example.org/first"_s);

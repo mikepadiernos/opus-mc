@@ -8,6 +8,7 @@
 #include "widgets/maintoolbaractions.h"
 
 #include <QAbstractTableModel>
+#include <QColor>
 #include <QHash>
 #include <QIcon>
 #include <QList>
@@ -72,6 +73,8 @@ public:
         AreasRole,
         /** What the account does not keep offline, or an empty string. */
         OfflineLimitRole,
+        /** The account's color (QColor), invalid for none. */
+        AccountColorRole,
     };
 
     /** Returns the areas, in toolbar order, that content of @p mimeTypes belongs to. */
@@ -124,6 +127,9 @@ public:
     void setOfflineLimit(const QString &identifier, const QString &limit);
     [[nodiscard]] QString offlineLimit(const QString &identifier) const;
 
+    /** Records the color of the account @p identifier; an invalid color clears it. */
+    void setAccountColor(const QString &identifier, const QColor &color);
+
     /** Returns the account in @p row, which must be valid. */
     [[nodiscard]] const AccountRecord &accountAt(int row) const;
 
@@ -141,6 +147,7 @@ private:
     QList<AccountRecord> mAccounts;
     QList<Feature> mInactiveAreas;
     QHash<QString, QString> mOfflineLimits;
+    QHash<QString, QColor> mColors;
 };
 } // namespace KMail
 

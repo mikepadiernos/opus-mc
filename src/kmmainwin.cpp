@@ -409,7 +409,7 @@ void KMMainWin::showAccountsWindow()
 {
     // One window, raised again when asked for a second time; closing deletes it.
     if (!mAccountsWindow) {
-        mAccountsWindow = new KMail::AccountsWindow(mFeatureRegistry, this);
+        mAccountsWindow = new KMail::AccountsWindow(mFeatureRegistry, mKMMainWidget->accountColors(), this);
         mAccountsWindow->setAttribute(Qt::WA_DeleteOnClose);
     }
     mAccountsWindow->show();

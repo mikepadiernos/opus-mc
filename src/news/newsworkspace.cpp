@@ -8,6 +8,7 @@
 #include "articlesync.h"
 #include "features/featureregistry.h"
 #include "feedattribute.h"
+#include "feedcredentials.h"
 #include "newsarticlebrowser.h"
 #include "newsarticlefiltermodel.h"
 #include "newssources.h"
@@ -37,15 +38,19 @@
 
 #include <QComboBox>
 #include <QDesktopServices>
+#include <QDialogButtonBox>
 #include <QFile>
 #include <QFileDialog>
+#include <QFormLayout>
 #include <QHBoxLayout>
 #include <QIdentityProxyModel>
 #include <QInputDialog>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListView>
 #include <QListWidget>
 #include <QMenu>
+#include <QPushButton>
 #include <QSaveFile>
 #include <QSplitter>
 #include <QToolButton>
@@ -572,12 +577,113 @@ void NewsWorkspace::subscribe()
     feed.setParentCollection(destinations.at(dialog.location()).collection);
     feed.setName(dialog.feedName());
     feed.setContentMimeTypes({QString(OpusMC::Feeds::articleMimeType)});
-    feed.addAttribute(new FeedAttribute(dialog.feedAddress()));
-    auto job = new Akonadi::CollectionCreateJob(feed, this);
+    const OpusMC::Feeds::Credentials credentials = dialog.credentials();
+    feed.addAttribute(new FeedAttribute(dialog.feedAddress(), {}, credentials.user));
+    const auto create = [this, feed]() {
+        auto job = new Akonadi::CollectionCreateJob(feed, this);
+        connect(job, &KJob::result, this, [this, job]() {
+            if (job->error()) {
+                showError(i18nc("@info %1 is the error message", "Cannot add the feed: %1", job->errorString()));
+            }
+        });
+    };
+    if (credentials.isEmpty()) {
+        create();
+        return;
+    }
+    // The password goes to the keychain first, so the first update finds it.
+    OpusMC::Feeds::FeedCredentials::writePassword(dialog.feedAddress(), credentials.password, this, [this, create](bool stored, const QString &error) {
+        if (!stored) {
+            showError(
+                i18nc("@info %1 is the keychain's reason", "The feed was not added, because its password cannot be kept in the system keychain: %1", error));
+            return;
+        }
+        create();
+    });
+}
+
+void NewsWorkspace::setFeedUser(const Akonadi::Collection &collection, const QString &user)
+{
+    const auto *attribute = collection.attribute<FeedAttribute>();
+    if (!attribute) {
+        return;
+    }
+    if (user == attribute->user()) {
+        // Same user name, new password: nothing to save, just try again.
+        Akonadi::AgentManager::self()->synchronizeCollection(collection);
+        return;
+    }
+    Akonadi::Collection changed(collection.id());
+    changed.addAttribute(new FeedAttribute(attribute->address(), attribute->status(), user));
+    auto job = new Akonadi::CollectionModifyJob(changed, this);
     connect(job, &KJob::result, this, [this, job]() {
         if (job->error()) {
-            showError(i18nc("@info %1 is the error message", "Cannot add the feed: %1", job->errorString()));
+            showError(i18nc("@info %1 is the error message", "Cannot save the feed's user name: %1", job->errorString()));
         }
+    });
+}
+
+void NewsWorkspace::editCredentials(const Akonadi::Collection &collection)
+{
+    const auto *attribute = collection.attribute<FeedAttribute>();
+    if (!attribute) {
+        return;
+    }
+    const QUrl address = attribute->address();
+    const QString currentUser = attribute->user();
+
+    QDialog dialog(this);
+    dialog.setWindowTitle(i18nc("@title:window %1 is a feed name", "Credentials for %1", collection.displayName()));
+    auto layout = new QVBoxLayout(&dialog);
+    auto note = new QLabel(i18nc("@info", "The password is kept in the system keychain and only sent over a secure connection."), &dialog);
+    note->setWordWrap(true);
+    layout->addWidget(note);
+    auto form = new QFormLayout;
+    auto user = new QLineEdit(currentUser, &dialog);
+    user->setObjectName(u"credentialsUser"_s);
+    auto password = new QLineEdit(&dialog);
+    password->setObjectName(u"credentialsPassword"_s);
+    password->setEchoMode(QLineEdit::Password);
+    if (!currentUser.isEmpty()) {
+        password->setPlaceholderText(i18nc("@info:placeholder", "Unchanged"));
+    }
+    form->addRow(i18nc("@label:textbox", "&User name:"), user);
+    form->addRow(i18nc("@label:textbox", "&Password:"), password);
+    layout->addLayout(form);
+    auto buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+    QPushButton *remove = buttons->addButton(i18nc("@action:button", "Remove Credentials"), QDialogButtonBox::DestructiveRole);
+    remove->setEnabled(!currentUser.isEmpty());
+    bool removing = false;
+    connect(remove, &QPushButton::clicked, &dialog, [&dialog, &removing]() {
+        removing = true;
+        dialog.accept();
+    });
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    const QString newUser = user->text().trimmed();
+    if (removing || newUser.isEmpty()) {
+        OpusMC::Feeds::FeedCredentials::removePassword(address);
+        setFeedUser(collection, QString());
+        return;
+    }
+    if (password->text().isEmpty()) {
+        if (newUser != currentUser) {
+            // A new user name needs its own password.
+            showError(i18nc("@info", "Enter the password for %1.", newUser));
+        }
+        return;
+    }
+    OpusMC::Feeds::FeedCredentials::writePassword(address, password->text(), this, [this, collection, newUser](bool stored, const QString &error) {
+        if (!stored) {
+            showError(i18nc("@info %1 is the keychain's reason", "The password cannot be kept in the system keychain: %1", error));
+            return;
+        }
+        setFeedUser(collection, newUser);
     });
 }
 
@@ -650,6 +756,12 @@ void NewsWorkspace::showFeedMenu(const QPoint &position)
                     newFolder(root);
                 });
             }
+        });
+    }
+    if (feed && mRoot.isValid() && collection.resource() == mRoot.resource()) {
+        // Server accounts such as Nextcloud News fetch feeds themselves.
+        menu.addAction(QIcon::fromTheme(u"lock-symbolic"_s), i18nc("@action:inmenu", "Credentials…"), this, [this, collection]() {
+            editCredentials(collection);
         });
     }
     if (NewsSources::canRename(collection)) {

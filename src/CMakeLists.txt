@@ -199,6 +199,7 @@ target_sources(
         widgets/maintoolbaractions.cpp
         widgets/featureworkspacestack.cpp
         features/featureregistry.cpp
+        accounts/accountcolors.cpp
         accounts/accountlistmodel.cpp
         temporaryattachmentcleanup.cpp
         accounts/accountswindow.cpp
@@ -348,6 +349,7 @@ target_sources(
         widgets/maintoolbaractions.h
         widgets/featureworkspacestack.h
         features/featureregistry.h
+        accounts/accountcolors.h
         accounts/accountlistmodel.h
         temporaryattachmentcleanup.h
         accounts/accountswindow.h

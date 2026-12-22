@@ -12,6 +12,7 @@
 #include <functional>
 
 class KMessageWidget;
+class QCheckBox;
 class QComboBox;
 class QDialogButtonBox;
 class QLabel;
@@ -39,6 +40,8 @@ struct FeedProbeResult {
     /** For a page, the feeds it advertises, in page order. */
     QList<QUrl> candidates;
     QString error;
+    /** The download failed because the server wants a user name and password, or refused them. */
+    bool authenticationRequired = false;
 };
 
 /** Classifies the download @p result of @p requested. */
@@ -58,8 +61,9 @@ class NewsSubscribeDialog final : public QDialog
 {
     Q_OBJECT
 public:
-    /** Downloads an address and calls the callback once with the result. */
-    using Download = std::function<void(const QUrl &address, std::function<void(const OpusMC::Feeds::FetchResult &)> done)>;
+    /** Downloads an address, with credentials when they are not empty, and calls the callback once with the result. */
+    using Download =
+        std::function<void(const QUrl &address, const OpusMC::Feeds::Credentials &credentials, std::function<void(const OpusMC::Feeds::FetchResult &)> done)>;
 
     /**
      * @param locations names of the places the feed may go, such as
@@ -81,6 +85,9 @@ public:
     /** Returns the position of the chosen location in the list given to the constructor. */
     [[nodiscard]] int location() const;
 
+    /** Returns the user name and password to use, or empty credentials when the feed needs none. */
+    [[nodiscard]] OpusMC::Feeds::Credentials credentials() const;
+
 private:
     void probe(const QUrl &address);
     void showResult(const QUrl &requested, const FeedProbeResult &result);
@@ -96,6 +103,9 @@ private:
     QListWidget *const mCandidates;
     QLineEdit *const mName;
     QComboBox *const mFolder;
+    QCheckBox *const mNeedsPassword;
+    QLineEdit *const mUser;
+    QLineEdit *const mPassword;
     QDialogButtonBox *const mButtons;
     QUrl mFound;
     /** Increases with each download, so a late answer to an earlier one is ignored. */
