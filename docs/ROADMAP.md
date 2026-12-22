@@ -184,9 +184,9 @@ are planning estimates, not commitments:
            its accessible name and tooltip.
      - [x] Keep page selection, search, and unsaved changes in the open dialog
            when the presentation changes.
-     - [ ] Test that every settings page resolves a symbolic icon, that long
+     - [x] Test that every settings page resolves a symbolic icon, that long
            translated labels stay readable, and that labels and size survive
-           restart.
+           restart (`settingspagelisttest`).
      - [x] Keep the inherited page list available as the **Classic** choice.
      - [x] Implemented in [#139] for `ConfigureDialog` with offscreen tests
            (`settingspagelisttest`): an item delegate set through the public
@@ -314,7 +314,9 @@ are planning estimates, not commitments:
      - [ ] Open it from a global Accounts action (done), from feature setup,
            and from first-run setup.
      - [ ] Add authorization state and recovery actions without activating
-           disabled features or requesting new scopes on inspection.
+           disabled features or requesting new scopes on inspection. Sync Now,
+           Work Offline/Online, and Settings… per account are done;
+           authorization state and reauthentication remain.
      - [ ] Preserve drafts and navigation while the window is open.
      - [ ] Let each account have a color, also set from its accordion header,
            that M07's accordion appearance uses.

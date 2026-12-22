@@ -34,6 +34,8 @@ struct AccountRecord {
     QStringList mimeTypes;
     Status status = Status::Ready;
     bool online = true;
+    /** Whether the account has a settings dialog; resource types with NoConfig have none. */
+    bool configurable = true;
     QString statusMessage;
 };
 
@@ -48,6 +50,14 @@ class AccountListModel : public QAbstractTableModel
     Q_OBJECT
 public:
     using Feature = MainToolBarActions::Feature;
+
+    /** What can be done with an account from the Accounts window. */
+    enum class Action {
+        Sync = 0x1,
+        ToggleOnline = 0x2,
+        Configure = 0x4,
+    };
+    Q_DECLARE_FLAGS(Actions, Action)
 
     enum Column {
         NameColumn,
@@ -84,6 +94,16 @@ public:
      */
     [[nodiscard]] static QString eventRangeText(int count, const QString &unit);
 
+    /**
+     * Returns the actions that apply to @p record: syncing needs an account
+     * that is set up and online, going online or offline needs one that is
+     * set up, and settings need a settings dialog.
+     */
+    [[nodiscard]] static Actions availableActions(const AccountRecord &record);
+
+    /** Returns "Work Offline" or "Work Online", whichever switches @p record. */
+    [[nodiscard]] static QString toggleOnlineText(const AccountRecord &record);
+
     explicit AccountListModel(QObject *parent = nullptr);
     ~AccountListModel() override;
 
@@ -104,6 +124,9 @@ public:
     void setOfflineLimit(const QString &identifier, const QString &limit);
     [[nodiscard]] QString offlineLimit(const QString &identifier) const;
 
+    /** Returns the account in @p row, which must be valid. */
+    [[nodiscard]] const AccountRecord &accountAt(int row) const;
+
     /** Returns the row of the account with @p identifier, or -1. */
     [[nodiscard]] int rowOf(const QString &identifier) const;
 
@@ -120,3 +143,5 @@ private:
     QHash<QString, QString> mOfflineLimits;
 };
 } // namespace KMail
+
+Q_DECLARE_OPERATORS_FOR_FLAGS(KMail::AccountListModel::Actions)

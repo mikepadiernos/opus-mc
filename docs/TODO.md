@@ -141,10 +141,11 @@ authoritative for fork issue status.
   that are off; the window itself has not run in a Plasma session. A DAV
   account that keeps only recent events (`limitSyncRange`) shows the range,
   read over D-Bus, and **Keep Everything Offline** turns the limit off and
-  syncs (#252).
-- **Remaining work:** Adding, editing, and removing accounts; reauthentication
-  and recovery actions; opening it from feature setup and first-run setup;
-  account colors; and KDE Online Accounts linking.
+  syncs (#252). **Sync Now**, **Work Offline** or **Work Online**, and
+  **Settings…** act on the selected account, also from its context menu.
+- **Remaining work:** Adding and removing accounts; authorization state and
+  reauthentication; opening it from feature setup and first-run setup; account
+  colors; and KDE Online Accounts linking.
 - **Verify:** In a Plasma session with an IMAP account, a DAV account, and the
   local feeds, open **Application > Accounts…** and confirm each account shows
   its areas (DAV as Calendar, Contacts, Tasks). Confirm the DAV account reports
@@ -155,7 +156,9 @@ authoritative for fork issue status.
   Calendar off in **Settings → Misc → Features** and confirm the DAV row marks
   Calendar and Tasks as off and stays listed. Confirm a second **Accounts…**
   raises the same window, the main window stays usable while it is open, and
-  Esc closes it.
+  Esc closes it. Use **Work Offline** on one account and confirm only it shows
+  Offline and **Sync Now** is disabled for it; **Work Online** brings it back.
+  Confirm **Settings…** and a double-click open the account's own settings.
 
 ### Verify the offline scenario for calendars and contacts
 

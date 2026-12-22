@@ -49,6 +49,12 @@ private:
     void readOfflineLimit(const Akonadi::AgentInstance &instance);
     void updateOfflineLimitMessage();
     void keepEverythingOffline();
+    void updateAccountActions();
+    /** Returns the identifier of the current account, or an empty string. */
+    [[nodiscard]] QString currentAccount() const;
+    void syncCurrentAccount();
+    void toggleCurrentAccountOnline();
+    void configureCurrentAccount();
 
     FeatureRegistry *const mFeatures;
     AccountListModel *const mModel;
@@ -57,6 +63,9 @@ private:
     QLabel *const mEmptyLabel;
     KMessageWidget *const mOfflineLimitMessage;
     QAction *const mKeepEverythingAction;
+    QAction *const mSyncAction;
+    QAction *const mToggleOnlineAction;
+    QAction *const mConfigureAction;
     /** The account mOfflineLimitMessage is about. */
     QString mOfflineLimitAccount;
 };
