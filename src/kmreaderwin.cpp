@@ -14,6 +14,7 @@
 #include "job/addemailtoexistingcontactjob.h"
 #include "kmkernel.h"
 #include "kmreadermainwin.h"
+#include "settings/kmailsettings.h"
 #include <MailCommon/MailKernel>
 
 #include "kmcommands.h"
@@ -275,6 +276,24 @@ void KMReaderWin::prepareMessageFormatTabs()
 
 namespace
 {
+bool hasHtmlPart(KMime::Content *content)
+{
+    if (!content) {
+        return false;
+    }
+    // Encrypted parts are opaque until decrypted, so their HTML is not visible yet.
+    if (const auto type = content->contentType(KMime::CreatePolicy::DontCreate);
+        type && (type->isMimeType("text/html") || type->isMimeType("multipart/encrypted") || type->isMimeType("application/pkcs7-mime"))) {
+        return true;
+    }
+    for (auto part : content->contents()) {
+        if (hasHtmlPart(part)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool hasCalendarPart(KMime::Content *content)
 {
     if (!content) {
@@ -307,9 +326,10 @@ void KMReaderWin::updateMessageFormatTabs()
         mPreferHtml = mViewer->htmlMail();
         mMessageFormatInitialized = true;
     }
-    mMessageFormatTabs->setFormats(mPreferHtml,
-                                   format,
-                                   format == MessageFormatTabBar::Calendar || hasCalendarPart(mMessagePart ? mMessagePart : message.get()));
+    KMime::Content *content = mMessagePart ? mMessagePart : message.get();
+    const bool hasHtml = !KMailSettings::self()->hideHtmlTabForPlainText() || hasHtmlPart(content);
+    const auto tabFormat = !hasHtml && format == MessageFormatTabBar::Html ? MessageFormatTabBar::PlainText : format;
+    mMessageFormatTabs->setFormats(mPreferHtml, tabFormat, format == MessageFormatTabBar::Calendar || hasCalendarPart(content), hasHtml);
     mMessageFormatTabs->setVisible(!mViewer->printingMode());
 }
 

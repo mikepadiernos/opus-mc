@@ -546,6 +546,10 @@ AppearancePageLayoutTab::AppearancePageLayoutTab(QWidget *parent)
 
     connect(mReaderWindowModeGroup, &QButtonGroup::buttonClicked, this, &ConfigModuleTab::slotEmitChanged);
 
+    mHideHtmlTabCB = new QCheckBox(i18nc("@option:check", "Hide the HTML tab for plain-text messages"), this);
+    connect(mHideHtmlTabCB, &QAbstractButton::toggled, this, &ConfigModuleTab::slotEmitChanged);
+    formLayout->addRow(nullptr, mHideHtmlTabCB);
+
     auto sidebarGroup = new QGroupBox(i18nc("@title:group", "Sidebar"), this);
     auto sidebarLayout = new QVBoxLayout(sidebarGroup);
     mSidebarSettings = new KMail::SidebarSettingsWidget(sidebarGroup);
@@ -613,6 +617,7 @@ void AppearancePageLayoutTab::doLoadOther()
         }
     }
     loadWidget(mFolderQuickSearchCB, KMailSettings::self()->enableFolderQuickSearchItem());
+    loadWidget(mHideHtmlTabCB, KMailSettings::self()->hideHtmlTabForPlainTextItem());
     if (const int checkedFolderToolTipsPolicy = KMailSettings::self()->toolTipDisplayPolicy(); checkedFolderToolTipsPolicy >= 0) {
         if (auto *button = mFolderToolTipsGroup->button(checkedFolderToolTipsPolicy)) {
             button->setChecked(true);
@@ -675,6 +680,7 @@ void AppearancePageLayoutTab::save()
         saveButtonGroup(mFavoriteFoldersViewGroup, KMKernel::self()->mailCommonSettings()->favoriteCollectionViewModeItem());
     }
     saveCheckBox(mFolderQuickSearchCB, KMailSettings::self()->enableFolderQuickSearchItem());
+    saveCheckBox(mHideHtmlTabCB, KMailSettings::self()->hideHtmlTabForPlainTextItem());
     // Main windows apply the saved choice when Settings reports the change.
     KMail::IconNormalizationSettings::save(mIconNormalizationSettings->options());
     KMailSettings::self()->setToolTipDisplayPolicy(mFolderToolTipsGroup->checkedId());
