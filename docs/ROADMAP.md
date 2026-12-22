@@ -472,13 +472,24 @@ are planning estimates, not commitments:
          [R22](philosophy/inspirations.md#r22-outgoing-mail-and-link-safety)):
          verification gates for correctness and privacy, checked against KMime,
          Akonadi, and the composer before adding code.
-     - [ ] Strip CR and LF from header values; generate Message-IDs with a host
-           name.
-     - [ ] Remove Bcc from the wire copy but keep it in the Sent copy and
-           drafts.
-     - [ ] Create cache and draft files owner-only (directories 0700, files
-           0600).
-     - [ ] Remove temporary copies of opened attachments after a day.
+     - [x] Strip CR and LF from header values; generate Message-IDs with a host
+           name ([#265]): KMime keeps unstructured values as given, so the gate
+           is the composer, which cleans the subject and From
+           (`cleanedUpHeaderString`); the D-Bus, command-line, and mailto:
+           paths all open the composer. KMime falls back to `local.domain`
+           when no host name is given.
+     - [x] Remove Bcc from the wire copy but keep it in the Sent copy and
+           drafts ([#265]): the mail dispatcher removes the header from the
+           copy it sends, and `outboxofflinescenariotest` checks the wire copy
+           and the Sent copy against Mailpit.
+     - [x] Create cache and draft files owner-only (directories 0700, files
+           0600) ([#265]): the launcher sets `umask 077` before creating the
+           profile, so the app and its Akonadi instance inherit it;
+           `tests/install-test.sh` checks the modes.
+     - [x] Remove temporary copies of opened attachments after a day ([#265]):
+           the reader removes its copies 10 s after moving on, and the
+           background tasks remove this user's copies older than a day, such
+           as those a crash left behind.
   3. [ ] **Independent Mail operation** (P1, M): consume M00's native runtime
          and verify account-aware mail workflows under clean and
          KMail-coexistence conditions. Runtime identity, packaging, and shared
@@ -2160,6 +2171,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#43]: https://github.com/mikepadiernos/opus-mc/issues/43
 [#186]: https://github.com/mikepadiernos/opus-mc/issues/186
 [#189]: https://github.com/mikepadiernos/opus-mc/issues/189
+[#265]: https://github.com/mikepadiernos/opus-mc/issues/265
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47
