@@ -321,7 +321,9 @@ are planning estimates, not commitments:
      - [ ] Let each account have a color, also set from its accordion header,
            that M07's accordion appearance uses. Done for the accordion
            header (**Account Color** in its context menu) and the Accounts
-           window (**Color**); the high-contrast stripe remains.
+           window (**Color**). With the system's high-contrast preference
+           (Qt 6.10 and later), the color is a leading-edge stripe instead of a
+           fill.
   10. [ ] **Shared credential access** (P2, M): support explicit manual setup
           and optional KDE Online Accounts/KAccounts linking using authorized
           provider/broker APIs. Store credential references, not secrets, in

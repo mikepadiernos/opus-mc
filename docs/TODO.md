@@ -172,14 +172,16 @@ authoritative for fork issue status.
   covers which headers are filled.
   The Accounts window's **Color** button and context menu offer the same
   choices, and an account's color shows as its icon in the list.
-- **Remaining work:** The leading-edge stripe instead of a fill in
-  high-contrast color schemes.
+  When the system asks for high contrast, the header keeps the theme's colors
+  and the account color becomes a stripe at its leading edge.
+- **Remaining work:** None beyond the live check.
 - **Verify:** In a Plasma session with Breeze and Breeze Dark, give one
   account a light color (Yellow) and one a dark color (Purple). Confirm the
   text and the expand arrow switch between black and white, the header keeps
   its focus frame, the color survives a restart, and **None** returns the
   header to the theme. Change a color from the Accounts window and confirm the
-  header follows at once.
+  header follows at once. Turn on high contrast in System Settings and confirm
+  colored headers switch to a stripe at the leading edge, also right to left.
 
 ### Verify the offline scenario for calendars and contacts
 

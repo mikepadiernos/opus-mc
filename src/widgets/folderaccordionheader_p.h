@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include <QColor>
 #include <QToolButton>
 
 namespace KMail
@@ -20,6 +21,8 @@ public:
     QString key;
     QString counts;
     bool reorderable = false;
+    /** The account color as a stripe at the leading edge, used instead of a fill in high contrast; invalid for none. */
+    QColor stripe;
 
 Q_SIGNALS:
     void navigate(int direction);

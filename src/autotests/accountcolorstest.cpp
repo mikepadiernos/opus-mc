@@ -94,6 +94,22 @@ private Q_SLOTS:
         QVERIFY(!file.group(QLatin1StringView(AccountColors::configGroupName)).hasKey(u"akonadi_imap_resource_0"_s));
     }
 
+    void highContrastCanBeOverridden()
+    {
+        QTemporaryDir directory;
+        AccountColors colors(KSharedConfig::openConfig(directory.filePath(u"kmail2rc"_s), KConfig::SimpleConfig));
+        QSignalSpy changed(&colors, &AccountColors::highContrastChanged);
+        const bool system = colors.highContrast();
+        colors.setHighContrastOverride(!system);
+        QCOMPARE(colors.highContrast(), !system);
+        QCOMPARE(changed.count(), 1);
+        colors.setHighContrastOverride(!system);
+        QCOMPARE(changed.count(), 1);
+        colors.setHighContrastOverride(std::nullopt);
+        QCOMPARE(colors.highContrast(), system);
+        QCOMPARE(changed.count(), 2);
+    }
+
     void menuOffersThePaletteCustomAndNone()
     {
         QTemporaryDir directory;

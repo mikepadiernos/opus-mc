@@ -9,7 +9,13 @@
 #include <KLocalizedString>
 
 #include <QActionGroup>
+#include <QGuiApplication>
+#include <QStyleHints>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+#include <QAccessibilityHints>
+#endif
 #include <QColorDialog>
+#include <QCoreApplication>
 #include <QMenu>
 #include <QPainter>
 #include <QPixmap>
@@ -79,6 +85,37 @@ AccountColors::AccountColors(KSharedConfig::Ptr config, QObject *parent)
     : QObject(parent)
     , mConfig(std::move(config))
 {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    if (qobject_cast<QGuiApplication *>(QCoreApplication::instance())) {
+        connect(QGuiApplication::styleHints()->accessibility(), &QAccessibilityHints::contrastPreferenceChanged, this, [this]() {
+            if (!mHighContrastOverride) {
+                Q_EMIT highContrastChanged();
+            }
+        });
+    }
+#endif
+}
+
+bool AccountColors::highContrast() const
+{
+    if (mHighContrastOverride) {
+        return *mHighContrastOverride;
+    }
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    if (qobject_cast<QGuiApplication *>(QCoreApplication::instance())) {
+        return QGuiApplication::styleHints()->accessibility()->contrastPreference() == Qt::ContrastPreference::HighContrast;
+    }
+#endif
+    return false;
+}
+
+void AccountColors::setHighContrastOverride(std::optional<bool> highContrast)
+{
+    const bool before = this->highContrast();
+    mHighContrastOverride = highContrast;
+    if (before != this->highContrast()) {
+        Q_EMIT highContrastChanged();
+    }
 }
 
 AccountColors::~AccountColors() = default;
