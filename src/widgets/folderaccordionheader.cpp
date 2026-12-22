@@ -101,6 +101,10 @@ void FolderAccordionButton::paintEvent(QPaintEvent *)
 {
     QPainter painter(this);
     painter.fillRect(rect(), palette().base());
+    if (stripe.isValid()) {
+        const int width = qMax(4, style()->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, this));
+        painter.fillRect(QStyle::visualRect(layoutDirection(), rect(), QRect(0, 0, width, height())), stripe);
+    }
     const int padding = qMax(6, style()->pixelMetric(QStyle::PM_LayoutHorizontalSpacing, nullptr, this));
     const int arrowSize = style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, this);
     const int iconTop = 4 + qMax(0, (fontMetrics().height() - arrowSize) / 2);

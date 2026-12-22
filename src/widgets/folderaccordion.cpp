@@ -424,10 +424,13 @@ public:
     void applyAccountColor(SectionWidget *section, const QModelIndex &index) const
     {
         const QColor fill = accountColors && sectionKind(index) == SectionKind::Account ? accountColors->color(accountResource(index)) : QColor();
-        if (!fill.isValid()) {
+        if (!fill.isValid() || accountColors->highContrast()) {
+            // High contrast keeps the theme's colors; the account color becomes a stripe.
             section->toggle->setPalette(QPalette());
+            section->toggle->stripe = fill;
             return;
         }
+        section->toggle->stripe = QColor();
         QPalette palette = view->palette();
         const QColor text = AccountColors::readableTextColor(fill);
         palette.setColor(QPalette::Base, fill);
@@ -650,6 +653,7 @@ void FolderAccordion::setAccountColors(AccountColors *colors)
     d->accountColors = colors;
     if (colors) {
         connect(colors, &AccountColors::colorChanged, this, &FolderAccordion::refresh);
+        connect(colors, &AccountColors::highContrastChanged, this, &FolderAccordion::refresh);
     }
     refresh();
 }

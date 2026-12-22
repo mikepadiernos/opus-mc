@@ -5,6 +5,7 @@
 
 #include "../widgets/folderaccordion.h"
 #include "../accounts/accountcolors.h"
+#include "../widgets/folderaccordionheader_p.h"
 #include "namedtesticon.h"
 
 #include <Akonadi/Collection>
@@ -274,6 +275,16 @@ private Q_SLOTS:
         QCOMPARE(toggle(5)->palette().color(QPalette::Text), QColor(Qt::white));
         colors.setColor(QStringLiteral("akonadi_imap_resource_1"), QColor());
         QCOMPARE(toggle(4)->palette().color(QPalette::Base), themeBase);
+
+        // High contrast keeps the theme's colors and shows the color as a leading stripe.
+        colors.setColor(QStringLiteral("akonadi_imap_resource_1"), blue);
+        colors.setHighContrastOverride(true);
+        QCOMPARE(toggle(4)->palette().color(QPalette::Base), themeBase);
+        QCOMPARE(static_cast<KMail::FolderAccordionButton *>(toggle(4))->stripe, blue);
+        QVERIFY(!static_cast<KMail::FolderAccordionButton *>(toggle(3))->stripe.isValid());
+        colors.setHighContrastOverride(false);
+        QCOMPARE(toggle(4)->palette().color(QPalette::Base), blue);
+        QVERIFY(!static_cast<KMail::FolderAccordionButton *>(toggle(4))->stripe.isValid());
     }
 
     void flatTopAlignedHeaders_data()
