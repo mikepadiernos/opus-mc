@@ -169,6 +169,10 @@
       <label>Show folder quick search line edit</label>
       <default>false</default>
     </entry>
+    <entry name="HideHtmlTabForPlainText" type="Bool">
+      <label>Hide the HTML tab for plain-text messages</label>
+      <default>true</default>
+    </entry>
     <entry name="NormalizeIcons" type="Bool">
       <label>Draw icons of the same size at the same visible size; false draws every icon at its native size</label>
       <default>true</default>
