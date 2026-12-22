@@ -91,20 +91,30 @@ void KMCommandsTest::resetIdentities()
     mKernel->identityManager()->commit();
 }
 
+void KMCommandsTest::waitForComposer()
+{
+    // Commands build the reply in a job and open the composer afterwards. Until
+    // then there is no window, and KMKernel::mainWin() would create a main
+    // window instead of returning the composer.
+    QTRY_VERIFY_WITH_TIMEOUT(!KMainWindow::memberList().isEmpty(), 10000);
+}
+
 void KMCommandsTest::verifyEncryption(bool encrypt)
 {
+    waitForComposer();
     const KMainWindow *w = mKernel->mainWin();
     auto encryption = w->findChild<QLabel *>(u"encryptionindicator"_s);
     QVERIFY(encryption);
-    QCOMPARE(encryption->isVisible(), encrypt);
+    QTRY_COMPARE_WITH_TIMEOUT(encryption->isVisible(), encrypt, 5000);
 }
 
 void KMCommandsTest::verifySignature(bool sign)
 {
+    waitForComposer();
     const KMainWindow *w = mKernel->mainWin();
     auto signature = w->findChild<QLabel *>(u"signatureindicator"_s);
     QVERIFY(signature);
-    QCOMPARE(signature->isVisible(), sign);
+    QTRY_COMPARE_WITH_TIMEOUT(signature->isVisible(), sign, 5000);
 }
 
 void KMCommandsTest::testMailtoReply()
@@ -226,6 +236,7 @@ void KMCommandsTest::testSendAgain()
         auto cmd(new KMResendMessageCommand(nullptr, item));
         cmd->start();
         QVERIFY(!cmd->retrievedMsgs().isEmpty());
+        waitForComposer();
         waitForMainWindowToClose();
     }
 }

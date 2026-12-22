@@ -27,6 +27,7 @@ private:
     void resetIdentities();
     void verifySignature(bool sign);
     void verifyEncryption(bool encrypt);
+    void waitForComposer();
     void waitForMainWindowToClose();
     KMKernel *mKernel = nullptr;
 };
