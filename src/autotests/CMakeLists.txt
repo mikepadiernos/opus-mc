@@ -213,6 +213,21 @@ add_test(NAME iconnormalizertest COMMAND iconnormalizertest)
 ecm_mark_as_test(iconnormalizertest)
 
 add_executable(
+    foldericonsizetest
+    foldericonsizetest.cpp
+    ../widgets/foldericonsize.cpp
+    ../widgets/foldericonsize.h
+)
+target_link_libraries(
+    foldericonsizetest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+)
+add_test(NAME foldericonsizetest COMMAND foldericonsizetest)
+ecm_mark_as_test(foldericonsizetest)
+
+add_executable(
     settingspagelisttest
     settingspagelisttest.cpp
     ../configuredialog/settingspagelist.cpp

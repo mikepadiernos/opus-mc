@@ -225,6 +225,12 @@ selected; folder preferences take precedence over the global setting. Switching
 tabs keeps their order and does not save a new default. Opening another message
 returns to its default. Messages with a calendar part also offer **Calendar**.
 
+When a message has no HTML part, the **HTML** tab is hidden and only
+**Plain Text** (and **Calendar**, if present) is shown. This is on by default.
+To keep the **HTML** tab for every message, turn off **Hide the HTML tab for
+plain-text messages** in **Settings > Appearance > Layout**, in the Reader
+section. Messages that may gain HTML after decryption keep the tab.
+
 The tabs use flat, centered labels with a darkened theme accent in dark themes,
 and native styling in light or high-contrast themes. They support keyboard
 navigation and do not enable loading external references when switching formats.

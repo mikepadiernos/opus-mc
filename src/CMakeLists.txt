@@ -201,6 +201,7 @@ target_sources(
         features/featureregistry.cpp
         widgets/sidebarpresentation.cpp
         widgets/areashortcuts.cpp
+        widgets/foldericonsize.cpp
         widgets/iconnormalizer.cpp
         widgets/iconnormalizationstyle.cpp
         widgets/kactionmenutransport.cpp
@@ -344,6 +345,7 @@ target_sources(
         widgets/featureworkspacestack.h
         features/featureregistry.h
         widgets/sidebarpresentation.h
+        widgets/foldericonsize.h
         widgets/kactionmenutransport.h
         widgets/kactionmenuaccount.h
         widgets/zoomlabelwidget.h

@@ -1405,11 +1405,12 @@ are planning estimates, not commitments:
        refresh and restart.
      - Verify that header activation never changes the mail scope or triggers a
        message action.
-     - Folder icons under the accordions default to 16 px, and users can change
-       the size. Reuse the inherited folder view's Icon Size setting (16, 22, or
-       32 px), offer it from the folder list's context menu and the View menu,
-       and apply the 16 px default once per profile without overriding a saved
-       choice.
+     - Delivered ([#219]): folder icons under the accordions default to 16 px.
+       The inherited folder view's Icon Size setting (16, 22, or 32 px) is also
+       offered from the View menu, and the default applies once per profile
+       without overriding a saved choice. The folder list's header context menu
+       changes the size as before, but its change shows in the View menu after
+       a restart.
      - Add next and previous account commands that switch sections without
        reconnecting.
      - Show Snoozed's three folders (M01's Snoozed folders) in place of the
@@ -2095,5 +2096,6 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#213]: https://github.com/mikepadiernos/opus-mc/issues/213
 [#214]: https://github.com/mikepadiernos/opus-mc/issues/214
 [#215]: https://github.com/mikepadiernos/opus-mc/issues/215
+[#219]: https://github.com/mikepadiernos/opus-mc/issues/219
 [#128]: https://github.com/mikepadiernos/opus-mc/issues/128
 [#127]: https://github.com/mikepadiernos/opus-mc/issues/127
