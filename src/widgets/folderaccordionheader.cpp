@@ -135,6 +135,18 @@ void FolderAccordionButton::paintEvent(QPaintEvent *)
     }
 }
 
+bool FolderAccordionButton::event(QEvent *event)
+{
+    if (event->type() == QEvent::ShortcutOverride && reorderable) {
+        const auto key = static_cast<QKeyEvent *>(event);
+        if (key->modifiers() == Qt::AltModifier && (key->key() == Qt::Key_Up || key->key() == Qt::Key_Down)) {
+            event->accept();
+            return true;
+        }
+    }
+    return QToolButton::event(event);
+}
+
 void FolderAccordionButton::keyPressEvent(QKeyEvent *event)
 {
     if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
