@@ -1655,9 +1655,9 @@ are planning estimates, not commitments:
   - [ ] Specify workspace accessibility, theme, and restoration checks [#19]
   - [x] Replace the main toolbar's inherited buttons with the default set [#111]
   - [x] Add News to the main toolbar feature buttons [#121]
-  - [ ] Normalize icon sizes across the app [#213]
-  - [ ] Show and hide main window areas and folder sections [#214]
-  - [ ] Add keyboard shortcuts to show and hide main window areas [#215]
+  - [x] Normalize icon sizes across the app [#213]
+  - [x] Show and hide main window areas and folder sections [#214]
+  - [x] Add keyboard shortcuts to show and hide main window areas [#215]
 - **Dependencies:** M00 core shell/activation contracts and the inherited
   interface; preserve settings and consume shared feature/account availability.
   Add feature entry points only when their capabilities are verified.
