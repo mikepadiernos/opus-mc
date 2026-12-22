@@ -54,7 +54,7 @@ not establish feature verification or release availability.
 
 | Milestone                | Focus        | Parent | Done         |
 | ------------------------ | ------------ | ------ | ------------ |
-| [M00](#m00-global)       | Global       | [#58]  | 1/11 (17/61) |
+| [M00](#m00-global)       | Global       | [#58]  | 1/11 (18/61) |
 | [M01](#m01-mail)         | Mail         | [#4]   | 0/33 (0/142) |
 | [M02](#m02-calendar)     | Calendar     | [#2]   | 0/10 (0/15)  |
 | [M03](#m03-contacts)     | Contacts     | [#6]   | 0/9 (1/11)   |
@@ -274,10 +274,10 @@ are planning estimates, not commitments:
            changes; discard late results for an old selection.
      - [ ] Test at least three descendant levels, narrow-window sliding, and
            backtracking without reaching feature choice early.
-  8. [ ] **Native application foundation** (P1, L; [#47]): own executable,
-         package, desktop, activation, D-Bus, profile, and agent identities.
-         Preserve safe KMail coexistence and independently packaged KDE PIM
-         backends.
+  8. [ ] **Native application foundation** (P1, L; [#47]; partly done): own
+         executable, package, desktop, activation, D-Bus, profile, and agent
+         identities. Preserve safe KMail coexistence and independently packaged
+         KDE PIM backends.
      - [ ] Complete package and configuration identities, and add AppStream
            metainfo for the native identity.
      - [ ] Finish the rebrand: translation domain, application metadata, and the
@@ -294,7 +294,7 @@ are planning estimates, not commitments:
            (Impresario #371).
      - [ ] Decide whether to modernize, replace, or drop the inherited Snap
            recipe, and which distribution packages to support.
-     - [ ] Report crashes and opt-in telemetry as Opus MC. Delivered ([#243]):
+     - [x] Report crashes and opt-in telemetry as Opus MC. Delivered ([#243]):
            crash reports name the product `opus-mc` and the project's issue
            tracker instead of `bugs.kde.org`, keeping the `kmail2` component
            name that configuration paths derive from. Telemetry is compiled out
@@ -364,6 +364,7 @@ are planning estimates, not commitments:
   - [x] Add Settings page list icon size and label settings [#139]
   - [x] Run the full ctest suite and the installer tests in CI [#142]
   - [x] Turn optional areas on by default once they are available [#180]
+  - [x] Report crashes and telemetry as Opus MC, not KMail [#243]
 - **Dependencies:** Reuse the supported Plasma/Arch-family baseline and the
   existing explicit cross-platform opt-in; domain feature flags do not expand
   platform support. Optional KAccounts/providers must not block manual setup.
