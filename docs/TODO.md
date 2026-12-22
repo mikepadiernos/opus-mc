@@ -192,9 +192,12 @@ authoritative for fork issue status.
   Subscribe dialog, and the feed tree's context menu manages folders and feeds.
   CI runs `newsarticlebrowsertest`, `newsarticlefiltermodeltest`,
   `newssubscribedialogtest`, `opmltest`, and the resource's isolated Akonadi
-  test; the workspace itself has not run in a Plasma session.
-- **Remaining work:** Credentials for protected feeds, Compact rows, sort order,
-  and the M00 column navigation.
+  test; the workspace itself has not run in a Plasma session. The article list's
+  **View** menu chooses Default rows (title, feed and date, and a plain-text
+  preview) or Compact rows, Newest First or Oldest First, and Unread Only, and
+  saves the choices (#261).
+- **Remaining work:** Credentials for protected feeds and the M00 column
+  navigation.
 - **Prerequisites:** A disposable profile, and the static feeds in `dev/feeds/`
   served with
   `python3 -m http.server 18090 --bind 127.0.0.1 --directory dev/feeds` (see
@@ -213,6 +216,10 @@ authoritative for fork issue status.
   read; empty folders stay visible. Import an OPML export from Nextcloud News or
   Akregator, confirm the folders and feeds appear and a second import reports
   them as already subscribed, then export and re-import into a fresh profile.
+  In the article list's **View** menu, switch to Compact Rows, Oldest First, and
+  Unread Only; confirm long titles elide on one line, the order reverses, read
+  articles leave feeds and Starred, an article read while shown stays until
+  another list is chosen, and the choices survive a restart.
   Selecting an article marks it read and keeps it in All Unread until another
   source is chosen; **Keep Unread** and **Star** update the list and Starred;
   links and **Open in Browser** open the default browser; remote images stay
