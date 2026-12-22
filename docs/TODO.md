@@ -138,13 +138,19 @@ authoritative for fork issue status.
   `KMail::AccountsWindow`. It lists every Akonadi resource that serves an area,
   with its areas and state, and follows changes while open.
   `accountlistmodeltest` covers the area mapping, the state wording, and areas
-  that are off; the window itself has not run in a Plasma session.
+  that are off; the window itself has not run in a Plasma session. A DAV
+  account that keeps only recent events (`limitSyncRange`) shows the range,
+  read over D-Bus, and **Keep Everything Offline** turns the limit off and
+  syncs (#252).
 - **Remaining work:** Adding, editing, and removing accounts; reauthentication
   and recovery actions; opening it from feature setup and first-run setup;
   account colors; and KDE Online Accounts linking.
 - **Verify:** In a Plasma session with an IMAP account, a DAV account, and the
   local feeds, open **Application > Accounts…** and confirm each account shows
-  its areas (DAV as Calendar, Contacts, Tasks). Go offline and confirm the
+  its areas (DAV as Calendar, Contacts, Tasks). Confirm the DAV account reports
+  that events older than three months are not kept, and that **Keep Everything
+  Offline** removes the message and an event older than three months appears
+  after the sync. Go offline and confirm the
   states change to Offline while the window is open, and back when online. Turn
   Calendar off in **Settings → Misc → Features** and confirm the DAV row marks
   Calendar and Tasks as off and stays listed. Confirm a second **Accounts…**
