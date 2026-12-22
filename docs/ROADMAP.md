@@ -184,9 +184,9 @@ are planning estimates, not commitments:
            its accessible name and tooltip.
      - [x] Keep page selection, search, and unsaved changes in the open dialog
            when the presentation changes.
-     - [ ] Test that every settings page resolves a symbolic icon, that long
+     - [x] Test that every settings page resolves a symbolic icon, that long
            translated labels stay readable, and that labels and size survive
-           restart.
+           restart (`settingspagelisttest`).
      - [x] Keep the inherited page list available as the **Classic** choice.
      - [x] Implemented in [#139] for `ConfigureDialog` with offscreen tests
            (`settingspagelisttest`): an item delegate set through the public
