@@ -214,11 +214,11 @@ authoritative for fork issue status.
   passes: `outboxofflinescenariotest` queues a message while the mail
   dispatcher is offline, and it waits in the outbox across a dispatcher restart
   until the connection returns. News sources follow the same pattern (#189).
-- **Remaining work:** The DAV resource downloads only events from the last
-  three months by default (`limitSyncRange`). The Accounts window shows this and
-  offers **Keep Everything Offline** (#252), but new DAV accounts still start
-  limited. Changes waiting to sync and conflicts on reconnect are not shown yet
-  (#255).
+- **Remaining work:** The DAV resource downloads only events from the last three
+  months by default (`limitSyncRange`). The Accounts window shows this and
+  offers **Keep Everything Offline** (#252), and DAV accounts added there start
+  with every event kept; accounts added elsewhere still start limited. Changes
+  waiting to sync and conflicts on reconnect are not shown yet (#255).
 - **Verify:** In a Plasma session, also confirm the desktop path: the IMAP
   resource rereads its password from the wallet when it reconnects, and the
   folder list shows the account as offline meanwhile.
