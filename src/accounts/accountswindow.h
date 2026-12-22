@@ -63,6 +63,7 @@ private:
     void syncCurrentAccount();
     void toggleCurrentAccountOnline();
     void configureCurrentAccount();
+    void openSettings(const Akonadi::AgentInstance &instance);
     void addOtherAccount();
     void removeCurrentAccount();
     void updateAccountColor(const QString &identifier);

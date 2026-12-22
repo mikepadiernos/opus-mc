@@ -457,8 +457,13 @@ void AccountsWindow::configureCurrentAccount()
     if (identifier.isEmpty()) {
         return;
     }
+    openSettings(Akonadi::AgentManager::self()->instance(identifier));
+}
+
+void AccountsWindow::openSettings(const Akonadi::AgentInstance &instance)
+{
     // The resource's own dialog, as in Settings; the window follows any change it makes.
-    QPointer<Akonadi::AgentConfigurationDialog> dialog = new Akonadi::AgentConfigurationDialog(Akonadi::AgentManager::self()->instance(identifier), this);
+    QPointer<Akonadi::AgentConfigurationDialog> dialog = new Akonadi::AgentConfigurationDialog(instance, this);
     dialog->exec();
     delete dialog;
 }
@@ -495,7 +500,7 @@ void AccountsWindow::addOtherAccount()
         }
         Akonadi::AgentInstance instance = create->instance();
         if (instance.type().identifier() != davResourceType) {
-            instance.configure(this);
+            openSettings(instance);
             return;
         }
         // A new calendar account keeps every event offline (#252); its settings can still limit the range.
@@ -506,7 +511,7 @@ void AccountsWindow::addOtherAccount()
             auto saved = new QDBusPendingCallWatcher(callDavSettings(identifier, u"save"_s), this);
             connect(saved, &QDBusPendingCallWatcher::finished, this, [this, identifier](QDBusPendingCallWatcher *saveCall) {
                 saveCall->deleteLater();
-                Akonadi::AgentManager::self()->instance(identifier).configure(this);
+                openSettings(Akonadi::AgentManager::self()->instance(identifier));
             });
         });
     });
