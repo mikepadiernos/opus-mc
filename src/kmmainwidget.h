@@ -439,6 +439,8 @@ private Q_SLOTS:
     KMAIL_NO_EXPORT void slotSelectFocusedMessage();
 
     KMAIL_NO_EXPORT void slotNextUnreadFolder();
+    /** Focuses the message list when the current folder is no longer @p before. */
+    KMAIL_NO_EXPORT void focusMessageListAfterFolderJump(const Akonadi::Collection &before);
     KMAIL_NO_EXPORT void slotPrevUnreadFolder();
 
     /** etc. */

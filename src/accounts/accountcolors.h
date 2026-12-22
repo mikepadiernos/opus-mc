@@ -12,6 +12,8 @@
 #include <QObject>
 #include <QString>
 
+#include <optional>
+
 class QIcon;
 class QMenu;
 class QWidget;
@@ -25,7 +27,9 @@ namespace KMail
  *
  * A colored account header is filled with the color, and its text is black or
  * white, whichever contrasts more. One of the two always reaches the 4.5:1
- * contrast ratio, so no color needs adjusting.
+ * contrast ratio, so no color needs adjusting. When the system asks for high
+ * contrast, the color becomes a stripe at the header's leading edge and the
+ * header keeps the theme's colors.
  */
 class AccountColors final : public QObject
 {
@@ -56,6 +60,12 @@ public:
     /** Saves @p color for the account @p resource; an invalid color removes it. */
     void setColor(const QString &resource, const QColor &color);
 
+    /** Whether colors show as stripes: the system asks for high contrast, unless overridden. */
+    [[nodiscard]] bool highContrast() const;
+
+    /** Replaces the system's contrast preference, for tests; nothing follows it again. */
+    void setHighContrastOverride(std::optional<bool> highContrast);
+
     /**
      * Adds an "Account Color" submenu for @p resource to @p menu: the palette,
      * Custom…, which asks with a color dialog parented to @p dialogParent, and
@@ -71,8 +81,11 @@ public:
 
 Q_SIGNALS:
     void colorChanged(const QString &resource);
+    /** Emitted when highContrast() changes. */
+    void highContrastChanged();
 
 private:
     KSharedConfig::Ptr mConfig;
+    std::optional<bool> mHighContrastOverride;
 };
 } // namespace KMail

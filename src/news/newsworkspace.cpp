@@ -11,6 +11,7 @@
 #include "feedcredentials.h"
 #include "newsarticlebrowser.h"
 #include "newsarticlefiltermodel.h"
+#include "newspins.h"
 #include "newssources.h"
 #include "newssubscribedialog.h"
 #include "opml.h"
@@ -56,6 +57,7 @@
 #include <QPushButton>
 #include <QSaveFile>
 #include <QSplitter>
+#include <QTimer>
 #include <QToolButton>
 #include <QTreeView>
 #include <QVBoxLayout>
@@ -330,6 +332,8 @@ void NewsWorkspace::setupWidgets()
     starred->setData(Qt::UserRole, static_cast<int>(Shortcut::Starred));
     mShortcuts->setFixedHeight(mShortcuts->sizeHintForRow(0) * mShortcuts->count() + 2 * mShortcuts->frameWidth());
     mShortcuts->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    mShortcuts->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(mShortcuts, &QWidget::customContextMenuRequested, this, &NewsWorkspace::showPinnedFeedMenu);
     sourcesLayout->addWidget(mShortcuts);
 
     auto collections = new Akonadi::EntityMimeTypeFilterModel(this);
@@ -360,12 +364,25 @@ void NewsWorkspace::setupWidgets()
     mFeedTree->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(mFeedTree, &QWidget::customContextMenuRequested, this, &NewsWorkspace::showFeedMenu);
     sourcesLayout->addWidget(mFeedTree, 1);
+    // Pinned feeds follow renames, removals, and feeds appearing as the sources load.
+    mPins = std::make_unique<NewsPins>(KSharedConfig::openConfig());
+    connect(feedList, &QAbstractItemModel::rowsInserted, this, &NewsWorkspace::schedulePinnedFeedsUpdate);
+    connect(feedList, &QAbstractItemModel::rowsRemoved, this, &NewsWorkspace::schedulePinnedFeedsUpdate);
+    connect(feedList, &QAbstractItemModel::dataChanged, this, &NewsWorkspace::schedulePinnedFeedsUpdate);
+    connect(feedList, &QAbstractItemModel::modelReset, this, &NewsWorkspace::schedulePinnedFeedsUpdate);
 
     connect(mShortcuts, &QListWidget::currentItemChanged, this, [this](QListWidgetItem *current) {
-        if (current) {
-            mFeedTree->clearSelection();
-            showShortcut(static_cast<Shortcut>(current->data(Qt::UserRole).toInt()));
+        if (!current) {
+            return;
         }
+        mFeedTree->clearSelection();
+        if (const int shortcut = current->data(Qt::UserRole).toInt(); shortcut >= 0) {
+            showShortcut(static_cast<Shortcut>(shortcut));
+            return;
+        }
+        // A pinned feed.
+        mArticles->setFeeds({current->data(Qt::UserRole + 1).value<Akonadi::Collection::Id>()});
+        showCurrentArticle();
     });
     connect(mFeedTree->selectionModel(), &QItemSelectionModel::currentChanged, this, [this](const QModelIndex &current) {
         if (current.isValid()) {
@@ -523,6 +540,57 @@ void NewsWorkspace::fetchRootCollection(const std::function<void()> &then)
             showError(i18nc("@info", "The local feed service is still starting. Try again in a moment."));
         }
     });
+}
+
+void NewsWorkspace::schedulePinnedFeedsUpdate()
+{
+    if (!mPinnedFeedsUpdateScheduled) {
+        mPinnedFeedsUpdateScheduled = true;
+        QTimer::singleShot(0, this, &NewsWorkspace::updatePinnedFeeds);
+    }
+}
+
+void NewsWorkspace::updatePinnedFeeds()
+{
+    mPinnedFeedsUpdateScheduled = false;
+    QListWidgetItem *current = mShortcuts->currentItem();
+    const QVariant currentFeed = current && current->data(Qt::UserRole).toInt() < 0 ? current->data(Qt::UserRole + 1) : QVariant();
+    const QSignalBlocker blocker(mShortcuts);
+    // All Unread and Starred stay; the pinned feeds follow them.
+    while (mShortcuts->count() > 2) {
+        delete mShortcuts->takeItem(2);
+    }
+    const QList<Akonadi::Collection::Id> pinned = mPins->feeds();
+    for (const Akonadi::Collection::Id id : pinned) {
+        // A feed that is not listed yet, for example while its source loads, keeps its pin.
+        const QModelIndex index = NewsSources::indexOf(mFeedTree->model(), id);
+        if (!index.isValid()) {
+            continue;
+        }
+        auto item = new QListWidgetItem(QIcon::fromTheme(u"pin-symbolic"_s), NewsSources::collectionAt(index).displayName(), mShortcuts);
+        item->setData(Qt::UserRole, -1);
+        item->setData(Qt::UserRole + 1, QVariant::fromValue(id));
+        item->setToolTip(i18nc("@info:tooltip", "Pinned feed"));
+        if (currentFeed.isValid() && currentFeed.value<Akonadi::Collection::Id>() == id) {
+            mShortcuts->setCurrentItem(item);
+        }
+    }
+    mShortcuts->setFixedHeight(mShortcuts->sizeHintForRow(0) * mShortcuts->count() + 2 * mShortcuts->frameWidth());
+}
+
+void NewsWorkspace::showPinnedFeedMenu(const QPoint &position)
+{
+    QListWidgetItem *item = mShortcuts->itemAt(position);
+    if (!item || item->data(Qt::UserRole).toInt() >= 0) {
+        return;
+    }
+    const auto id = item->data(Qt::UserRole + 1).value<Akonadi::Collection::Id>();
+    QMenu menu(this);
+    menu.addAction(QIcon::fromTheme(u"window-unpin-symbolic"_s), i18nc("@action:inmenu", "Unpin"), this, [this, id]() {
+        mPins->setPinned(id, false);
+        updatePinnedFeeds();
+    });
+    menu.exec(mShortcuts->viewport()->mapToGlobal(position));
 }
 
 void NewsWorkspace::showShortcut(Shortcut shortcut)
@@ -824,6 +892,16 @@ void NewsWorkspace::showFeedMenu(const QPoint &position)
                 });
             }
         });
+    }
+    if (feed) {
+        const bool pinned = mPins->isPinned(collection.id());
+        menu.addAction(QIcon::fromTheme(pinned ? u"window-unpin-symbolic"_s : u"pin-symbolic"_s),
+                       pinned ? i18nc("@action:inmenu", "Unpin") : i18nc("@action:inmenu", "Pin to Top"),
+                       this,
+                       [this, collection, pinned]() {
+                           mPins->setPinned(collection.id(), !pinned);
+                           updatePinnedFeeds();
+                       });
     }
     if (feed && mRoot.isValid() && collection.resource() == mRoot.resource()) {
         // Server accounts such as Nextcloud News fetch feeds themselves.

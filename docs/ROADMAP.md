@@ -321,7 +321,9 @@ are planning estimates, not commitments:
      - [ ] Let each account have a color, also set from its accordion header,
            that M07's accordion appearance uses. Done for the accordion
            header (**Account Color** in its context menu) and the Accounts
-           window (**Color**); the high-contrast stripe remains.
+           window (**Color**). With the system's high-contrast preference
+           (Qt 6.10 and later), the color is a leading-edge stripe instead of a
+           fill.
   10. [ ] **Shared credential access** (P2, M): support explicit manual setup
           and optional KDE Online Accounts/KAccounts linking using authorized
           provider/broker APIs. Store credential references, not secrets, in
@@ -541,7 +543,10 @@ are planning estimates, not commitments:
          [folder roles](philosophy/design.md#folder-roles-and-navigation-proposed)):
      - [ ] **Go to Folder** over the inherited Jump to Folder, with role entries
            for the active account.
-     - [ ] **Next Unread Folder** that wraps around and focuses the list.
+     - [x] **Next Unread Folder** that wraps around and focuses the list. The
+           inherited command already wraps (mailcommon's
+           `selectNextUnreadFolder`); Next and Previous Unread Folder now also
+           move the focus to the message list when they change the folder.
      - [ ] Rename that keeps the subscription and refuses hierarchy separators;
            unavailable offline and for Inbox.
      - [ ] **Empty Trash** and **Empty Junk**, with confirmation.
@@ -1148,7 +1153,8 @@ are planning estimates, not commitments:
            shows a feed's title or the feeds a page advertises (opening a single
            one directly), and takes a name and optional folder. The feed tree's
            context menu adds folders, renames, moves feeds, deletes with
-           confirmation, and marks all read. Pinning remains.
+           confirmation, and marks all read. **Pin to Top** ([#271]) lists a
+           feed under All Unread and Starred.
      - [x] Credentials ([#263]): the Subscribe dialog takes an optional user
            name and password, and asks for them when a feed answers 401.
            **Credentials…** in a Local Feeds feed's menu changes or removes
@@ -2182,6 +2188,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#261]: https://github.com/mikepadiernos/opus-mc/issues/261
 [#263]: https://github.com/mikepadiernos/opus-mc/issues/263
 [#265]: https://github.com/mikepadiernos/opus-mc/issues/265
+[#271]: https://github.com/mikepadiernos/opus-mc/issues/271
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47

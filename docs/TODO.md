@@ -130,6 +130,18 @@ authoritative for fork issue status.
   `-DOPUS_MC_WITH_CONTACTS_WORKSPACE=OFF` and confirm the tab says the build has
   no optional areas and the tooltip says the feature is not in the build.
 
+### Verify Next Unread Folder
+
+- **Tracking:** [#268](https://github.com/mikepadiernos/opus-mc/issues/268).
+- **Current implementation:** **Go > Next Unread Folder** and **Previous Unread
+  Folder** wrap around the folder list and, when they change the folder, focus
+  the message list on its first unread message.
+- **Verify:** In a Plasma session with unread mail in two accounts, press the
+  Next Unread Folder shortcut from the last unread folder and confirm it wraps
+  to the first, opens that account's accordion section, and focuses the message
+  list so the arrow keys move between messages. With no unread mail, confirm
+  the focus stays where it was.
+
 ### Verify the Accounts window
 
 - **Tracking:** [#57](https://github.com/mikepadiernos/opus-mc/issues/57).
@@ -172,14 +184,16 @@ authoritative for fork issue status.
   covers which headers are filled.
   The Accounts window's **Color** button and context menu offer the same
   choices, and an account's color shows as its icon in the list.
-- **Remaining work:** The leading-edge stripe instead of a fill in
-  high-contrast color schemes.
+  When the system asks for high contrast, the header keeps the theme's colors
+  and the account color becomes a stripe at its leading edge.
+- **Remaining work:** None beyond the live check.
 - **Verify:** In a Plasma session with Breeze and Breeze Dark, give one
   account a light color (Yellow) and one a dark color (Purple). Confirm the
   text and the expand arrow switch between black and white, the header keeps
   its focus frame, the color survives a restart, and **None** returns the
   header to the theme. Change a color from the Accounts window and confirm the
-  header follows at once.
+  header follows at once. Turn on high contrast in System Settings and confirm
+  colored headers switch to a stripe at the leading edge, also right to left.
 
 ### Verify the offline scenario for calendars and contacts
 
@@ -223,7 +237,8 @@ authoritative for fork issue status.
   the Subscribe dialog or with **Credentials…** in the feed's menu; the
   password is only in the system keychain, and is sent only over HTTPS or to
   this computer (#263).
-- **Remaining work:** Pinned feeds and the M00 column navigation.
+  **Pin to Top** in a feed's menu lists it under All Unread and Starred (#271).
+- **Remaining work:** The M00 column navigation.
 - **Prerequisites:** A disposable profile, and the static feeds in `dev/feeds/`
   served with
   `python3 -m http.server 18090 --bind 127.0.0.1 --directory dev/feeds` (see
@@ -250,7 +265,9 @@ authoritative for fork issue status.
   the Subscribe dialog asks for it on the 401 answer, that the feed updates, and
   that KWallet Manager shows the password under `opus-mc-feeds` and the feed
   list file does not. Change it with **Credentials…**, then unsubscribe and
-  confirm the keychain entry is gone.
+  confirm the keychain entry is gone. Pin two feeds, confirm they appear under
+  Starred in pin order and show their articles, survive a restart and a rename,
+  and that **Unpin** from either list removes them.
   Selecting an article marks it read and keeps it in All Unread until another
   source is chosen; **Keep Unread** and **Star** update the list and Starred;
   links and **Open in Browser** open the default browser; remote images stay
