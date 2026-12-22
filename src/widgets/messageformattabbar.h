@@ -23,7 +23,7 @@ public:
     explicit MessageFormatTabBar(QWidget *parent = nullptr);
 
     /** Order tabs by the effective default and select the current format without emitting a request. */
-    void setFormats(bool preferHtml, Format currentFormat, bool hasCalendar = false);
+    void setFormats(bool preferHtml, Format currentFormat, bool hasCalendar = false, bool hasHtml = true);
 
 Q_SIGNALS:
     void formatRequested(MessageFormatTabBar::Format format);
