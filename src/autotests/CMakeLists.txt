@@ -613,6 +613,21 @@ if(OPUS_MC_WITH_NEWS)
     endforeach()
 
     add_executable(
+        newspinstest
+        newspinstest.cpp
+        ../news/newspins.cpp
+        ../news/newspins.h
+    )
+    target_link_libraries(
+        newspinstest
+        Qt::Test
+        KF6::ConfigCore
+        KPim6::AkonadiCore
+    )
+    add_test(NAME newspinstest COMMAND newspinstest)
+    ecm_mark_as_test(newspinstest)
+
+    add_executable(
         newssourcestest
         newssourcestest.cpp
         ../news/newssources.cpp

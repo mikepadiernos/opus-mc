@@ -528,6 +528,8 @@ if(OPUS_MC_WITH_NEWS)
             news/newsarticlebrowser.h
             news/newsarticlefiltermodel.cpp
             news/newsarticlefiltermodel.h
+            news/newspins.cpp
+            news/newspins.h
             news/newssources.cpp
             news/newssources.h
             news/newssubscribedialog.cpp
