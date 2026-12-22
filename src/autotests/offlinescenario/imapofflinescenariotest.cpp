@@ -29,6 +29,7 @@
 #include <Akonadi/ServerManager>
 #include <akonadi/qtest_akonadi.h>
 
+#include <QApplication>
 #include <QDBusInterface>
 #include <QDBusReply>
 #include <QDateTime>
@@ -76,7 +77,7 @@ public:
         mSocket.write(message + "\r\n");
         QByteArray response;
         readUntil(tag + ' ', &response);
-        return response.contains(tag + " OK");
+        return response.contains(QByteArray(tag + " OK"));
     }
 
     /** Returns the server's flags of the message whose subject contains @p subject, or nothing when there is none. */

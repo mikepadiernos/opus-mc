@@ -7,5 +7,6 @@ add_akonadi_isolated_test(SOURCE imapofflinescenariotest.cpp LINK_LIBRARIES
     Qt::Test
     Qt::DBus
     Qt::Network
+    Qt::Widgets
     KPim6::AkonadiCore
 )
