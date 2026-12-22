@@ -488,11 +488,27 @@ void AccountsWindow::addOtherAccount()
     }
     // Creates the account and opens its own settings; the list shows it when it appears.
     auto create = new Akonadi::AgentInstanceCreateJob(type, this);
-    create->configure(this);
     connect(create, &KJob::result, this, [this, create]() {
         if (create->error()) {
             KMessageBox::error(this, create->errorString(), i18nc("@title:window", "Cannot Add the Account"));
+            return;
         }
+        Akonadi::AgentInstance instance = create->instance();
+        if (instance.type().identifier() != davResourceType) {
+            instance.configure(this);
+            return;
+        }
+        // A new calendar account keeps every event offline (#252); its settings can still limit the range.
+        const QString identifier = instance.identifier();
+        auto limit = new QDBusPendingCallWatcher(callDavSettings(identifier, u"setLimitSyncRange"_s, {false}), this);
+        connect(limit, &QDBusPendingCallWatcher::finished, this, [this, identifier](QDBusPendingCallWatcher *call) {
+            call->deleteLater();
+            auto saved = new QDBusPendingCallWatcher(callDavSettings(identifier, u"save"_s), this);
+            connect(saved, &QDBusPendingCallWatcher::finished, this, [this, identifier](QDBusPendingCallWatcher *saveCall) {
+                saveCall->deleteLater();
+                Akonadi::AgentManager::self()->instance(identifier).configure(this);
+            });
+        });
     });
     create->start();
 }
