@@ -138,18 +138,27 @@ authoritative for fork issue status.
   `KMail::AccountsWindow`. It lists every Akonadi resource that serves an area,
   with its areas and state, and follows changes while open.
   `accountlistmodeltest` covers the area mapping, the state wording, and areas
-  that are off; the window itself has not run in a Plasma session.
-- **Remaining work:** Adding, editing, and removing accounts; reauthentication
-  and recovery actions; opening it from feature setup and first-run setup;
-  account colors; and KDE Online Accounts linking.
+  that are off; the window itself has not run in a Plasma session. A DAV
+  account that keeps only recent events (`limitSyncRange`) shows the range,
+  read over D-Bus, and **Keep Everything Offline** turns the limit off and
+  syncs (#252). **Sync Now**, **Work Offline** or **Work Online**, and
+  **Settings…** act on the selected account, also from its context menu.
+- **Remaining work:** Adding and removing accounts; authorization state and
+  reauthentication; opening it from feature setup and first-run setup; account
+  colors; and KDE Online Accounts linking.
 - **Verify:** In a Plasma session with an IMAP account, a DAV account, and the
   local feeds, open **Application > Accounts…** and confirm each account shows
-  its areas (DAV as Calendar, Contacts, Tasks). Go offline and confirm the
+  its areas (DAV as Calendar, Contacts, Tasks). Confirm the DAV account reports
+  that events older than three months are not kept, and that **Keep Everything
+  Offline** removes the message and an event older than three months appears
+  after the sync. Go offline and confirm the
   states change to Offline while the window is open, and back when online. Turn
   Calendar off in **Settings → Misc → Features** and confirm the DAV row marks
   Calendar and Tasks as off and stays listed. Confirm a second **Accounts…**
   raises the same window, the main window stays usable while it is open, and
-  Esc closes it.
+  Esc closes it. Use **Work Offline** on one account and confirm only it shows
+  Offline and **Sync Now** is disabled for it; **Work Online** brings it back.
+  Confirm **Settings…** and a double-click open the account's own settings.
 
 ### Verify account colors
 
@@ -183,9 +192,10 @@ authoritative for fork issue status.
   dispatcher is offline, and it waits in the outbox across a dispatcher restart
   until the connection returns. News sources follow the same pattern (#189).
 - **Remaining work:** The DAV resource downloads only events from the last
-  three months by default (`limitSyncRange`), so older events are not available
-  offline until the range is widened (#252). Conflicts reported on reconnect
-  are not covered yet.
+  three months by default (`limitSyncRange`). The Accounts window shows this and
+  offers **Keep Everything Offline** (#252), but new DAV accounts still start
+  limited. Changes waiting to sync and conflicts on reconnect are not shown yet
+  (#255).
 - **Verify:** In a Plasma session, also confirm the desktop path: the IMAP
   resource rereads its password from the wallet when it reconnects, and the
   folder list shows the account as offline meanwhile.

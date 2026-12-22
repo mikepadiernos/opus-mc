@@ -106,6 +106,82 @@ private Q_SLOTS:
         QCOMPARE(changed.count(), 1);
     }
 
+    void eventRangeTextNamesTheLimit()
+    {
+        QCOMPARE(AccountListModel::eventRangeText(3, u"M"_s), u"Events older than 3 months are not kept on this computer."_s);
+        QCOMPARE(AccountListModel::eventRangeText(1, u"Y"_s), u"Events older than one year are not kept on this computer."_s);
+        QCOMPARE(AccountListModel::eventRangeText(10, u"D"_s), u"Events older than 10 days are not kept on this computer."_s);
+        // The resource treats any other unit as no limit.
+        QVERIFY(AccountListModel::eventRangeText(3, u"X"_s).isEmpty());
+        QVERIFY(AccountListModel::eventRangeText(-1, u"M"_s).isEmpty());
+    }
+
+    void offlineLimitsSurviveUpdatesAndShowInTheState()
+    {
+        AccountListModel model;
+        QAbstractItemModelTester tester(&model, QAbstractItemModelTester::FailureReportingMode::QtTest);
+        AccountRecord dav = account(u"dav"_s, u"Radicale"_s, {u"text/calendar"_s});
+        dav.statusMessage = u"Ready"_s;
+        model.setAccounts({dav});
+        const QModelIndex state = model.index(0, AccountListModel::StateColumn);
+        QVERIFY(model.data(state, Qt::DecorationRole).isNull());
+
+        const QString limit = AccountListModel::eventRangeText(3, u"M"_s);
+        QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+        model.setOfflineLimit(u"dav"_s, limit);
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(model.data(model.index(0, 0), AccountListModel::OfflineLimitRole).toString(), limit);
+        QCOMPARE(model.data(state, Qt::ToolTipRole).toString(), u"Ready\n"_s + limit);
+        QVERIFY(!model.data(state, Qt::DecorationRole).isNull());
+        model.setOfflineLimit(u"dav"_s, limit);
+        QCOMPARE(changed.count(), 1);
+
+        dav.status = AccountRecord::Status::Syncing;
+        model.updateAccount(dav);
+        QCOMPARE(model.offlineLimit(u"dav"_s), limit);
+
+        model.setOfflineLimit(u"dav"_s, QString());
+        QVERIFY(model.data(model.index(0, 0), AccountListModel::OfflineLimitRole).toString().isEmpty());
+        QCOMPARE(model.data(state, Qt::ToolTipRole).toString(), u"Ready"_s);
+
+        model.setOfflineLimit(u"dav"_s, limit);
+        model.removeAccount(u"dav"_s);
+        QVERIFY(model.offlineLimit(u"dav"_s).isEmpty());
+    }
+
+    void actionsFollowTheAccountState()
+    {
+        using Action = AccountListModel::Action;
+        AccountRecord record = account(u"a"_s, u"A"_s, {u"message/rfc822"_s});
+        QCOMPARE(AccountListModel::availableActions(record), Action::Sync | Action::ToggleOnline | Action::Configure);
+        QCOMPARE(AccountListModel::toggleOnlineText(record), u"Work Offline"_s);
+
+        // Offline: no sync, but it can go online again.
+        record.online = false;
+        QCOMPARE(AccountListModel::availableActions(record), Action::ToggleOnline | Action::Configure);
+        QCOMPARE(AccountListModel::toggleOnlineText(record), u"Work Online"_s);
+
+        // A problem leaves every action available, so it can be retried or fixed.
+        record.online = true;
+        record.status = AccountRecord::Status::NeedsAttention;
+        QCOMPARE(AccountListModel::availableActions(record), Action::Sync | Action::ToggleOnline | Action::Configure);
+
+        // Not set up yet: only its settings.
+        record.status = AccountRecord::Status::NotSetUp;
+        QCOMPARE(AccountListModel::availableActions(record), AccountListModel::Actions(Action::Configure));
+
+        record.configurable = false;
+        QCOMPARE(AccountListModel::availableActions(record), AccountListModel::Actions());
+    }
+
+    void accountAtReturnsTheRecord()
+    {
+        AccountListModel model;
+        model.setAccounts({account(u"a"_s, u"A"_s, {u"message/rfc822"_s}), account(u"b"_s, u"B"_s, {u"text/directory"_s})});
+        QCOMPARE(model.accountAt(1).identifier, u"b"_s);
+        QCOMPARE(model.accountAt(model.rowOf(u"a"_s)).name, u"A"_s);
+    }
+
     void updatesFollowAccountChanges()
     {
         AccountListModel model;
