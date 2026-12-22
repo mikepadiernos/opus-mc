@@ -7,6 +7,7 @@
 
 #include "articlesync.h"
 #include "feedattribute.h"
+#include "feedcredentials.h"
 #include "feedresource_debug.h"
 
 #include <Akonadi/AttributeFactory>
@@ -122,7 +123,7 @@ Akonadi::Collection FeedResource::feedCollection(const Subscription &subscriptio
     feed.setRights(Akonadi::Collection::CanChangeCollection | Akonadi::Collection::CanDeleteCollection | Akonadi::Collection::CanChangeItem
                    | Akonadi::Collection::CanDeleteItem);
     feed.setCachePolicy(keepForever());
-    feed.addAttribute(new FeedAttribute(subscription.address, subscription.status));
+    feed.addAttribute(new FeedAttribute(subscription.address, subscription.status, subscription.user));
     return feed;
 }
 
@@ -159,9 +160,30 @@ void FeedResource::retrieveItems(const Akonadi::Collection &collection)
         itemsRetrieved({});
         return;
     }
-    mFetcher->fetch(address, subscription->status.etag, subscription->status.lastModified, [this, collection, address](const FetchResult &result) {
-        handleDownload(collection, address, result);
-    });
+    const QByteArray etag = subscription->status.etag;
+    const QByteArray lastModified = subscription->status.lastModified;
+    const QString user = subscription->user;
+    if (user.isEmpty()) {
+        mFetcher->fetch(address, etag, lastModified, [this, collection, address](const FetchResult &result) {
+            handleDownload(collection, address, result);
+        });
+        return;
+    }
+    // Read from the keychain for every update, so a changed password applies at once.
+    FeedCredentials::readPassword(
+        address,
+        this,
+        [this, collection, address, etag, lastModified, user](const std::optional<QString> &password, const QString &error) {
+            if (!password) {
+                FetchResult missing;
+                missing.error = error;
+                handleDownload(collection, address, missing);
+                return;
+            }
+            mFetcher->fetch(address, etag, lastModified, Credentials{user, *password}, [this, collection, address](const FetchResult &result) {
+                handleDownload(collection, address, result);
+            });
+        });
 }
 
 bool FeedResource::retrieveItems(const Akonadi::Item::List &items, const QSet<QByteArray> &parts)
@@ -252,7 +274,8 @@ void FeedResource::recordStatus(const Akonadi::Collection &collection, const QUr
     if (!name.isEmpty()) {
         updated.setName(name);
     }
-    updated.addAttribute(new FeedAttribute(address, status));
+    const Subscription *subscription = mStore.find(address);
+    updated.addAttribute(new FeedAttribute(address, status, subscription ? subscription->user : QString()));
     new Akonadi::CollectionModifyJob(updated, this);
 }
 
@@ -326,6 +349,7 @@ void FeedResource::collectionAdded(const Akonadi::Collection &collection, const 
                 i18nc("@info", "Cannot subscribe to %1: use an http or https feed address that is not subscribed yet.", feed->address().toDisplayString()));
             return;
         }
+        mStore.setUser(feed->address(), feed->user());
         saveStore();
         Akonadi::Collection added = feedCollection(*mStore.find(feed->address()));
         added.setId(collection.id());
@@ -354,10 +378,19 @@ void FeedResource::collectionChanged(const Akonadi::Collection &collection, cons
 {
     Q_UNUSED(changedAttributes)
     const QUrl address(collection.remoteId());
-    if (mStore.find(address)) {
+    if (const Subscription *subscription = mStore.find(address)) {
         mStore.renameSubscription(address, collection.name());
+        const auto *feed = collection.attribute<FeedAttribute>();
+        const bool credentialsChanged = feed && feed->user() != subscription->user;
+        if (credentialsChanged) {
+            mStore.setUser(address, feed->user());
+        }
         saveStore();
         changeCommitted(collection);
+        if (credentialsChanged) {
+            // Try again with the new user name and password.
+            synchronizeCollection(collection.id());
+        }
         return;
     }
     const std::optional<QString> folder = folderOf(collection);
@@ -396,7 +429,10 @@ void FeedResource::collectionMoved(const Akonadi::Collection &collection, const 
 void FeedResource::collectionRemoved(const Akonadi::Collection &collection)
 {
     const QUrl address(collection.remoteId());
-    if (mStore.find(address)) {
+    if (const Subscription *subscription = mStore.find(address)) {
+        if (!subscription->user.isEmpty()) {
+            FeedCredentials::removePassword(address);
+        }
         mStore.removeSubscription(address);
     } else if (const auto folder = folderOf(collection); folder && !folder->isEmpty()) {
         mStore.removeFolder(*folder);

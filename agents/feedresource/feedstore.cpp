@@ -30,6 +30,7 @@ QJsonObject toJson(const Subscription &subscription)
         {u"address"_s, subscription.address.toString()},
         {u"title"_s, subscription.title},
         {u"folder"_s, subscription.folder},
+        {u"user"_s, subscription.user},
         {u"lastUpdate"_s, status.lastUpdate.isValid() ? status.lastUpdate.toString(Qt::ISODate) : QString()},
         {u"errorCount"_s, status.errorCount},
         {u"lastError"_s, status.lastError},
@@ -44,6 +45,7 @@ Subscription fromJson(const QJsonObject &object)
     subscription.address = QUrl(object.value("address"_L1).toString());
     subscription.title = object.value("title"_L1).toString();
     subscription.folder = object.value("folder"_L1).toString();
+    subscription.user = object.value("user"_L1).toString();
     FeedStatus &status = subscription.status;
     status.lastUpdate = QDateTime::fromString(object.value("lastUpdate"_L1).toString(), Qt::ISODate);
     status.errorCount = object.value("errorCount"_L1).toInt();
@@ -169,7 +171,7 @@ bool FeedStore::addSubscription(const QUrl &address, const QString &title, const
     if (!address.isValid() || !supportedScheme || find(address) || (!folder.isEmpty() && !mFolders.contains(folder))) {
         return false;
     }
-    mSubscriptions.append(Subscription{address, title, folder, {}});
+    mSubscriptions.append(Subscription{address, title, folder, {}, {}});
     return true;
 }
 
@@ -198,6 +200,16 @@ bool FeedStore::removeSubscription(const QUrl &address)
     return mSubscriptions.removeIf([&address](const Subscription &subscription) {
         return subscription.address == address;
     }) > 0;
+}
+
+bool FeedStore::setUser(const QUrl &address, const QString &user)
+{
+    Subscription *subscription = findMutable(address);
+    if (!subscription) {
+        return false;
+    }
+    subscription->user = user;
+    return true;
 }
 
 bool FeedStore::setStatus(const QUrl &address, const FeedStatus &status)

@@ -22,10 +22,12 @@ class FeedAttribute : public Akonadi::Attribute
 {
 public:
     FeedAttribute();
-    explicit FeedAttribute(const QUrl &address, const FeedStatus &status = {});
+    explicit FeedAttribute(const QUrl &address, const FeedStatus &status = {}, const QString &user = {});
 
     [[nodiscard]] QUrl address() const;
     [[nodiscard]] FeedStatus status() const;
+    /** User name of a protected feed, or empty. The password is never part of the attribute. */
+    [[nodiscard]] QString user() const;
 
     [[nodiscard]] QByteArray type() const override;
     [[nodiscard]] Akonadi::Attribute *clone() const override;
@@ -35,5 +37,6 @@ public:
 private:
     QUrl mAddress;
     FeedStatus mStatus;
+    QString mUser;
 };
 }
