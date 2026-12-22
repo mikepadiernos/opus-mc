@@ -197,7 +197,7 @@ void MessageListToolBarLayoutTest::insertItemRules()
     QCOMPARE(layout.items().size(), initial + 2);
     QCOMPARE(layout.items().first().kind, ItemKind::Spacer);
 
-    QVERIFY(!layout.insertItem(0, {ItemKind::Action, u"messagelist_spam"_s}));
+    QVERIFY(!layout.insertItem(0, {ItemKind::Action, u"messagelist_status_spam"_s}));
     QVERIFY(!layout.insertItem(0, {ItemKind::Action, {}}));
     QCOMPARE(layout.items().size(), initial + 2);
 
