@@ -311,6 +311,16 @@ add_test(NAME featureregistrytest COMMAND featureregistrytest)
 ecm_mark_as_test(featureregistrytest)
 
 add_executable(
+    temporaryattachmentcleanuptest
+    temporaryattachmentcleanuptest.cpp
+    ../temporaryattachmentcleanup.cpp
+    ../temporaryattachmentcleanup.h
+)
+target_link_libraries(temporaryattachmentcleanuptest Qt::Test)
+add_test(NAME temporaryattachmentcleanuptest COMMAND temporaryattachmentcleanuptest)
+ecm_mark_as_test(temporaryattachmentcleanuptest)
+
+add_executable(
     accountlistmodeltest
     accountlistmodeltest.cpp
     ../accounts/accountlistmodel.cpp

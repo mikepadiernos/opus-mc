@@ -200,6 +200,7 @@ target_sources(
         widgets/featureworkspacestack.cpp
         features/featureregistry.cpp
         accounts/accountlistmodel.cpp
+        temporaryattachmentcleanup.cpp
         accounts/accountswindow.cpp
         widgets/sidebarpresentation.cpp
         widgets/areashortcuts.cpp
@@ -348,6 +349,7 @@ target_sources(
         widgets/featureworkspacestack.h
         features/featureregistry.h
         accounts/accountlistmodel.h
+        temporaryattachmentcleanup.h
         accounts/accountswindow.h
         widgets/sidebarpresentation.h
         widgets/foldericonsize.h

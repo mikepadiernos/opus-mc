@@ -5,6 +5,7 @@
 #include "job/newmessagejob.h"
 #include "job/opencomposerhiddenjob.h"
 #include "job/opencomposerjob.h"
+#include "temporaryattachmentcleanup.h"
 #include <PimCommon/BroadcastStatus>
 #include <PimCommonAkonadi/ProgressManagerAkonadi>
 using PimCommon::BroadcastStatus;
@@ -1411,6 +1412,8 @@ KMMainWidget *KMKernel::getKMMainWidget() const
 
 void KMKernel::slotRunBackgroundTasks() // called regularly by timer
 {
+    // Temporary copies of opened attachments left behind, for example by a crash.
+    KMail::TemporaryAttachmentCleanup::removeStale(QDir::tempPath(), QDateTime::currentDateTime().addDays(-1));
     // Hidden KConfig keys. Not meant to be used, but a nice fallback in case
     // a stable kmail release goes out with a nasty bug in CompactionJob...
     if (KMailSettings::self()->autoExpiring()) {
