@@ -3976,9 +3976,20 @@ void KMMainWidget::slotNextUnreadFolder()
     if (!mFolderTreeWidget) {
         return;
     }
+    const Akonadi::Collection before = mCurrentCollection;
     mGoToFirstUnreadMessageInSelectedFolder = true;
+    // Wraps around to the first folder when none follows.
     mFolderTreeWidget->folderTreeView()->selectNextUnreadFolder();
     mGoToFirstUnreadMessageInSelectedFolder = false;
+    focusMessageListAfterFolderJump(before);
+}
+
+void KMMainWidget::focusMessageListAfterFolderJump(const Akonadi::Collection &before)
+{
+    // Continue reading where the unread mail is, not in the folder list.
+    if (mCurrentCollection != before && mMessagePane) {
+        mMessagePane->focusView();
+    }
 }
 
 void KMMainWidget::slotPrevUnreadFolder()
@@ -3986,9 +3997,12 @@ void KMMainWidget::slotPrevUnreadFolder()
     if (!mFolderTreeWidget) {
         return;
     }
+    const Akonadi::Collection before = mCurrentCollection;
     mGoToFirstUnreadMessageInSelectedFolder = true;
+    // Wraps around to the last folder when none comes before.
     mFolderTreeWidget->folderTreeView()->selectPrevUnreadFolder();
     mGoToFirstUnreadMessageInSelectedFolder = false;
+    focusMessageListAfterFolderJump(before);
 }
 
 void KMMainWidget::slotExpandThread()

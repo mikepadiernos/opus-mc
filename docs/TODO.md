@@ -130,6 +130,18 @@ authoritative for fork issue status.
   `-DOPUS_MC_WITH_CONTACTS_WORKSPACE=OFF` and confirm the tab says the build has
   no optional areas and the tooltip says the feature is not in the build.
 
+### Verify Next Unread Folder
+
+- **Tracking:** [#268](https://github.com/mikepadiernos/opus-mc/issues/268).
+- **Current implementation:** **Go > Next Unread Folder** and **Previous Unread
+  Folder** wrap around the folder list and, when they change the folder, focus
+  the message list on its first unread message.
+- **Verify:** In a Plasma session with unread mail in two accounts, press the
+  Next Unread Folder shortcut from the last unread folder and confirm it wraps
+  to the first, opens that account's accordion section, and focuses the message
+  list so the arrow keys move between messages. With no unread mail, confirm
+  the focus stays where it was.
+
 ### Verify the Accounts window
 
 - **Tracking:** [#57](https://github.com/mikepadiernos/opus-mc/issues/57).
