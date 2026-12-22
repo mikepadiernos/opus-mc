@@ -219,9 +219,11 @@ authoritative for fork issue status.
   test; the workspace itself has not run in a Plasma session. The article list's
   **View** menu chooses Default rows (title, feed and date, and a plain-text
   preview) or Compact rows, Newest First or Oldest First, and Unread Only, and
-  saves the choices (#261).
-- **Remaining work:** Credentials for protected feeds and the M00 column
-  navigation.
+  saves the choices (#261). Protected feeds take a user name and password in
+  the Subscribe dialog or with **Credentials…** in the feed's menu; the
+  password is only in the system keychain, and is sent only over HTTPS or to
+  this computer (#263).
+- **Remaining work:** Pinned feeds and the M00 column navigation.
 - **Prerequisites:** A disposable profile, and the static feeds in `dev/feeds/`
   served with
   `python3 -m http.server 18090 --bind 127.0.0.1 --directory dev/feeds` (see
@@ -243,7 +245,12 @@ authoritative for fork issue status.
   In the article list's **View** menu, switch to Compact Rows, Oldest First, and
   Unread Only; confirm long titles elide on one line, the order reverses, read
   articles leave feeds and Starred, an article read while shown stays until
-  another list is chosen, and the choices survive a restart.
+  another list is chosen, and the choices survive a restart. Serve a feed that
+  needs a password (for example over HTTPS with Basic authentication), confirm
+  the Subscribe dialog asks for it on the 401 answer, that the feed updates, and
+  that KWallet Manager shows the password under `opus-mc-feeds` and the feed
+  list file does not. Change it with **Credentials…**, then unsubscribe and
+  confirm the keychain entry is gone.
   Selecting an article marks it read and keeps it in All Unread until another
   source is chosen; **Keep Unread** and **Star** update the list and Starred;
   links and **Open in Browser** open the default browser; remote images stay
