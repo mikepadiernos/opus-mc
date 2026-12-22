@@ -183,6 +183,25 @@ needs `XDG_RUNTIME_DIR` set to a directory the test user owns.
 On 2026-12-22 it passed in 74 s against Radicale 3.8.1 with Debian's KDE PIM
 24.12 DAV resource.
 
+`akonadi-sqlite-outboxofflinescenariotest` covers sending. It takes KDE's mail
+dispatcher agent offline, queues a message in the local outbox, and restarts
+the dispatcher. It checks that the message is still waiting and Mailpit has not
+received it, then reconnects and checks that Mailpit received it and the outbox
+is empty:
+
+```sh
+OPUS_MC_TEST_SMTP_HOST=mailpit OPUS_MC_TEST_SMTP_PORT=1025 \
+OPUS_MC_TEST_MAILPIT_URL=http://mailpit:8025 \
+  dbus-run-session -- ctest --test-dir build-dev -R outboxofflinescenariotest
+```
+
+The dispatcher asks Opus MC's mail filter agent to filter each message before
+and after sending, and gives up when the agent is not running. The test answers
+in its place, so it does not need the agent installed.
+
+On 2026-12-22 it passed in 6 s against Mailpit 1.31 with Debian's KDE PIM 24.12
+mail dispatcher.
+
 ## Verification
 
 Check the Compose contract, including required services, pinned image tags,

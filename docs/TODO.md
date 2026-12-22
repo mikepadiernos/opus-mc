@@ -139,13 +139,14 @@ authoritative for fork issue status.
   resource caches all mail locally by default (`DisconnectedModeEnabled`).
   Calendars and contacts pass: `davofflinescenariotest` runs KDE's DAV resource
   against the local Radicale server, and an event changed, a contact added, and
-  a contact deleted offline reach the server only after reconnecting. News
-  sources follow the same pattern (#189).
+  a contact deleted offline reach the server only after reconnecting. Sending
+  passes: `outboxofflinescenariotest` queues a message while the mail
+  dispatcher is offline, and it waits in the outbox across a dispatcher restart
+  until the connection returns. News sources follow the same pattern (#189).
 - **Remaining work:** The DAV resource downloads only events from the last
   three months by default (`limitSyncRange`), so older events are not available
-  offline until the range is widened. Mail composed offline must still be
-  checked waiting in the outbox until the connection returns, and conflicts
-  reported on reconnect.
+  offline until the range is widened (#252). Conflicts reported on reconnect
+  are not covered yet.
 - **Verify:** In a Plasma session, also confirm the desktop path: the IMAP
   resource rereads its password from the wallet when it reconnects, and the
   folder list shows the account as offline meanwhile.
