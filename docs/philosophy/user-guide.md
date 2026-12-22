@@ -208,6 +208,22 @@ starts or calls. Its behavior has not been verified in a live session.
   without reindexing. See the
   [incomplete index dialog](../../src/searchdialog/incompleteindexdialog.cpp).
 
+### Threads and selection
+
+- **Go > Next Thread** (**Alt+Down**) and **Go > Previous Thread** (**Alt+Up**)
+  select the first message of the next or previous thread, across date groups.
+  In a list without threading they step by message. While an account header in
+  the folder list has focus, **Alt+Up/Down** still reorders accounts.
+- **Edit > Select Thread** selects every message of the current thread. **Edit >
+  Select Similar Messages** selects every message with the current subject,
+  ignoring **Re:**, **Fwd:**, and their common translations. **Edit > Invert
+  Selection** flips the selection of the messages you can see; collapsed
+  replies are left alone. These have no default shortcuts; set them in
+  **Configure Keyboard Shortcuts**.
+- See the [selection commands](../../src/widgets/messagelistselection.cpp).
+  They are covered offscreen by `messagelistselectiontest` and not yet run in a
+  live session.
+
 ## Message safety
 
 The Security settings include a **Prefer HTML to plain text** option. KMail's

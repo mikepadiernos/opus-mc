@@ -579,3 +579,17 @@ if(OPUS_MC_WITH_NEWS)
     add_test(NAME opmltest COMMAND opmltest)
     ecm_mark_as_test(opmltest)
 endif()
+
+add_executable(
+    messagelistselectiontest
+    messagelistselectiontest.cpp
+    ../widgets/messagelistselection.cpp
+    ../widgets/messagelistselection.h
+)
+target_link_libraries(
+    messagelistselectiontest
+    Qt::Test
+    Qt::Widgets
+)
+add_test(NAME messagelistselectiontest COMMAND messagelistselectiontest)
+ecm_mark_as_test(messagelistselectiontest)

@@ -412,6 +412,15 @@ private Q_SLOTS:
         QCOMPARE(view.currentIndex(), QModelIndex(selected));
         QTest::keyClick(button, Qt::Key_Down);
         QCOMPARE(view.currentIndex(), QModelIndex(selected));
+        // The header keeps Alt+Up/Down ahead of window shortcuts such as thread stepping.
+        QKeyEvent overrideUp(QEvent::ShortcutOverride, Qt::Key_Up, Qt::AltModifier);
+        overrideUp.ignore();
+        QCoreApplication::sendEvent(button, &overrideUp);
+        QVERIFY(overrideUp.isAccepted());
+        QKeyEvent overridePlain(QEvent::ShortcutOverride, Qt::Key_Up, Qt::NoModifier);
+        overridePlain.ignore();
+        QCoreApplication::sendEvent(button, &overridePlain);
+        QVERIFY(!overridePlain.isAccepted());
         QTest::keyClick(button, Qt::Key_Up, Qt::AltModifier);
         QCOMPARE(rootIds(view), (QList<qint64>{1, 4, 5}));
 
