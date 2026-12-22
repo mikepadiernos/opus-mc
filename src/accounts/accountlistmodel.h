@@ -37,6 +37,8 @@ struct AccountRecord {
     bool online = true;
     /** Whether the account has a settings dialog; resource types with NoConfig have none. */
     bool configurable = true;
+    /** Whether the app needs the account to work, such as Local Folders with the outbox; it cannot be removed. */
+    bool essential = false;
     QString statusMessage;
 };
 
@@ -57,6 +59,7 @@ public:
         Sync = 0x1,
         ToggleOnline = 0x2,
         Configure = 0x4,
+        Remove = 0x8,
     };
     Q_DECLARE_FLAGS(Actions, Action)
 
@@ -100,9 +103,13 @@ public:
     /**
      * Returns the actions that apply to @p record: syncing needs an account
      * that is set up and online, going online or offline needs one that is
-     * set up, and settings need a settings dialog.
+     * set up, settings need a settings dialog, and any account but an
+     * essential one can be removed.
      */
     [[nodiscard]] static Actions availableActions(const AccountRecord &record);
+
+    /** Returns the sentence that asks to confirm removing @p record. */
+    [[nodiscard]] static QString removalQuestion(const AccountRecord &record);
 
     /** Returns "Work Offline" or "Work Online", whichever switches @p record. */
     [[nodiscard]] static QString toggleOnlineText(const AccountRecord &record);
