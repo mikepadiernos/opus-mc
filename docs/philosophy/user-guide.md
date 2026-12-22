@@ -400,8 +400,8 @@ account can be another source; adding one from the app is planned (see
   remote content.
 - **Organize:** the feed tree's context menu adds folders, renames, moves, and
   deletes feeds, marks a feed or folder read, updates it, and changes a feed's
-  **Credentials…**. **Mark All Read** above the article list marks the list
-  read.
+  **Credentials…**. **Pin to Top** lists a feed under All Unread and Starred.
+  **Mark All Read** above the article list marks the list read.
 - **View:** **View** above the article list chooses **Default Rows**, with a
   short preview, or **Compact Rows**, **Newest First** or **Oldest First**, and
   **Unread Only**. The choices are kept.
