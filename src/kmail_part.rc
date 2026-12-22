@@ -2,7 +2,7 @@
      the same menu entries at the same place in KMail and Kontact  -->
 
 <!DOCTYPE gui>
-<gui version="567" name="kmmainwin" translationDomain="kmail">
+<gui version="568" name="kmmainwin" translationDomain="kmail">
  <MenuBar>
   <Menu noMerge="1" name="file" >
    <text>&amp;File</text>
@@ -66,6 +66,9 @@
    <Action name="find_in_messages" />
    <Separator/>
    <Action name="mark_all_messages" />
+   <Action name="select_thread" />
+   <Action name="select_similar" />
+   <Action name="invert_selection" />
    <Action name="mark_all_text" />
    <Separator/>
    <ActionList name="kmail_plugins_edit"/>
@@ -116,6 +119,8 @@
    <Action name="go_next_unread_message"/>
    <Action name="go_prev_message"/>
    <Action name="go_prev_unread_message"/>
+   <Action name="go_next_thread"/>
+   <Action name="go_prev_thread"/>
    <Separator/>
    <Action name="go_next_unread_folder"/>
    <Action name="go_prev_unread_folder"/>

@@ -201,6 +201,7 @@ target_sources(
         features/featureregistry.cpp
         widgets/sidebarpresentation.cpp
         widgets/areashortcuts.cpp
+        widgets/messagelistselection.cpp
         widgets/foldericonsize.cpp
         widgets/iconnormalizer.cpp
         widgets/iconnormalizationstyle.cpp

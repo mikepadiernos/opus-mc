@@ -29,6 +29,8 @@ Q_SIGNALS:
 protected:
     void paintEvent(QPaintEvent *) override;
     void keyPressEvent(QKeyEvent *event) override;
+    /** Keeps Alt+Up/Down for reordering while a reorderable header has focus, ahead of window shortcuts. */
+    bool event(QEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void dragEnterEvent(QDragEnterEvent *event) override;

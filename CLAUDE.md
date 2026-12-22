@@ -38,10 +38,10 @@ branch to be up to date:
 
   ```sh
   dbus-run-session -- ctest --output-on-failure --no-tests=error --timeout 300 \
-    -E '^akonadi-sqlite-(kmcomposerwintest|kmcommandstest|archivemailwidgettest)$'
+    -E '^akonadi-sqlite-(kmcomposerwintest|kmcommandstest)$'
   ```
 
-  The three excluded Akonadi-isolated tests are tracked in #144. It then runs
+  The two excluded Akonadi-isolated tests are tracked in #144. It then runs
   `tests/install-test.sh`, `tests/test_default_mail.py`, and
   `tests/test_runtime_data.py`. Tests run as an unprivileged user: QtWebEngine
   will not start as root, and the installer refuses default-mail changes as

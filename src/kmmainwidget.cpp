@@ -21,6 +21,7 @@
 #include "util.h"
 #include "widgets/areashortcuts.h"
 #include "widgets/iconnormalizer.h"
+#include "widgets/messagelistselection.h"
 #include "widgets/vacationscriptindicatorwidget.h"
 #include "widgets/zoomlabelwidget.h"
 #include <MailCommon/FolderSelectionDialog>
@@ -85,6 +86,8 @@
 
 #include <MessageComposer/MessageHelper>
 #include <MessageComposer/MessageSender>
+#include <MessageList/WidgetBase>
+#include <QTreeView>
 
 #include <MessageCore/MessageCoreSettings>
 
@@ -190,6 +193,29 @@ using namespace MailCommon;
 using namespace KMail;
 
 using namespace Qt::Literals::StringLiterals;
+
+namespace
+{
+/** Returns the message list view of the folder shown in @p pane, or nullptr. */
+QTreeView *messageListView(QTabWidget *pane)
+{
+    auto widget = pane ? qobject_cast<MessageList::Core::Widget *>(pane->currentWidget()) : nullptr;
+    return widget ? widget->view() : nullptr;
+}
+
+/** Returns the subject of the message at @p index from the headers the list already loaded. */
+QString messageSubject(const QModelIndex &index)
+{
+    // EntityTreeModel::ItemRole, which message-list rows answer.
+    const auto item = index.data(Qt::UserRole + 2).value<Akonadi::Item>();
+    if (item.hasPayload<std::shared_ptr<KMime::Message>>()) {
+        if (auto subject = item.payload<std::shared_ptr<KMime::Message>>()->subject(KMime::CreatePolicy::DontCreate)) {
+            return subject->asUnicodeString();
+        }
+    }
+    return {};
+}
+} // namespace
 
 using KPIM::ProgressManager;
 using PimCommon::BroadcastStatus;
@@ -3242,6 +3268,38 @@ void KMMainWidget::setupActions()
     actionCollection()->setDefaultShortcut(mSearchMessages, QKeySequence(Qt::Key_S));
 #endif
 
+    {
+        // Selection commands on the shown message list; remappable, no default shortcuts.
+        auto selectThread = new QAction(i18nc("@action", "Select &Thread"), this);
+        actionCollection()->addAction(u"select_thread"_s, selectThread);
+        KMail::Util::addQActionHelpText(selectThread, i18n("Select every message in the current thread"));
+        connect(selectThread, &QAction::triggered, this, [this]() {
+            if (QTreeView *view = messageListView(mMessagePane)) {
+                const QModelIndex root = KMail::MessageListSelection::threadRoot(view->currentIndex());
+                KMail::MessageListSelection::select(view, KMail::MessageListSelection::threadMessages(root), view->currentIndex());
+            }
+        });
+
+        auto selectSimilar = new QAction(i18nc("@action", "Select &Similar Messages"), this);
+        actionCollection()->addAction(u"select_similar"_s, selectSimilar);
+        KMail::Util::addQActionHelpText(selectSimilar, i18n("Select every message with the same subject, ignoring Re: and Fwd:"));
+        connect(selectSimilar, &QAction::triggered, this, [this]() {
+            if (QTreeView *view = messageListView(mMessagePane)) {
+                const QModelIndex current = view->currentIndex().siblingAtColumn(0);
+                KMail::MessageListSelection::select(view, KMail::MessageListSelection::similarMessages(current, messageSubject), current);
+            }
+        });
+
+        auto invertSelection = new QAction(i18nc("@action", "&Invert Selection"), this);
+        actionCollection()->addAction(u"invert_selection"_s, invertSelection);
+        KMail::Util::addQActionHelpText(invertSelection, i18n("Select the visible messages that are not selected, and deselect the others"));
+        connect(invertSelection, &QAction::triggered, this, [this]() {
+            if (QTreeView *view = messageListView(mMessagePane)) {
+                KMail::MessageListSelection::invertSelection(view);
+            }
+        });
+    }
+
     mSelectAllMessages = new QAction(i18nc("@action", "Select &All Messages"), this);
     actionCollection()->addAction(u"mark_all_messages"_s, mSelectAllMessages);
     connect(mSelectAllMessages, &QAction::triggered, this, &KMMainWidget::slotSelectAllMessages);
@@ -3548,6 +3606,22 @@ void KMMainWidget::setupActions()
         action->setIconText(i18nc("@action:inmenu Goto previous unread message.", "Previous"));
         KMail::Util::addQActionHelpText(action, i18n("Go to the previous unread message"));
         connect(action, &QAction::triggered, this, &KMMainWidget::slotSelectPreviousUnreadMessage);
+    }
+    for (const bool forward : {true, false}) {
+        // Step between threads; in a flat list, between messages.
+        auto action = new QAction(forward ? i18nc("@action", "Next T&hread") : i18nc("@action", "Previous Th&read"), this);
+        actionCollection()->addAction(forward ? u"go_next_thread"_s : u"go_prev_thread"_s, action);
+        actionCollection()->setDefaultShortcut(action, QKeySequence(Qt::ALT | (forward ? Qt::Key_Down : Qt::Key_Up)));
+        KMail::Util::addQActionHelpText(action,
+                                        forward ? i18n("Go to the first message of the next thread") : i18n("Go to the first message of the previous thread"));
+        connect(action, &QAction::triggered, this, [this, forward]() {
+            if (QTreeView *view = messageListView(mMessagePane)) {
+                const QModelIndex target = KMail::MessageListSelection::adjacentThread(view->currentIndex(), forward);
+                if (target.isValid()) {
+                    KMail::MessageListSelection::select(view, {target}, target);
+                }
+            }
+        });
     }
     {
         auto action = new QAction(i18nc("@action", "Next Unread &Folder"), this);
