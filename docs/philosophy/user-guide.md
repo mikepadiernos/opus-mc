@@ -296,7 +296,8 @@ accordion mode; hiding the open section opens the next shown one. Hidden
 sections keep their mail, folders, and counts, and stay hidden after a restart.
 **Account Color** in an account header's context menu fills the header with a
 color from the palette or a custom one, with black or white text, whichever is
-easier to read; **None**, the default, follows the theme.
+easier to read; **None**, the default, follows the theme. With high contrast
+turned on in System Settings, the color shows as a stripe at the header's edge.
 See the [folder accordion implementation](../../src/widgets/folderaccordion.cpp).
 
 ### Showing and hiding main window areas
