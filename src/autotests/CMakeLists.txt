@@ -166,6 +166,20 @@ add_test(NAME sidebarpresentationtest COMMAND sidebarpresentationtest)
 ecm_mark_as_test(sidebarpresentationtest)
 
 add_executable(
+    messagelisttoolbarlayouttest
+    messagelisttoolbarlayouttest.cpp
+    ../widgets/messagelisttoolbarlayout.cpp
+    ../widgets/messagelisttoolbarlayout.h
+)
+target_link_libraries(
+    messagelisttoolbarlayouttest
+    Qt::Test
+    KF6::ConfigCore
+)
+add_test(NAME messagelisttoolbarlayouttest COMMAND messagelisttoolbarlayouttest)
+ecm_mark_as_test(messagelisttoolbarlayouttest)
+
+add_executable(
     areavisibilitytest
     areavisibilitytest.cpp
     ../configuredialog/areavisibilitysettingswidget.cpp
