@@ -330,8 +330,9 @@ Shortcuts…**.
 
 The main toolbar's default buttons are the hamburger menu, **Mail**,
 **Calendar**, **Contacts**, **News**, **Tasks**, **Notes**, **Sync**, and the
-**Application** menu. **Mail** and **Contacts** are available; the other feature
-buttons are disabled with a tooltip saying the feature is not available yet.
+**Application** menu. **Mail**, **Contacts**, and **News** are available; the
+other feature buttons are disabled with a tooltip saying the feature is not
+available yet.
 **Contacts** replaces the mail view with the address book: address books on the
 left, a searchable list of contacts and groups, and the selected entry on the
 right. **Mail** returns to your mail as you left it. The address book here is
@@ -378,6 +379,39 @@ icons with names beside them. Changing the list keeps the open page, the
 search text, and unsaved changes, and right-clicking a page does not open
 it. See the
 [page list](../../src/configuredialog/settingspagelist.cpp).
+
+## News
+
+**News** reads RSS and Atom feeds. It needs no server: feeds are downloaded to
+this computer, and every article stays readable offline. A Nextcloud News
+account can be another source; adding one from the app is planned (see
+[Nextcloud](../integrations/nextcloud.md)).
+
+- **Subscribe:** **Add Feed…** takes the address of a feed, or of a web page
+  that links to feeds, and finds them. Choose a name and a folder. For a feed
+  that needs a password, check **This feed needs a user name and password**; the
+  password is kept in the system keychain and only sent over a secure
+  connection.
+- **Read:** **All Unread** and **Starred** collect articles from every feed, and
+  the tree lists each source with its folders and feeds and their unread counts.
+  Opening an article marks it read; **Keep Unread**, **Star**, and **Open in
+  Browser** act on it. The reader shows the article without scripts and loads no
+  remote content.
+- **Organize:** the feed tree's context menu adds folders, renames, moves, and
+  deletes feeds, marks a feed or folder read, updates it, and changes a feed's
+  **Credentials…**. **Mark All Read** above the article list marks the list
+  read.
+- **View:** **View** above the article list chooses **Default Rows**, with a
+  short preview, or **Compact Rows**, **Newest First** or **Oldest First**, and
+  **Unread Only**. The choices are kept.
+- **OPML:** **More > Import OPML…** and **Export OPML…** move a subscription
+  list from and to Nextcloud News, Akregator, and other feed readers.
+- **Keeping articles:** after each update, read articles the feed no longer
+  lists are removed beyond the newest 200 of the feed. Unread and starred
+  articles are always kept.
+
+Turn News off in **Settings → Misc → Features** to hide it; its feeds and
+articles are kept. See the [News workspace](../../src/news/newsworkspace.cpp).
 
 ## Troubleshooting
 
