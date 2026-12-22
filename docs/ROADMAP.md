@@ -530,7 +530,10 @@ are planning estimates, not commitments:
          [folder roles](philosophy/design.md#folder-roles-and-navigation-proposed)):
      - [ ] **Go to Folder** over the inherited Jump to Folder, with role entries
            for the active account.
-     - [ ] **Next Unread Folder** that wraps around and focuses the list.
+     - [x] **Next Unread Folder** that wraps around and focuses the list. The
+           inherited command already wraps (mailcommon's
+           `selectNextUnreadFolder`); Next and Previous Unread Folder now also
+           move the focus to the message list when they change the folder.
      - [ ] Rename that keeps the subscription and refuses hierarchy separators;
            unavailable offline and for Inbox.
      - [ ] **Empty Trash** and **Empty Junk**, with confirmation.
