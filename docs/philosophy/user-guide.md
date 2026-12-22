@@ -294,6 +294,9 @@ the choice is saved. **View > Folder Sections** shows or hides **Unified
 Mailboxes**, **Snoozed**, **Local Folders**, and each account section in
 accordion mode; hiding the open section opens the next shown one. Hidden
 sections keep their mail, folders, and counts, and stay hidden after a restart.
+**Account Color** in an account header's context menu fills the header with a
+color from the palette or a custom one, with black or white text, whichever is
+easier to read; **None**, the default, follows the theme.
 See the [folder accordion implementation](../../src/widgets/folderaccordion.cpp).
 
 ### Showing and hiding main window areas

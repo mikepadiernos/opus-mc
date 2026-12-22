@@ -317,7 +317,9 @@ are planning estimates, not commitments:
            disabled features or requesting new scopes on inspection.
      - [ ] Preserve drafts and navigation while the window is open.
      - [ ] Let each account have a color, also set from its accordion header,
-           that M07's accordion appearance uses.
+           that M07's accordion appearance uses. Done for the accordion
+           header (**Account Color** in its context menu); the Accounts window
+           and the high-contrast stripe remain.
   10. [ ] **Shared credential access** (P2, M): support explicit manual setup
           and optional KDE Online Accounts/KAccounts linking using authorized
           provider/broker APIs. Store credential references, not secrets, in

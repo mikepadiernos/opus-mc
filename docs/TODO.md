@@ -151,6 +151,24 @@ authoritative for fork issue status.
   raises the same window, the main window stays usable while it is open, and
   Esc closes it.
 
+### Verify account colors
+
+- **Tracking:** [#57](https://github.com/mikepadiernos/opus-mc/issues/57).
+- **Current implementation:** **Account Color** in an account header's context
+  menu offers a palette of named colors, **Custom…**, and **None**.
+  `KMail::AccountColors` saves the choice per account resource in the app's
+  configuration, and colored headers use black or white text, whichever
+  contrasts more; one of the two always reaches 4.5:1. `accountcolorstest`
+  covers the contrast rule, storage, and the menu, and `folderaccordiontest`
+  covers which headers are filled.
+- **Remaining work:** Setting the color from the Accounts window, and the
+  leading-edge stripe instead of a fill in high-contrast color schemes.
+- **Verify:** In a Plasma session with Breeze and Breeze Dark, give one
+  account a light color (Yellow) and one a dark color (Purple). Confirm the
+  text and the expand arrow switch between black and white, the header keeps
+  its focus frame, the color survives a restart, and **None** returns the
+  header to the theme.
+
 ### Verify the offline scenario for calendars and contacts
 
 - **Tracking:** [#188](https://github.com/mikepadiernos/opus-mc/issues/188).
