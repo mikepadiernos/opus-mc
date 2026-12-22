@@ -315,6 +315,8 @@ ecm_mark_as_test(featureregistrytest)
 add_executable(
     accountlistmodeltest
     accountlistmodeltest.cpp
+    ../accounts/accountcolors.cpp
+    ../accounts/accountcolors.h
     ../accounts/accountlistmodel.cpp
     ../accounts/accountlistmodel.h
     ../widgets/maintoolbaractions.cpp
@@ -325,6 +327,7 @@ target_link_libraries(
     accountlistmodeltest
     Qt::Test
     Qt::Widgets
+    KF6::ConfigCore
     KF6::I18n
     KF6::XmlGui
 )

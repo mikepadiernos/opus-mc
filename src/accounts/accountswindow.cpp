@@ -5,6 +5,7 @@
 
 #include "accountswindow.h"
 
+#include "accountcolors.h"
 #include "accountlistmodel.h"
 #include "features/featureregistry.h"
 
@@ -32,6 +33,7 @@
 #include <QDialogButtonBox>
 #include <QHeaderView>
 #include <QLabel>
+#include <QMenu>
 #include <QSortFilterProxyModel>
 #include <QTreeView>
 #include <QVBoxLayout>
@@ -60,7 +62,7 @@ QDBusPendingCall callDavSettings(const QString &identifier, const QString &metho
 }
 } // namespace
 
-AccountsWindow::AccountsWindow(FeatureRegistry *features, QWidget *parent)
+AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors, QWidget *parent)
     : QDialog(parent)
     , mFeatures(features)
     , mModel(new AccountListModel(this))
@@ -72,6 +74,8 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, QWidget *parent)
     , mSyncAction(new QAction(QIcon::fromTheme(u"view-refresh-symbolic"_s), i18nc("@action:button", "Sync Now"), this))
     , mToggleOnlineAction(new QAction(this))
     , mConfigureAction(new QAction(QIcon::fromTheme(u"configure-symbolic"_s), i18nc("@action:button", "Settings…"), this))
+    , mColorAction(new QAction(QIcon::fromTheme(u"color-management-symbolic"_s), i18nc("@action:button account color", "Color"), this))
+    , mColors(colors)
 {
     setObjectName(u"accountsWindow"_s);
     setWindowTitle(i18nc("@title:window", "Accounts"));
@@ -108,11 +112,27 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, QWidget *parent)
     connect(mSyncAction, &QAction::triggered, this, &AccountsWindow::syncCurrentAccount);
     connect(mToggleOnlineAction, &QAction::triggered, this, &AccountsWindow::toggleCurrentAccountOnline);
     connect(mConfigureAction, &QAction::triggered, this, &AccountsWindow::configureCurrentAccount);
+    // The color choices of the current account, built when the menu opens.
+    mColorAction->setObjectName(u"accountColor"_s);
+    mColorAction->setToolTip(i18nc("@info:tooltip", "Choose the color of the account's header in the folder list"));
+    auto colorMenu = new QMenu(this);
+    mColorAction->setMenu(colorMenu);
+    connect(colorMenu, &QMenu::aboutToShow, this, [this, colorMenu]() {
+        colorMenu->clear();
+        if (mColors && !currentAccount().isEmpty()) {
+            mColors->addChoices(colorMenu, currentAccount(), this);
+        }
+    });
+    mColorAction->setVisible(mColors != nullptr);
+
     auto actionRow = new QHBoxLayout;
-    for (QAction *action : {mSyncAction, mToggleOnlineAction, mConfigureAction}) {
+    for (QAction *action : {mSyncAction, mToggleOnlineAction, mConfigureAction, mColorAction}) {
         auto button = new QToolButton(this);
         button->setDefaultAction(action);
         button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        if (action == mColorAction) {
+            button->setPopupMode(QToolButton::InstantPopup);
+        }
         actionRow->addWidget(button);
         mView->addAction(action);
     }
@@ -157,6 +177,9 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, QWidget *parent)
     });
     if (mFeatures) {
         connect(mFeatures, &FeatureRegistry::stateChanged, this, &AccountsWindow::updateInactiveAreas);
+    }
+    if (mColors) {
+        connect(mColors, &AccountColors::colorChanged, this, &AccountsWindow::updateAccountColor);
     }
 
     connect(mModel, &QAbstractItemModel::dataChanged, this, &AccountsWindow::updateOfflineLimitMessage);
@@ -225,6 +248,14 @@ void AccountsWindow::loadAccounts()
     updateEmptyState();
     for (const Akonadi::AgentInstance &instance : instances) {
         readOfflineLimit(instance);
+        updateAccountColor(instance.identifier());
+    }
+}
+
+void AccountsWindow::updateAccountColor(const QString &identifier)
+{
+    if (mColors) {
+        mModel->setAccountColor(identifier, mColors->color(identifier));
     }
 }
 
@@ -235,6 +266,7 @@ void AccountsWindow::updateAccount(const Akonadi::AgentInstance &instance)
         updateEmptyState();
         // Also after a change in the account's own settings dialog.
         readOfflineLimit(instance);
+        updateAccountColor(instance.identifier());
     }
 }
 
@@ -351,7 +383,7 @@ void AccountsWindow::updateAccountActions()
 {
     const int row = mModel->rowOf(currentAccount());
     if (row < 0) {
-        for (QAction *action : {mSyncAction, mToggleOnlineAction, mConfigureAction}) {
+        for (QAction *action : {mSyncAction, mToggleOnlineAction, mConfigureAction, mColorAction}) {
             action->setEnabled(false);
         }
         mToggleOnlineAction->setText(i18nc("@action:button", "Work Offline"));
@@ -363,6 +395,7 @@ void AccountsWindow::updateAccountActions()
     mSyncAction->setEnabled(actions.testFlag(AccountListModel::Action::Sync));
     mToggleOnlineAction->setEnabled(actions.testFlag(AccountListModel::Action::ToggleOnline));
     mConfigureAction->setEnabled(actions.testFlag(AccountListModel::Action::Configure));
+    mColorAction->setEnabled(true);
     mToggleOnlineAction->setText(AccountListModel::toggleOnlineText(record));
     mToggleOnlineAction->setIcon(QIcon::fromTheme(record.online ? u"network-disconnect-symbolic"_s : u"network-connect-symbolic"_s));
     mToggleOnlineAction->setToolTip(record.online ? i18nc("@info:tooltip", "Stop syncing this account; changes wait on this computer")

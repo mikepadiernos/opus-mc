@@ -20,6 +20,7 @@ class AgentInstance;
 
 namespace KMail
 {
+class AccountColors;
 class AccountListModel;
 struct AccountRecord;
 class FeatureRegistry;
@@ -35,8 +36,11 @@ class AccountsWindow : public QDialog
 {
     Q_OBJECT
 public:
-    /** @p features, when given, marks accounts' areas that are off. */
-    explicit AccountsWindow(FeatureRegistry *features, QWidget *parent = nullptr);
+    /**
+     * @p features, when given, marks accounts' areas that are off. @p colors,
+     * when given, shows and sets account colors.
+     */
+    explicit AccountsWindow(FeatureRegistry *features, AccountColors *colors = nullptr, QWidget *parent = nullptr);
     ~AccountsWindow() override;
 
     [[nodiscard]] static AccountRecord recordFor(const Akonadi::AgentInstance &instance);
@@ -55,6 +59,7 @@ private:
     void syncCurrentAccount();
     void toggleCurrentAccountOnline();
     void configureCurrentAccount();
+    void updateAccountColor(const QString &identifier);
 
     FeatureRegistry *const mFeatures;
     AccountListModel *const mModel;
@@ -66,6 +71,8 @@ private:
     QAction *const mSyncAction;
     QAction *const mToggleOnlineAction;
     QAction *const mConfigureAction;
+    QAction *const mColorAction;
+    AccountColors *const mColors;
     /** The account mOfflineLimitMessage is about. */
     QString mOfflineLimitAccount;
 };

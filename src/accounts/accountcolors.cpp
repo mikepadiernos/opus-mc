@@ -31,7 +31,9 @@ double relativeLuminance(const QColor &color)
     return 0.2126 * channel(rgb.redF()) + 0.7152 * channel(rgb.greenF()) + 0.0722 * channel(rgb.blueF());
 }
 
-QIcon swatch(const QColor &color)
+} // namespace
+
+QIcon AccountColors::swatch(const QColor &color)
 {
     QPixmap pixmap(16, 16);
     pixmap.fill(Qt::transparent);
@@ -42,7 +44,6 @@ QIcon swatch(const QColor &color)
     painter.drawRoundedRect(QRectF(1.5, 1.5, 13, 13), 3, 3);
     return QIcon(pixmap);
 }
-} // namespace
 
 QList<AccountColors::NamedColor> AccountColors::palette()
 {
@@ -108,7 +109,11 @@ void AccountColors::setColor(const QString &resource, const QColor &color)
 
 void AccountColors::addMenu(QMenu *menu, const QString &resource, QWidget *dialogParent)
 {
-    QMenu *colors = menu->addMenu(QIcon::fromTheme(u"color-management-symbolic"_s), i18nc("@action:inmenu", "Account Color"));
+    addChoices(menu->addMenu(QIcon::fromTheme(u"color-management-symbolic"_s), i18nc("@action:inmenu", "Account Color")), resource, dialogParent);
+}
+
+void AccountColors::addChoices(QMenu *colors, const QString &resource, QWidget *dialogParent)
+{
     auto group = new QActionGroup(colors);
     const QColor current = color(resource);
     bool matched = !current.isValid();

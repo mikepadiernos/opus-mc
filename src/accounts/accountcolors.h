@@ -12,6 +12,7 @@
 #include <QObject>
 #include <QString>
 
+class QIcon;
 class QMenu;
 class QWidget;
 
@@ -61,6 +62,12 @@ public:
      * None. The current choice is checked.
      */
     void addMenu(QMenu *menu, const QString &resource, QWidget *dialogParent);
+
+    /** Adds the same choices as addMenu() directly to @p menu. */
+    void addChoices(QMenu *menu, const QString &resource, QWidget *dialogParent);
+
+    /** Returns a small rounded swatch of @p color, for menus and lists. */
+    [[nodiscard]] static QIcon swatch(const QColor &color);
 
 Q_SIGNALS:
     void colorChanged(const QString &resource);
