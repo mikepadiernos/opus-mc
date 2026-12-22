@@ -65,7 +65,7 @@ if(ENABLE_PCH)
             <memory>
     )
 endif()
-if(TARGET KF6::UserFeedbackWidgets)
+if(KMAIL_WITH_KUSERFEEDBACK)
     target_sources(
         kmailprivate
         PRIVATE
@@ -499,7 +499,7 @@ kconfig_add_kcfg_files(kmailprivate_LIB_SRCS
 )
 
 set(kmail_userfeedback_LIB)
-if(TARGET KF6::UserFeedbackWidgets)
+if(KMAIL_WITH_KUSERFEEDBACK)
     set(kmail_userfeedback_LIB KF6::UserFeedbackWidgets)
 endif()
 

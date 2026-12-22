@@ -198,8 +198,13 @@ AboutData::AboutData()
                  KAboutLicense::GPL,
                  i18n("Copyright © %1, KMail authors", u"2026"_s),
                  QString(),
-                 u"https://github.com/mikepadiernos/opus-mc"_s)
+                 u"https://github.com/mikepadiernos/opus-mc"_s,
+                 u"https://github.com/mikepadiernos/opus-mc/issues"_s)
 {
+    // KCrash hands the bug address and product name to DrKonqi, and Help >
+    // Report Bug opens the address. The kmail2 component name stays because
+    // configuration, data, and XMLGUI paths derive from it.
+    setProductName("opus-mc"_ba);
     setDesktopFileName(u"io.github.mikepadiernos.opus-mc"_s);
     using KMail::authors;
     using KMail::credits;

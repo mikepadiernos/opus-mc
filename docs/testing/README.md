@@ -39,6 +39,9 @@ while preserving untracked payload files and the real KMail sentinel.
 `applicationactivationtest` covers native service ownership, two independent
 profiles, KMail sentinels, queued startup requests, literal arguments, working
 directories, activation tokens, and explicit forwarding failure.
+`aboutdatatest` checks the application data that KCrash hands to the crash
+reporter: the project tracker as bug address, `opus-mc` as product name, the
+native desktop file name, and the retained `kmail2` component name.
 `agentactivationtest` runs the real snooze/follow-up callback code in worker
 processes and checks profile routing, unavailable/rejected requests, and no
 native KMail calls. `messageformattabbartest` covers default-first ordering,
