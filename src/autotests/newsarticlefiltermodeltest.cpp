@@ -7,6 +7,7 @@
 
 #include "articlesync.h"
 
+#include <QSignalSpy>
 #include <QStandardItemModel>
 #include <QTest>
 
@@ -23,12 +24,18 @@ Akonadi::Collection feed(Akonadi::Collection::Id id, const QString &name)
     return collection;
 }
 
-Akonadi::Item
-article(Akonadi::Item::Id id, const Akonadi::Collection &collection, const QString &title, const QDateTime &published, bool read = false, bool starred = false)
+Akonadi::Item article(Akonadi::Item::Id id,
+                      const Akonadi::Collection &collection,
+                      const QString &title,
+                      const QDateTime &published,
+                      bool read = false,
+                      bool starred = false,
+                      const QString &summary = {})
 {
     Article value;
     value.id = u"guid-%1"_s.arg(id);
     value.title = title;
+    value.summary = summary;
     value.link = QUrl(u"https://example.org/%1"_s.arg(id));
     value.published = published;
     Akonadi::Item item(id);
@@ -173,6 +180,87 @@ private Q_SLOTS:
         edited.setRevision(2);
         replaceItem(mSource.item(1), edited);
         QCOMPARE(titles(model), (QStringList{u"Newest unread"_s, u"Edited title"_s}));
+    }
+
+    void previewIsOneLineOfPlainText()
+    {
+        Article value;
+        value.summary = u"<p>Hello <b>world</b>,</p>\n<p>second   paragraph <img src=\"https://example.org/x.png\"></p>"_s;
+        QCOMPARE(NewsArticleFilterModel::previewText(value), u"Hello world, second paragraph"_s);
+        value.summary.clear();
+        value.content = u"<div>Only content</div>"_s;
+        QCOMPARE(NewsArticleFilterModel::previewText(value), u"Only content"_s);
+        value.content = u"word "_s.repeated(100);
+        const QString shortened = NewsArticleFilterModel::previewText(value, 40);
+        QVERIFY(shortened.size() <= 41);
+        // Cut at a word boundary.
+        QVERIFY(shortened.endsWith(u"word…"_s));
+        QVERIFY(!shortened.contains(u"  "_s));
+        value.content.clear();
+        QVERIFY(NewsArticleFilterModel::previewText(value).isEmpty());
+    }
+
+    void rowStylesShowAPreviewOrOneLine()
+    {
+        mSource.appendRow(row(article(6, mKde, u"With summary"_s, day(7), false, false, u"<p>A short summary</p>"_s)));
+        NewsArticleFilterModel model;
+        model.setSourceModel(&mSource);
+        model.setFeeds({mKde.id()});
+        const QModelIndex first = model.index(0, 0);
+        QCOMPARE(first.data(NewsArticleFilterModel::TitleRole).toString(), u"With summary"_s);
+        QCOMPARE(model.rowStyle(), NewsArticleFilterModel::RowStyle::Default);
+        const QStringList lines = first.data(Qt::DisplayRole).toString().split(u'\n');
+        QCOMPARE(lines.size(), 3);
+        QCOMPARE(lines.constFirst(), u"With summary"_s);
+        QVERIFY(lines.at(1).startsWith(u"KDE"_s));
+        QCOMPARE(lines.constLast(), u"A short summary"_s);
+        QCOMPARE(first.data(Qt::ToolTipRole).toString(), u"With summary"_s);
+        // Without a summary, no preview line.
+        QCOMPARE(model.index(1, 0).data(Qt::DisplayRole).toString().split(u'\n').size(), 2);
+
+        QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+        model.setRowStyle(NewsArticleFilterModel::RowStyle::Compact);
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(first.data(Qt::DisplayRole).toString(), u"With summary"_s);
+        QVERIFY(first.data(Qt::ToolTipRole).toString().startsWith(u"With summary\nKDE"_s));
+        model.setRowStyle(NewsArticleFilterModel::RowStyle::Compact);
+        QCOMPARE(changed.count(), 1);
+    }
+
+    void oldestFirstReversesTheOrder()
+    {
+        NewsArticleFilterModel model;
+        model.setSourceModel(&mSource);
+        QVERIFY(model.newestFirst());
+        model.setFeeds({mKde.id(), mLwn.id()});
+        model.setNewestFirst(false);
+        QVERIFY(!model.newestFirst());
+        QCOMPARE(titles(model), (QStringList{u"Old unread"_s, u"Starred read"_s, u"New read"_s, u"Newest unread"_s}));
+        model.setNewestFirst(true);
+        QCOMPARE(titles(model), (QStringList{u"Newest unread"_s, u"New read"_s, u"Starred read"_s, u"Old unread"_s}));
+    }
+
+    void unreadOnlyHidesReadArticlesButKeepsTheShownOne()
+    {
+        NewsArticleFilterModel model;
+        model.setSourceModel(&mSource);
+        model.setFeeds({mKde.id(), mLwn.id()});
+        model.setUnreadOnly(true);
+        QVERIFY(model.unreadOnly());
+        QCOMPARE(titles(model), (QStringList{u"Newest unread"_s, u"Old unread"_s}));
+        model.setSource(NewsArticleFilterModel::Source::Starred);
+        QCOMPARE(model.rowCount(), 0);
+
+        // An article read while shown stays until the list changes.
+        model.setFeeds({mLwn.id()});
+        model.keepVisible(4);
+        Akonadi::Item read = article(4, mLwn, u"Newest unread"_s, day(9), true);
+        read.setRevision(1);
+        replaceItem(mSource.item(4), read);
+        QCOMPARE(titles(model), (QStringList{u"Newest unread"_s}));
+
+        model.setUnreadOnly(false);
+        QCOMPARE(titles(model), (QStringList{u"Newest unread"_s, u"Starred read"_s}));
     }
 };
 
