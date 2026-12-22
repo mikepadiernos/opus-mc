@@ -422,12 +422,12 @@ silently switching session modes.
   any identifier changes.
 - Add application-level tests against the local Dovecot, Stalwart, Radicale, and
   Mailpit fixtures where the inherited client exposes a stable boundary.
-- Add static RSS and Atom test feeds to the [local services](local-services.md)
-  for the M04 feed reader.
+- Use the static RSS and Atom feeds in the [local services](local-services.md)
+  (`dev/feeds`) for manual checks of the M04 feed reader.
 - Check newsgroup reading and posting against the local INN server in the
-  [local services](local-services.md) if M04 adds that optional source; the
-  server and seeded newsgroups exist,
-  but no client check has been run.
+  [local services](local-services.md) if M04 adds that optional source. The
+  server and seeded newsgroups exist, but the inherited client has no news
+  support to check (see the [newsgroup inventory](../parity/newsgroups.md)).
 - Add the planned disposable Nextcloud test server (M08 item 7) for the proposed
   [Nextcloud integration](../integrations/nextcloud.md) to the local services
   under [#43](https://github.com/mikepadiernos/opus-mc/issues/43).
