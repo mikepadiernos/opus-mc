@@ -15,6 +15,8 @@ class QTreeView;
 
 namespace KMail
 {
+class AccountColors;
+
 /** Reversible section presentation of the existing collection tree. */
 class FolderAccordion final : public QObject
 {
@@ -64,6 +66,12 @@ public:
     void setLocalFoldersVisible(bool visible);
     /** Reorders an account by one section without moving its mail collections. */
     bool moveAccount(const QString &key, int offset);
+    /**
+     * Fills account headers with their account colors, follows color changes,
+     * and offers Account Color in the header's context menu. Without it,
+     * headers follow the theme.
+     */
+    void setAccountColors(AccountColors *colors);
 
 Q_SIGNALS:
     void enabledChanged(bool enabled);

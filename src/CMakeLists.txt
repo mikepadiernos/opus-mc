@@ -199,6 +199,7 @@ target_sources(
         widgets/maintoolbaractions.cpp
         widgets/featureworkspacestack.cpp
         features/featureregistry.cpp
+        accounts/accountcolors.cpp
         accounts/accountlistmodel.cpp
         accounts/accountswindow.cpp
         widgets/sidebarpresentation.cpp
@@ -347,6 +348,7 @@ target_sources(
         widgets/maintoolbaractions.h
         widgets/featureworkspacestack.h
         features/featureregistry.h
+        accounts/accountcolors.h
         accounts/accountlistmodel.h
         accounts/accountswindow.h
         widgets/sidebarpresentation.h
