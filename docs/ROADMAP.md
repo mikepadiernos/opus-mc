@@ -140,7 +140,7 @@ are planning estimates, not commitments:
        theme icon at every size and docking position, recolored with the Plasma
        color scheme. A missing symbolic icon is a defect to fix, not a reason to
        fall back to a full-color icon.
-     - Default the icon size to 32 px, with labels off.
+     - Default the icon size to 22 px, with labels off.
      - Let users change the icon size from the toolbar context menu and
        Settings, with Restore Default.
      - Offer a setting to show labels to the right of the icons, mirrored to the
@@ -164,7 +164,7 @@ are planning estimates, not commitments:
        icons come from KCM plugin metadata, so map any full-color icon to its
        symbolic name; a missing symbolic icon is a defect to fix, not a reason
        to fall back to a full-color icon.
-     - Default the icon size to 16 px, with labels off.
+     - Default the icon size to 16 px, with labels beside the icons.
      - Let users change the icon size from the sidebar's context menu and from
        Settings, with Restore Default.
      - Offer a setting to show labels to the right of the icons, mirrored to the
@@ -1405,11 +1405,12 @@ are planning estimates, not commitments:
        refresh and restart.
      - Verify that header activation never changes the mail scope or triggers a
        message action.
-     - Folder icons under the accordions default to 16 px, and users can change
-       the size. Reuse the inherited folder view's Icon Size setting (16, 22, or
-       32 px), offer it from the folder list's context menu and the View menu,
-       and apply the 16 px default once per profile without overriding a saved
-       choice.
+     - Delivered ([#219]): folder icons under the accordions default to 16 px.
+       The inherited folder view's Icon Size setting (16, 22, or 32 px) is also
+       offered from the View menu, and the default applies once per profile
+       without overriding a saved choice. The folder list's header context menu
+       changes the size as before, but its change shows in the View menu after
+       a restart.
      - Add next and previous account commands that switch sections without
        reconnecting.
      - Show Snoozed's three folders (M01's Snoozed folders) in place of the
@@ -1654,6 +1655,9 @@ are planning estimates, not commitments:
   - [ ] Specify workspace accessibility, theme, and restoration checks [#19]
   - [x] Replace the main toolbar's inherited buttons with the default set [#111]
   - [x] Add News to the main toolbar feature buttons [#121]
+  - [ ] Normalize icon sizes across the app [#213]
+  - [ ] Show and hide main window areas and folder sections [#214]
+  - [ ] Add keyboard shortcuts to show and hide main window areas [#215]
 - **Dependencies:** M00 core shell/activation contracts and the inherited
   interface; preserve settings and consume shared feature/account availability.
   Add feature entry points only when their capabilities are verified.
@@ -2089,5 +2093,9 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#175]: https://github.com/mikepadiernos/opus-mc/issues/175
 [#180]: https://github.com/mikepadiernos/opus-mc/issues/180
 [#121]: https://github.com/mikepadiernos/opus-mc/issues/121
+[#213]: https://github.com/mikepadiernos/opus-mc/issues/213
+[#214]: https://github.com/mikepadiernos/opus-mc/issues/214
+[#215]: https://github.com/mikepadiernos/opus-mc/issues/215
+[#219]: https://github.com/mikepadiernos/opus-mc/issues/219
 [#128]: https://github.com/mikepadiernos/opus-mc/issues/128
 [#127]: https://github.com/mikepadiernos/opus-mc/issues/127

@@ -72,7 +72,8 @@ remain unverified.
 
 `settingspagelisttest` builds a List-face `KPageWidget` with KMail page icons
 and covers the symbolic icon of every `kmail_config_*.json` page, the 16 px
-icon-only default, accessible names and tooltips without labels, room for the
+default with labels beside the icons, accessible names and tooltips without
+labels, room for the
 search field, labels widening the list for a long name, kept page, search
 filter, and unsaved edits across presentation changes, restart persistence,
 Restore Default removing the saved overrides, a right-click that opens the menu
@@ -136,12 +137,13 @@ offering a choice; name and folder; and ignoring a late answer.
 `newssourcestest` covers how News reads sources from the feed tree, with Local
 Feeds and a second, Nextcloud-like source: finding sources, folders, and feeds;
 actions from collection rights; subscribe locations named by source only when
-there are several; read-only places left out; and feeds moving only within their
-own source. `opmltest` covers OPML: feeds and one level of folders, deeper
-outlines folded into their top-level folder, missing titles, case-insensitive
-attributes, duplicates and non-web addresses, documents that are not OPML,
-writing with escaping, a round trip, and unique names. They need no Akonadi
-server and are built when `OPUS_MC_WITH_NEWS` is on.
+there are several; read-only places left out; feeds moving only within their own
+source; and source states (offline, needs attention) with their explanations.
+`opmltest` covers OPML: feeds and one level of folders, deeper outlines folded
+into their top-level folder, missing titles, case-insensitive attributes,
+duplicates and non-web addresses, documents that are not OPML, writing with
+escaping, a round trip, and unique names. They need no Akonadi server and are
+built when `OPUS_MC_WITH_NEWS` is on.
 
 `nextcloudnewsclienttest` covers the Nextcloud News API v1.3 client against an
 in-process server: secure addresses only, the subdirectory-aware API address,
@@ -193,14 +195,33 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev \
   -R '^folderaccordiontest$' --output-on-failure
 ```
 
+`iconnormalizertest` covers icon content measurement, scaling to the reference
+extent at 1x and 2x with centring and the aspect ratio kept, unchanged
+near-matching and empty icons, the median reference extent, normalized icons
+keeping their name in every mode, the area of nested toolbars, menus, status
+bars, and marked widgets, the per-area options, a tool button painted with and
+without normalization, and the Settings controls. A real Plasma session,
+Breeze and third-party icon themes, and fractional scaling remain unverified.
+
+`areavisibilitytest` covers the View menu entries of `kmmainwin.rc` and
+`kmail_part.rc`, Show Main Toolbar and Show Statusbar in a window built from
+`kmmainwin.rc`, the account section action list, and the Settings **Show**
+controls, including Show Menubar acting on its trigger. `folderaccordiontest`
+covers hiding each section individually, the section list, persistence, and the
+migration of `ShowLocal`. It also checks that the seven default area
+shortcuts are Ctrl+Alt+1 to Ctrl+Alt+7, distinct and outside KDE's standard
+shortcuts, and assigned to actions in the View menu. A real Plasma session, the
+message preview relayout, and conflicts with shortcuts registered by the PIM
+libraries at run time remain unverified.
+
 Run the default main toolbar and sidebar presentation checks with:
 
 ```sh
 cmake --build build-dev \
-  --target maintoolbaractionstest sidebarpresentationtest \
+  --target maintoolbaractionstest sidebarpresentationtest iconnormalizertest \
   featureworkspacestacktest featureregistrytest featuresettingswidgettest -j1
 QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev --output-on-failure \
-  -R 'maintoolbaractionstest|sidebarpresentationtest|feature(workspacestack|registry|settingswidget)test'
+  -R 'maintoolbaractionstest|sidebarpresentationtest|iconnormalizertest|feature(workspacestack|registry|settingswidget)test'
 ```
 
 CI runs the whole suite with `QT_QPA_PLATFORM=offscreen`:

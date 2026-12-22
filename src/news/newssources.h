@@ -66,4 +66,23 @@ struct Destination {
  * move between sources; that would need the other service to subscribe anew.
  */
 [[nodiscard]] QList<Destination> moveDestinations(const QModelIndex &feed);
+
+/** How a source's resource is doing, as shown beside its name. */
+enum class SourceState {
+    Online,
+    /** Without a connection: changes are kept locally and sent later. */
+    Offline,
+    /** Signed out, misconfigured, or otherwise unable to sync until the user acts. */
+    NeedsAttention,
+};
+
+/**
+ * Returns the state of a source whose resource is @p online and reports
+ * @p agentStatus (Akonadi::AgentInstance::Status: 0 idle, 1 running, 2 broken,
+ * 3 not configured).
+ */
+[[nodiscard]] SourceState sourceState(bool online, int agentStatus);
+
+/** Returns the sentence explaining @p state, or an empty string when online. */
+[[nodiscard]] QString sourceStateText(SourceState state, const QString &statusMessage = {});
 } // namespace KMail::NewsSources

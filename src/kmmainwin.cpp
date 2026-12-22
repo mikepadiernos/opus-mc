@@ -15,12 +15,15 @@
 #if OPUS_MC_WITH_NEWS
 #include "news/newsworkspace.h"
 #endif
+#include "configuredialog/iconnormalizationsettings.h"
 #include "kmail_debug.h"
 #include "kmmainwidget.h"
 #include "tag/tagactionmanager.h"
 #include "util.h"
+#include "widgets/areashortcuts.h"
 #include "widgets/featureworkspacestack.h"
 #include "widgets/maintoolbaractions.h"
+#include "widgets/sidebarpresentation.h"
 #include <Libkdepim/ProgressManager>
 #include <Libkdepim/ProgressStatusBarWidget>
 #include <Libkdepim/StatusbarProgressWidget>
@@ -32,6 +35,7 @@
 #include <KConfig>
 #include <KConfigGroup>
 #include <KToolBar>
+#include <QApplication>
 #include <QStatusBar>
 #include <QTimer>
 
@@ -111,6 +115,7 @@ KMMainWin::KMMainWin(QWidget *)
     mFeatureRegistry = new KMail::FeatureRegistry(kmkernel->config(), KMail::FeatureRegistry::compiledFeatures(), this);
     // The Settings window saves feature choices; apply them when it closes.
     connect(kmkernel, &KMKernel::configChanged, mFeatureRegistry, &KMail::FeatureRegistry::reload);
+    connect(kmkernel, &KMKernel::configChanged, this, &KMMainWin::applyIconNormalization);
     mWorkspaceStack = new KMail::FeatureWorkspaceStack(mainWidget);
     mWorkspaceStack->setObjectName(u"featureWorkspaceStack"_s);
     mWorkspaceStack->setWorkspace(KMail::MainToolBarActions::Feature::Mail, mKMMainWidget);
@@ -157,7 +162,13 @@ KMMainWin::KMMainWin(QWidget *)
     }
 
     KStandardActions::quit(this, &KMMainWin::slotQuit, actionCollection());
+    // KMainWindow saves the status bar's and toolbars' visibility with the window state.
+    createStandardStatusBarAction();
+    actionCollection()->addAction(QLatin1StringView(KMail::SidebarPresentation::visibilityActionName),
+                                  KMail::SidebarPresentation::createVisibilityAction(this));
     setupMainToolBarActions();
+    // Before createGUI(), which applies the shortcuts the user saved over these defaults.
+    KMail::AreaShortcuts::assignDefaults(actionCollection());
     createGUI(u"kmmainwin.rc"_s);
 
     // must be after createGUI, otherwise e.g toolbar settings are not loaded
@@ -165,6 +176,7 @@ KMMainWin::KMMainWin(QWidget *)
     // The next line implicitly calls applyMainWindowSettings(stateConfigGroup())
     setAutoSaveSettings(stateConfigGroup(), true);
     applyDefaultMainToolBarPlacement();
+    KMail::SidebarPresentation::syncVisibilityAction(this, actionCollection()->action(QLatin1StringView(KMail::SidebarPresentation::visibilityActionName)));
 
     connect(PimCommon::BroadcastStatus::instance(), &PimCommon::BroadcastStatus::statusMsg, this, &KMMainWin::displayStatusMessage);
 
@@ -179,6 +191,22 @@ KMMainWin::KMMainWin(QWidget *)
     actionCollection()->setDefaultShortcut(mShowFullScreenAction, Qt::Key_F11);
     connect(mShowFullScreenAction, &QAction::toggled, this, &KMMainWin::slotFullScreen);
     KMKernel::self()->setSystemTryAssociatedWindow(windowHandle());
+    applyIconNormalization();
+}
+
+void KMMainWin::applyIconNormalization()
+{
+    KMail::IconNormalizationStyle::apply(KMail::IconNormalizationSettings::load());
+}
+
+void KMMainWin::changeEvent(QEvent *event)
+{
+    KXmlGuiWindow::changeEvent(event);
+    // A new Plasma widget style replaces the application style, including the
+    // icon normalization wrapper; wrap the new style once every widget has it.
+    if (event->type() == QEvent::StyleChange && !qobject_cast<KMail::IconNormalizationStyle *>(QApplication::style())) {
+        QMetaObject::invokeMethod(this, &KMMainWin::applyIconNormalization, Qt::QueuedConnection);
+    }
 }
 
 KMMainWin::~KMMainWin()
@@ -298,12 +326,14 @@ void KMMainWin::slotUpdateGui()
 
     createGUI(u"kmmainwin.rc"_s);
     applyMainWindowSettings(stateConfigGroup());
+    KMail::SidebarPresentation::syncVisibilityAction(this, actionCollection()->action(QLatin1StringView(KMail::SidebarPresentation::visibilityActionName)));
     if (mMainToolBarActions) {
         mMainToolBarActions->refreshWrappedActions();
     }
 
     // plug dynamically created actions again
     mKMMainWidget->initializeFilterActions(false);
+    mKMMainWidget->updateFolderSectionActions();
     mKMMainWidget->tagActionManager()->createActions();
     // FIXME mKMMainWidget->initializePluginActions();
 }

@@ -110,7 +110,10 @@ target_sources(
         configuredialog/colorlistbox.cpp
         configuredialog/settingspagelist.cpp
         configuredialog/featuresettingswidget.cpp
+        configuredialog/areavisibilitysettingswidget.cpp
         configuredialog/sidebarsettingswidget.cpp
+        configuredialog/iconnormalizationsettingswidget.cpp
+        configuredialog/iconnormalizationsettings.cpp
         configuredialog/configureplugins/configurepluginslistwidget.cpp
         searchdialog/kmsearchmessagemodel.cpp
         searchdialog/searchpatternwarning.cpp
@@ -197,6 +200,10 @@ target_sources(
         widgets/featureworkspacestack.cpp
         features/featureregistry.cpp
         widgets/sidebarpresentation.cpp
+        widgets/areashortcuts.cpp
+        widgets/foldericonsize.cpp
+        widgets/iconnormalizer.cpp
+        widgets/iconnormalizationstyle.cpp
         widgets/kactionmenutransport.cpp
         widgets/kactionmenuaccount.cpp
         widgets/zoomlabelwidget.cpp
@@ -338,6 +345,7 @@ target_sources(
         widgets/featureworkspacestack.h
         features/featureregistry.h
         widgets/sidebarpresentation.h
+        widgets/foldericonsize.h
         widgets/kactionmenutransport.h
         widgets/kactionmenuaccount.h
         widgets/zoomlabelwidget.h

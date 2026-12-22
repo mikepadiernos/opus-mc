@@ -73,7 +73,7 @@ shown in the reference screenshots:
   Mail, Print, Reply, Reply All, Forward, previous/next message, Archive, and
   Move to Trash. List only actions implemented for the relevant window or
   feature; screenshots are layout references, not proof of new capabilities.
-- **Presentation:** default to 32 px symbolic icons with labels off; users can
+- **Presentation:** default to 22 px symbolic icons with labels off; users can
   change the icon size and show labels to the right of the icons. Preserve
   supported icon size and icon/text choices when docking changes. Rotate the
   layout, not the icons or text. The expanding spacer follows the toolbar's
@@ -121,9 +121,9 @@ default existed.
 The default button set is implemented in #111, with offscreen tests
 (`maintoolbaractionstest`); it is not yet verified in a real Plasma session:
 
-- `src/kmmainwin.rc` (version 568) lists the hamburger menu, Mail, Calendar,
+- `src/kmmainwin.rc` (version 570) lists the hamburger menu, Mail, Calendar,
   Contacts, News, Tasks, Notes, the expanding spacer, Sync, and the Application
-  menu, at 32 px with labels off. `KMail::MainToolBarActions` registers the new
+  menu, at 22 px with labels off. `KMail::MainToolBarActions` registers the new
   actions, each with a `-symbolic` icon; News uses `rss-symbolic`.
 - Mail is the checked feature. Contacts is available and opens the address book
   in the main window through `KMail::FeatureWorkspaceStack`, which creates
@@ -147,7 +147,7 @@ Sidebar presentation is implemented in #117, with offscreen tests
 
 - **Settings > Appearance > Layout > Sidebar** offers the icon size (16 to 64
   px, plus any size chosen from the context menu), **Show labels beside icons**,
-  and **Restore Default** (32 px, labels off).
+  and **Restore Default** (22 px, labels off).
 - `KMail::SidebarPresentation` edits the same `KToolBar` icon size and text
   position as the toolbar context menu and saves the window state at once, so an
   XMLGUI rebuild or a restart keeps the choice. A value equal to the
@@ -168,11 +168,11 @@ session:
   `accessories-text-editor` and `preferences-desktop-theme`, which have no
   symbolic variant, to `document-edit-symbolic` and
   `preferences-desktop-theme-global-symbolic`.
-- The default is 16 px icons without labels; 22 and 32 px and labels beside the
-  icons are offered from the list's context menu and from **Appearance > Layout
-  > Settings Sidebar**, with **Restore Default**. Without labels, each page
-  > shows its name as a tooltip and keeps its accessible name, and the list
-  > stays wide enough for the search field.
+- The default is 16 px icons with labels beside the icons. The list's context
+  menu and **Appearance > Layout > Settings Sidebar** offer 22 and 32 px icons
+  and labels off, with **Restore Default**. Without labels, each page shows its
+  name as a tooltip and keeps its accessible name, and the list stays wide
+  enough for the search field.
 - **Classic page list** restores KDE's own delegate and icon size, as the
   [Classic naming](../philosophy/design.md#classic-naming) rule requires; the
   Opus MC choices are kept for switching back.
@@ -180,6 +180,84 @@ session:
   search filter, and unsaved page edits are kept. Right-clicking a page opens
   the menu without opening the page. The choice is saved in the application
   configuration (`Settings Page List` group).
+
+Icon normalization is implemented in #213, with offscreen tests
+(`iconnormalizertest`); it is not yet verified in a real Plasma session:
+
+- Icon themes draw icons of one nominal size at different visible sizes. Breeze
+  has 32 px artwork that fills the canvas for some symbolic icons, such as Mail
+  and Sync, and only fixed 24 px artwork, drawn in the middle of a 32 px slot,
+  for others, such as Calendar and Network.
+- `KMail::IconNormalizer` measures an icon's visible content (pixels above a
+  small alpha threshold) and scales and centres it so its larger dimension
+  matches the reference extent: the median extent of the theme's Network,
+  Activities, History, Logs, and Calendar symbolic icons at the same size and
+  scale. Content within one pixel, or a tenth of the extent, stays unchanged,
+  so near-matching icons stay crisp. Icons keep their requested slot size, so
+  layouts do not change.
+- `KMail::IconNormalizationStyle` wraps the application style and replaces the
+  icon in the options of tool buttons, menu items, item views, buttons, tabs,
+  headers, combo boxes, and tool boxes before the wrapped style draws them, so
+  it works with Breeze and other styles. `KMMainWin` wraps a replaced style
+  again after a widget style change. The folder accordion's headers and the
+  icon-only Settings page list draw their icons themselves and call
+  `IconNormalizationStyle::iconFor()`.
+- Areas follow the nearest known ancestor: menus and the menu bar, the status
+  bar, the main toolbar (`mainToolBar`), other toolbars, and widgets marked with
+  `IconNormalizer::setArea()`: the folder list, favourite folders, and the
+  Settings page list. Everything else is **Everywhere else**.
+- **Settings > Appearance > Layout > Icons** offers **Normalize icon sizes**
+  and one check box per area. Each is stored in the application configuration's
+  `UserInterface` group and defaults to on: `NormalizeIcons`,
+  `NormalizeMainToolBarIcons`, `NormalizeToolBarIcons`,
+  `NormalizeStatusBarIcons`, `NormalizeMenuIcons`, `NormalizeFolderListIcons`,
+  `NormalizeSettingsListIcons`, and `NormalizeOtherIcons`. Changes apply on
+  Apply or OK, without a restart; turning the switch off draws every icon at
+  its native size. **Defaults** restores the switch and every area.
+- The message list's row icons are drawn by messagelib's own delegate and are
+  not normalized; see [Caveats](../CAVEATS.md#icon-normalization).
+
+Showing and hiding main window areas is implemented in #214, with offscreen
+tests (`areavisibilitytest` and `folderaccordiontest`); it is not yet verified
+in a real Plasma session:
+
+- **View** lists **Show Menubar** (`options_show_menubar`), **Show Main
+  Toolbar** (`view_show_main_toolbar`), **Show Folder List**
+  (`view_show_folder_list`), **Show Message Preview**
+  (`view_show_message_preview`), and **Show Statusbar**
+  (`options_show_statusbar`). `kmail_part.rc` (version 567) lists only the
+  folder list and message preview, which the part owns.
+- **View > Folder Sections** lists **Show Unified Mailboxes Section**
+  (`view_show_unified_section`), **Show Snoozed Section**
+  (`view_show_snoozed_section`), **Show Local Folder Section**
+  (`view_local_folder_section`), and one action per account in the
+  `view_account_sections` action list, named
+  `view_show_folder_section_account_<collection ID>` so an assigned shortcut
+  stays with the account. They are enabled only in accordion mode.
+- Persistence: the menu bar uses `ShowMenuBar`; the toolbar and status bar are
+  saved with the window state by `KMainWindow`; the folder list uses
+  `ShowFolderList` (`Geometry` group, default on); the message preview sets
+  `readerWindowMode` to hidden and remembers the shown position in
+  `LastShownReaderWindowMode` (default below), then lays out every main window
+  again; folder sections are saved as `HiddenSections` in the `FolderAccordion`
+  group, which replaces `ShowLocal`. `ShowLocal` is still read when
+  `HiddenSections` is absent and still written for older versions. View menu
+  changes apply at once.
+- **Settings > Appearance > Layout > Show** lists the same areas, except the
+  message preview, which the page's **Message preview pane** choice already
+  covers, and the folder sections. It triggers the View actions on Apply or OK,
+  and **Defaults** shows every area.
+- While the folder list is hidden, its width is not saved, so it returns at its
+  previous width.
+- Default shortcuts, implemented in #215 (`KMail::AreaShortcuts`), are
+  Ctrl+Alt+1 Show Main Toolbar, Ctrl+Alt+2 Show Folder List, Ctrl+Alt+3 Show
+  Message Preview, Ctrl+Alt+4 Show Statusbar, Ctrl+Alt+5 Show Unified
+  Mailboxes Section, Ctrl+Alt+6 Show Snoozed Section, and Ctrl+Alt+7 Show Local
+  Folder Section; Show Menubar keeps KDE's Ctrl+M. They are assigned before
+  `createGUI()`, so shortcuts saved in **Configure Keyboard Shortcuts** replace
+  them; Kontact's part assigns those of the actions it owns. Account section
+  actions have no default; when an account appears after the GUI is built, the
+  GUI factory reapplies saved shortcuts so an assigned one takes effect.
 
 KDE's toolbar machinery already provides much of the customization above:
 **Configure Toolbars** adds, removes, and reorders buttons and separators, and

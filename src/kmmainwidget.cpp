@@ -19,6 +19,8 @@
 #include "kmundoredomanager.h"
 #include "searchdialog/searchwindowdialog.h"
 #include "util.h"
+#include "widgets/areashortcuts.h"
+#include "widgets/iconnormalizer.h"
 #include "widgets/vacationscriptindicatorwidget.h"
 #include "widgets/zoomlabelwidget.h"
 #include <MailCommon/FolderSelectionDialog>
@@ -36,6 +38,7 @@
 #include "tag/tagactionmanager.h"
 #include "widgets/collectionpane.h"
 #include "widgets/folderaccordion.h"
+#include "widgets/foldericonsize.h"
 #include "widgets/kactionmenuaccount.h"
 #include "widgets/kactionmenutransport.h"
 #include <KActionCollection>
@@ -134,15 +137,19 @@
 #include <KConfigGroup>
 #include <KNotification>
 #include <KRecentFilesMenu>
+#include <KSelectAction>
 #include <KStringHandler>
 #include <KToggleAction>
+#include <KXMLGUIFactory>
 
 #include <QAction>
+#include <QApplication>
 #include <QByteArray>
 #include <QKeyCombination>
 #include <QList>
 #include <QMenu>
 #include <QProcess>
+#include <QSignalBlocker>
 #include <QSplitter>
 #include <QStatusBar>
 #include <QVBoxLayout>
@@ -188,6 +195,11 @@ using KPIM::ProgressManager;
 using PimCommon::BroadcastStatus;
 
 static KMMainWidget *myMainWidget = nullptr;
+
+static KConfigGroup folderIconSizeGroup()
+{
+    return KConfigGroup(KMKernel::self()->config(), u"MainFolderView"_s);
+}
 //-----------------------------------------------------------------------------
 KMMainWidget::KMMainWidget(QWidget *parent, KXMLGUIClient *aGUIClient, KActionCollection *actionCollection, const KSharedConfig::Ptr &config)
     : QWidget(parent)
@@ -814,6 +826,7 @@ void KMMainWidget::layoutSplitters()
     // Now add the splitters to the main layout
     //
     mTopLayout->addWidget(mSplitter1);
+    applyFolderListVisibility();
 
     // Make sure the focus is on the view, and not on the quick search line edit, because otherwise
     // shortcuts like + or j go to the wrong place.
@@ -899,6 +912,7 @@ void KMMainWidget::readConfig()
         }
         mMessagePane->reloadGlobalConfiguration();
         mFolderTreeWidget->readConfig();
+        applyFolderIconSize();
         mFolderAccordion->refresh();
         if (mFavoriteCollectionsView) {
             mFavoriteCollectionsView->readConfig();
@@ -917,6 +931,11 @@ void KMMainWidget::readConfig()
 
     if (layoutChanged) {
         layoutSplitters();
+    }
+
+    if (auto action = actionCollection()->action(u"view_show_message_preview"_s)) {
+        const QSignalBlocker blocker(action);
+        action->setChecked(mReaderWindowActive);
     }
 
     updateMessageMenu();
@@ -952,7 +971,10 @@ void KMMainWidget::writeConfig(bool force)
         if (!mLongFolderList || (mReaderWindowActive && !mReaderWindowBelow)) {
             KMailSettings::self()->setSearchAndHeaderWidth(mMessagePane->width());
         }
-        if (mFavoriteCollectionsView) {
+        // A hidden folder list has no size; keep the sizes it had when shown.
+        const bool folderListShown = KMailSettings::self()->showFolderList();
+        if (!folderListShown) {
+        } else if (mFavoriteCollectionsView) {
             KMKernel::self()->mailCommonSettings()->setFavoriteCollectionViewHeight(mFavoriteCollectionsView->height());
             KMailSettings::self()->setFolderTreeHeight(mFolderTreeWidget->height());
             if (!mLongFolderList) {
@@ -962,7 +984,9 @@ void KMMainWidget::writeConfig(bool force)
             KMailSettings::self()->setFolderTreeHeight(mFolderTreeWidget->height());
         }
         if (mFolderTreeWidget) {
-            KMailSettings::self()->setFolderViewWidth(mFolderTreeWidget->width());
+            if (folderListShown) {
+                KMailSettings::self()->setFolderViewWidth(mFolderTreeWidget->width());
+            }
             KSharedConfig::Ptr config = KMKernel::self()->config();
             KConfigGroup group(config, u"CollectionFolderView"_s);
 
@@ -1058,6 +1082,8 @@ void KMMainWidget::createWidgets()
     opt |= FolderTreeWidget::ShowCollectionStatisticAnimation;
     opt |= FolderTreeWidget::DontKeyFilter;
     mFolderTreeWidget = new FolderTreeWidget(this, mGUIClient, opt);
+    // The accordion places its section headers in the folder tree widget too.
+    KMail::IconNormalizer::setArea(mFolderTreeWidget, KMail::IconNormalizer::Area::FolderList);
     mFolderAccordion = new KMail::FolderAccordion(mFolderTreeWidget->folderTreeView(), KConfigGroup(mConfig, u"FolderAccordion"_s));
     connect(mFolderAccordion, &KMail::FolderAccordion::enabledChanged, this, [this](bool enabled) {
         if (auto action = actionCollection()->action(u"view_folder_accordion"_s)) {
@@ -1069,6 +1095,8 @@ void KMMainWidget::createWidgets()
             action->setChecked(visible);
         }
     });
+    connect(mFolderAccordion, &KMail::FolderAccordion::sectionsChanged, this, &KMMainWidget::updateFolderSectionActions);
+    connect(mFolderAccordion, &KMail::FolderAccordion::enabledChanged, this, &KMMainWidget::updateFolderSectionActions);
 #if KMAIL_HAVE_ACTIVITY_SUPPORT
     mFolderTreeWidget->setAccountActivities(ActivitiesManager::self()->accountActivities());
 #endif
@@ -1150,6 +1178,7 @@ void KMMainWidget::createWidgets()
 
     if (mEnableFavoriteFolderView) {
         mFavoriteCollectionsView = new FavoriteCollectionWidget(KMKernel::self()->mailCommonSettings(), mGUIClient, this);
+        KMail::IconNormalizer::setArea(mFavoriteCollectionsView, KMail::IconNormalizer::Area::FolderList);
         refreshFavoriteFoldersViewProperties();
         connect(mFavoriteCollectionsView, qOverload<const Akonadi::Collection &>(&EntityListView::currentChanged), this, &KMMainWidget::slotFolderChanged);
         connect(mFavoriteCollectionsView, &FavoriteCollectionWidget::newTabRequested, this, &KMMainWidget::slotCreateNewTab);
@@ -2959,6 +2988,15 @@ void KMMainWidget::setZoomChanged(qreal zoomFactor)
     }
 }
 
+void KMMainWidget::applyFolderIconSize()
+{
+    const KConfigGroup group = folderIconSizeGroup();
+    KMail::FolderIconSize::apply(mFolderTreeWidget->folderTreeView(), group);
+    if (auto action = qobject_cast<KSelectAction *>(actionCollection()->action(u"view_folder_icon_size"_s))) {
+        action->setCurrentItem(KMail::FolderIconSize::iconSizes().indexOf(KMail::FolderIconSize::savedIconSize(group)));
+    }
+}
+
 void KMMainWidget::setupActions()
 {
     auto accordionAction = new QAction(i18nc("@action:inmenu", "Accordion Folder List"), this);
@@ -2977,6 +3015,56 @@ void KMMainWidget::setupActions()
     connect(localSectionAction, &QAction::toggled, this, [this](bool visible) {
         mFolderAccordion->setLocalFoldersVisible(visible);
     });
+    const auto addSectionAction = [this, accordionAction](const QString &name, const QString &text, const char *id) {
+        auto action = new KToggleAction(text, this);
+        action->setChecked(mFolderAccordion->isSectionVisible(QLatin1StringView(id)));
+        action->setEnabled(mFolderAccordion->isEnabled());
+        actionCollection()->addAction(name, action);
+        connect(accordionAction, &QAction::toggled, action, &QAction::setEnabled);
+        connect(action, &QAction::toggled, this, [this, id](bool visible) {
+            mFolderAccordion->setSectionVisible(QLatin1StringView(id), visible);
+        });
+    };
+    addSectionAction(u"view_show_unified_section"_s, i18nc("@action:inmenu", "Show Unified Mailboxes Section"), KMail::FolderAccordion::unifiedSectionId);
+    addSectionAction(u"view_show_snoozed_section"_s, i18nc("@action:inmenu", "Show Snoozed Section"), KMail::FolderAccordion::snoozedSectionId);
+
+    auto folderListAction = new KToggleAction(i18nc("@action:inmenu", "Show Folder List"), this);
+    folderListAction->setChecked(KMailSettings::self()->showFolderList());
+    actionCollection()->addAction(u"view_show_folder_list"_s, folderListAction);
+    connect(folderListAction, &QAction::toggled, this, [this](bool shown) {
+        KMailSettings::self()->setShowFolderList(shown);
+        KMailSettings::self()->save();
+        applyFolderListVisibility();
+    });
+    auto previewAction = new KToggleAction(i18nc("@action:inmenu", "Show Message Preview"), this);
+    previewAction->setChecked(mReaderWindowActive);
+    actionCollection()->addAction(u"view_show_message_preview"_s, previewAction);
+    connect(previewAction, &QAction::toggled, this, [this](bool shown) {
+        // Relaying out replaces the widgets and the GUI, so leave the menu that triggered this first.
+        QMetaObject::invokeMethod(
+            this,
+            [this, shown]() {
+                setMessagePreviewShown(shown);
+            },
+            Qt::QueuedConnection);
+    });
+    // Kontact's mail part has no KMMainWin to assign these.
+    KMail::AreaShortcuts::assignDefaults(actionCollection());
+
+    const QList<int> iconSizes = KMail::FolderIconSize::iconSizes();
+    auto iconSizeAction = new KSelectAction(i18nc("@action:inmenu", "Folder Icon Size"), this);
+    QStringList iconSizeItems;
+    for (const int size : iconSizes) {
+        iconSizeItems << (size == KMail::FolderIconSize::defaultIconSize ? i18nc("@item:inmenu icon size in pixels", "%1 px (default)", size)
+                                                                         : i18nc("@item:inmenu icon size in pixels", "%1 px", size));
+    }
+    iconSizeAction->setItems(iconSizeItems);
+    actionCollection()->addAction(u"view_folder_icon_size"_s, iconSizeAction);
+    connect(iconSizeAction, &KSelectAction::indexTriggered, this, [this, iconSizes](int index) {
+        KMail::FolderIconSize::save(folderIconSizeGroup(), iconSizes.at(index));
+        applyFolderIconSize();
+    });
+    applyFolderIconSize();
 
     KMailPluginInterface::self()->setParentWidget(this);
     KMailPluginInterface::self()->createPluginInterface();
@@ -4354,6 +4442,91 @@ void KMMainWidget::clearFilterActions()
 void KMMainWidget::clearPluginActions()
 {
     KMailPluginInterface::self()->clearPluginActions(u"kmail"_s, mGUIClient);
+}
+
+void KMMainWidget::updateFolderSectionActions()
+{
+    if (!mFolderAccordion) {
+        return;
+    }
+    const bool enabled = mFolderAccordion->isEnabled();
+    QList<QAction *> accountActions;
+    QHash<QString, QAction *> current;
+    bool added = false;
+    for (const auto &section : mFolderAccordion->sections()) {
+        if (!section.id.startsWith(u"account:"_s)) {
+            const auto name = section.id == QLatin1StringView(KMail::FolderAccordion::unifiedSectionId) ? u"view_show_unified_section"_s
+                : section.id == QLatin1StringView(KMail::FolderAccordion::snoozedSectionId)             ? u"view_show_snoozed_section"_s
+                                                                                                        : u"view_local_folder_section"_s;
+            if (auto action = actionCollection()->action(name)) {
+                const QSignalBlocker blocker(action);
+                action->setChecked(section.visible);
+            }
+            continue;
+        }
+        QAction *action = mAccountSectionActions.take(section.id);
+        if (!action) {
+            added = true;
+            action = new KToggleAction(this);
+            // The collection ID keeps an assigned shortcut with the account across renames.
+            actionCollection()->addAction(u"view_show_folder_section_"_s + QString(section.id).replace(u':', u'_'), action);
+            const QString id = section.id;
+            connect(action, &QAction::toggled, this, [this, id](bool visible) {
+                mFolderAccordion->setSectionVisible(id, visible);
+            });
+        }
+        action->setText(i18nc("@action:inmenu %1 is an account name", "Show %1 Section", section.name));
+        action->setEnabled(enabled);
+        {
+            const QSignalBlocker blocker(action);
+            action->setChecked(section.visible);
+        }
+        current.insert(section.id, action);
+        accountActions.append(action);
+    }
+    // Accounts that were removed lose their actions.
+    qDeleteAll(mAccountSectionActions);
+    mAccountSectionActions = current;
+    if (mGUIClient && mGUIClient->factory()) {
+        mGUIClient->unplugActionList(u"view_account_sections"_s);
+        mGUIClient->plugActionList(u"view_account_sections"_s, accountActions);
+        if (added) {
+            // Shortcuts the user assigned are applied only to actions that existed when the GUI was built.
+            mGUIClient->factory()->refreshActionProperties();
+        }
+    }
+}
+
+void KMMainWidget::applyFolderListVisibility()
+{
+    QWidget *folderPane = mFolderViewSplitter ? static_cast<QWidget *>(mFolderViewSplitter) : mFolderTreeWidget;
+    if (!folderPane) {
+        return;
+    }
+    const bool shown = KMailSettings::self()->showFolderList();
+    if (!shown && folderPane->isAncestorOf(QApplication::focusWidget())) {
+        mMessagePane->focusView();
+    }
+    folderPane->setVisible(shown);
+}
+
+void KMMainWidget::setMessagePreviewShown(bool shown)
+{
+    auto settings = KMailSettings::self();
+    const int mode = settings->readerWindowMode();
+    if (shown == (mode != KMailSettings::EnumReaderWindowMode::hide)) {
+        return;
+    }
+    if (shown) {
+        const int last = settings->lastShownReaderWindowMode();
+        settings->setReaderWindowMode(last == KMailSettings::EnumReaderWindowMode::right ? KMailSettings::EnumReaderWindowMode::right
+                                                                                         : KMailSettings::EnumReaderWindowMode::below);
+    } else {
+        settings->setLastShownReaderWindowMode(mode);
+        settings->setReaderWindowMode(KMailSettings::EnumReaderWindowMode::hide);
+    }
+    settings->save();
+    KMKernel::self()->slotConfigChanged();
 }
 
 void KMMainWidget::initializePluginActions()

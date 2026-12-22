@@ -97,6 +97,10 @@ add_executable(
     ../widgets/folderaccordionheader.cpp
     ../widgets/folderaccordionheader_p.h
     ../widgets/folderaccordionmodel_p.h
+    ../widgets/iconnormalizationstyle.cpp
+    ../widgets/iconnormalizationstyle.h
+    ../widgets/iconnormalizer.cpp
+    ../widgets/iconnormalizer.h
 )
 target_link_libraries(
     folderaccordiontest
@@ -162,11 +166,77 @@ add_test(NAME sidebarpresentationtest COMMAND sidebarpresentationtest)
 ecm_mark_as_test(sidebarpresentationtest)
 
 add_executable(
+    areavisibilitytest
+    areavisibilitytest.cpp
+    ../configuredialog/areavisibilitysettingswidget.cpp
+    ../configuredialog/areavisibilitysettingswidget.h
+    ../widgets/areashortcuts.cpp
+    ../widgets/areashortcuts.h
+    ../widgets/sidebarpresentation.cpp
+    ../widgets/sidebarpresentation.h
+)
+target_compile_definitions(
+    areavisibilitytest
+    PRIVATE
+        KMMAINWIN_RC_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../kmmainwin.rc"
+        KMAIL_PART_RC_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../kmail_part.rc"
+)
+target_link_libraries(
+    areavisibilitytest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigWidgets
+    KF6::I18n
+    KF6::WidgetsAddons
+    KF6::XmlGui
+)
+add_test(NAME areavisibilitytest COMMAND areavisibilitytest)
+ecm_mark_as_test(areavisibilitytest)
+
+add_executable(
+    iconnormalizertest
+    iconnormalizertest.cpp
+    ../configuredialog/iconnormalizationsettingswidget.cpp
+    ../configuredialog/iconnormalizationsettingswidget.h
+    ../widgets/iconnormalizationstyle.cpp
+    ../widgets/iconnormalizationstyle.h
+    ../widgets/iconnormalizer.cpp
+    ../widgets/iconnormalizer.h
+)
+target_link_libraries(
+    iconnormalizertest
+    Qt::Test
+    Qt::Widgets
+    KF6::I18n
+)
+add_test(NAME iconnormalizertest COMMAND iconnormalizertest)
+ecm_mark_as_test(iconnormalizertest)
+
+add_executable(
+    foldericonsizetest
+    foldericonsizetest.cpp
+    ../widgets/foldericonsize.cpp
+    ../widgets/foldericonsize.h
+)
+target_link_libraries(
+    foldericonsizetest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+)
+add_test(NAME foldericonsizetest COMMAND foldericonsizetest)
+ecm_mark_as_test(foldericonsizetest)
+
+add_executable(
     settingspagelisttest
     settingspagelisttest.cpp
     ../configuredialog/settingspagelist.cpp
     ../configuredialog/settingspagelist.h
     ../configuredialog/sidebarsettingswidget.cpp
+    ../widgets/iconnormalizationstyle.cpp
+    ../widgets/iconnormalizationstyle.h
+    ../widgets/iconnormalizer.cpp
+    ../widgets/iconnormalizer.h
     ../configuredialog/sidebarsettingswidget.h
     ../widgets/sidebarpresentation.cpp
     ../widgets/sidebarpresentation.h

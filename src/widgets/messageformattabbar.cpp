@@ -33,11 +33,13 @@ MessageFormatTabBar::MessageFormatTabBar(QWidget *parent)
     });
 }
 
-void MessageFormatTabBar::setFormats(bool preferHtml, Format currentFormat, bool hasCalendar)
+void MessageFormatTabBar::setFormats(bool preferHtml, Format currentFormat, bool hasCalendar, bool hasHtml)
 {
     const QSignalBlocker blocker(this);
-    const QList<Format> formats = hasCalendar ? QList<Format>{preferHtml ? Html : PlainText, preferHtml ? PlainText : Html, Calendar}
-                                              : QList<Format>{preferHtml ? Html : PlainText, preferHtml ? PlainText : Html};
+    QList<Format> formats = hasHtml ? QList<Format>{preferHtml ? Html : PlainText, preferHtml ? PlainText : Html} : QList<Format>{PlainText};
+    if (hasCalendar) {
+        formats.append(Calendar);
+    }
     while (count() > formats.size()) {
         removeTab(count() - 1);
     }
