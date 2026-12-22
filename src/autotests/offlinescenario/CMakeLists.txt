@@ -18,3 +18,13 @@ add_akonadi_isolated_test(SOURCE davofflinescenariotest.cpp LINK_LIBRARIES
     KPim6::AkonadiCore
     qt6keychain
 )
+add_akonadi_isolated_test(SOURCE outboxofflinescenariotest.cpp LINK_LIBRARIES
+    Qt::Test
+    Qt::DBus
+    Qt::Network
+    Qt::Widgets
+    KPim6::AkonadiCore
+    KPim6::AkonadiMime
+    KPim6::MailTransport
+    KPim6::Mime
+)
