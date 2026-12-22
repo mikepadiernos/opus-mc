@@ -1149,8 +1149,9 @@ are planning estimates, not commitments:
            Nextcloud News account) listing folders and feeds with unread counts;
            a feed that keeps failing shows the problem banner with its last
            error.
-     - [ ] Article list in Default (title and preview) or Compact rows, newest
-           or oldest first, unread only or all articles.
+     - [x] Article list in Default (title and preview) or Compact rows, newest
+           or oldest first, unread only or all articles ([#261]): the list's
+           **View** menu, saved for every list.
      - [x] Article view with title, feed, author, date, and sanitized content;
            **Open in Browser**, **Star**, **Mark Read**/**Mark Unread**, and
            **Mark All Read** for a feed, folder, or view.
@@ -2167,6 +2168,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#43]: https://github.com/mikepadiernos/opus-mc/issues/43
 [#186]: https://github.com/mikepadiernos/opus-mc/issues/186
 [#189]: https://github.com/mikepadiernos/opus-mc/issues/189
+[#261]: https://github.com/mikepadiernos/opus-mc/issues/261
 [#263]: https://github.com/mikepadiernos/opus-mc/issues/263
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
