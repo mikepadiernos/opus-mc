@@ -115,7 +115,10 @@ authoritative for fork issue status.
   Contacts workspace has the `OPUS_MC_WITH_CONTACTS_WORKSPACE` build switch, and
   **Settings → Misc → Features** turns built features on or off. CI runs the
   offscreen `featureregistrytest` and `featuresettingswidgettest`.
-- **Remaining work:** Deferring a disable while a workspace has pending writes.
+- **Remaining work:** None in code. Turning a feature off hides its workspace
+  without discarding it, and writes go through Akonadi, so a disable never needs
+  deferring (see
+  [feature services](development/feature-services.md#feature-registry-implemented)).
   Every area is on once it is available
   ([#180](https://github.com/mikepadiernos/opus-mc/issues/180)), and News
   reports whether its feed resource is installed.

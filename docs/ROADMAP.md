@@ -230,7 +230,8 @@ are planning estimates, not commitments:
      - Gate feature-only dependencies, adapters, UI, handlers, and startup jobs,
        not just their visible controls.
      - Handle disabling and re-enabling a feature with dirty state or pending
-       writes.
+       writes (done in [#59]: a disable hides the workspace without discarding
+       it, and writes go through Akonadi).
   7. **Miller/Yazi-style column navigation** (P1, L): provide one shared
      column-navigation framework, built on the action and focus contracts above,
      for every feature's navigation. Mail uses it first (primary unified
@@ -1142,9 +1143,11 @@ are planning estimates, not commitments:
      - Move or copy local feeds to a Nextcloud News account, and back (P3).
   8. **Full text** (P3, M): per feed, fetch the linked page and show its main
      content instead of the feed summary, with remote content still blocked.
-  9. **Newsgroups** (P3, L; [#10]): an optional NNTP source, scoped only after
-     inventorying the inherited KMail news support. The M00 INN server ([#43])
-     is its test fixture.
+  9. **Newsgroups** (P3, L; [#10]): an optional NNTP source. The
+     [inventory](parity/newsgroups.md) found no inherited news support: KMail
+     has no news accounts and Akonadi has no NNTP resource, though it can store
+     `message/news` items. It would need a new resource, account type, and
+     composer support. The M00 INN server ([#43]) is its test fixture.
 
   Plasma Impresario had no news features, so nothing carries over.
 

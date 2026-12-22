@@ -228,7 +228,7 @@ CI runs the whole suite with `QT_QPA_PLATFORM=offscreen`:
 
 ```sh
 dbus-run-session -- ctest --output-on-failure --no-tests=error --timeout 300 \
-  -E '^akonadi-sqlite-(kmcomposerwintest|kmcommandstest|archivemailwidgettest)$'
+  -E '^akonadi-sqlite-(kmcomposerwintest|kmcommandstest)$'
 ```
 
 CI runs the suite and the script tests below as an unprivileged `builder` user
@@ -240,13 +240,13 @@ set `QT_FORCE_STDERR_LOGGING`; without a terminal Qt would send those warnings
 to the journal.
 
 The Akonadi-isolated tests run inside `akonaditest`'s isolated directories and
-do not enable `QStandardPaths` test mode. Three of them still fail on every run
-on the CI image and are excluded until
+do not enable `QStandardPaths` test mode. Two of them still fail on every run on
+the CI image and are excluded until
 [#144](https://github.com/mikepadiernos/opus-mc/issues/144) is fixed:
-`kmcommandstest` does not find the composer's crypto indicator labels,
-`kmcomposerwintest` fails crypto cases and times out, and
-`archivemailwidgettest` crashes after its cases pass. The other two
-Akonadi-isolated tests run.
+`kmcommandstest` does not find the composer's crypto indicator labels, and
+`kmcomposerwintest` fails crypto cases and times out. `archivemailwidgettest`
+runs again: it crashed on exit because the archive mail kernel was a static
+destroyed after the application.
 
 CI then runs `tests/install-test.sh`, `tests/test_default_mail.py`, and
 `tests/test_runtime_data.py`. The headless KWin menu smoke test, the
@@ -422,12 +422,12 @@ silently switching session modes.
   any identifier changes.
 - Add application-level tests against the local Dovecot, Stalwart, Radicale, and
   Mailpit fixtures where the inherited client exposes a stable boundary.
-- Add static RSS and Atom test feeds to the [local services](local-services.md)
-  for the M04 feed reader.
+- Use the static RSS and Atom feeds in the [local services](local-services.md)
+  (`dev/feeds`) for manual checks of the M04 feed reader.
 - Check newsgroup reading and posting against the local INN server in the
-  [local services](local-services.md) if M04 adds that optional source; the
-  server and seeded newsgroups exist,
-  but no client check has been run.
+  [local services](local-services.md) if M04 adds that optional source. The
+  server and seeded newsgroups exist, but the inherited client has no news
+  support to check (see the [newsgroup inventory](../parity/newsgroups.md)).
 - Add the planned disposable Nextcloud test server (M08 item 7) for the proposed
   [Nextcloud integration](../integrations/nextcloud.md) to the local services
   under [#43](https://github.com/mikepadiernos/opus-mc/issues/43).

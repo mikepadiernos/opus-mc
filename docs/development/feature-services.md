@@ -98,9 +98,28 @@ Book** command and recipient completion stay available because Mail uses them.
 
 News reports its backend: it is unavailable when Akonadi does not list the local
 feed resource type, and it updates as agent types are installed or removed.
-Still to do under [#59]: deferring a disable while a workspace reports pending
-writes. The Contacts workspace only reads address books, so hiding it cannot
-lose data.
+Turning a feature off is safe with unsaved work or pending writes, so it is never
+deferred:
+
+- **Nothing is torn down.** Turning a feature off hides its workspace and
+  disables its button; the workspace widget, its selection, and any text typed
+  into it stay in memory and come back unchanged when the feature is turned on
+  again (`featureregistrytest` covers this). Nothing is discarded until the
+  application quits, and quitting goes through the usual close handling.
+- **Writes go through Akonadi.** Workspaces save changes, such as a News read
+  flag or a new subscription, to Akonadi at once. Akonadi keeps them and the
+  resources replay them, whether the feature is shown, hidden, or off, and
+  across restarts; see the
+  [offline scenario](../philosophy/scope.md#offline-scenario).
+- **Resources keep running.** Turning a feature off does not stop its Akonadi
+  resources, revoke credentials, or remove bindings, so queued changes still
+  reach their server. Removing an account is a separate, confirmed action in the
+  Accounts window ([#57]).
+
+The Contacts workspace only reads address books, and News writes every change to
+Akonadi as it is made, so neither holds unsaved state that a disable could lose.
+A future workspace with an editor of its own must keep its draft in the hidden
+widget the same way, or save it to Akonadi, before this holds for it.
 
 Retain account bindings and saved data when disabling a feature. Resolve dirty
 editors and pending writes explicitly before disabling, deferring until restart
