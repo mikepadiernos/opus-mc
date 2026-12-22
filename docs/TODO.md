@@ -155,9 +155,11 @@ authoritative for fork issue status.
   read over D-Bus, and **Keep Everything Offline** turns the limit off and
   syncs (#252). **Sync Now**, **Work Offline** or **Work Online**, and
   **Settings…** act on the selected account, also from its context menu.
-- **Remaining work:** Adding and removing accounts; authorization state and
-  reauthentication; opening it from feature setup and first-run setup; account
-  colors; and KDE Online Accounts linking.
+  **Add Account** offers the mail account wizard or any resource that serves an
+  area, and opens its settings; **Remove…** asks first, says what is lost, and
+  is unavailable for Local Folders and Local Feeds.
+- **Remaining work:** Authorization state and reauthentication; opening it
+  from feature setup and first-run setup; and KDE Online Accounts linking.
 - **Verify:** In a Plasma session with an IMAP account, a DAV account, and the
   local feeds, open **Application > Accounts…** and confirm each account shows
   its areas (DAV as Calendar, Contacts, Tasks). Confirm the DAV account reports
@@ -171,6 +173,10 @@ authoritative for fork issue status.
   Esc closes it. Use **Work Offline** on one account and confirm only it shows
   Offline and **Sync Now** is disabled for it; **Work Online** brings it back.
   Confirm **Settings…** and a double-click open the account's own settings.
+  Add a CalDAV account with **Add Account > Other Account…** and confirm its
+  settings open and it appears in the list. Remove it and confirm the question
+  names its areas, Cancel keeps it, and **Remove** deletes it; confirm
+  **Remove…** is disabled for Local Folders and Local Feeds.
 
 ### Verify account colors
 
