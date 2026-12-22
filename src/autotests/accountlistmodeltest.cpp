@@ -174,6 +174,31 @@ private Q_SLOTS:
         QCOMPARE(AccountListModel::availableActions(record), AccountListModel::Actions());
     }
 
+    void accountColorsShowAsTheNameIcon()
+    {
+        AccountListModel model;
+        QAbstractItemModelTester tester(&model, QAbstractItemModelTester::FailureReportingMode::QtTest);
+        AccountRecord record = account(u"imap"_s, u"Work"_s, {u"message/rfc822"_s});
+        model.setAccounts({record});
+        const QModelIndex name = model.index(0, AccountListModel::NameColumn);
+        QVERIFY(!name.data(AccountListModel::AccountColorRole).value<QColor>().isValid());
+
+        QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+        model.setAccountColor(u"imap"_s, QColor(0x27, 0xae, 0x60));
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(name.data(AccountListModel::AccountColorRole).value<QColor>(), QColor(0x27, 0xae, 0x60));
+        QVERIFY(!name.data(Qt::DecorationRole).value<QIcon>().isNull());
+        model.setAccountColor(u"imap"_s, QColor(0x27, 0xae, 0x60));
+        QCOMPARE(changed.count(), 1);
+
+        // Survives updates of the account's details, and None clears it.
+        record.status = AccountRecord::Status::Syncing;
+        model.updateAccount(record);
+        QCOMPARE(name.data(AccountListModel::AccountColorRole).value<QColor>(), QColor(0x27, 0xae, 0x60));
+        model.setAccountColor(u"imap"_s, QColor());
+        QVERIFY(!name.data(AccountListModel::AccountColorRole).value<QColor>().isValid());
+    }
+
     void accountAtReturnsTheRecord()
     {
         AccountListModel model;

@@ -4,6 +4,7 @@
 */
 
 #include "accountlistmodel.h"
+#include "accountcolors.h"
 
 #include <KLocalizedString>
 
@@ -159,9 +160,25 @@ QString AccountListModel::offlineLimit(const QString &identifier) const
     return mOfflineLimits.value(identifier);
 }
 
+void AccountListModel::setAccountColor(const QString &identifier, const QColor &color)
+{
+    if (mColors.value(identifier) == color) {
+        return;
+    }
+    if (color.isValid()) {
+        mColors.insert(identifier, color);
+    } else {
+        mColors.remove(identifier);
+    }
+    if (const int row = rowOf(identifier); row >= 0) {
+        Q_EMIT dataChanged(index(row, NameColumn), index(row, NameColumn), {Qt::DecorationRole, AccountColorRole});
+    }
+}
+
 void AccountListModel::removeAccount(const QString &identifier)
 {
     mOfflineLimits.remove(identifier);
+    mColors.remove(identifier);
     const int row = rowOf(identifier);
     if (row < 0) {
         return;
@@ -230,6 +247,10 @@ QVariant AccountListModel::data(const QModelIndex &index, int role) const
     if (role == OfflineLimitRole) {
         return limit;
     }
+    const QColor color = mColors.value(record.identifier);
+    if (role == AccountColorRole) {
+        return color;
+    }
     const QList<Feature> areas = areasFor(record.mimeTypes);
     if (role == AreasRole) {
         QVariantList values;
@@ -244,7 +265,8 @@ QVariant AccountListModel::data(const QModelIndex &index, int role) const
         case Qt::DisplayRole:
             return record.name;
         case Qt::DecorationRole:
-            return record.icon;
+            // The account's color, as its accordion header shows it, else the kind of account.
+            return color.isValid() ? AccountColors::swatch(color) : record.icon;
         case Qt::ToolTipRole:
             return record.typeName;
         default:
