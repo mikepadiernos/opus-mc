@@ -29,12 +29,15 @@
 #include <Akonadi/ItemModifyJob>
 #include <Akonadi/Monitor>
 
+#include <KConfigGroup>
 #include <KDescendantsProxyModel>
 #include <KLocalizedString>
 #include <KMessageBox>
 #include <KMessageWidget>
+#include <KSharedConfig>
 #include <KStandardGuiItem>
 
+#include <QActionGroup>
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QFile>
@@ -199,6 +202,59 @@ void NewsWorkspace::setupModels()
     mArticles->setSourceModel(mDescendants);
 }
 
+void NewsWorkspace::setupListOptions(QMenu *menu)
+{
+    // Saved for every list; each choice applies at once.
+    KConfigGroup config(KSharedConfig::openConfig(), u"News"_s);
+    mArticles->setRowStyle(config.readEntry("CompactRows", false) ? NewsArticleFilterModel::RowStyle::Compact : NewsArticleFilterModel::RowStyle::Default);
+    mArticles->setNewestFirst(!config.readEntry("OldestFirst", false));
+    mArticles->setUnreadOnly(config.readEntry("UnreadOnly", false));
+    const auto save = [](const char *key, bool value) {
+        KConfigGroup group(KSharedConfig::openConfig(), u"News"_s);
+        group.writeEntry(key, value);
+        group.sync();
+    };
+
+    const auto addChoice = [menu](QActionGroup *group, const QString &text, bool checked) {
+        QAction *action = menu->addAction(text);
+        action->setCheckable(true);
+        action->setChecked(checked);
+        group->addAction(action);
+        return action;
+    };
+    auto rows = new QActionGroup(menu);
+    const bool compact = mArticles->rowStyle() == NewsArticleFilterModel::RowStyle::Compact;
+    addChoice(rows, i18nc("@action:inmenu article rows with title and preview", "Default Rows"), !compact);
+    QAction *compactRows = addChoice(rows, i18nc("@action:inmenu article rows with the title only", "Compact Rows"), compact);
+    connect(rows, &QActionGroup::triggered, this, [this, compactRows, save](QAction *chosen) {
+        const bool isCompact = chosen == compactRows;
+        mArticles->setRowStyle(isCompact ? NewsArticleFilterModel::RowStyle::Compact : NewsArticleFilterModel::RowStyle::Default);
+        // Compact rows stay on one line and elide; wrapping also lays the rows out again.
+        mArticleList->setWordWrap(!isCompact);
+        save("CompactRows", isCompact);
+    });
+
+    menu->addSeparator();
+    auto order = new QActionGroup(menu);
+    addChoice(order, i18nc("@action:inmenu sort order", "Newest First"), mArticles->newestFirst());
+    QAction *oldestFirst = addChoice(order, i18nc("@action:inmenu sort order", "Oldest First"), !mArticles->newestFirst());
+    connect(order, &QActionGroup::triggered, this, [this, oldestFirst, save](QAction *chosen) {
+        const bool oldest = chosen == oldestFirst;
+        mArticles->setNewestFirst(!oldest);
+        save("OldestFirst", oldest);
+    });
+
+    menu->addSeparator();
+    QAction *unreadOnly = menu->addAction(i18nc("@action:inmenu", "Unread Only"));
+    unreadOnly->setCheckable(true);
+    unreadOnly->setChecked(mArticles->unreadOnly());
+    unreadOnly->setToolTip(i18nc("@info:tooltip", "Hide read articles in feeds, folders, and Starred"));
+    connect(unreadOnly, &QAction::toggled, this, [this, save](bool checked) {
+        mArticles->setUnreadOnly(checked);
+        save("UnreadOnly", checked);
+    });
+}
+
 void NewsWorkspace::setupWidgets()
 {
     auto layout = new QVBoxLayout(this);
@@ -327,7 +383,18 @@ void NewsWorkspace::setupWidgets()
     mMarkAllReadButton->setAutoRaise(true);
     mMarkAllReadButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     connect(mMarkAllReadButton, &QToolButton::clicked, this, &NewsWorkspace::markShownRead);
+    mListOptionsButton = new QToolButton(articlePane);
+    mListOptionsButton->setObjectName(u"newsListOptions"_s);
+    mListOptionsButton->setIcon(QIcon::fromTheme(u"view-sort-symbolic"_s));
+    mListOptionsButton->setText(i18nc("@action:button", "View"));
+    mListOptionsButton->setToolTip(i18nc("@info:tooltip", "Row style, sort order, and unread articles only"));
+    mListOptionsButton->setAutoRaise(true);
+    mListOptionsButton->setPopupMode(QToolButton::InstantPopup);
+    auto listOptions = new QMenu(mListOptionsButton);
+    setupListOptions(listOptions);
+    mListOptionsButton->setMenu(listOptions);
     listActions->addStretch(1);
+    listActions->addWidget(mListOptionsButton);
     listActions->addWidget(mMarkAllReadButton);
     articleLayout->addLayout(listActions);
     mArticleList = new QListView(articlePane);
@@ -336,7 +403,7 @@ void NewsWorkspace::setupWidgets()
     mArticleList->setAccessibleName(i18nc("@info accessible name", "Articles"));
     mArticleList->setModel(mArticles);
     mArticleList->setUniformItemSizes(false);
-    mArticleList->setWordWrap(true);
+    mArticleList->setWordWrap(mArticles->rowStyle() == NewsArticleFilterModel::RowStyle::Default);
     mArticleList->setFrameShape(QFrame::NoFrame);
     connect(mArticleList->selectionModel(), &QItemSelectionModel::currentChanged, this, &NewsWorkspace::showCurrentArticle);
     connect(mArticles, &QAbstractItemModel::dataChanged, this, &NewsWorkspace::updateArticleActions);

@@ -87,6 +87,8 @@ private:
 
     void setupModels();
     void setupWidgets();
+    /** Adds the article list's display options to @p menu and applies the saved choices. */
+    void setupListOptions(QMenu *menu);
     void ensureResourceInstance();
     /** Finds the resource's Local Feeds collection, then runs @p then if it was found. */
     void fetchRootCollection(const std::function<void()> &then = {});
@@ -136,6 +138,7 @@ private:
     QToolButton *mKeepUnreadButton = nullptr;
     QToolButton *mOpenButton = nullptr;
     QToolButton *mMarkAllReadButton = nullptr;
+    QToolButton *mListOptionsButton = nullptr;
 
     Akonadi::AgentInstance mInstance;
     Akonadi::Collection mRoot;
