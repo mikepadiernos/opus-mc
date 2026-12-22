@@ -92,6 +92,26 @@ QString AccountListModel::eventRangeText(int count, const QString &unit)
     return {};
 }
 
+AccountListModel::Actions AccountListModel::availableActions(const AccountRecord &record)
+{
+    Actions actions;
+    if (record.status != AccountRecord::Status::NotSetUp) {
+        actions |= Action::ToggleOnline;
+        if (record.online) {
+            actions |= Action::Sync;
+        }
+    }
+    if (record.configurable) {
+        actions |= Action::Configure;
+    }
+    return actions;
+}
+
+QString AccountListModel::toggleOnlineText(const AccountRecord &record)
+{
+    return record.online ? i18nc("@action:button", "Work Offline") : i18nc("@action:button", "Work Online");
+}
+
 AccountListModel::AccountListModel(QObject *parent)
     : QAbstractTableModel(parent)
 {
@@ -160,6 +180,11 @@ void AccountListModel::setInactiveAreas(const QList<Feature> &areas)
     if (!mAccounts.isEmpty()) {
         Q_EMIT dataChanged(index(0, AreasColumn), index(int(mAccounts.size()) - 1, AreasColumn));
     }
+}
+
+const AccountRecord &AccountListModel::accountAt(int row) const
+{
+    return mAccounts.at(row);
 }
 
 int AccountListModel::rowOf(const QString &identifier) const

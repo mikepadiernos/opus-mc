@@ -149,6 +149,39 @@ private Q_SLOTS:
         QVERIFY(model.offlineLimit(u"dav"_s).isEmpty());
     }
 
+    void actionsFollowTheAccountState()
+    {
+        using Action = AccountListModel::Action;
+        AccountRecord record = account(u"a"_s, u"A"_s, {u"message/rfc822"_s});
+        QCOMPARE(AccountListModel::availableActions(record), Action::Sync | Action::ToggleOnline | Action::Configure);
+        QCOMPARE(AccountListModel::toggleOnlineText(record), u"Work Offline"_s);
+
+        // Offline: no sync, but it can go online again.
+        record.online = false;
+        QCOMPARE(AccountListModel::availableActions(record), Action::ToggleOnline | Action::Configure);
+        QCOMPARE(AccountListModel::toggleOnlineText(record), u"Work Online"_s);
+
+        // A problem leaves every action available, so it can be retried or fixed.
+        record.online = true;
+        record.status = AccountRecord::Status::NeedsAttention;
+        QCOMPARE(AccountListModel::availableActions(record), Action::Sync | Action::ToggleOnline | Action::Configure);
+
+        // Not set up yet: only its settings.
+        record.status = AccountRecord::Status::NotSetUp;
+        QCOMPARE(AccountListModel::availableActions(record), AccountListModel::Actions(Action::Configure));
+
+        record.configurable = false;
+        QCOMPARE(AccountListModel::availableActions(record), AccountListModel::Actions());
+    }
+
+    void accountAtReturnsTheRecord()
+    {
+        AccountListModel model;
+        model.setAccounts({account(u"a"_s, u"A"_s, {u"message/rfc822"_s}), account(u"b"_s, u"B"_s, {u"text/directory"_s})});
+        QCOMPARE(model.accountAt(1).identifier, u"b"_s);
+        QCOMPARE(model.accountAt(model.rowOf(u"a"_s)).name, u"A"_s);
+    }
+
     void updatesFollowAccountChanges()
     {
         AccountListModel model;
