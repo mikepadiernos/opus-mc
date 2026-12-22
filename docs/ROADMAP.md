@@ -1137,7 +1137,12 @@ are planning estimates, not commitments:
            shows a feed's title or the feeds a page advertises (opening a single
            one directly), and takes a name and optional folder. The feed tree's
            context menu adds folders, renames, moves feeds, deletes with
-           confirmation, and marks all read. Credentials and pinning remain.
+           confirmation, and marks all read. Pinning remains.
+     - [x] Credentials ([#263]): the Subscribe dialog takes an optional user
+           name and password, and asks for them when a feed answers 401.
+           **Credentials…** in a Local Feeds feed's menu changes or removes
+           them. The password is only in the system keychain, and is sent with
+           HTTP Basic authentication only over HTTPS or to this computer.
   3. [ ] **Reading workspace** (P1, M; [#13]; partly done): navigation, article
          list, and article in the M00 column navigation and accordion.
      - [x] Pinned All Unread and Starred; sections are sources (Local Feeds, a
@@ -2162,6 +2167,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#43]: https://github.com/mikepadiernos/opus-mc/issues/43
 [#186]: https://github.com/mikepadiernos/opus-mc/issues/186
 [#189]: https://github.com/mikepadiernos/opus-mc/issues/189
+[#263]: https://github.com/mikepadiernos/opus-mc/issues/263
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47
