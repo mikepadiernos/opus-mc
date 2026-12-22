@@ -137,12 +137,13 @@ offering a choice; name and folder; and ignoring a late answer.
 `newssourcestest` covers how News reads sources from the feed tree, with Local
 Feeds and a second, Nextcloud-like source: finding sources, folders, and feeds;
 actions from collection rights; subscribe locations named by source only when
-there are several; read-only places left out; and feeds moving only within their
-own source. `opmltest` covers OPML: feeds and one level of folders, deeper
-outlines folded into their top-level folder, missing titles, case-insensitive
-attributes, duplicates and non-web addresses, documents that are not OPML,
-writing with escaping, a round trip, and unique names. They need no Akonadi
-server and are built when `OPUS_MC_WITH_NEWS` is on.
+there are several; read-only places left out; feeds moving only within their own
+source; and source states (offline, needs attention) with their explanations.
+`opmltest` covers OPML: feeds and one level of folders, deeper outlines folded
+into their top-level folder, missing titles, case-insensitive attributes,
+duplicates and non-web addresses, documents that are not OPML, writing with
+escaping, a round trip, and unique names. They need no Akonadi server and are
+built when `OPUS_MC_WITH_NEWS` is on.
 
 `nextcloudnewsclienttest` covers the Nextcloud News API v1.3 client against an
 in-process server: secure addresses only, the subdirectory-aware API address,

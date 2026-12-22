@@ -28,14 +28,18 @@ if(TARGET akonadi_opusmc_nextcloud_news_resource)
         DESTINATION ${CMAKE_CURRENT_BINARY_DIR}/share/mime/packages
     )
     add_akonadi_isolated_test(SOURCE nextcloudnewsresourcetest.cpp LINK_LIBRARIES opusmcnextcloudnews Qt::Test Qt::DBus Qt::Widgets KPim6::AkonadiCore)
-    add_dependencies(nextcloudnewsresourcetest akonadi_opusmc_nextcloud_news_resource)
-    set_property(
-        TEST
-            akonadi-sqlite-nextcloudnewsresourcetest
-        APPEND
-        PROPERTY
-            ENVIRONMENT
-                "PATH=$<TARGET_FILE_DIR:akonadi_opusmc_nextcloud_news_resource>:$ENV{PATH}"
-                "XDG_DATA_DIRS=${CMAKE_CURRENT_BINARY_DIR}/share:/usr/local/share:/usr/share"
-    )
+    # The live check skips itself unless a real server is configured.
+    add_akonadi_isolated_test(SOURCE nextcloudnewsresourcelivetest.cpp LINK_LIBRARIES opusmcnextcloudnews Qt::Test Qt::DBus Qt::Widgets KPim6::AkonadiCore)
+    foreach(_test nextcloudnewsresourcetest nextcloudnewsresourcelivetest)
+        add_dependencies(${_test} akonadi_opusmc_nextcloud_news_resource)
+        set_property(
+            TEST
+                akonadi-sqlite-${_test}
+            APPEND
+            PROPERTY
+                ENVIRONMENT
+                    "PATH=$<TARGET_FILE_DIR:akonadi_opusmc_nextcloud_news_resource>:$ENV{PATH}"
+                    "XDG_DATA_DIRS=${CMAKE_CURRENT_BINARY_DIR}/share:/usr/local/share:/usr/share"
+        )
+    endforeach()
 endif()

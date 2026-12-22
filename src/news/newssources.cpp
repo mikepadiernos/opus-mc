@@ -132,4 +132,26 @@ QList<Destination> moveDestinations(const QModelIndex &feed)
     }
     return result;
 }
+SourceState sourceState(bool online, int agentStatus)
+{
+    // Broken (2) and NotConfigured (3) need the user, whether online or not.
+    if (agentStatus == 2 || agentStatus == 3) {
+        return SourceState::NeedsAttention;
+    }
+    return online ? SourceState::Online : SourceState::Offline;
+}
+
+QString sourceStateText(SourceState state, const QString &statusMessage)
+{
+    switch (state) {
+    case SourceState::Online:
+        return {};
+    case SourceState::Offline:
+        return i18nc("@info:tooltip", "Offline. Articles stay readable, and changes are kept and sent when the connection returns.");
+    case SourceState::NeedsAttention:
+        return statusMessage.isEmpty() ? i18nc("@info:tooltip", "This source needs attention before it can sync. Changes are kept meanwhile.")
+                                       : i18nc("@info:tooltip %1 is the reason", "%1 Changes are kept meanwhile.", statusMessage);
+    }
+    return {};
+}
 } // namespace KMail::NewsSources
