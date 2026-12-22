@@ -37,6 +37,7 @@
 #include "tag/tagactionmanager.h"
 #include "widgets/collectionpane.h"
 #include "widgets/folderaccordion.h"
+#include "widgets/foldericonsize.h"
 #include "widgets/kactionmenuaccount.h"
 #include "widgets/kactionmenutransport.h"
 #include <KActionCollection>
@@ -135,6 +136,7 @@
 #include <KConfigGroup>
 #include <KNotification>
 #include <KRecentFilesMenu>
+#include <KSelectAction>
 #include <KStringHandler>
 #include <KToggleAction>
 
@@ -191,6 +193,11 @@ using KPIM::ProgressManager;
 using PimCommon::BroadcastStatus;
 
 static KMMainWidget *myMainWidget = nullptr;
+
+static KConfigGroup folderIconSizeGroup()
+{
+    return KConfigGroup(KMKernel::self()->config(), u"MainFolderView"_s);
+}
 //-----------------------------------------------------------------------------
 KMMainWidget::KMMainWidget(QWidget *parent, KXMLGUIClient *aGUIClient, KActionCollection *actionCollection, const KSharedConfig::Ptr &config)
     : QWidget(parent)
@@ -903,6 +910,7 @@ void KMMainWidget::readConfig()
         }
         mMessagePane->reloadGlobalConfiguration();
         mFolderTreeWidget->readConfig();
+        applyFolderIconSize();
         mFolderAccordion->refresh();
         if (mFavoriteCollectionsView) {
             mFavoriteCollectionsView->readConfig();
@@ -2978,6 +2986,15 @@ void KMMainWidget::setZoomChanged(qreal zoomFactor)
     }
 }
 
+void KMMainWidget::applyFolderIconSize()
+{
+    const KConfigGroup group = folderIconSizeGroup();
+    KMail::FolderIconSize::apply(mFolderTreeWidget->folderTreeView(), group);
+    if (auto action = qobject_cast<KSelectAction *>(actionCollection()->action(u"view_folder_icon_size"_s))) {
+        action->setCurrentItem(KMail::FolderIconSize::iconSizes().indexOf(KMail::FolderIconSize::savedIconSize(group)));
+    }
+}
+
 void KMMainWidget::setupActions()
 {
     auto accordionAction = new QAction(i18nc("@action:inmenu", "Accordion Folder List"), this);
@@ -3029,6 +3046,21 @@ void KMMainWidget::setupActions()
             },
             Qt::QueuedConnection);
     });
+
+    const QList<int> iconSizes = KMail::FolderIconSize::iconSizes();
+    auto iconSizeAction = new KSelectAction(i18nc("@action:inmenu", "Folder Icon Size"), this);
+    QStringList iconSizeItems;
+    for (const int size : iconSizes) {
+        iconSizeItems << (size == KMail::FolderIconSize::defaultIconSize ? i18nc("@item:inmenu icon size in pixels", "%1 px (default)", size)
+                                                                         : i18nc("@item:inmenu icon size in pixels", "%1 px", size));
+    }
+    iconSizeAction->setItems(iconSizeItems);
+    actionCollection()->addAction(u"view_folder_icon_size"_s, iconSizeAction);
+    connect(iconSizeAction, &KSelectAction::indexTriggered, this, [this, iconSizes](int index) {
+        KMail::FolderIconSize::save(folderIconSizeGroup(), iconSizes.at(index));
+        applyFolderIconSize();
+    });
+    applyFolderIconSize();
 
     KMailPluginInterface::self()->setParentWidget(this);
     KMailPluginInterface::self()->createPluginInterface();
