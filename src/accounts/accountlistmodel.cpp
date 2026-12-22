@@ -72,6 +72,26 @@ QString AccountListModel::stateText(const AccountRecord &record)
     return record.status == AccountRecord::Status::Syncing ? i18nc("@item account state", "Syncing") : i18nc("@item account state", "Ready");
 }
 
+QString AccountListModel::eventRangeText(int count, const QString &unit)
+{
+    if (count < 0) {
+        return {};
+    }
+    if (unit == u"D"_s) {
+        return i18ncp("@info", "Events older than one day are not kept on this computer.", "Events older than %1 days are not kept on this computer.", count);
+    }
+    if (unit == u"M"_s) {
+        return i18ncp("@info",
+                      "Events older than one month are not kept on this computer.",
+                      "Events older than %1 months are not kept on this computer.",
+                      count);
+    }
+    if (unit == u"Y"_s) {
+        return i18ncp("@info", "Events older than one year are not kept on this computer.", "Events older than %1 years are not kept on this computer.", count);
+    }
+    return {};
+}
+
 AccountListModel::AccountListModel(QObject *parent)
     : QAbstractTableModel(parent)
 {
@@ -99,8 +119,29 @@ void AccountListModel::updateAccount(const AccountRecord &record)
     Q_EMIT dataChanged(index(row, 0), index(row, ColumnCount - 1));
 }
 
+void AccountListModel::setOfflineLimit(const QString &identifier, const QString &limit)
+{
+    if (mOfflineLimits.value(identifier) == limit) {
+        return;
+    }
+    if (limit.isEmpty()) {
+        mOfflineLimits.remove(identifier);
+    } else {
+        mOfflineLimits.insert(identifier, limit);
+    }
+    if (const int row = rowOf(identifier); row >= 0) {
+        Q_EMIT dataChanged(index(row, 0), index(row, ColumnCount - 1));
+    }
+}
+
+QString AccountListModel::offlineLimit(const QString &identifier) const
+{
+    return mOfflineLimits.value(identifier);
+}
+
 void AccountListModel::removeAccount(const QString &identifier)
 {
+    mOfflineLimits.remove(identifier);
     const int row = rowOf(identifier);
     if (row < 0) {
         return;
@@ -160,6 +201,10 @@ QVariant AccountListModel::data(const QModelIndex &index, int role) const
     if (role == IdentifierRole) {
         return record.identifier;
     }
+    const QString limit = mOfflineLimits.value(record.identifier);
+    if (role == OfflineLimitRole) {
+        return limit;
+    }
     const QList<Feature> areas = areasFor(record.mimeTypes);
     if (role == AreasRole) {
         QVariantList values;
@@ -197,8 +242,18 @@ QVariant AccountListModel::data(const QModelIndex &index, int role) const
         switch (role) {
         case Qt::DisplayRole:
             return stateText(record);
-        case Qt::ToolTipRole:
-            return record.statusMessage.isEmpty() ? QVariant() : QVariant(record.statusMessage);
+        case Qt::DecorationRole:
+            return limit.isEmpty() ? QVariant() : QVariant(QIcon::fromTheme(u"data-information"_s));
+        case Qt::ToolTipRole: {
+            QStringList lines;
+            if (!record.statusMessage.isEmpty()) {
+                lines.append(record.statusMessage);
+            }
+            if (!limit.isEmpty()) {
+                lines.append(limit);
+            }
+            return lines.isEmpty() ? QVariant() : QVariant(lines.join(u'\n'));
+        }
         default:
             return {};
         }

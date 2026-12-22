@@ -8,6 +8,7 @@
 #include "widgets/maintoolbaractions.h"
 
 #include <QAbstractTableModel>
+#include <QHash>
 #include <QIcon>
 #include <QList>
 #include <QString>
@@ -59,6 +60,8 @@ public:
         IdentifierRole = Qt::UserRole + 1,
         /** The areas as a list of Feature values. */
         AreasRole,
+        /** What the account does not keep offline, or an empty string. */
+        OfflineLimitRole,
     };
 
     /** Returns the areas, in toolbar order, that content of @p mimeTypes belongs to. */
@@ -73,6 +76,14 @@ public:
     /** Returns the state shown for @p record; problems come before being offline. */
     [[nodiscard]] static QString stateText(const AccountRecord &record);
 
+    /**
+     * Returns the sentence that explains a calendar account's limited offline
+     * copy: events starting from @p count days ("D"), months ("M"), or years
+     * ("Y") ago, as @p unit says. Returns an empty string when there is no
+     * such limit.
+     */
+    [[nodiscard]] static QString eventRangeText(int count, const QString &unit);
+
     explicit AccountListModel(QObject *parent = nullptr);
     ~AccountListModel() override;
 
@@ -84,6 +95,14 @@ public:
 
     /** Marks areas that are turned off or unavailable; their accounts stay listed. */
     void setInactiveAreas(const QList<Feature> &areas);
+
+    /**
+     * Records what the account with @p identifier does not keep offline, as a
+     * sentence, or clears it with an empty string. It survives updates of
+     * the account's other details.
+     */
+    void setOfflineLimit(const QString &identifier, const QString &limit);
+    [[nodiscard]] QString offlineLimit(const QString &identifier) const;
 
     /** Returns the row of the account with @p identifier, or -1. */
     [[nodiscard]] int rowOf(const QString &identifier) const;
@@ -98,5 +117,6 @@ private:
 
     QList<AccountRecord> mAccounts;
     QList<Feature> mInactiveAreas;
+    QHash<QString, QString> mOfflineLimits;
 };
 } // namespace KMail
