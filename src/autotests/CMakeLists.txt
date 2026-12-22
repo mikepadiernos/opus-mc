@@ -618,3 +618,6 @@ target_link_libraries(
 )
 add_test(NAME aboutdatatest COMMAND aboutdatatest)
 ecm_mark_as_test(aboutdatatest)
+
+# Opt-in offline scenario checks against local test servers.
+add_subdirectory(offlinescenario)

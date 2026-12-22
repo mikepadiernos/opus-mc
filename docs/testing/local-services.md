@@ -131,6 +131,33 @@ Port defaults can be overridden with the matching `OPUS_MC_*_PORT` variables in
 `DOVECOT_IMAP`, `DOVECOT_IMAPS`, `DOVECOT_POP3`, `DOVECOT_SUBMISSION`,
 `DOVECOT_SIEVE`, `RADICALE`, `INN_NNTP`, `MAILPIT_SMTP`, and `MAILPIT_HTTP`.
 
+## Offline scenario checks
+
+`akonadi-sqlite-imapofflinescenariotest` runs the
+[offline scenario](../philosophy/scope.md#offline-scenario) for mail with KDE's
+IMAP resource against a test IMAP server. It syncs the INBOX, takes the resource
+offline, flags a message and adds a new one, checks over IMAP that the server
+has seen neither change, reconnects, and checks that both reached the server. It
+skips itself unless the server is set, so CI only builds it. Use the synthetic
+Dovecot account, which receives the test messages:
+
+```sh
+OPUS_MC_TEST_IMAP_HOST=dovecot OPUS_MC_TEST_IMAP_PORT=31143 \
+OPUS_MC_TEST_IMAP_USER=alice@example.test \
+OPUS_MC_TEST_IMAP_PASSWORD=opus-mc-dev \
+  dbus-run-session -- ctest --test-dir build-dev -R imapofflinescenariotest
+```
+
+Run it from a container on the Compose network (or a host where the Dovecot
+port reaches the server). Its isolated environment disables KDE Wallet, because
+a headless run cannot answer wallet prompts: the IMAP resource then keeps the
+password set over D-Bus in memory, but forgets it when it goes offline, so the
+test hands it over again before reconnecting. On a desktop the resource rereads
+it from the wallet.
+
+On 2026-12-22 it passed in 9.5 s against Dovecot 2.4.5 with Debian's KDE PIM
+24.12 IMAP resource.
+
 ## Verification
 
 Check the Compose contract, including required services, pinned image tags,
