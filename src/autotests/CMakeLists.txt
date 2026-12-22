@@ -311,6 +311,25 @@ add_test(NAME featureregistrytest COMMAND featureregistrytest)
 ecm_mark_as_test(featureregistrytest)
 
 add_executable(
+    accountlistmodeltest
+    accountlistmodeltest.cpp
+    ../accounts/accountlistmodel.cpp
+    ../accounts/accountlistmodel.h
+    ../widgets/maintoolbaractions.cpp
+    ../widgets/maintoolbaractions.h
+)
+target_include_directories(accountlistmodeltest PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_link_libraries(
+    accountlistmodeltest
+    Qt::Test
+    Qt::Widgets
+    KF6::I18n
+    KF6::XmlGui
+)
+add_test(NAME accountlistmodeltest COMMAND accountlistmodeltest)
+ecm_mark_as_test(accountlistmodeltest)
+
+add_executable(
     featuresettingswidgettest
     featuresettingswidgettest.cpp
     ../configuredialog/featuresettingswidget.cpp

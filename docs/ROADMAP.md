@@ -307,9 +307,12 @@ are planning estimates, not commitments:
          across features, with explicit service bindings, capabilities,
          authorization, state, and recovery; retain feature-specific identities,
          collections, and sync semantics.
-     - [ ] Show a read-only account list with service bindings and state.
-     - [ ] Open it from a global Accounts action, from feature setup, and from
-           first-run setup.
+     - [x] Show a read-only account list with service bindings and state:
+           **Application > Accounts…** lists every account with the areas it
+           serves and whether it is ready, syncing, offline, or needs
+           attention, and marks areas that are off.
+     - [ ] Open it from a global Accounts action (done), from feature setup,
+           and from first-run setup.
      - [ ] Add authorization state and recovery actions without activating
            disabled features or requesting new scopes on inspection.
      - [ ] Preserve drafts and navigation while the window is open.

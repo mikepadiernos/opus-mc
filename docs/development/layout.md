@@ -51,8 +51,9 @@ The spacer consumes available vertical space, anchoring the utility controls at
 the bottom rather than imposing a fixed gap. Keep every control reachable in
 short windows and with large fonts; do not let the spacer clip actions.
 
-The Application menu contains **Network**, **Activities** with a heartbeat
-status, **History**, and **Logs** only when debugging is enabled, in that order.
+The Application menu contains **Accounts**, **Network**, **Activities** with a
+heartbeat status, **History**, and **Logs** only when debugging is enabled, in
+that order.
 These are menu entries, not additional permanent toolbar buttons.
 
 ### Movable, editable toolbar

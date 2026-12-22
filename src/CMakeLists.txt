@@ -199,6 +199,8 @@ target_sources(
         widgets/maintoolbaractions.cpp
         widgets/featureworkspacestack.cpp
         features/featureregistry.cpp
+        accounts/accountlistmodel.cpp
+        accounts/accountswindow.cpp
         widgets/sidebarpresentation.cpp
         widgets/areashortcuts.cpp
         widgets/messagelistselection.cpp
@@ -345,6 +347,8 @@ target_sources(
         widgets/maintoolbaractions.h
         widgets/featureworkspacestack.h
         features/featureregistry.h
+        accounts/accountlistmodel.h
+        accounts/accountswindow.h
         widgets/sidebarpresentation.h
         widgets/foldericonsize.h
         widgets/kactionmenutransport.h

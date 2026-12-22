@@ -1,0 +1,227 @@
+/*
+    SPDX-FileCopyrightText: 2026 Mike Padiernos <mike@padiernos.me>
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#include "accountlistmodel.h"
+
+#include <KLocalizedString>
+
+#include <algorithm>
+
+using namespace Qt::Literals::StringLiterals;
+using namespace KMail;
+
+namespace
+{
+struct AreaContent {
+    AccountListModel::Feature area;
+    QLatin1StringView mimeType;
+};
+
+// text/calendar is what DAV and iCalendar file resources declare for all of
+// their content, so it counts for both Calendar and Tasks.
+constexpr AreaContent areaContent[] = {
+    {AccountListModel::Feature::Mail, "message/rfc822"_L1},
+    {AccountListModel::Feature::Calendar, "text/calendar"_L1},
+    {AccountListModel::Feature::Calendar, "application/x-vnd.akonadi.calendar.event"_L1},
+    {AccountListModel::Feature::Calendar, "application/x-vnd.akonadi.calendar.journal"_L1},
+    {AccountListModel::Feature::Contacts, "text/directory"_L1},
+    {AccountListModel::Feature::Contacts, "text/vcard"_L1},
+    {AccountListModel::Feature::Contacts, "application/x-vnd.kde.contactgroup"_L1},
+    {AccountListModel::Feature::News, "application/x-vnd.opus-mc.feed-article"_L1},
+    {AccountListModel::Feature::Tasks, "text/calendar"_L1},
+    {AccountListModel::Feature::Tasks, "application/x-vnd.akonadi.calendar.todo"_L1},
+    {AccountListModel::Feature::Notes, "text/x-vnd.akonadi.note"_L1},
+};
+} // namespace
+
+QList<AccountListModel::Feature> AccountListModel::areasFor(const QStringList &mimeTypes)
+{
+    QList<Feature> areas;
+    for (const Feature feature : {Feature::Mail, Feature::Calendar, Feature::Contacts, Feature::News, Feature::Tasks, Feature::Notes}) {
+        const bool serves = std::any_of(std::begin(areaContent), std::end(areaContent), [&](const AreaContent &content) {
+            return content.area == feature && mimeTypes.contains(content.mimeType);
+        });
+        if (serves) {
+            areas.append(feature);
+        }
+    }
+    return areas;
+}
+
+bool AccountListModel::isAccount(const QStringList &capabilities, const QStringList &mimeTypes)
+{
+    return capabilities.contains(u"Resource"_s) && !capabilities.contains(u"Virtual"_s) && !areasFor(mimeTypes).isEmpty();
+}
+
+QString AccountListModel::stateText(const AccountRecord &record)
+{
+    switch (record.status) {
+    case AccountRecord::Status::NotSetUp:
+        return i18nc("@item account state", "Not set up");
+    case AccountRecord::Status::NeedsAttention:
+        return i18nc("@item account state", "Needs attention");
+    case AccountRecord::Status::Syncing:
+    case AccountRecord::Status::Ready:
+        break;
+    }
+    if (!record.online) {
+        return i18nc("@item account state", "Offline");
+    }
+    return record.status == AccountRecord::Status::Syncing ? i18nc("@item account state", "Syncing") : i18nc("@item account state", "Ready");
+}
+
+AccountListModel::AccountListModel(QObject *parent)
+    : QAbstractTableModel(parent)
+{
+}
+
+AccountListModel::~AccountListModel() = default;
+
+void AccountListModel::setAccounts(const QList<AccountRecord> &accounts)
+{
+    beginResetModel();
+    mAccounts = accounts;
+    endResetModel();
+}
+
+void AccountListModel::updateAccount(const AccountRecord &record)
+{
+    const int row = rowOf(record.identifier);
+    if (row < 0) {
+        beginInsertRows({}, int(mAccounts.size()), int(mAccounts.size()));
+        mAccounts.append(record);
+        endInsertRows();
+        return;
+    }
+    mAccounts[row] = record;
+    Q_EMIT dataChanged(index(row, 0), index(row, ColumnCount - 1));
+}
+
+void AccountListModel::removeAccount(const QString &identifier)
+{
+    const int row = rowOf(identifier);
+    if (row < 0) {
+        return;
+    }
+    beginRemoveRows({}, row, row);
+    mAccounts.removeAt(row);
+    endRemoveRows();
+}
+
+void AccountListModel::setInactiveAreas(const QList<Feature> &areas)
+{
+    if (areas == mInactiveAreas) {
+        return;
+    }
+    mInactiveAreas = areas;
+    if (!mAccounts.isEmpty()) {
+        Q_EMIT dataChanged(index(0, AreasColumn), index(int(mAccounts.size()) - 1, AreasColumn));
+    }
+}
+
+int AccountListModel::rowOf(const QString &identifier) const
+{
+    for (int row = 0; row < mAccounts.size(); ++row) {
+        if (mAccounts.at(row).identifier == identifier) {
+            return row;
+        }
+    }
+    return -1;
+}
+
+int AccountListModel::rowCount(const QModelIndex &parent) const
+{
+    return parent.isValid() ? 0 : int(mAccounts.size());
+}
+
+int AccountListModel::columnCount(const QModelIndex &parent) const
+{
+    return parent.isValid() ? 0 : ColumnCount;
+}
+
+QString AccountListModel::areasText(const QList<Feature> &areas) const
+{
+    QStringList names;
+    for (const Feature area : areas) {
+        const QString name = MainToolBarActions::featureName(area);
+        names.append(mInactiveAreas.contains(area) ? i18nc("@item %1 is an area such as Calendar that is turned off or unavailable", "%1 (off)", name) : name);
+    }
+    return names.join(i18nc("@item separator between area names", ", "));
+}
+
+QVariant AccountListModel::data(const QModelIndex &index, int role) const
+{
+    if (!checkIndex(index, CheckIndexOption::IndexIsValid | CheckIndexOption::ParentIsInvalid)) {
+        return {};
+    }
+    const AccountRecord &record = mAccounts.at(index.row());
+    if (role == IdentifierRole) {
+        return record.identifier;
+    }
+    const QList<Feature> areas = areasFor(record.mimeTypes);
+    if (role == AreasRole) {
+        QVariantList values;
+        for (const Feature area : areas) {
+            values.append(QVariant::fromValue(area));
+        }
+        return values;
+    }
+    switch (index.column()) {
+    case NameColumn:
+        switch (role) {
+        case Qt::DisplayRole:
+            return record.name;
+        case Qt::DecorationRole:
+            return record.icon;
+        case Qt::ToolTipRole:
+            return record.typeName;
+        default:
+            return {};
+        }
+    case AreasColumn:
+        switch (role) {
+        case Qt::DisplayRole:
+            return areasText(areas);
+        case Qt::ToolTipRole: {
+            const bool anyOff = std::any_of(areas.cbegin(), areas.cend(), [this](Feature area) {
+                return mInactiveAreas.contains(area);
+            });
+            return anyOff ? i18nc("@info:tooltip", "Areas that are off keep their accounts and data. Turn them on in Settings → Misc → Features.") : QVariant();
+        }
+        default:
+            return {};
+        }
+    case StateColumn:
+        switch (role) {
+        case Qt::DisplayRole:
+            return stateText(record);
+        case Qt::ToolTipRole:
+            return record.statusMessage.isEmpty() ? QVariant() : QVariant(record.statusMessage);
+        default:
+            return {};
+        }
+    default:
+        return {};
+    }
+}
+
+QVariant AccountListModel::headerData(int section, Qt::Orientation orientation, int role) const
+{
+    if (orientation != Qt::Horizontal || role != Qt::DisplayRole) {
+        return {};
+    }
+    switch (section) {
+    case NameColumn:
+        return i18nc("@title:column", "Account");
+    case AreasColumn:
+        return i18nc("@title:column areas such as Mail and Calendar that an account serves", "Areas");
+    case StateColumn:
+        return i18nc("@title:column", "State");
+    default:
+        return {};
+    }
+}
+
+#include "moc_accountlistmodel.cpp"
