@@ -152,6 +152,19 @@ private Q_SLOTS:
         QCOMPARE(labels(moveDestinations(indexOf(&mModel, 12))), (QStringList{u"Top Level"_s}));
         QVERIFY(moveDestinations(indexOf(&mModel, 2)).isEmpty());
     }
+
+    void sourceStatesAreExplained()
+    {
+        QCOMPARE(sourceState(true, 0), SourceState::Online);
+        QCOMPARE(sourceState(true, 1), SourceState::Online);
+        QCOMPARE(sourceState(false, 0), SourceState::Offline);
+        QCOMPARE(sourceState(false, 2), SourceState::NeedsAttention);
+        QCOMPARE(sourceState(true, 3), SourceState::NeedsAttention);
+        QVERIFY(sourceStateText(SourceState::Online).isEmpty());
+        QVERIFY(sourceStateText(SourceState::Offline).contains(u"kept"_s));
+        QVERIFY(sourceStateText(SourceState::NeedsAttention, u"Sign in again."_s).startsWith(u"Sign in again."_s));
+        QVERIFY(!sourceStateText(SourceState::NeedsAttention).isEmpty());
+    }
 };
 
 QTEST_MAIN(NewsSourcesTest)
