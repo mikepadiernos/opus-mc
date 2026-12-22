@@ -158,6 +158,50 @@ it from the wallet.
 On 2026-12-22 it passed in 9.5 s against Dovecot 2.4.5 with Debian's KDE PIM
 24.12 IMAP resource.
 
+`akonadi-sqlite-davofflinescenariotest` runs the same scenario for calendars and
+contacts with KDE's DAV groupware resource against a test CalDAV/CardDAV server.
+It creates a calendar and an address book for the run under the account's home
+collection, syncs an event and a contact, takes the resource offline, changes
+the event, adds a contact, and deletes the synced contact. It then checks over
+HTTP that the server has seen none of it, reconnects, checks that all three
+changes reached the server, and deletes both collections. Use the synthetic
+Radicale account:
+
+```sh
+OPUS_MC_TEST_DAV_URL=http://radicale:5232 \
+OPUS_MC_TEST_DAV_USER=alice@example.test \
+OPUS_MC_TEST_DAV_PASSWORD=opus-mc-dev \
+  dbus-run-session -- ctest --test-dir build-dev -R davofflinescenariotest
+```
+
+The DAV resource reads its password only from the keychain and otherwise asks
+for it in a dialog, so the test stores it in a Secret Service on the test bus
+first. It starts `gnome-keyring-daemon` when no Secret Service is running and
+skips when neither is available. KIO, which the resource uses for HTTP, also
+needs `XDG_RUNTIME_DIR` set to a directory the test user owns.
+
+On 2026-12-22 it passed in 74 s against Radicale 3.8.1 with Debian's KDE PIM
+24.12 DAV resource.
+
+`akonadi-sqlite-outboxofflinescenariotest` covers sending. It takes KDE's mail
+dispatcher agent offline, queues a message in the local outbox, and restarts
+the dispatcher. It checks that the message is still waiting and Mailpit has not
+received it, then reconnects and checks that Mailpit received it and the outbox
+is empty:
+
+```sh
+OPUS_MC_TEST_SMTP_HOST=mailpit OPUS_MC_TEST_SMTP_PORT=1025 \
+OPUS_MC_TEST_MAILPIT_URL=http://mailpit:8025 \
+  dbus-run-session -- ctest --test-dir build-dev -R outboxofflinescenariotest
+```
+
+The dispatcher asks Opus MC's mail filter agent to filter each message before
+and after sending, and gives up when the agent is not running. The test answers
+in its place, so it does not need the agent installed.
+
+On 2026-12-22 it passed in 6 s against Mailpit 1.31 with Debian's KDE PIM 24.12
+mail dispatcher.
+
 ## Verification
 
 Check the Compose contract, including required services, pinned image tags,
