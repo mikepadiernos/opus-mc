@@ -81,13 +81,13 @@
     <Separator/>
     <ActionList name="view_account_sections"/>
    </Menu>
-   <Action name="view_folder_icon_size"/>
    <Separator/>
    <Action name="options_show_menubar"/>
    <Action name="view_show_main_toolbar"/>
    <Action name="view_show_folder_list"/>
    <Action name="view_show_message_preview"/>
    <Action name="options_show_statusbar"/>
+   <Action name="view_folder_icon_size"/>
    <Separator/>
    <Action name="view_message_list"/>
    <Action name="view_headers"/>
