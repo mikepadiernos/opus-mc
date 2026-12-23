@@ -21,6 +21,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
+#include <QJsonObject>
 #include <QSaveFile>
 #include <QStandardPaths>
 
@@ -30,6 +31,9 @@ namespace
 {
 /** The resource that settles conflicts by dropping the local change; see the class documentation. */
 constexpr QLatin1StringView davResource("akonadi_davgroupware_resource");
+
+/** How many conflicts the file keeps for the Accounts window. */
+constexpr qsizetype keptConflicts = 100;
 
 bool isGuarded(const Akonadi::Collection &collection)
 {
@@ -105,7 +109,7 @@ void ConflictGuardAgent::seedItems(const Akonadi::Collection::List &collections)
             mIgnored.insert(collection.id());
             continue;
         }
-        mGuarded.insert(collection.id());
+        mGuarded.insert(collection.id(), collection.resource());
         auto job = new Akonadi::ItemFetchJob(collection, this);
         job->fetchScope().setCacheOnly(true);
         job->fetchScope().setFetchModificationTime(false);
@@ -186,7 +190,7 @@ void ConflictGuardAgent::classify(Akonadi::Collection::Id collection)
     connect(job, &KJob::result, this, [this, job, collection] {
         const Akonadi::Collection::List found = job->error() ? Akonadi::Collection::List() : job->collections();
         if (!found.isEmpty() && isGuarded(found.constFirst())) {
-            mGuarded.insert(collection);
+            mGuarded.insert(collection, found.constFirst().resource());
         } else {
             mIgnored.insert(collection);
         }
@@ -221,28 +225,40 @@ void ConflictGuardAgent::apply(const Event &event)
 void ConflictGuardAgent::keepCopy(const Akonadi::Item &item, const QByteArray &lost)
 {
     const QString title = OpusMC::ConflictGuard::conflictTitle(lost);
+    const QString account = mGuarded.value(item.parentCollection().id());
     const QDateTime now = QDateTime::currentDateTimeUtc();
     const QByteArray copyData = OpusMC::ConflictGuard::conflictCopy(lost,
                                                                     i18nc("@item added to the title of a copy kept after a sync conflict", " (conflict copy)"),
                                                                     u"-conflict-"_s + now.toString(u"yyyyMMddTHHmmss"_s));
     if (copyData.isEmpty()) {
         qCWarning(CONFLICTGUARDAGENT_LOG) << "Cannot copy item" << item.id() << "of type" << item.mimeType();
-        notifyKept(title, false);
+        report(account, title, false);
         return;
     }
     Akonadi::Item copy(item.mimeType());
     copy.setPayloadFromData(copyData);
     auto job = new Akonadi::ItemCreateJob(copy, Akonadi::Collection(item.parentCollection().id()), this);
-    connect(job, &KJob::result, this, [this, job, title, id = item.id()] {
+    connect(job, &KJob::result, this, [this, job, account, title, id = item.id()] {
         if (job->error()) {
             qCWarning(CONFLICTGUARDAGENT_LOG) << "Cannot store the copy of item" << id << ":" << job->errorString();
         }
-        notifyKept(title, !job->error());
+        report(account, title, !job->error());
     });
 }
 
-void ConflictGuardAgent::notifyKept(const QString &title, bool copied)
+void ConflictGuardAgent::report(const QString &account, const QString &title, bool copied)
 {
+    mConflicts.append(QJsonObject{
+        {u"account"_s, account},
+        {u"title"_s, title},
+        {u"time"_s, QDateTime::currentDateTimeUtc().toString(Qt::ISODate)},
+        {u"kept"_s, copied},
+    });
+    while (mConflicts.size() > keptConflicts) {
+        mConflicts.removeFirst();
+    }
+    save();
+
     const QString name = title.isEmpty() ? i18nc("@info an item without a title", "An item") : i18nc("@info a quoted item title", "“%1”", title);
     const QString text = copied ? i18nc("@info",
                                         "%1 was changed here and on the server. The server's version is shown, and your version was kept "
@@ -267,7 +283,9 @@ void ConflictGuardAgent::load()
 {
     QFile file(storePath());
     if (file.open(QIODevice::ReadOnly)) {
-        mTracker.restore(QJsonDocument::fromJson(file.readAll()).object());
+        const QJsonObject saved = QJsonDocument::fromJson(file.readAll()).object();
+        mTracker.restore(saved.value(u"pending"_s).toObject());
+        mConflicts = saved.value(u"conflicts"_s).toArray();
     }
 }
 
@@ -280,7 +298,8 @@ void ConflictGuardAgent::save() const
         qCWarning(CONFLICTGUARDAGENT_LOG) << "Cannot save the changes waiting to be sent:" << file.errorString();
         return;
     }
-    file.write(QJsonDocument(mTracker.toJson()).toJson(QJsonDocument::Compact));
+    const QJsonObject saved{{u"pending"_s, mTracker.toJson()}, {u"conflicts"_s, mConflicts}};
+    file.write(QJsonDocument(saved).toJson(QJsonDocument::Compact));
     if (!file.commit()) {
         qCWarning(CONFLICTGUARDAGENT_LOG) << "Cannot save the changes waiting to be sent:" << file.errorString();
     }
