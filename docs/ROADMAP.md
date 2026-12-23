@@ -988,7 +988,10 @@ are planning estimates, not commitments:
            rolls over at midnight.
   6. [ ] **Event editing** (P2, M): create, update, and delete events, showing
          the target calendar, reminders, and save errors.
-     - [ ] A keyboard-accessible dialog first.
+     - [x] A keyboard-accessible dialog first ([#309]): **New Event…**,
+           **Edit…**, and **Delete…** in the Calendar workspace, saved
+           through Akonadi's `IncidenceChanger`, offline first. Changing a
+           single occurrence of a repeating event remains.
      - [ ] Inline creation and editing in the grid.
      - [ ] Reminders, where the backend delivers them.
   7. [ ] **Recurrence, time zones, and conflicts** (P2, L; [#23]): define the
@@ -2254,6 +2257,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#303]: https://github.com/mikepadiernos/opus-mc/issues/303
 [#305]: https://github.com/mikepadiernos/opus-mc/issues/305
 [#307]: https://github.com/mikepadiernos/opus-mc/issues/307
+[#309]: https://github.com/mikepadiernos/opus-mc/issues/309
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45

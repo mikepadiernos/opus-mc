@@ -195,14 +195,18 @@ authoritative for fork issue status.
   checked and unchecked ones are kept in `[CalendarWorkspace] HiddenCalendars`.
   `KMail::AgendaModel` expands occurrences for 60 days and groups them;
   `agendamodeltest` covers grouping, recurrences, all-day and ongoing events,
-  the range, and changes.
+  the range, and changes. `KMail::EventEditDialog` creates and edits events,
+  saved with Akonadi's `IncidenceChanger` (#309); `eventeditdialogtest` covers
+  it.
 - **Remaining work:** Day, week, and month grids; the M00 accordion for
-  sources; editing, invitations, and reminders.
+  sources; single occurrences of repeating events, invitations, and reminders.
 - **Verify:** In a Plasma session with a local calendar and a DAV account,
   choose **Calendar** and confirm both calendars are listed and checked,
   unchecking one hides its events and survives a restart, a daily event
-  appears once per day, and the details show the calendar's name. Go offline
-  and confirm the agenda still shows everything.
+  appears once per day, and the details show the calendar's name. Add, edit,
+  and delete an event in the DAV calendar and confirm each change reaches the
+  server. Go offline, add an event, restart, reconnect, and confirm it is
+  sent; confirm the agenda still shows everything offline.
 
 ### Verify the Tasks workspace
 
