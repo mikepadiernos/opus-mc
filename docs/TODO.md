@@ -95,16 +95,20 @@ authoritative for fork issue status.
   `KMail::FeatureWorkspaceStack`. CI runs the offscreen
   `featureworkspacestacktest` for workspace switching and mail shortcut
   blocking; the address book view compiles but has not been run against a real
-  Akonadi store.
+  Akonadi store. **New Contact…**, **New Group…**, **Edit…**, and **Delete…**
+  use KDE's contact editors and save through Akonadi (#312), following the
+  address book's rights.
 - **Remaining work:** Run it in a Plasma session with real address books, then
-  plan editing, groups management, and the M00 accordion presentation.
+  the M00 accordion presentation.
 - **Prerequisites:** A disposable profile with local vCard and, if available,
   CardDAV address books containing synthetic contacts and groups.
 - **Verify:** Address books listed per profile, contact and group selection in
   the viewer, search by name and email, switching to Mail and back with both
   selections kept, mail shortcuts blocked and menus working while Contacts is
   shown, **Address Book** still opening the separate application, keyboard focus
-  on switching, and an empty or missing address book.
+  on switching, and an empty or missing address book. Add, edit, and delete a
+  contact in a CardDAV address book, also offline, and confirm the changes
+  reach the server after reconnecting.
 
 ### Finish feature flags
 
@@ -178,14 +182,35 @@ authoritative for fork issue status.
   from startup, so jobs that ran before the window opened are listed. Retry,
   Sign In…, Review Rule…, Dismiss, Clear Finished, and Details… act on them.
   `operationlogtest` covers the list, failures, and the available actions.
-- **Remaining work:** The M07 status bar button; persisting unresolved
-  failures across restarts; per-account progress below the job level; and the
-  outbox states of M01 item 5.
+  Failed jobs are saved to `opus-mc/operation-failures.json` in the data
+  directory and listed again at startup until dismissed (#325).
+- **Remaining work:** Per-account progress below the job level; and the outbox
+  states of M01 item 5.
 - **Verify:** In a Plasma session, sync an IMAP account and confirm the job
   shows progress and then Done. Change its password to a wrong one, sync again,
   and confirm the job fails with the server's message, **Activities** reads
   "1 failed", **Sign In…** opens the account's settings, and **Retry** after
   fixing it succeeds. Send a message and confirm the send job is listed.
+  Leave a failure undismissed, restart, and confirm it is listed with its
+  error and **Activities** still counts it; dismiss it, restart, and confirm
+  it is gone.
+
+### Verify the status bar items
+
+- **Tracking:** [#320](https://github.com/mikepadiernos/opus-mc/issues/320).
+- **Current implementation:** `KMail::StatusIndicators` holds the items;
+  `KMMainWin::setupStatusIndicators` feeds them from the network state, the
+  resources' change journals (every 5 s), the outbox's Akonadi statistics,
+  and `KMail::OperationLog`. `statusindicatorstest` covers when each item
+  shows and what it sends.
+- **Remaining work:** Sign In and background-account alerts; per-account sync
+  progress and the last successful sync; pending keys of a multi-key sequence.
+- **Verify:** In a Plasma session, choose **Work Offline** and confirm
+  **Offline** appears; edit an event in a DAV calendar and confirm "1 change to
+  sync" appears and opens Accounts. Write a message, send it, and confirm "1
+  message to send" appears and opens the outbox. Click **Offline**, confirm
+  the app goes online, the message is sent, and both items disappear. Unplug
+  the network and confirm **No network** appears.
 
 ### Verify the Calendar workspace
 
@@ -195,14 +220,41 @@ authoritative for fork issue status.
   checked and unchecked ones are kept in `[CalendarWorkspace] HiddenCalendars`.
   `KMail::AgendaModel` expands occurrences for 60 days and groups them;
   `agendamodeltest` covers grouping, recurrences, all-day and ongoing events,
-  the range, and changes.
-- **Remaining work:** Day, week, and month grids; the M00 accordion for
-  sources; editing, invitations, and reminders.
+  the range, and changes. `KMail::EventEditDialog` creates and edits events,
+  saved with Akonadi's `IncidenceChanger` (#309); `eventeditdialogtest` covers
+  it. `KMail::MonthModel` lays out six weeks for the month view (#318), drawn
+  by `KMail::MonthDelegate`; the chosen view is kept in
+  `[CalendarWorkspace] View`. `monthmodeltest` covers the grid, the first day
+  of the week, recurrences, events across days, and changes. The week view
+  (#337) shows `MonthModel`'s one-week span, also in `monthmodeltest`.
+  `KMail::RecurrenceEdit` changes one occurrence of a repeating event (#332),
+  as an exception or a date left out; `recurrenceedittest` covers it.
+  `KMail::EventReminders` reads and sets an event's reminder (#334), covered
+  by `eventreminderstest` and `eventeditdialogtest`.
+- **Remaining work:** Hour-by-hour day and week grids; the M00 accordion for
+  sources; editing recurrence rules, invitations, and several reminders per
+  event.
 - **Verify:** In a Plasma session with a local calendar and a DAV account,
   choose **Calendar** and confirm both calendars are listed and checked,
   unchecking one hides its events and survives a restart, a daily event
-  appears once per day, and the details show the calendar's name. Go offline
-  and confirm the agenda still shows everything.
+  appears once per day, and the details show the calendar's name. Add, edit,
+  and delete an event in the DAV calendar and confirm each change reaches the
+  server. Go offline, add an event, restart, reconnect, and confirm it is
+  sent; confirm the agenda still shows everything offline. Choose **Month**,
+  confirm the grid starts on your first day of the week, a daily event shows
+  on each day, a day with many events shows "+N more", and choosing a day
+  lists its events beside the grid. Press Enter on a day and confirm the new
+  event starts there at 09:00. Restart and confirm **Month** is still chosen.
+  Choose **Week**, confirm the label names the week's first and last days,
+  **Next Week** and Page Down move a week, and a restart keeps **Week**.
+  For a daily event in the DAV calendar, edit one occurrence with **This
+  Occurrence**, move it an hour, and confirm only that day moves, here and on
+  the server; delete another day's with **This Occurrence** and confirm only
+  that day is gone. Delete the moved occurrence and confirm the day stays
+  empty rather than showing the original time again. Add an event two
+  minutes ahead with **Reminder** set to **At the start**, close the app, and
+  confirm KDE's reminder appears; confirm the details say "At the start" and
+  the reminder reaches the server.
 
 ### Verify the Tasks workspace
 
@@ -234,12 +286,26 @@ authoritative for fork issue status.
   (#307) turns on the Notes area: `KMail::NotesWorkspace` starts the resource
   on first use, lists folders and notes (`KMail::NoteListModel`, covered by
   `notelistmodeltest`), and edits a note's Markdown source with saves a second
-  after typing stops; **Folder…** sets the folder over D-Bus.
+  after typing stops; **Folder…** sets the folder over D-Bus. Source, Preview,
+  and Split modes (#314) render with Qt's Markdown support; `notepreviewtest`
+  checks that images load only from the notes folder. Tags (#327) come from
+  `KMail::NoteTags`, covered by `notetagstest`; the **Tags** list counts them
+  over every note and filters `KMail::NoteListModel` by tag. Links between
+  notes (#329) come from `KMail::NoteLinks`, covered by `notelinkstest`; the
+  preview turns them into `note:` links, and **Linked from** lists backlinks.
 - **Verify:** In a Plasma session, choose **Notes**, add a note, type, and
   confirm the file appears in the documents folder's Notes with the text. Edit
   a note in another editor while the app runs and confirm the change appears;
   type in a note while another editor changes it and confirm both versions
-  remain; delete a note and confirm it is in the trash.
+  remain; delete a note and confirm it is in the trash. Write `#idea` in one
+  note and `tags: [project/opus]` at the top of another in a subfolder;
+  confirm **Tags** lists `idea (1)` and `project (1)` > `opus (1)`, choosing
+  `project` lists the second note, **New Note** then adds `#project` to the
+  new note, removing a tag while typing keeps the note open, and choosing a
+  folder lists its notes again. Write `[[Plan]]` in a note, switch to
+  Preview, and click it: with a note Plan in another folder, it opens there;
+  without one, the app offers to create it. Confirm Plan's **Linked from**
+  lists the first note and opens it.
 
 ### Verify the Accounts window
 
@@ -368,7 +434,10 @@ authoritative for fork issue status.
   **Feed Settings…** pauses updates, marks changed articles unread again, marks
   old new articles read, and filters new articles (#282), and sets the feed's
   own article order, which a Nextcloud News feed takes from the server (#288).
-- **Remaining work:** The M00 column navigation.
+  Keyboard shortcuts step through articles and feeds and act on the article
+  (#323); `newsnavigationtest` covers the stepping, and the shortcuts are kept
+  in `[News Shortcuts]`.
+- **Remaining work:** Marking read on scrolling past.
 - **Prerequisites:** A disposable profile, and the static feeds in `dev/feeds/`
   served with
   `python3 -m http.server 18090 --bind 127.0.0.1 --directory dev/feeds` (see
@@ -407,7 +476,12 @@ authoritative for fork issue status.
   source is chosen; **Keep Unread** and **Star** update the list and Starred;
   links and **Open in Browser** open the default browser; remote images stay
   blocked. Turn News off and confirm the window returns to Mail. Restart and
-  confirm read and starred state persist.
+  confirm read and starred state persist. With focus in News, press **N**,
+  **P**, **+**, **-**, **F**, and **D** and confirm each moves as described in
+  the user guide; **S** and **U** change the article, and **Space** scrolls a
+  long article and then moves to the next unread one. Change **Next Article**
+  in **More > Configure Shortcuts…**, restart, and confirm the new key works
+  and **N** in Mail still goes to the next message.
 
 ### Implement Activity-linked workspace integration
 

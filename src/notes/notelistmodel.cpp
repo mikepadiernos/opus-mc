@@ -5,6 +5,7 @@
 
 #include "notelistmodel.h"
 #include "notefiles.h"
+#include "notetags.h"
 
 #include <Akonadi/EntityTreeModel>
 #include <Akonadi/Item>
@@ -43,7 +44,28 @@ NoteListModel::~NoteListModel() = default;
 void NoteListModel::setSearchText(const QString &text)
 {
     mSearch = text.trimmed();
+    mKept = -1;
     invalidateFilter();
+}
+
+void NoteListModel::setTag(const QString &tag)
+{
+    if (mTag == tag) {
+        return;
+    }
+    mTag = tag;
+    mKept = -1;
+    invalidateFilter();
+}
+
+QString NoteListModel::tag() const
+{
+    return mTag;
+}
+
+void NoteListModel::keepVisible(qint64 id)
+{
+    mKept = id;
 }
 
 QVariant NoteListModel::data(const QModelIndex &index, int role) const
@@ -73,10 +95,16 @@ bool NoteListModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourcePar
     if (!item.isValid()) {
         return false;
     }
-    if (mSearch.isEmpty()) {
+    if (item.id() == mKept) {
         return true;
     }
     const QByteArray content = contentOf(item);
+    if (!mTag.isEmpty() && !NoteTags::matches(NoteTags::extract(QString::fromUtf8(content)), mTag)) {
+        return false;
+    }
+    if (mSearch.isEmpty()) {
+        return true;
+    }
     return OpusMC::Notes::titleOf(content, item.remoteId()).contains(mSearch, Qt::CaseInsensitive)
         || QString::fromUtf8(content).contains(mSearch, Qt::CaseInsensitive);
 }

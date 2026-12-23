@@ -8,7 +8,11 @@
 #include <KLocalizedString>
 
 #include <QIcon>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLocale>
+#include <QStandardPaths>
 
 #include <algorithm>
 
@@ -166,6 +170,94 @@ void OperationLog::clearFinished()
             endRemoveRows();
         }
     }
+}
+
+namespace
+{
+QString kindName(Operation::Kind kind)
+{
+    switch (kind) {
+    case Operation::Kind::Sync:
+        return u"sync"_s;
+    case Operation::Kind::Send:
+        return u"send"_s;
+    case Operation::Kind::Rule:
+        return u"rule"_s;
+    case Operation::Kind::Other:
+        break;
+    }
+    return u"other"_s;
+}
+
+Operation::Kind kindFromName(const QString &name)
+{
+    if (name == "sync"_L1) {
+        return Operation::Kind::Sync;
+    }
+    if (name == "send"_L1) {
+        return Operation::Kind::Send;
+    }
+    if (name == "rule"_L1) {
+        return Operation::Kind::Rule;
+    }
+    return Operation::Kind::Other;
+}
+}
+
+QString OperationLog::failuresPath()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/opus-mc/operation-failures.json"_s;
+}
+
+QByteArray OperationLog::saveFailures() const
+{
+    QJsonArray failures;
+    for (const Operation &operation : mOperations) {
+        if (operation.state != Operation::State::Failed) {
+            continue;
+        }
+        failures.append(QJsonObject{
+            {u"key"_s, operation.key},
+            {u"title"_s, operation.title},
+            {u"account"_s, operation.account},
+            {u"kind"_s, kindName(operation.kind)},
+            {u"error"_s, operation.status},
+            {u"started"_s, operation.started.toString(Qt::ISODateWithMs)},
+            {u"ended"_s, operation.ended.toString(Qt::ISODateWithMs)},
+        });
+    }
+    return QJsonDocument(QJsonObject{{u"version"_s, 1}, {u"failures"_s, failures}}).toJson(QJsonDocument::Compact);
+}
+
+int OperationLog::restoreFailures(const QByteArray &json)
+{
+    const QJsonArray entries = QJsonDocument::fromJson(json).object().value(u"failures"_s).toArray();
+    QList<Operation> restored;
+    for (const QJsonValue &value : entries) {
+        const QJsonObject entry = value.toObject();
+        Operation operation;
+        operation.key = entry.value(u"key"_s).toString();
+        operation.title = entry.value(u"title"_s).toString();
+        operation.account = entry.value(u"account"_s).toString();
+        operation.kind = kindFromName(entry.value(u"kind"_s).toString());
+        operation.state = Operation::State::Failed;
+        operation.status = entry.value(u"error"_s).toString();
+        operation.started = QDateTime::fromString(entry.value(u"started"_s).toString(), Qt::ISODateWithMs);
+        operation.ended = QDateTime::fromString(entry.value(u"ended"_s).toString(), Qt::ISODateWithMs);
+        if (operation.title.isEmpty() && operation.status.isEmpty()) {
+            continue;
+        }
+        restored.append(operation);
+    }
+    if (restored.isEmpty()) {
+        return 0;
+    }
+    const int first = int(mOperations.size());
+    beginInsertRows({}, first, first + int(restored.size()) - 1);
+    mOperations.append(restored);
+    endInsertRows();
+    Q_EMIT countsChanged();
+    return int(restored.size());
 }
 
 void OperationLog::trim()

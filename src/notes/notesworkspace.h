@@ -6,19 +6,25 @@
 #pragma once
 
 #include <Akonadi/AgentInstance>
+#include <Akonadi/Collection>
 #include <Akonadi/Item>
 
 #include <QTimer>
 #include <QWidget>
 
+class KDescendantsProxyModel;
 class KMessageWidget;
+class QAbstractItemModel;
+class QButtonGroup;
 class QLabel;
 class QLineEdit;
 class QListView;
+class QListWidget;
 class QModelIndex;
 class QPlainTextEdit;
 class QPushButton;
 class QTreeView;
+class QTreeWidget;
 
 namespace Akonadi
 {
@@ -30,6 +36,7 @@ namespace KMail
 {
 class FeatureRegistry;
 class NoteListModel;
+class NotePreview;
 
 /**
  * The Notes area of the main window (roadmap M05 item 3, #307), over the
@@ -40,6 +47,11 @@ class NoteListModel;
  * Everything goes through Akonadi, so it works offline. When another program
  * changed a note while it was typed in here, the folder service keeps this
  * text as a conflict copy beside it, and the editor shows the file's version.
+ *
+ * The tags written in the notes are listed under the folders with their
+ * counts (#327); choosing one lists the notes that carry it from every folder.
+ * Links such as [[Plan]] open the note they name, and the notes that link to
+ * the open one are listed below it (#329).
  */
 class NotesWorkspace final : public QWidget
 {
@@ -59,6 +71,13 @@ public:
     /** How long after the last key press a note is saved. */
     static constexpr int saveDelayMs = 1000;
 
+    /** How a note is shown: its Markdown source, formatted, or both side by side. */
+    enum class Mode {
+        Source,
+        Preview,
+        Split,
+    };
+
 protected:
     void hideEvent(QHideEvent *event) override;
 
@@ -66,21 +85,49 @@ private:
     void ensureResourceInstance();
     void chooseFolder();
     void newNote();
+    /** Creates a note with @p text in the chosen folder, and opens it once it is listed. */
+    void createNote(const QByteArray &text);
+    /** Opens the note @p id, in its folder when the list does not show it; returns whether it did. */
+    bool openNote(Akonadi::Item::Id id);
+    /** Opens the note a [[link]] names, or offers to create it. */
+    void openLink(const QString &target);
+    void updateBacklinks();
     void deleteNote();
     void showNote(const QModelIndex &index);
     void noteChanged(const Akonadi::Item &item);
     void save();
     void setStatus(const QString &text);
+    void setMode(Mode mode);
+    void updatePreview();
+    /** Asks the folder service where the notes are, for the preview's images. */
+    void readVaultPath();
     void showError(const QString &message);
+    /** Lists the tags of every note again, keeping the chosen one. */
+    void updateTags();
+    /** Lists the notes of every folder that carry @p tag. */
+    void showTag(const QString &tag);
+    /** Lists the chosen folder's notes again. */
+    void showFolderNotes();
 
     Akonadi::AgentInstance mInstance;
     Akonadi::Monitor *const mMonitor;
     Akonadi::EntityTreeModel *mEntities = nullptr;
     NoteListModel *mNotes = nullptr;
+    /** The chosen folder's notes, and every note, for the note list to show. */
+    QAbstractItemModel *mFolderNotes = nullptr;
+    KDescendantsProxyModel *mAllNotes = nullptr;
+    QTreeWidget *mTagView = nullptr;
+    QLabel *mBacklinksLabel = nullptr;
+    QListWidget *mBacklinks = nullptr;
+    QTimer mTagTimer;
     QTreeView *const mFolderView;
     QLineEdit *const mSearch;
     QListView *const mNoteView;
     QPlainTextEdit *const mEditor;
+    NotePreview *const mPreview;
+    QButtonGroup *const mModes;
+    QTimer mPreviewTimer;
+    QString mVaultPath;
     QLabel *const mStatus;
     QPushButton *const mNewButton;
     QPushButton *const mDeleteButton;

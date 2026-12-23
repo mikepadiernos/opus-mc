@@ -526,9 +526,11 @@ are planning estimates, not commitments:
      - [x] Offer Retry, Sign In, and Review Rule actions ([#291]).
      - [x] Keep unresolved failures across view changes; distinguish
            cancellation from rollback ([#291]): failures stay until dismissed,
-           and Canceled says work already done is kept.
-     - [ ] Provide the entry points used by the M07 status bar and Application
-           menu.
+           also across restarts ([#325]), and Canceled says work already done
+           is kept.
+     - [x] Provide the entry points used by the M07 status bar and Application
+           menu: **Activities** ([#291]) and the status bar's operations
+           item ([#320]).
   5. [ ] **Durable send and outbox recovery** (P1, L; [#15], [#87],
          [R15](philosophy/inspirations.md#r15-inspectable-mail-operations-and-delivery-recovery)):
          preserve drafts and attachments, and expose queued, sent, and failed
@@ -970,7 +972,10 @@ are planning estimates, not commitments:
      - [ ] Day, week, month, and agenda views first. The agenda is in the
            Calendar workspace ([#299]): calendars with show or hide, the next
            60 days grouped Today, Tomorrow, This Week, and Later, and the
-           chosen event's details; day, week, and month remain.
+           chosen event's details. The month view ([#318]) shows six weeks
+           with each day's events and lists the chosen day's events beside
+           it. The week view ([#337]) shows a week as a row of days; an
+           hour-by-hour grid and the day view remain.
      - [ ] Multiweek and year views next.
   4. [ ] **Add to Calendar from a message** (P2, S): carried from Plasma
          Impresario; verify the inherited plugin, and open this app's Calendar
@@ -988,12 +993,21 @@ are planning estimates, not commitments:
            rolls over at midnight.
   6. [ ] **Event editing** (P2, M): create, update, and delete events, showing
          the target calendar, reminders, and save errors.
-     - [ ] A keyboard-accessible dialog first.
+     - [x] A keyboard-accessible dialog first ([#309]): **New Event…**,
+           **Edit…**, and **Delete…** in the Calendar workspace, saved
+           through Akonadi's `IncidenceChanger`, offline first. One
+           occurrence of a repeating event can be changed or deleted on its
+           own ([#332]).
      - [ ] Inline creation and editing in the grid.
-     - [ ] Reminders, where the backend delivers them.
+     - [ ] Reminders, where the backend delivers them. One reminder per
+           event, before the start or on an all-day event's day, is set in
+           the dialog and shown by KDE's reminder service ([#334]); several
+           reminders and their kinds remain.
   7. [ ] **Recurrence, time zones, and conflicts** (P2, L; [#23]): define the
          behavior before implementation.
-     - [ ] Recurrence rules and exceptions.
+     - [ ] Recurrence rules and exceptions. Exceptions for one occurrence
+           and dates left out of a series came with [#332]; editing the
+           rules themselves remains.
      - [ ] Time zones and daylight-saving transitions.
      - [ ] Conflicts, offline changes, and recovery from unavailable services.
            An event changed here and on the server keeps both versions: the
@@ -1089,7 +1103,10 @@ are planning estimates, not commitments:
      - [ ] Offer write mail, copy address, and open in Contacts when enabled.
   6. [ ] **Contact editing** (P2, M; [#22]): create, update, and delete contacts
          using supported fields, write permissions, and explicit error
-         reporting.
+         reporting. The Contacts workspace ([#312]) creates, edits, and deletes
+         contacts and groups with KDE's contact editors, saved through Akonadi
+         and offered only where the address book allows it; duplicate handling
+         remains.
   7. [ ] **Contact presentation** (P3, S): offer supported sorting, visible
          fields, and useful source filters without inventing fields the selected
          address book cannot store.
@@ -1209,6 +1226,11 @@ are planning estimates, not commitments:
            **Mark All Read** for a feed, folder, or view.
      - [ ] Mark read on open, and optionally on scrolling past; keyboard
            navigation between articles and feeds, with remappable shortcuts.
+           Mark read on open came with [#168]. Keyboard navigation
+           ([#323]): next and previous article, unread article, and feed,
+           Read On with Space, and the article actions, changed with
+           **Configure Shortcuts…**; marking read on scrolling past
+           remains.
      - [x] First slice ([#168]): `KMail::NewsWorkspace` behind the
            `OPUS_MC_WITH_NEWS` build switch and the News feature flag (on once
            the feed resource is installed, since [#180]). All Unread, Starred,
@@ -1359,18 +1381,23 @@ are planning estimates, not commitments:
   3. [ ] **Note capture and Markdown editing** (P1, M; [#29]): create, edit, and
          delete notes with source, preview, and split modes. The Notes
          workspace ([#307]) creates, edits (Markdown source, saved by itself),
-         searches, and deletes notes in the folder; preview and split modes
-         remain.
+         searches, and deletes notes in the folder, with source, preview, and
+         split modes ([#314]).
      - [ ] CommonMark with Obsidian-style `[[wiki links]]`, `[[note#heading]]`,
-           and `![[embeds]]`.
+           and `![[embeds]]`. Links open their note and embedded images show
+           in the preview ([#329]); jumping to the heading and embedding a
+           note's text remain.
      - [ ] Images and attachments as vault files, following the remote-content
            setting.
   4. [ ] **Save as Note from a message** (P2, S): carried from Plasma
          Impresario; off by default and explained when no vault is chosen. The
          note links back to the message.
   5. [ ] **Tags and filtering** (P2, M; [#30]): tags from the notes themselves.
-     - [ ] Inline `#tags`, nested `#project/opus`, and `tags:` in front matter.
+     - [x] Inline `#tags`, nested `#project/opus`, and `tags:` in front matter
+           ([#327]).
      - [ ] A tag pane with counts, and rename across notes after a preview.
+           The **Tags** list with counts, which filters notes across folders,
+           came with [#327]; renaming remains.
      - [ ] Filters by tags (all or any), category, linked items, open tasks,
            favorites, and date, combined with search; saved filters as pinned
            views.
@@ -1380,7 +1407,9 @@ are planning estimates, not commitments:
   6. [ ] **Backlinks and relationship view** (P2, M; [#30]): a backlinks panel
          with incoming and outgoing links and unresolved links that can create
          notes, link updates on rename, and an optional graph matching
-         opus-fm's.
+         opus-fm's. **Linked from** lists incoming links, and an unresolved
+         link offers to create its note ([#329]); outgoing links, updates on
+         rename, and the graph remain.
   7. [ ] **Storage and sync state** (P2, M; [#32]): identify local or synced
          storage, surface sync and conflict state, and recover without losing
          edits.
@@ -1657,9 +1686,11 @@ are planning estimates, not commitments:
   9. [ ] **Status bar** (P2, M;
          [status bar](philosophy/design.md#status-bar-proposed)): show each item
          only while it applies.
-     - [ ] Connection state and background-account alerts.
+     - [ ] Connection state and background-account alerts. **Offline** and
+           **No network**, and the count of changes waiting to sync, are in
+           the status bar ([#320]); background-account alerts remain.
      - [ ] Operations, Outbox, and Sign In buttons backed by the M01 operations
-           center.
+           center. Operations and Outbox are in ([#320]); Sign In remains.
      - [ ] Per-account sync progress and last successful sync.
      - [ ] Pending keys of a multi-key sequence.
   10. [ ] **Vim-style key hints and remapping** (P2, M): M00's column navigation
@@ -2254,6 +2285,18 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#303]: https://github.com/mikepadiernos/opus-mc/issues/303
 [#305]: https://github.com/mikepadiernos/opus-mc/issues/305
 [#307]: https://github.com/mikepadiernos/opus-mc/issues/307
+[#309]: https://github.com/mikepadiernos/opus-mc/issues/309
+[#323]: https://github.com/mikepadiernos/opus-mc/issues/323
+[#325]: https://github.com/mikepadiernos/opus-mc/issues/325
+[#327]: https://github.com/mikepadiernos/opus-mc/issues/327
+[#329]: https://github.com/mikepadiernos/opus-mc/issues/329
+[#332]: https://github.com/mikepadiernos/opus-mc/issues/332
+[#334]: https://github.com/mikepadiernos/opus-mc/issues/334
+[#337]: https://github.com/mikepadiernos/opus-mc/issues/337
+[#312]: https://github.com/mikepadiernos/opus-mc/issues/312
+[#314]: https://github.com/mikepadiernos/opus-mc/issues/314
+[#318]: https://github.com/mikepadiernos/opus-mc/issues/318
+[#320]: https://github.com/mikepadiernos/opus-mc/issues/320
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45

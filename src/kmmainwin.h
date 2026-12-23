@@ -11,6 +11,7 @@
 
 #include <kxmlguiwindow.h>
 
+#include <QByteArray>
 #include <QPointer>
 
 class KMMainWidget;
@@ -25,6 +26,7 @@ class OperationLog;
 class OperationsWindow;
 class FeatureRegistry;
 class FeatureWorkspaceStack;
+class StatusIndicators;
 class MainToolBarActions;
 }
 namespace KPIM
@@ -74,6 +76,8 @@ private:
     KMAIL_NO_EXPORT void setupMainToolBarActions();
     KMAIL_NO_EXPORT void showAccountsWindow();
     KMAIL_NO_EXPORT void showOperationsWindow();
+    KMAIL_NO_EXPORT void setupStatusIndicators();
+    KMAIL_NO_EXPORT void showOutbox();
     KMAIL_NO_EXPORT void slotShortcutSaved();
     KMAIL_NO_EXPORT void slotFullScreen(bool t);
     KPIM::ProgressStatusBarWidget *mProgressBar = nullptr;
@@ -89,5 +93,8 @@ private:
     KMail::OperationLog *mOperationLog = nullptr;
     QPointer<KMail::OperationsWindow> mOperationsWindow;
     int mActiveOperationCount = 0;
+    KMail::StatusIndicators *mStatusIndicators = nullptr;
+    /** The failed operations as last saved, so unchanged ones are not written again. */
+    QByteArray mSavedOperationFailures;
     bool mReallyClose = false;
 };
