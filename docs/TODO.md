@@ -210,8 +210,8 @@ authoritative for fork issue status.
   filters actions that drive the field's own buttons, which are taken out of
   the field; `searchfieldactionstest` runs against the real search row with
   messagelib 24.12 and 26.12.
-- **Remaining work:** Toolbars in other columns; saved-filter tabs (**Save as
-  Tab**, rename, reorder, close); the Classic placement.
+- **Remaining work:** Toolbars in other columns; colors and per-folder active
+  filter tabs; the Classic placement.
 - **Verify:** In a Plasma session, confirm the Search toolbar sits above the
   message list with the search field, typing filters the list, Escape leaves the
   field, and Alt+Q focuses it. Open a second tab and confirm the field follows
@@ -236,7 +236,10 @@ authoritative for fork issue status.
   and **Show Status Filters Toolbar** is disabled; choose **Unread**,
   **Flagged**, and **All**, and confirm the list filters and the menu's filters
   follow; turn the tabs off and confirm the toolbar is back and the filter
-  stayed.
+  stayed. Type a search, check **Unread**, and choose **Save Current Filter as
+  Tab…**; choose **All** and then the new tab, and confirm the search and
+  filter come back. Rename and close it, drag **Flagged** before **All** and
+  confirm **All** stays first, restart, and confirm the tabs are kept.
 
 ### Verify column navigation
 
