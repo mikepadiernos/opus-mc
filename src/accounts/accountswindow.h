@@ -25,6 +25,10 @@ class AccountColors;
 class AccountListModel;
 struct AccountRecord;
 class FeatureRegistry;
+namespace NextcloudSignIn
+{
+struct Credentials;
+}
 
 /**
  * The Accounts window (#57): every account Opus MC keeps on this computer,
@@ -67,8 +71,18 @@ private:
     void openSettings(const Akonadi::AgentInstance &instance);
     void addOtherAccount();
     void removeCurrentAccount();
-    /** Asks for a Nextcloud News account, then creates the resource and hands the account to it. */
-    void addNextcloudNewsAccount();
+    /**
+     * Signs in to a Nextcloud server once, then sets up each service the user
+     * chose (#374): one DAV account for Calendar, Tasks, and Contacts, and a
+     * News account, reusing one that already syncs the same user and server.
+     */
+    void addNextcloudAccount();
+    /** Creates a DAV account for @p credentials' server, after storing the app password where the DAV resource reads it. */
+    void addNextcloudDavAccount(const NextcloudSignIn::Credentials &credentials, bool calendar, bool contacts);
+    /** Hands the new DAV account @p identifier its server and user, retrying while it starts, then syncs it. */
+    void configureNextcloudDav(const QString &identifier, const QString &name, const QString &user, const QStringList &remoteUrls, int attempt);
+    /** Creates the Nextcloud News resource and hands the account to it. */
+    void createNextcloudNewsAccount(const QUrl &server, const QString &user, const QString &password);
     void editNextcloudNewsAccount(const Akonadi::AgentInstance &instance);
     /** Calls the resource's configureAccount, retrying while a new resource starts. */
     void sendNextcloudNewsAccount(const QString &identifier, const QUrl &server, const QString &user, const QString &password, int attempt);

@@ -11,6 +11,8 @@
 #include "changejournal.h"
 #include "conflictreport.h"
 #include "features/featureregistry.h"
+#include "nextcloudaccountdialog.h"
+#include "nextcloudsignin.h"
 #if OPUS_MC_WITH_NEWS
 #include "news/nextcloudnewsaccountdialog.h"
 #endif
@@ -53,6 +55,10 @@
 #include <QVBoxLayout>
 #include <QWindow>
 
+#include <memory>
+
+#include <qt6keychain/keychain.h>
+
 using namespace Qt::Literals::StringLiterals;
 using namespace KMail;
 
@@ -82,6 +88,24 @@ QDBusPendingCall callDavSettings(const QString &identifier, const QString &metho
     message.setArguments(arguments);
     return QDBusConnection::sessionBus().asyncCall(message);
 }
+
+/** Returns whether the Nextcloud News resource is installed and built in. */
+bool nextcloudNewsInstalled()
+{
+#if OPUS_MC_WITH_NEWS
+    return Akonadi::AgentManager::self()->type(QString(nextcloudNewsResourceType)).isValid();
+#else
+    return false;
+#endif
+}
+
+#if OPUS_MC_WITH_NEWS
+/** Returns @p server as written in settings, without a trailing slash, for comparing. */
+QUrl comparableServer(const QUrl &server)
+{
+    return server.adjusted(QUrl::StripTrailingSlash | QUrl::NormalizePathSegments);
+}
+#endif
 } // namespace
 
 AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors, QWidget *parent)
@@ -162,14 +186,14 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     addButton->setPopupMode(QToolButton::InstantPopup);
     auto addMenu = new QMenu(addButton);
     addMenu->addAction(QIcon::fromTheme(u"mail-message-new-symbolic"_s), i18nc("@action:inmenu", "Mail Account…"), this, &AccountsWindow::mailAccountRequested);
-#if OPUS_MC_WITH_NEWS
-    if (Akonadi::AgentManager::self()->type(QString(nextcloudNewsResourceType)).isValid()) {
-        addMenu->addAction(QIcon::fromTheme(u"application-rss+xml-symbolic"_s),
-                           i18nc("@action:inmenu", "Nextcloud News Account…"),
-                           this,
-                           &AccountsWindow::addNextcloudNewsAccount);
+    // One sign-in for every Nextcloud service this installation can sync.
+    if (Akonadi::AgentManager::self()->type(QString(davResourceType)).isValid() || nextcloudNewsInstalled()) {
+        auto nextcloud = addMenu->addAction(QIcon::fromTheme(u"internet-services-symbolic"_s),
+                                            i18nc("@action:inmenu", "Nextcloud Account…"),
+                                            this,
+                                            &AccountsWindow::addNextcloudAccount);
+        nextcloud->setObjectName(u"addNextcloudAccount"_s);
     }
-#endif
     addMenu->addAction(QIcon::fromTheme(u"list-add-symbolic"_s), i18nc("@action:inmenu", "Other Account…"), this, &AccountsWindow::addOtherAccount);
     addButton->setMenu(addMenu);
 
@@ -569,19 +593,149 @@ void AccountsWindow::addOtherAccount()
     create->start();
 }
 
-#if OPUS_MC_WITH_NEWS
-void AccountsWindow::addNextcloudNewsAccount()
+void AccountsWindow::addNextcloudAccount()
 {
-    QPointer<NextcloudNewsAccountDialog> dialog = new NextcloudNewsAccountDialog(this);
+    const bool davInstalled = Akonadi::AgentManager::self()->type(QString(davResourceType)).isValid();
+    QPointer<NextcloudAccountDialog> dialog = new NextcloudAccountDialog(this);
+    const QString missing = i18nc("@info a Nextcloud service", "Needs a part of Opus MC that is not installed");
+    if (!davInstalled) {
+        dialog->setUnavailable(NextcloudSignIn::Service::CalendarAndTasks, missing);
+        dialog->setUnavailable(NextcloudSignIn::Service::Contacts, missing);
+    }
+    if (!nextcloudNewsInstalled()) {
+        dialog->setUnavailable(NextcloudSignIn::Service::News, missing);
+    }
     if (dialog->exec() != QDialog::Accepted || !dialog) {
         delete dialog;
         return;
     }
-    const QUrl server = dialog->server();
-    const QString user = dialog->user();
-    const QString password = dialog->appPassword();
+    const NextcloudSignIn::Credentials credentials = dialog->credentials();
+    const QSet<NextcloudSignIn::Service> chosen = dialog->chosenServices();
     delete dialog;
 
+    const bool calendar = chosen.contains(NextcloudSignIn::Service::CalendarAndTasks);
+    const bool contacts = chosen.contains(NextcloudSignIn::Service::Contacts);
+    if (calendar || contacts) {
+        addNextcloudDavAccount(credentials, calendar, contacts);
+    }
+#if OPUS_MC_WITH_NEWS
+    if (chosen.contains(NextcloudSignIn::Service::News)) {
+        // A News account for the same user and server takes the new app password instead of a second copy.
+        const Akonadi::AgentInstance::List instances = Akonadi::AgentManager::self()->instances();
+        for (const Akonadi::AgentInstance &instance : instances) {
+            if (instance.type().identifier() != nextcloudNewsResourceType) {
+                continue;
+            }
+            const KConfig settings(Akonadi::ServerManager::addNamespace(instance.identifier()) + u"rc"_s, KConfig::SimpleConfig);
+            const KConfigGroup general(&settings, u"General"_s);
+            if (comparableServer(QUrl(general.readEntry("ServerUrl", QString()))) == comparableServer(credentials.server)
+                && general.readEntry("UserName", QString()) == credentials.user) {
+                sendNextcloudNewsAccount(instance.identifier(), credentials.server, credentials.user, credentials.appPassword, 0);
+                return;
+            }
+        }
+        createNextcloudNewsAccount(credentials.server, credentials.user, credentials.appPassword);
+    }
+#endif
+}
+
+void AccountsWindow::addNextcloudDavAccount(const NextcloudSignIn::Credentials &credentials, bool calendar, bool contacts)
+{
+    // The DAV resource reads passwords only from the system keychain, one per protocol.
+    const QString url = NextcloudSignIn::davUrl(credentials.server);
+    QStringList protocols;
+    if (calendar) {
+        protocols.append(u"CalDav"_s);
+    }
+    if (contacts) {
+        protocols.append(u"CardDav"_s);
+    }
+    auto remaining = std::make_shared<int>(protocols.size());
+    auto failed = std::make_shared<bool>(false);
+    for (const QString &protocol : std::as_const(protocols)) {
+        auto job = new QKeychain::WritePasswordJob(u"Passwords"_s, this);
+        job->setKey(NextcloudSignIn::davPasswordKey(url, protocol, credentials.user));
+        job->setTextData(credentials.appPassword);
+        connect(job, &QKeychain::Job::finished, this, [this, credentials, calendar, contacts, remaining, failed](QKeychain::Job *finished) {
+            if (*failed) {
+                return;
+            }
+            if (finished->error() != QKeychain::NoError) {
+                *failed = true;
+                KMessageBox::error(this,
+                                   i18nc("@info %1 is the error message",
+                                         "The Nextcloud password could not be stored in the system keychain, so the calendar and contacts account "
+                                         "was not added: %1",
+                                         finished->errorString()),
+                                   i18nc("@title:window", "Cannot Add the Account"));
+                return;
+            }
+            if (--*remaining > 0) {
+                return;
+            }
+            auto create = new Akonadi::AgentInstanceCreateJob(QString(davResourceType), this);
+            connect(create, &KJob::result, this, [this, create, credentials, calendar, contacts]() {
+                if (create->error()) {
+                    KMessageBox::error(this, create->errorString(), i18nc("@title:window", "Cannot Add the Account"));
+                    return;
+                }
+                Akonadi::AgentInstance instance = create->instance();
+                const QString name =
+                    i18nc("@item account name, %1 is the user and %2 the server", "Nextcloud (%1 on %2)", credentials.user, credentials.server.host());
+                instance.setName(name);
+                configureNextcloudDav(instance.identifier(),
+                                      name,
+                                      credentials.user,
+                                      NextcloudSignIn::davRemoteUrls(credentials.server, credentials.user, calendar, contacts),
+                                      0);
+            });
+            create->start();
+        });
+        job->start();
+    }
+}
+
+void AccountsWindow::configureNextcloudDav(const QString &identifier, const QString &name, const QString &user, const QStringList &remoteUrls, int attempt)
+{
+    auto first = new QDBusPendingCallWatcher(callDavSettings(identifier, u"setDisplayName"_s, {name}), this);
+    connect(first, &QDBusPendingCallWatcher::finished, this, [=, this](QDBusPendingCallWatcher *call) {
+        call->deleteLater();
+        if (call->isError()) {
+            // A new resource may still be starting.
+            if (attempt < 20) {
+                QTimer::singleShot(500, this, [=, this]() {
+                    configureNextcloudDav(identifier, name, user, remoteUrls, attempt + 1);
+                });
+                return;
+            }
+            KMessageBox::error(this,
+                               i18nc("@info %1 is the error message", "The Nextcloud account could not be set up: %1", call->error().message()),
+                               i18nc("@title:window", "Cannot Set Up the Account"));
+            return;
+        }
+        // The calls arrive in order; every event stays offline (#252).
+        (void)callDavSettings(identifier, u"setDefaultUsername"_s, {user});
+        (void)callDavSettings(identifier, u"setRemoteUrls"_s, {remoteUrls});
+        (void)callDavSettings(identifier, u"setLimitSyncRange"_s, {false});
+        auto saved = new QDBusPendingCallWatcher(callDavSettings(identifier, u"save"_s), this);
+        connect(saved, &QDBusPendingCallWatcher::finished, this, [this, identifier](QDBusPendingCallWatcher *saveCall) {
+            saveCall->deleteLater();
+            if (saveCall->isError()) {
+                KMessageBox::error(this,
+                                   i18nc("@info %1 is the error message", "The Nextcloud account could not be set up: %1", saveCall->error().message()),
+                                   i18nc("@title:window", "Cannot Set Up the Account"));
+                return;
+            }
+            Akonadi::AgentInstance instance = Akonadi::AgentManager::self()->instance(identifier);
+            instance.reconfigure();
+            instance.synchronize();
+        });
+    });
+}
+
+#if OPUS_MC_WITH_NEWS
+void AccountsWindow::createNextcloudNewsAccount(const QUrl &server, const QString &user, const QString &password)
+{
     auto create = new Akonadi::AgentInstanceCreateJob(QString(nextcloudNewsResourceType), this);
     connect(create, &KJob::result, this, [this, create, server, user, password]() {
         if (create->error()) {
