@@ -69,6 +69,7 @@ class WebHitTestResult;
 namespace KMail
 {
 class AccountColors;
+class ColumnNavigator;
 class FolderAccordion;
 class SearchWindowDialog;
 class VacationScriptIndicatorWidget;
@@ -607,6 +608,7 @@ private:
     MailCommon::FavoriteCollectionWidget *mFavoriteCollectionsView = nullptr;
     Akonadi::FavoriteCollectionsModel *mFavoritesModel = nullptr;
     KMReaderWin *mMsgView = nullptr;
+    KMail::ColumnNavigator *mColumnNavigator = nullptr;
     QSplitter *mSplitter1 = nullptr;
     QSplitter *mSplitter2 = nullptr;
     QSplitter *mFolderViewSplitter = nullptr;

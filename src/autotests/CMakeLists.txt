@@ -361,6 +361,20 @@ add_test(NAME accountlistmodeltest COMMAND accountlistmodeltest)
 ecm_mark_as_test(accountlistmodeltest)
 
 add_executable(
+    columnnavigatortest
+    columnnavigatortest.cpp
+    ../widgets/columnnavigator.cpp
+    ../widgets/columnnavigator.h
+)
+target_link_libraries(
+    columnnavigatortest
+    Qt::Test
+    Qt::Widgets
+)
+add_test(NAME columnnavigatortest COMMAND columnnavigatortest)
+ecm_mark_as_test(columnnavigatortest)
+
+add_executable(
     operationlogtest
     operationlogtest.cpp
     ../operations/operationlog.cpp

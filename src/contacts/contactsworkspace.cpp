@@ -4,6 +4,7 @@
 */
 
 #include "contactsworkspace.h"
+#include "widgets/columnnavigator.h"
 
 #include <Akonadi/CollectionFetchScope>
 #include <Akonadi/ContactGroupViewer>
@@ -114,6 +115,20 @@ ContactsWorkspace::ContactsWorkspace(QWidget *parent)
     auto layout = new QVBoxLayout(this);
     layout->setContentsMargins({});
     layout->addWidget(splitter);
+
+    // Address books > contacts > viewer, for Left and Right (roadmap M00 item 7).
+    auto navigator = new KMail::ColumnNavigator(this);
+    navigator->setColumns({
+        {mAddressBookView, {}},
+        {listColumn,
+         [this]() {
+             mContactView->setFocus(Qt::OtherFocusReason);
+         }},
+        {mViewerStack,
+         [this]() {
+             mViewerStack->currentWidget()->setFocus(Qt::OtherFocusReason);
+         }},
+    });
 }
 
 ContactsWorkspace::~ContactsWorkspace() = default;

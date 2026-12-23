@@ -20,6 +20,7 @@
 #include "searchdialog/searchwindowdialog.h"
 #include "util.h"
 #include "widgets/areashortcuts.h"
+#include "widgets/columnnavigator.h"
 #include "widgets/iconnormalizer.h"
 #include "widgets/maintoolbaractions.h"
 #include "widgets/messagelistselection.h"
@@ -1324,6 +1325,28 @@ void KMMainWidget::createWidgets()
             &KMMainWidget::slotCollectionChanged);
 
     connect(kmkernel->folderCollectionMonitor(), &Monitor::collectionStatisticsChanged, this, &KMMainWidget::slotCollectionStatisticsChanged);
+
+    // Folders > messages > preview, for Left and Right (roadmap M00 item 7).
+    if (!mColumnNavigator) {
+        mColumnNavigator = new KMail::ColumnNavigator(this);
+        KMail::ColumnNavigator::setLetterKeys(KMKernel::self()->config()->group(u"Navigation"_s).readEntry("LetterKeys", false));
+    }
+    QList<KMail::ColumnNavigator::Column> columns{
+        {mFolderTreeWidget,
+         [this]() {
+             mFolderTreeWidget->folderTreeView()->setFocus(Qt::OtherFocusReason);
+         }},
+        {mMessagePane,
+         [this]() {
+             mMessagePane->focusView();
+         }},
+    };
+    if (mMsgView) {
+        columns.append(KMail::ColumnNavigator::Column{mMsgView, [this]() {
+                                                          mMsgView->viewer()->setFocus(Qt::OtherFocusReason);
+                                                      }});
+    }
+    mColumnNavigator->setColumns(columns);
 }
 
 void KMMainWidget::updateMoveAction(const Akonadi::CollectionStatistics &statistic)
@@ -3804,6 +3827,20 @@ void KMMainWidget::setupActions()
         actionCollection()->addAction(u"jump_to_folder"_s, action);
         connect(action, &QAction::triggered, this, &KMMainWidget::slotJumpToFolder);
         actionCollection()->setDefaultShortcut(action, QKeySequence(Qt::Key_J));
+    }
+    {
+        // h, j, k, and l move between and within the columns, as Left, Down, Up, and Right do.
+        // Off by default: they replace single-key shortcuts such as J while a list has focus.
+        auto action = new KToggleAction(i18nc("@action", "Vim-Style Navigation Keys"), this);
+        action->setToolTip(i18nc("@info:tooltip", "Use h, j, k, and l like the arrow keys in folder and message lists"));
+        action->setChecked(KMKernel::self()->config()->group(u"Navigation"_s).readEntry("LetterKeys", false));
+        actionCollection()->addAction(u"opus_letter_navigation"_s, action);
+        connect(action, &QAction::toggled, this, [this](bool enabled) {
+            KConfigGroup group = KMKernel::self()->config()->group(u"Navigation"_s);
+            group.writeEntry("LetterKeys", enabled);
+            group.sync();
+            KMail::ColumnNavigator::setLetterKeys(enabled);
+        });
     }
     // Folder roles of the current folder's account (docs/philosophy/design.md, "Folder roles and navigation").
     for (const KMail::FolderRoles::Role role : KMail::FolderRoles::allRoles()) {
