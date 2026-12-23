@@ -419,6 +419,10 @@ account can be another source; adding one from the app is planned (see
 - **Organize:** the feed tree's context menu adds folders, renames, moves, and
   deletes feeds, marks a feed or folder read, updates it, and changes a feed's
   **Credentials…**. **Pin to Top** lists a feed under All Unread and Starred.
+  **Feed Settings…** pauses a feed's updates, marks changed articles unread
+  again, marks new articles older than a number of days read, and sets filter
+  words: new articles that contain one arrive read and are shown in italics as
+  filtered. These apply to the next updates.
   **Mark All Read** above the article list marks the list read.
 - **View:** **View** above the article list chooses **Default Rows**, with a
   short preview, or **Compact Rows**, **Newest First** or **Oldest First**, and
