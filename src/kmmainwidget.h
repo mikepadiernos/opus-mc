@@ -667,7 +667,7 @@ private:
     CollectionPane *mMessagePane = nullptr;
     /** The message list with the toolbars above and below it (#237). */
     QPointer<QWidget> mMessageListColumn;
-    QPointer<KMail::StatusFiltersToolBar> mStatusFiltersToolBar;
+    QPointer<KMail::MessageListToolBar> mStatusFiltersToolBar;
     KMail::StatusFilterActions *mStatusFilters = nullptr;
     KMail::SearchFieldActions *mSearchFieldActions = nullptr;
     QPointer<KMail::MessageListToolBar> mSearchToolBar;
