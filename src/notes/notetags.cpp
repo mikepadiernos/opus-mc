@@ -23,7 +23,7 @@ bool isTagCharacter(QChar c)
 }
 
 /** Cleans @p tag up, or returns an empty string when it is not a tag. */
-QString cleaned(QString tag)
+QString cleanedTag(QString tag)
 {
     tag = tag.trimmed();
     while (tag.startsWith(u'#')) {
@@ -79,7 +79,7 @@ QStringList extract(const QString &markdown)
     QStringList tags;
     QSet<QString> seen;
     const auto add = [&tags, &seen](const QString &candidate) {
-        const QString tag = cleaned(candidate);
+        const QString tag = cleanedTag(candidate);
         if (!tag.isEmpty() && !seen.contains(tag.toLower())) {
             seen.insert(tag.toLower());
             tags.append(tag);
@@ -148,9 +148,93 @@ QStringList extract(const QString &markdown)
     return tags;
 }
 
+QString cleaned(const QString &tag)
+{
+    return cleanedTag(tag);
+}
+
+QString renamed(const QString &markdown, const QString &from, const QString &to)
+{
+    const QString oldTag = cleanedTag(from);
+    const QString newTag = cleanedTag(to);
+    if (oldTag.isEmpty() || newTag.isEmpty() || oldTag == newTag) {
+        return markdown;
+    }
+    const QString escaped = QRegularExpression::escape(oldTag);
+    // The tag itself or one nested below it, and not a longer tag that starts the same way.
+    const QRegularExpression inlineTag(u"(?:^|(?<=\\s))#"_s + escaped + u"(?=/|[^\\p{L}\\p{N}_\\-/]|$)"_s,
+                                       QRegularExpression::CaseInsensitiveOption | QRegularExpression::UseUnicodePropertiesOption);
+    const QRegularExpression frontMatterTag(u"(?<=^|[\\s,\\[\\]'\"#])"_s + escaped + u"(?=/|$|[\\s,\\[\\]'\"])"_s,
+                                            QRegularExpression::CaseInsensitiveOption | QRegularExpression::UseUnicodePropertiesOption);
+    static const QRegularExpression key(u"^(tags?\\s*:)(.*)$"_s, QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression listItem(u"^(\\s*-\\s+)(.*)$"_s);
+    static const QRegularExpression inlineCode(u"`[^`]*`"_s);
+
+    QStringList lines = markdown.split(u'\n');
+    qsizetype first = 0;
+    if (!lines.isEmpty() && lines.constFirst().trimmed() == "---"_L1) {
+        qsizetype end = 1;
+        while (end < lines.size() && lines.at(end).trimmed() != "---"_L1 && lines.at(end).trimmed() != "..."_L1) {
+            ++end;
+        }
+        if (end < lines.size()) {
+            for (qsizetype i = 1; i < end; ++i) {
+                const QRegularExpressionMatch match = key.match(lines.at(i));
+                if (!match.hasMatch()) {
+                    continue;
+                }
+                QString value = match.captured(2);
+                value.replace(frontMatterTag, newTag);
+                lines[i] = match.captured(1) + value;
+                // A YAML list on the lines that follow.
+                while (i + 1 < end) {
+                    const QRegularExpressionMatch item = listItem.match(lines.at(i + 1));
+                    if (!item.hasMatch()) {
+                        break;
+                    }
+                    QString entry = item.captured(2);
+                    entry.replace(frontMatterTag, newTag);
+                    lines[i + 1] = item.captured(1) + entry;
+                    ++i;
+                }
+            }
+            first = end + 1;
+        }
+    }
+
+    QString fence;
+    for (qsizetype i = first; i < lines.size(); ++i) {
+        const QString trimmed = lines.at(i).trimmed();
+        if (trimmed.startsWith("```"_L1) || trimmed.startsWith("~~~"_L1)) {
+            const QString marker = trimmed.left(3);
+            if (fence.isEmpty()) {
+                fence = marker;
+            } else if (marker == fence) {
+                fence.clear();
+            }
+            continue;
+        }
+        if (!fence.isEmpty()) {
+            continue;
+        }
+        // Outside inline code only.
+        const QString line = lines.at(i);
+        QString result;
+        qsizetype position = 0;
+        for (auto it = inlineCode.globalMatch(line); it.hasNext();) {
+            const QRegularExpressionMatch code = it.next();
+            result += line.mid(position, code.capturedStart() - position).replace(inlineTag, u'#' + newTag) + code.captured();
+            position = code.capturedEnd();
+        }
+        result += line.mid(position).replace(inlineTag, u'#' + newTag);
+        lines[i] = result;
+    }
+    return lines.join(u'\n');
+}
+
 bool matches(const QStringList &tags, const QString &tag)
 {
-    const QString wanted = cleaned(tag);
+    const QString wanted = cleanedTag(tag);
     if (wanted.isEmpty()) {
         return false;
     }

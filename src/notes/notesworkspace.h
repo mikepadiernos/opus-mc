@@ -111,6 +111,8 @@ private:
     void showTag(const QString &tag);
     /** Lists the chosen folder's notes again. */
     void showFolderNotes();
+    /** Renames @p tag in every note that carries it, after showing which (#361). */
+    void renameTag(const QString &tag);
 
     Akonadi::AgentInstance mInstance;
     Akonadi::Monitor *const mMonitor;

@@ -247,6 +247,8 @@ authoritative for fork issue status.
   (#337) shows `MonthModel`'s one-week span, also in `monthmodeltest`.
   **Join** (#357) finds meeting links with `KMail::MeetingLinks`, covered by
   `meetinglinkstest`.
+  `KMail::SourceLabelModel` marks read-only calendars and task lists and
+  names their accounts (#359), covered by `sourcelabelmodeltest`.
   `KMail::RecurrenceEdit` changes one occurrence of a repeating event (#332),
   as an exception or a date left out; `recurrenceedittest` covers it.
   `KMail::EventReminders` reads and sets an event's reminder (#334), covered
@@ -269,6 +271,8 @@ authoritative for fork issue status.
   **Next Week** and Page Down move a week, and a restart keeps **Week**. Add
   an event whose place is a Nextcloud Talk link and confirm **Join** opens
   the call; an event with an ordinary web link shows no **Join**.
+  Subscribe to a read-only calendar on the server and confirm it reads
+  "(read-only)" and its tooltip names the account.
   For a daily event in the DAV calendar, edit one occurrence with **This
   Occurrence**, move it an hour, and confirm only that day moves, here and on
   the server; delete another day's with **This Occurrence** and confirm only
@@ -322,7 +326,8 @@ authoritative for fork issue status.
   notes (#329) come from `KMail::NoteLinks`, covered by `notelinkstest`; the
   preview turns them into `note:` links, and **Linked from** lists backlinks.
   **Today** (#353) opens or starts the day's note with `KMail::NoteJournal`,
-  covered by `notejournaltest`.
+  covered by `notejournaltest`. **Rename Tag…** (#361) rewrites tags with
+  `NoteTags::renamed`, covered by `notetagstest`.
 - **Verify:** In a Plasma session, choose **Notes**, add a note, type, and
   confirm the file appears in the documents folder's Notes with the text. Edit
   a note in another editor while the app runs and confirm the change appears;
@@ -337,7 +342,9 @@ authoritative for fork issue status.
   without one, the app offers to create it. Confirm Plan's **Linked from**
   lists the first note and opens it. Choose **Today** twice and confirm the
   second opens the note the first started, in Journal when that folder
-  exists.
+  exists. Rename `project` to `work` from the Tags list and confirm the
+  preview lists both notes, the files change on disk, and `project/opus`
+  became `work/opus`.
 
 ### Verify the Accounts window
 

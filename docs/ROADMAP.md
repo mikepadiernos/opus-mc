@@ -972,6 +972,9 @@ are planning estimates, not commitments:
      - [ ] Use the M00 accordion component: Today, Upcoming, and Invitations as
            pinned views, sources as sections, and calendars as rows with their
            own color and a show or hide checkbox.
+     - [x] Ownership and permissions ([#359]): calendars and task lists are
+           listed under their accounts, read-only ones say so, and each one's
+           tooltip names its account.
   3. [ ] **Read-only views** (P1, M; [#7]): navigate with clear ownership and
          configurable event detail; overlapping events stay readable.
      - [ ] Day, week, month, and agenda views first. The agenda is in the
@@ -1406,9 +1409,9 @@ are planning estimates, not commitments:
   5. [ ] **Tags and filtering** (P2, M; [#30]): tags from the notes themselves.
      - [x] Inline `#tags`, nested `#project/opus`, and `tags:` in front matter
            ([#327]).
-     - [ ] A tag pane with counts, and rename across notes after a preview.
+     - [x] A tag pane with counts, and rename across notes after a preview.
            The **Tags** list with counts, which filters notes across folders,
-           came with [#327]; renaming remains.
+           came with [#327]; **Rename Tag…** with [#361].
      - [ ] Filters by tags (all or any), category, linked items, open tasks,
            favorites, and date, combined with search; saved filters as pinned
            views.
@@ -1728,6 +1731,12 @@ are planning estimates, not commitments:
           [R27](philosophy/inspirations.md#r27-command-discovery-follow-up-and-snooze)):
           list the actions valid in the current context by name with their
           shortcuts, complementing menus and the Keyboard Shortcuts window.
+      - [x] Inherited ([#363]): the main window is a `KXmlGuiWindow` that
+            calls `createGUI()`, so KDE Frameworks' `KCommandBar` lists its
+            actions with their shortcuts under **Help > Find Action…**
+            (Ctrl+Alt+I).
+      - [ ] List the area workspaces' own actions, such as News' shortcuts,
+            which are kept in their own collections.
   12. [ ] **Window regions and arrangements** (P2, L;
           [window regions](philosophy/design.md#window-regions-and-layouts-proposed)):
           configure navigation, message list, reader, and optional panels; save
@@ -2315,6 +2324,8 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#329]: https://github.com/mikepadiernos/opus-mc/issues/329
 [#353]: https://github.com/mikepadiernos/opus-mc/issues/353
 [#355]: https://github.com/mikepadiernos/opus-mc/issues/355
+[#361]: https://github.com/mikepadiernos/opus-mc/issues/361
+[#363]: https://github.com/mikepadiernos/opus-mc/issues/363
 [#332]: https://github.com/mikepadiernos/opus-mc/issues/332
 [#334]: https://github.com/mikepadiernos/opus-mc/issues/334
 [#337]: https://github.com/mikepadiernos/opus-mc/issues/337
@@ -2326,6 +2337,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#351]: https://github.com/mikepadiernos/opus-mc/issues/351
 [#357]: https://github.com/mikepadiernos/opus-mc/issues/357
 [#367]: https://github.com/mikepadiernos/opus-mc/issues/367
+[#359]: https://github.com/mikepadiernos/opus-mc/issues/359
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#318]: https://github.com/mikepadiernos/opus-mc/issues/318

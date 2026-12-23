@@ -38,4 +38,14 @@ struct Count {
  * counts for the tags above it. Sorted by tag, ignoring case.
  */
 [[nodiscard]] QList<Count> count(const QList<QStringList> &notes);
+
+/** Returns @p tag without its "#", or an empty string when it is not a tag, such as "two words" or "1984". */
+[[nodiscard]] QString cleaned(const QString &tag);
+
+/**
+ * Returns @p markdown with the tag @p from, and the tags nested below it,
+ * renamed to @p to (#361): inline and in front matter, ignoring case, and
+ * leaving code and other tags as they are.
+ */
+[[nodiscard]] QString renamed(const QString &markdown, const QString &from, const QString &to);
 }
