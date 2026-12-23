@@ -41,6 +41,7 @@
 #include "widgets/collectionpane.h"
 #include "widgets/folderaccordion.h"
 #include "widgets/foldericonsize.h"
+#include "widgets/folderroles.h"
 #include "widgets/kactionmenuaccount.h"
 #include "widgets/kactionmenutransport.h"
 #include <KActionCollection>
@@ -56,6 +57,7 @@
 #include "collectionpage/collectionshortcutpage.h"
 #include "collectionpage/collectiontemplatespage.h"
 #include "collectionpage/collectionviewpage.h"
+#include "folderarchive/folderarchiveaccountinfo.h"
 #include "folderarchive/folderarchivemanager.h"
 #include "folderarchive/folderarchiveutil.h"
 #include "job/createnewcontactjob.h"
@@ -138,6 +140,7 @@
 #include <KStandardShortcut>
 #include <KWindowSystem>
 
+#include <KConfig>
 #include <KConfigGroup>
 #include <KNotification>
 #include <KRecentFilesMenu>
@@ -1598,13 +1601,19 @@ void KMMainWidget::slotEmptyFolder()
     if (!mCurrentCollection.isValid()) {
         return;
     }
-    const bool isTrash = CommonKernel->folderIsTrash(mCurrentCollection);
-    const QString title = (isTrash) ? i18nc("@title:window", "Empty Trash") : i18nc("@title:window", "Move to Trash");
-    const QString text = (isTrash) ? i18n("Are you sure you want to empty the trash folder?")
-                                   : i18n(
-                                         "<qt>Are you sure you want to move all messages from "
-                                         "folder <b>%1</b> to the trash?</qt>",
-                                         mCurrentCollection.name().toHtmlEscaped());
+    const bool isJunk = mCurrentFolderIsJunk && !CommonKernel->folderIsTrash(mCurrentCollection);
+    // Junk empties like Trash: its messages are deleted, not moved to the trash.
+    const bool isTrash = CommonKernel->folderIsTrash(mCurrentCollection) || isJunk;
+    QString title = (isTrash) ? i18nc("@title:window", "Empty Trash") : i18nc("@title:window", "Move to Trash");
+    QString text = (isTrash) ? i18n("Are you sure you want to empty the trash folder?")
+                             : i18n(
+                                   "<qt>Are you sure you want to move all messages from "
+                                   "folder <b>%1</b> to the trash?</qt>",
+                                   mCurrentCollection.name().toHtmlEscaped());
+    if (isJunk) {
+        title = i18nc("@title:window", "Empty Junk");
+        text = i18nc("@info", "Permanently delete every message in the junk folder?");
+    }
     const QString icon = (isTrash) ? u"edit-delete-shred"_s : u"edit-delete"_s;
 
     if (KMessageBox::warningContinueCancel(this, text, title, KGuiItem(title, icon)) != KMessageBox::Continue) {
@@ -2333,6 +2342,7 @@ void KMMainWidget::slotJumpToFolder()
     if (dialog->exec() && dialog) {
         if (Akonadi::Collection collection = dialog->selectedCollection(); collection.isValid()) {
             slotSelectCollectionFolder(collection);
+            mMessagePane->focusView();
         }
     }
 }
@@ -3782,10 +3792,26 @@ void KMMainWidget::setupActions()
         actionCollection()->setDefaultShortcut(action, QKeySequence(Qt::Key_C));
     }
     {
-        auto action = new QAction(QIcon::fromTheme(u"go-jump"_s), i18n("Jump to Folder…"), this);
+        auto action = new QAction(QIcon::fromTheme(u"go-jump"_s), i18nc("@action", "Go to Folder…"), this);
+        action->setToolTip(i18nc("@info:tooltip", "Search the folders and open one"));
         actionCollection()->addAction(u"jump_to_folder"_s, action);
         connect(action, &QAction::triggered, this, &KMMainWidget::slotJumpToFolder);
         actionCollection()->setDefaultShortcut(action, QKeySequence(Qt::Key_J));
+    }
+    // Folder roles of the current folder's account (docs/philosophy/design.md, "Folder roles and navigation").
+    for (const KMail::FolderRoles::Role role : KMail::FolderRoles::allRoles()) {
+        auto action = new QAction(QIcon::fromTheme(KMail::FolderRoles::iconName(role)), KMail::FolderRoles::name(role), this);
+        static const QStringList names{u"go_to_inbox"_s, u"go_to_drafts"_s, u"go_to_sent"_s, u"go_to_archive"_s, u"go_to_junk"_s, u"go_to_trash"_s};
+        actionCollection()->addAction(names.at(static_cast<int>(role)), action);
+        action->setEnabled(false);
+        connect(action, &QAction::triggered, this, [this, action]() {
+            const Akonadi::Collection target = CommonKernel->collectionFromId(action->data().toLongLong());
+            if (target.isValid()) {
+                slotSelectCollectionFolder(target);
+                mMessagePane->focusView();
+            }
+        });
+        mFolderRoleActions.append(action);
     }
     {
         auto action = new QAction(i18nc("@action", "Abort Current Operation"), this);
@@ -4340,8 +4366,71 @@ void KMMainWidget::updateHtmlMenuEntry()
 }
 
 //-----------------------------------------------------------------------------
+void KMMainWidget::updateFolderRoleActions()
+{
+    using KMail::FolderRoles::Role;
+    const QAbstractItemModel *model = KMKernel::self()->collectionModel();
+    const QModelIndex current = mCurrentCollection.isValid() ? Akonadi::EntityTreeModel::modelIndexForCollection(model, mCurrentCollection) : QModelIndex();
+    const QModelIndex root = KMail::FolderRoles::accountRoot(current);
+    const Akonadi::Collection account = root.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+
+    // The account's configured folders: its identity's drafts and sent mail, its trash, and its archive.
+    QHash<Role, Akonadi::Collection::Id> configured;
+    if (account.isValid()) {
+        const uint identityId = mCurrentFolderSettings ? mCurrentFolderSettings->identity() : 0;
+        const KIdentityManagementCore::Identity &identity = kmkernel->identityManager()->identityForUoidOrDefault(identityId);
+        bool ok = false;
+        if (const Akonadi::Collection::Id drafts = identity.drafts().toLongLong(&ok); ok) {
+            configured.insert(Role::Drafts, drafts);
+        }
+        if (const Akonadi::Collection::Id sent = identity.fcc().toLongLong(&ok); ok) {
+            configured.insert(Role::Sent, sent);
+        }
+        if (const Akonadi::Collection trash = CommonKernel->trashCollectionFromResource(account); trash.isValid()) {
+            configured.insert(Role::Trash, trash.id());
+        }
+        // The archive settings, as the folder archive manager reads them.
+        const KConfig archiveConfig(FolderArchive::FolderArchiveUtil::configFileName());
+        const QString archiveGroup = FolderArchive::FolderArchiveUtil::groupConfigPattern() + account.resource();
+        if (archiveConfig.hasGroup(archiveGroup)) {
+            const FolderArchiveAccountInfo archive(archiveConfig.group(archiveGroup));
+            if (archive.enabled()) {
+                configured.insert(Role::Archive, archive.archiveTopLevel());
+            }
+        }
+    }
+
+    mCurrentFolderIsJunk = false;
+    for (const Role role : KMail::FolderRoles::allRoles()) {
+        const Akonadi::Collection target = account.isValid() ? KMail::FolderRoles::find(model, root, role, configured) : Akonadi::Collection();
+        if (role == Role::Junk && target.isValid() && target.id() == mCurrentCollection.id()) {
+            mCurrentFolderIsJunk = true;
+        }
+        QAction *action = mFolderRoleActions.value(static_cast<int>(role));
+        if (!action) {
+            continue;
+        }
+        action->setData(target.isValid() ? target.id() : -1);
+        action->setEnabled(target.isValid());
+        const QString roleName = KMail::FolderRoles::name(role);
+        if (target.isValid()) {
+            action->setToolTip(
+                i18nc("@info:tooltip %1 is a folder role such as Sent, %2 an account", "Open the %1 folder of %2", roleName, account.displayName()));
+        } else if (!account.isValid()) {
+            action->setToolTip(i18nc("@info:tooltip", "Open a folder of an account first"));
+        } else if (role == Role::Drafts || role == Role::Sent) {
+            action->setToolTip(i18nc("@info:tooltip %1 is a folder role", "This account has no %1 folder; choose one in the identity's settings", roleName));
+        } else if (role == Role::Archive) {
+            action->setToolTip(i18nc("@info:tooltip", "This account has no archive folder; set one up in the archive settings"));
+        } else {
+            action->setToolTip(i18nc("@info:tooltip %1 is a folder role", "This account has no %1 folder", roleName));
+        }
+    }
+}
+
 void KMMainWidget::updateFolderMenu()
 {
+    updateFolderRoleActions();
     if (!mFolderMailingListPropertiesAction) {
         return;
     }
@@ -4423,7 +4512,13 @@ void KMMainWidget::updateMoveAllToTrash()
     if (QAction *act = mAkonadiStandardActionManager->action(Akonadi::StandardMailActionManager::MoveAllToTrash)) {
         const bool folderWithContent = mCurrentFolderSettings && !mCurrentFolderSettings->isStructural();
         act->setEnabled(folderWithContent && (mCurrentFolderSettings->count() > 0) && mCurrentFolderSettings->canDeleteMessages());
-        act->setText((mCurrentFolderSettings && CommonKernel->folderIsTrash(mCurrentCollection)) ? i18n("E&mpty Trash") : i18n("&Move All Messages to Trash"));
+        if (mCurrentFolderSettings && CommonKernel->folderIsTrash(mCurrentCollection)) {
+            act->setText(i18n("E&mpty Trash"));
+        } else if (mCurrentFolderSettings && mCurrentFolderIsJunk) {
+            act->setText(i18nc("@action", "E&mpty Junk"));
+        } else {
+            act->setText(i18n("&Move All Messages to Trash"));
+        }
     }
 }
 
