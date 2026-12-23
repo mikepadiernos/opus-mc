@@ -214,6 +214,7 @@ target_sources(
         widgets/sidebarpresentation.cpp
         widgets/areashortcuts.cpp
         widgets/columnnavigator.cpp
+        widgets/messagelistspacing.cpp
         widgets/messagelisttoolbareditor.cpp
         widgets/messagelisttoolbarlayout.cpp
         widgets/filtertabbar.cpp
@@ -367,6 +368,7 @@ target_sources(
         widgets/folderaccordionmodel_p.h
         widgets/maintoolbaractions.h
         widgets/columnnavigator.h
+        widgets/messagelistspacing.h
         widgets/messagelisttoolbareditor.h
         widgets/messagelisttoolbarlayout.h
         widgets/filtertabbar.h
