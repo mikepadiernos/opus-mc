@@ -173,6 +173,10 @@
       <label>Hide the HTML tab for plain-text messages</label>
       <default>true</default>
     </entry>
+    <entry name="ShowLines" type="Bool">
+      <label>Draw the lines, dividers, and borders that separate and frame areas, such as the calendar grid</label>
+      <default>true</default>
+    </entry>
     <entry name="NormalizeIcons" type="Bool">
       <label>Draw icons of the same size at the same visible size; false draws every icon at its native size</label>
       <default>true</default>

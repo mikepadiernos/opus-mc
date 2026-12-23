@@ -119,6 +119,34 @@ pending build verification. The default is applied once per profile after saved
 window state is restored, which also replaces a top placement saved before this
 default existed.
 
+### Column toolbars
+
+Toolbars other than the main toolbar sit in a column, above or below its
+content, as described in
+[toolbars and customization](../philosophy/design.md#toolbars-and-customization-proposed)
+([#371](https://github.com/mikepadiernos/opus-mc/issues/371)). The contract
+above applies to them: registered actions only, explicit editing, a lock,
+keyboard placement, persistence, and recovery.
+
+- **Placement:** a workspace, a column in it, an edge (top or bottom), and an
+  order among the toolbars on that edge. Columns need stable identifiers, such
+  as Mail's primary column, folder columns by depth, message list, reading pane,
+  and right column, so a saved placement survives layout changes. A placement
+  whose column no longer exists falls back to the workspace's first column, top
+  edge.
+- **Model:** `MessageListToolBarLayout`
+  ([#237](https://github.com/mikepadiernos/opus-mc/issues/237)) holds one
+  toolbar's items, icon size, labels, lock, and above or below placement for the
+  message list. Generalize its placement to a column and an edge, and save one
+  group per toolbar under a stable identifier: `search`, `statusFilters`, and a
+  generated identifier for each custom toolbar, with its display name saved
+  beside it.
+- **Widgets:** build each column toolbar as a `KToolBar` inside its column's
+  layout rather than in a main-window dock area, so it moves with its column,
+  slides off with it on narrow windows, and never covers content.
+- **Reading pane:** the preview's toolbars belong to the main window.
+  `KMReaderMainWin` keeps its own toolbar settings.
+
 The default button set is implemented in #111, with offscreen tests
 (`maintoolbaractionstest`); it is not yet verified in a real Plasma session:
 

@@ -61,14 +61,14 @@ protected:
     void saveProperties(KConfigGroup &) override;
 
     bool queryClose() override;
-    /// Wraps a replaced widget style again, so icon normalization survives a style change.
+    /// Wraps a replaced widget style again, so icon normalization and line visibility survive a style change.
     void changeEvent(QEvent *event) override;
 
 protected Q_SLOTS:
     void slotQuit();
 
 private:
-    KMAIL_NO_EXPORT void applyIconNormalization();
+    KMAIL_NO_EXPORT void applyStyleOptions();
     KMAIL_NO_EXPORT void slotConfigureShortcuts();
     KMAIL_NO_EXPORT void slotToggleMenubar(bool dontShowWarning);
     KMAIL_NO_EXPORT void updateHamburgerMenu();

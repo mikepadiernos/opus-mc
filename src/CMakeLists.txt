@@ -217,6 +217,7 @@ target_sources(
         widgets/foldericonsize.cpp
         widgets/iconnormalizer.cpp
         widgets/iconnormalizationstyle.cpp
+        widgets/linevisibilitystyle.cpp
         widgets/kactionmenutransport.cpp
         widgets/kactionmenuaccount.cpp
         widgets/zoomlabelwidget.cpp
