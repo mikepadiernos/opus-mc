@@ -1600,13 +1600,19 @@ void KMMainWidget::slotEmptyFolder()
     if (!mCurrentCollection.isValid()) {
         return;
     }
-    const bool isTrash = CommonKernel->folderIsTrash(mCurrentCollection);
-    const QString title = (isTrash) ? i18nc("@title:window", "Empty Trash") : i18nc("@title:window", "Move to Trash");
-    const QString text = (isTrash) ? i18n("Are you sure you want to empty the trash folder?")
-                                   : i18n(
-                                         "<qt>Are you sure you want to move all messages from "
-                                         "folder <b>%1</b> to the trash?</qt>",
-                                         mCurrentCollection.name().toHtmlEscaped());
+    const bool isJunk = mCurrentFolderIsJunk && !CommonKernel->folderIsTrash(mCurrentCollection);
+    // Junk empties like Trash: its messages are deleted, not moved to the trash.
+    const bool isTrash = CommonKernel->folderIsTrash(mCurrentCollection) || isJunk;
+    QString title = (isTrash) ? i18nc("@title:window", "Empty Trash") : i18nc("@title:window", "Move to Trash");
+    QString text = (isTrash) ? i18n("Are you sure you want to empty the trash folder?")
+                             : i18n(
+                                   "<qt>Are you sure you want to move all messages from "
+                                   "folder <b>%1</b> to the trash?</qt>",
+                                   mCurrentCollection.name().toHtmlEscaped());
+    if (isJunk) {
+        title = i18nc("@title:window", "Empty Junk");
+        text = i18nc("@info", "Permanently delete every message in the junk folder?");
+    }
     const QString icon = (isTrash) ? u"edit-delete-shred"_s : u"edit-delete"_s;
 
     if (KMessageBox::warningContinueCancel(this, text, title, KGuiItem(title, icon)) != KMessageBox::Continue) {
@@ -4387,12 +4393,16 @@ void KMMainWidget::updateFolderRoleActions()
         }
     }
 
+    mCurrentFolderIsJunk = false;
     for (const Role role : KMail::FolderRoles::allRoles()) {
+        const Akonadi::Collection target = account.isValid() ? KMail::FolderRoles::find(model, root, role, configured) : Akonadi::Collection();
+        if (role == Role::Junk && target.isValid() && target.id() == mCurrentCollection.id()) {
+            mCurrentFolderIsJunk = true;
+        }
         QAction *action = mFolderRoleActions.value(static_cast<int>(role));
         if (!action) {
             continue;
         }
-        const Akonadi::Collection target = account.isValid() ? KMail::FolderRoles::find(model, root, role, configured) : Akonadi::Collection();
         action->setData(target.isValid() ? target.id() : -1);
         action->setEnabled(target.isValid());
         const QString roleName = KMail::FolderRoles::name(role);
@@ -4495,7 +4505,13 @@ void KMMainWidget::updateMoveAllToTrash()
     if (QAction *act = mAkonadiStandardActionManager->action(Akonadi::StandardMailActionManager::MoveAllToTrash)) {
         const bool folderWithContent = mCurrentFolderSettings && !mCurrentFolderSettings->isStructural();
         act->setEnabled(folderWithContent && (mCurrentFolderSettings->count() > 0) && mCurrentFolderSettings->canDeleteMessages());
-        act->setText((mCurrentFolderSettings && CommonKernel->folderIsTrash(mCurrentCollection)) ? i18n("E&mpty Trash") : i18n("&Move All Messages to Trash"));
+        if (mCurrentFolderSettings && CommonKernel->folderIsTrash(mCurrentCollection)) {
+            act->setText(i18n("E&mpty Trash"));
+        } else if (mCurrentFolderSettings && mCurrentFolderIsJunk) {
+            act->setText(i18nc("@action", "E&mpty Junk"));
+        } else {
+            act->setText(i18n("&Move All Messages to Trash"));
+        }
     }
 }
 
