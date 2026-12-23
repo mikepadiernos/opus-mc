@@ -240,6 +240,8 @@ authoritative for fork issue status.
   `[CalendarWorkspace] View`. `monthmodeltest` covers the grid, the first day
   of the week, recurrences, events across days, and changes. The week view
   (#337) shows `MonthModel`'s one-week span, also in `monthmodeltest`.
+  **Join** (#357) finds meeting links with `KMail::MeetingLinks`, covered by
+  `meetinglinkstest`.
   `KMail::RecurrenceEdit` changes one occurrence of a repeating event (#332),
   as an exception or a date left out; `recurrenceedittest` covers it.
   `KMail::EventReminders` reads and sets an event's reminder (#334), covered
@@ -259,7 +261,9 @@ authoritative for fork issue status.
   lists its events beside the grid. Press Enter on a day and confirm the new
   event starts there at 09:00. Restart and confirm **Month** is still chosen.
   Choose **Week**, confirm the label names the week's first and last days,
-  **Next Week** and Page Down move a week, and a restart keeps **Week**.
+  **Next Week** and Page Down move a week, and a restart keeps **Week**. Add
+  an event whose place is a Nextcloud Talk link and confirm **Join** opens
+  the call; an event with an ordinary web link shows no **Join**.
   For a daily event in the DAV calendar, edit one occurrence with **This
   Occurrence**, move it an hour, and confirm only that day moves, here and on
   the server; delete another day's with **This Occurrence** and confirm only

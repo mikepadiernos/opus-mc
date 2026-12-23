@@ -561,6 +561,8 @@ if(OPUS_MC_WITH_CALENDAR)
             calendar/calendarworkspace.h
             calendar/eventeditdialog.cpp
             calendar/eventeditdialog.h
+            calendar/meetinglinks.cpp
+            calendar/meetinglinks.h
             calendar/monthdelegate.cpp
             calendar/monthdelegate.h
             calendar/monthmodel.cpp

@@ -991,7 +991,9 @@ are planning estimates, not commitments:
      - [ ] Group the agenda in date accordions (Today, Tomorrow, This week,
            Later), each with its count and first start time. Groups with
            counts are in the Calendar workspace ([#299]).
-     - [ ] Today's events with **Join** and **Open in Calendar**.
+     - [ ] Today's events with **Join** and **Open in Calendar**. **Join**
+           for online meetings is in the Calendar workspace's details
+           ([#357]); the daily overview remains.
      - [x] Say when calendar data is unavailable instead of showing an empty
            schedule ([#299]).
      - [ ] A one-line footer form; the day follows the system time zone and
@@ -2317,6 +2319,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#345]: https://github.com/mikepadiernos/opus-mc/issues/345
 [#347]: https://github.com/mikepadiernos/opus-mc/issues/347
 [#351]: https://github.com/mikepadiernos/opus-mc/issues/351
+[#357]: https://github.com/mikepadiernos/opus-mc/issues/357
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#318]: https://github.com/mikepadiernos/opus-mc/issues/318
