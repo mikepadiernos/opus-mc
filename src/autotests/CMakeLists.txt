@@ -671,6 +671,24 @@ target_link_libraries(
     KF6::XmlGui
 )
 
+if(OPUS_MC_WITH_CALENDAR OR OPUS_MC_WITH_TASKS)
+    add_executable(
+        sourcelabelmodeltest
+        sourcelabelmodeltest.cpp
+        ../calendar/sourcelabelmodel.cpp
+        ../calendar/sourcelabelmodel.h
+    )
+    target_link_libraries(
+        sourcelabelmodeltest
+        Qt::Test
+        Qt::Gui
+        KF6::I18n
+        KPim6::AkonadiCore
+    )
+    add_test(NAME sourcelabelmodeltest COMMAND sourcelabelmodeltest)
+    ecm_mark_as_test(sourcelabelmodeltest)
+endif()
+
 if(OPUS_MC_WITH_CALENDAR)
     add_executable(
         agendamodeltest
