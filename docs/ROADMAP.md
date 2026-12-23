@@ -1254,7 +1254,10 @@ are planning estimates, not commitments:
            account's folders, feeds, and articles in Akonadi, downloaded in full
            and then by changes, usable offline, with changes made offline sent
            in order when back online. The app password is in the system
-           keychain. Account setup in the Accounts window ([#57]) follows.
+           keychain.
+     - [x] Account setup in the Accounts window ([#57], [#297]): **Add
+           Account > Nextcloud News Account…** and **Settings…** ask for the
+           server, user, and app password; Login Flow v2 remains.
      - [ ] Move or copy local feeds to a Nextcloud News account, and back (P3).
   8. [ ] **Full text** (P3, M): per feed, fetch the linked page and show its
          main content instead of the feed summary, with remote content still
@@ -2227,6 +2230,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#282]: https://github.com/mikepadiernos/opus-mc/issues/282
 [#288]: https://github.com/mikepadiernos/opus-mc/issues/288
 [#291]: https://github.com/mikepadiernos/opus-mc/issues/291
+[#297]: https://github.com/mikepadiernos/opus-mc/issues/297
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
