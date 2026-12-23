@@ -323,9 +323,9 @@ The folder list, the message list, and the preview are columns. **Right** moves
 to the next column and **Left** back, once the selected entry has nothing to
 open or close in place: a folder or thread with children still opens first and
 closes last. Each column keeps its selection and scroll position. Calendar
-(calendars, agenda, and details), Tasks (lists, tasks, and details), News
-(feeds, articles, and the reader), and Contacts (address books, contacts, and
-the viewer) work the same way. With
+(calendars, agenda, and details), Tasks (lists, tasks, and details), Notes
+(folders, notes, and the editor), News (feeds, articles, and the reader), and
+Contacts (address books, contacts, and the viewer) work the same way. With
 **Go > Vim-Style Navigation Keys** on, **h**, **j**, **k**, and **l** act as
 Left, Down, Up, and Right in these columns; while a list has focus they replace
 single-key shortcuts such as **J**. Search fields and other text keep every key.
@@ -365,9 +365,8 @@ Shortcuts…**.
 
 The main toolbar's default buttons are the hamburger menu, **Mail**,
 **Calendar**, **Contacts**, **News**, **Tasks**, **Notes**, **Sync**, and the
-**Application** menu. **Mail**, **Calendar**, **Contacts**, **News**, and
-**Tasks** are available; **Notes** is disabled with a tooltip saying it is not
-available yet.
+**Application** menu. **Mail**, **Calendar**, **Contacts**, **News**,
+**Tasks**, and **Notes** are available.
 **Contacts** replaces the mail view with the address book: address books on the
 left, a searchable list of contacts and groups, and the selected entry on the
 right. **Mail** returns to your mail as you left it. The address book here is
@@ -469,6 +468,26 @@ can be added, edited, and completed offline.
 
 Turn Tasks off in **Settings → Misc → Features** to hide it. See the
 [Tasks workspace](../../src/tasks/tasksworkspace.cpp).
+
+## Notes
+
+**Notes** keeps notes as Markdown files in a folder on this computer, by
+default **Notes** in your documents folder, so they work offline and other
+Markdown editors can open them. **Folder…** chooses another folder, such as
+one a sync program keeps up to date.
+
+- **Folders:** the left column shows the folder and its subfolders.
+- **Notes:** the middle column lists the chosen folder's notes, newest first,
+  titled by their first heading. Type in **Search notes…** to find words in
+  titles and text. **New Note** starts one in the chosen folder.
+- **Editor:** the right column shows the note's Markdown text. It saves by
+  itself a moment after you stop typing, when you choose another note, and
+  when the window closes; the line below it says whether it is saved.
+  **Delete…** moves the note's file to the trash after asking.
+
+A note changed by another program while you typed is not overwritten: your
+text is kept as a conflict copy beside it, and the editor shows the other
+version. See the [Notes workspace](../../src/notes/notesworkspace.cpp).
 
 ## News
 

@@ -55,6 +55,9 @@ QList<FeatureRegistry::Feature> FeatureRegistry::compiledFeatures()
 #if OPUS_MC_WITH_TASKS
     features.append(Feature::Tasks);
 #endif
+#if OPUS_MC_WITH_NOTES
+    features.append(Feature::Notes);
+#endif
     return features;
 }
 

@@ -1,0 +1,3 @@
+<config>
+  <envvar name="AKONADI_DISABLE_AGENT_AUTOSTART">true</envvar>
+</config>

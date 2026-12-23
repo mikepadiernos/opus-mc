@@ -1346,13 +1346,21 @@ are planning estimates, not commitments:
          vault. See [Notes](philosophy/design.md#notes).
      - [ ] Choose the vault, or reuse opus-fm's, without moving files, running
            plugins, or changing Obsidian configuration.
-     - [ ] Read and write the vault through an Akonadi resource for Markdown
+     - [x] Read and write the vault through an Akonadi resource for Markdown
            folders, proposed to KDE PIM first, so notes get the local copy,
            change notifications, offline changes, and search.
-     - [ ] Detect changes made by opus-fm or other editors and never overwrite a
-           note silently.
+           `akonadi_opusmc_markdown_notes_resource` ([#305]) serves a folder
+           (by default Notes in the documents folder): subfolders are
+           collections and `.md` files notes; deletions go to the trash.
+           Proposing it to KDE PIM remains.
+     - [x] Detect changes made by opus-fm or other editors and never overwrite a
+           note silently ([#305]): edits on disk are followed, and a note
+           changed both here and on disk keeps both, as a conflict copy.
   3. [ ] **Note capture and Markdown editing** (P1, M; [#29]): create, edit, and
-         delete notes with source, preview, and split modes.
+         delete notes with source, preview, and split modes. The Notes
+         workspace ([#307]) creates, edits (Markdown source, saved by itself),
+         searches, and deletes notes in the folder; preview and split modes
+         remain.
      - [ ] CommonMark with Obsidian-style `[[wiki links]]`, `[[note#heading]]`,
            and `![[embeds]]`.
      - [ ] Images and attachments as vault files, following the remote-content
@@ -2244,6 +2252,8 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#297]: https://github.com/mikepadiernos/opus-mc/issues/297
 [#299]: https://github.com/mikepadiernos/opus-mc/issues/299
 [#303]: https://github.com/mikepadiernos/opus-mc/issues/303
+[#305]: https://github.com/mikepadiernos/opus-mc/issues/305
+[#307]: https://github.com/mikepadiernos/opus-mc/issues/307
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45

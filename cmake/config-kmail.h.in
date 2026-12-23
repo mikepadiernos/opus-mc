@@ -17,3 +17,4 @@
 #cmakedefine01 OPUS_MC_WITH_NEWS
 #cmakedefine01 OPUS_MC_WITH_CALENDAR
 #cmakedefine01 OPUS_MC_WITH_TASKS
+#cmakedefine01 OPUS_MC_WITH_NOTES

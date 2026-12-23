@@ -694,6 +694,25 @@ if(OPUS_MC_WITH_TASKS)
     ecm_mark_as_test(taskmodeltest)
 endif()
 
+if(OPUS_MC_WITH_NOTES)
+    add_executable(
+        notelistmodeltest
+        notelistmodeltest.cpp
+        ../notes/notelistmodel.cpp
+        ../notes/notelistmodel.h
+    )
+    target_link_libraries(
+        notelistmodeltest
+        opusmcnotecore
+        Qt::Test
+        Qt::Gui
+        KF6::I18n
+        KPim6::AkonadiCore
+    )
+    add_test(NAME notelistmodeltest COMMAND notelistmodeltest)
+    ecm_mark_as_test(notelistmodeltest)
+endif()
+
 if(OPUS_MC_WITH_NEWS)
     foreach(_test newsarticlebrowsertest newsarticlefiltermodeltest newssubscribedialogtest)
         add_executable(
