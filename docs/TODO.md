@@ -231,11 +231,19 @@ authoritative for fork issue status.
   months by default (`limitSyncRange`). The Accounts window shows this and
   offers **Keep Everything Offline** (#252), and DAV accounts added there start
   with every event kept; accounts added elsewhere still start limited. The
-  Accounts window shows how many changes each account still has to send (#255);
-  conflicts on reconnect are not reported yet.
+  Accounts window shows how many changes each account still has to send (#255).
+  KDE's DAV resource settles a conflict by taking the server's version and
+  dropping the local change; the conflict guard agent
+  (`agents/conflictguard/`) keeps the local version as a copy next to it and
+  sends a notification (#281), which `davofflinescenariotest` checks when the
+  agent is built. The Accounts window does not list conflicts yet (#255).
 - **Verify:** In a Plasma session, also confirm the desktop path: the IMAP
   resource rereads its password from the wallet when it reconnects, and the
-  folder list shows the account as offline meanwhile.
+  folder list shows the account as offline meanwhile. Edit an event offline and
+  the same event in another client, reconnect, and check that the conflict
+  copy appears beside the server's version with a **Sync conflict**
+  notification, which **Settings > Configure Notifications…** lists under
+  Opus MC Conflict Guard.
 
 ### Verify the News workspace
 

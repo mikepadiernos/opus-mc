@@ -437,6 +437,18 @@ account can be another source; adding one from the app is planned (see
 Turn News off in **Settings → Misc → Features** to hide it; its feeds and
 articles are kept. See the [News workspace](../../src/news/newsworkspace.cpp).
 
+## Sync conflicts
+
+When an event, task, or contact is changed on this computer while offline and
+also changed elsewhere before the change is sent, the server keeps its version.
+Your version is not lost: it is saved next to the server's as a separate item
+with "(conflict copy)" after its title, it is uploaded like any new item, and a
+**Sync conflict** notification names it. Compare the two, keep what you need,
+and delete the other. This covers calendar and contact accounts that use CalDAV
+and CardDAV, such as Nextcloud. Turn the notification off or on in **Settings >
+Configure Notifications…** under Opus MC Conflict Guard. See the
+[conflict guard](../../agents/conflictguard/conflictguardagent.h).
+
 ## Troubleshooting
 
 This section covers launcher startup errors and the mail filter log. It comes
