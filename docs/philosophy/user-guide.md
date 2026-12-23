@@ -373,8 +373,9 @@ right. **Mail** returns to your mail as you left it. **New Contact…** and **Ne
 Group…** add an entry to the chosen address book, and **Edit…** (or a
 double-click) and **Delete…** change the chosen one; changes are saved on this
 computer at once and sent when the account is online again. **Address Book** in
-the menus still opens the separate address book application. While Contacts is shown, mail keyboard shortcuts do
-nothing, so they cannot act on mail you cannot see. **Sync** checks mail in
+the menus still opens the separate address book application. While Contacts
+is shown, mail keyboard shortcuts do nothing, so they cannot act on mail you
+cannot see. **Sync** checks mail in
 every account. The **Application** menu holds **Accounts…**, **Network**,
 **Activities**, **Folder History…**, and, while debug logging is on, **Logs…**.
 **Accounts…** opens the Accounts window: every account, the areas it serves,
