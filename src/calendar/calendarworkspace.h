@@ -39,9 +39,9 @@ class MonthModel;
  *
  * Calendars from every source are listed with a checkbox that shows or hides
  * them, and the choice is kept. Two views are offered, and the last one used
- * is kept: the agenda lists what comes up from today, and the month view
- * shows a month as a grid of weeks, with the chosen day's events listed
- * beside it. The chosen event's details are shown beside either view. New
+ * is kept: the agenda lists what comes up from today, and the month and
+ * week views show a month as a grid of weeks or one week as a row of days,
+ * with the chosen day's events listed beside it. The chosen event's details are shown beside either view. New
  * Event, Edit, and Delete save through Akonadi, which sends the changes when
  * the account is online again.
  */
@@ -58,6 +58,8 @@ public:
     enum class View {
         Agenda,
         Month,
+        /** A week of days in a row (#337). */
+        Week,
     };
 
     /**
@@ -74,7 +76,10 @@ private:
     void setView(View view);
     void showOccurrence(const QModelIndex &index);
     void showDetails(const KCalendarCore::Incidence::Ptr &incidence, const QDateTime &start, const QDateTime &end, bool allDay);
+    /** Shows the month, or in the week view the week, of @p day. */
     void showMonth(QDate day);
+    /** Moves the month or week view a month or week forward (1) or back (-1). */
+    void stepPeriod(int direction);
     void showDay(QDate day);
     void showDayOccurrence(int row);
     void updateEmptyState();
@@ -114,6 +119,9 @@ private:
     QLabel *const mMonthLabel;
     QToolButton *const mAgendaButton;
     QToolButton *const mMonthButton;
+    QToolButton *mWeekButton = nullptr;
+    QToolButton *mPreviousButton = nullptr;
+    QToolButton *mNextButton = nullptr;
     QLabel *const mDayLabel;
     QListWidget *const mDayList;
     QTextBrowser *const mDetails;
