@@ -215,8 +215,67 @@ QString AccountListModel::pendingChangesText(qint64 count)
     return i18ncp("@item account state", "1 change waiting", "%1 changes waiting", count);
 }
 
+void AccountListModel::setConflicts(const QString &identifier, const QList<ConflictReport::Conflict> &conflicts)
+{
+    if (mConflicts.value(identifier) == conflicts) {
+        return;
+    }
+    if (conflicts.isEmpty()) {
+        mConflicts.remove(identifier);
+    } else {
+        mConflicts.insert(identifier, conflicts);
+    }
+    if (const int row = rowOf(identifier); row >= 0) {
+        Q_EMIT dataChanged(index(row, NameColumn), index(row, StateColumn));
+    }
+}
+
+QList<ConflictReport::Conflict> AccountListModel::conflicts(const QString &identifier) const
+{
+    return mConflicts.value(identifier);
+}
+
+QString AccountListModel::conflictsText(qsizetype count)
+{
+    if (count <= 0) {
+        return {};
+    }
+    return i18ncp("@item account state", "1 conflict", "%1 conflicts", count);
+}
+
+QString AccountListModel::conflictsReport(const QList<ConflictReport::Conflict> &conflicts)
+{
+    if (conflicts.isEmpty()) {
+        return {};
+    }
+    QStringList titles;
+    bool allKept = true;
+    for (const ConflictReport::Conflict &conflict : conflicts) {
+        const QString title = conflict.title.isEmpty() ? i18nc("@item an item without a title", "an item without a title")
+                                                       : i18nc("@item a quoted item title", "“%1”", conflict.title);
+        if (!titles.contains(title)) {
+            titles.append(title);
+        }
+        allKept = allKept && conflict.kept;
+    }
+    const QString items = titles.join(i18nc("@item separator between item titles", ", "));
+    if (allKept) {
+        return i18ncp("@info %2 lists item titles",
+                      "Changed here and on the server: %2. The server's version is shown, and yours was kept as a conflict copy next to it.",
+                      "Changed here and on the server: %2. The server's versions are shown, and yours were kept as conflict copies next to them.",
+                      conflicts.size(),
+                      items);
+    }
+    return i18ncp("@info %2 lists item titles",
+                  "Changed here and on the server: %2. The server's version is shown; yours could not be kept.",
+                  "Changed here and on the server: %2. The server's versions are shown; not all of yours could be kept.",
+                  conflicts.size(),
+                  items);
+}
+
 void AccountListModel::removeAccount(const QString &identifier)
 {
+    mConflicts.remove(identifier);
     mPendingChanges.remove(identifier);
     mOfflineLimits.remove(identifier);
     mColors.remove(identifier);
@@ -296,6 +355,10 @@ QVariant AccountListModel::data(const QModelIndex &index, int role) const
     if (role == PendingChangesRole) {
         return pending;
     }
+    const QList<ConflictReport::Conflict> conflicts = mConflicts.value(record.identifier);
+    if (role == ConflictsRole) {
+        return int(conflicts.size());
+    }
     const QList<Feature> areas = areasFor(record.mimeTypes);
     if (role == AreasRole) {
         QVariantList values;
@@ -332,13 +395,22 @@ QVariant AccountListModel::data(const QModelIndex &index, int role) const
         }
     case StateColumn:
         switch (role) {
-        case Qt::DisplayRole:
-            return pending > 0 ? i18nc("@item account state, then how many changes wait, such as: Offline · 3 changes waiting",
-                                       "%1 · %2",
-                                       stateText(record),
-                                       pendingChangesText(pending))
-                               : stateText(record);
+        case Qt::DisplayRole: {
+            QString text = stateText(record);
+            for (const QString &part : {pendingChangesText(pending), conflictsText(conflicts.size())}) {
+                if (!part.isEmpty()) {
+                    text = i18nc("@item account state, then how many changes wait or conflicts there were, such as: Offline · 3 changes waiting",
+                                 "%1 · %2",
+                                 text,
+                                 part);
+                }
+            }
+            return text;
+        }
         case Qt::DecorationRole:
+            if (!conflicts.isEmpty()) {
+                return QIcon::fromTheme(u"dialog-warning"_s);
+            }
             return limit.isEmpty() ? QVariant() : QVariant(QIcon::fromTheme(u"data-information"_s));
         case Qt::ToolTipRole: {
             QStringList lines;
@@ -353,6 +425,9 @@ QVariant AccountListModel::data(const QModelIndex &index, int role) const
                                     "One change made on this computer waits to be sent; it is kept and sent when the account is online.",
                                     "%1 changes made on this computer wait to be sent; they are kept and sent in order when the account is online.",
                                     pending));
+            }
+            if (!conflicts.isEmpty()) {
+                lines.append(conflictsReport(conflicts));
             }
             return lines.isEmpty() ? QVariant() : QVariant(lines.join(u'\n'));
         }

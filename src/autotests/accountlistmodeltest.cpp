@@ -239,6 +239,45 @@ private Q_SLOTS:
         QCOMPARE(state.data().toString(), u"Offline"_s);
     }
 
+    void conflictsShowInTheState()
+    {
+        AccountListModel model;
+        QAbstractItemModelTester tester(&model, QAbstractItemModelTester::FailureReportingMode::QtTest);
+        AccountRecord record = account(u"dav"_s, u"Home"_s, {u"text/calendar"_s});
+        record.online = false;
+        model.setAccounts({record});
+        const QModelIndex state = model.index(0, AccountListModel::StateColumn);
+        QVERIFY(AccountListModel::conflictsText(0).isEmpty());
+        QVERIFY(AccountListModel::conflictsReport({}).isEmpty());
+
+        const QDateTime nine(QDate(2026, 12, 22), QTime(9, 0), QTimeZone::UTC);
+        const QList<KMail::ConflictReport::Conflict> conflicts = {
+            {u"dav"_s, u"Lunch"_s, nine, true},
+            {u"dav"_s, u"Lunch"_s, nine.addSecs(60), true},
+            {u"dav"_s, QString(), nine.addSecs(120), true},
+        };
+        QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+        model.setConflicts(u"dav"_s, conflicts);
+        QCOMPARE(changed.count(), 1);
+        model.setConflicts(u"dav"_s, conflicts);
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(model.conflicts(u"dav"_s), conflicts);
+        QCOMPARE(state.data(AccountListModel::ConflictsRole).toInt(), 3);
+        QCOMPARE(state.data().toString(), u"Offline · 3 conflicts"_s);
+        model.setPendingChanges(u"dav"_s, 2);
+        QCOMPARE(state.data().toString(), u"Offline · 2 changes waiting · 3 conflicts"_s);
+        // Each title once, and both versions kept.
+        const QString report = state.data(Qt::ToolTipRole).toString();
+        QVERIFY(report.contains(u"Changed here and on the server: “Lunch”, an item without a title."_s));
+        QVERIFY(report.contains(u"kept as conflict copies"_s));
+
+        QVERIFY(AccountListModel::conflictsReport({{u"dav"_s, u"Call"_s, nine, false}}).contains(u"could not be kept"_s));
+
+        model.setConflicts(u"dav"_s, {});
+        QCOMPARE(state.data(AccountListModel::ConflictsRole).toInt(), 0);
+        QCOMPARE(state.data().toString(), u"Offline · 2 changes waiting"_s);
+    }
+
     void accountAtReturnsTheRecord()
     {
         AccountListModel model;

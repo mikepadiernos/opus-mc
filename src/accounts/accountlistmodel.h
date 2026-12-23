@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "conflictreport.h"
 #include "widgets/maintoolbaractions.h"
 
 #include <QAbstractTableModel>
@@ -80,6 +81,8 @@ public:
         AccountColorRole,
         /** How many changes made on this computer wait to be sent (qint64). */
         PendingChangesRole,
+        /** How many conflicts the account had that were not dismissed (int). */
+        ConflictsRole,
     };
 
     /** Returns the areas, in toolbar order, that content of @p mimeTypes belongs to. */
@@ -145,6 +148,20 @@ public:
     /** Returns the words that say @p count changes are waiting, or an empty string for none. */
     [[nodiscard]] static QString pendingChangesText(qint64 count);
 
+    /** Records the conflicts of the account @p identifier that were not dismissed. */
+    void setConflicts(const QString &identifier, const QList<ConflictReport::Conflict> &conflicts);
+    [[nodiscard]] QList<ConflictReport::Conflict> conflicts(const QString &identifier) const;
+
+    /** Returns the words that say the account had @p count conflicts, or an empty string for none. */
+    [[nodiscard]] static QString conflictsText(qsizetype count);
+
+    /**
+     * Returns the sentence that reports @p conflicts: which items changed on
+     * this computer and on the server, and that the server's versions are shown
+     * with the local ones kept as copies, or not kept.
+     */
+    [[nodiscard]] static QString conflictsReport(const QList<ConflictReport::Conflict> &conflicts);
+
     /** Returns the account in @p row, which must be valid. */
     [[nodiscard]] const AccountRecord &accountAt(int row) const;
 
@@ -164,6 +181,7 @@ private:
     QHash<QString, QString> mOfflineLimits;
     QHash<QString, QColor> mColors;
     QHash<QString, qint64> mPendingChanges;
+    QHash<QString, QList<ConflictReport::Conflict>> mConflicts;
 };
 } // namespace KMail
 

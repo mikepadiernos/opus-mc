@@ -984,6 +984,11 @@ are planning estimates, not commitments:
      - [ ] Recurrence rules and exceptions.
      - [ ] Time zones and daylight-saving transitions.
      - [ ] Conflicts, offline changes, and recovery from unavailable services.
+           An event changed here and on the server keeps both versions: the
+           conflict guard agent stores the local one as a conflict copy next
+           to the server's, which the DAV resource uploads, and says so in a
+           notification ([#281]), and the Accounts window lists it for the
+           account ([#255]).
   8. [ ] **Invitations and responses** (P2, M): handle supported invitations and
          responses through mail; ask before sharing or sending invitations.
   9. [ ] **Calendar preferences** (P3, S): make calendar visibility, week start,
@@ -2250,3 +2255,5 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#127]: https://github.com/mikepadiernos/opus-mc/issues/127
 [#224]: https://github.com/mikepadiernos/opus-mc/issues/224
 [#243]: https://github.com/mikepadiernos/opus-mc/issues/243
+[#255]: https://github.com/mikepadiernos/opus-mc/issues/255
+[#281]: https://github.com/mikepadiernos/opus-mc/issues/281

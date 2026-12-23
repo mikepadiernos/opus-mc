@@ -168,7 +168,9 @@ authoritative for fork issue status.
   area, and opens its settings; **Remove…** asks first, says what is lost, and
   is unavailable for Local Folders and Local Feeds. The State column adds how
   many changes made on this computer wait to be sent, read from the resource's
-  change journal without waking it (#255).
+  change journal without waking it, and how many conflicts the conflict guard
+  agent recorded for it; a message above the list names the items, and
+  **Dismiss** hides them until the next conflict (#255).
 - **Remaining work:** Authorization state and reauthentication; opening it
   from feature setup and first-run setup; and KDE Online Accounts linking.
 - **Verify:** In a Plasma session with an IMAP account, a DAV account, and the
@@ -231,11 +233,24 @@ authoritative for fork issue status.
   months by default (`limitSyncRange`). The Accounts window shows this and
   offers **Keep Everything Offline** (#252), and DAV accounts added there start
   with every event kept; accounts added elsewhere still start limited. The
-  Accounts window shows how many changes each account still has to send (#255);
-  conflicts on reconnect are not reported yet.
+  Accounts window shows how many changes each account still has to send (#255).
+  KDE's DAV resource settles a conflict by taking the server's version and
+  dropping the local change; the conflict guard agent
+  (`agents/conflictguard/`) keeps the local version as a copy next to it and
+  sends a notification (#281), which `davofflinescenariotest` checks when the
+  agent is built; the Accounts window then reports the conflict for the
+  account (#255). For mail, `imapofflinescenariotest` checks that the IMAP
+  resource sends flag changes as additions and removals, so a flag set offline
+  and another set on the server meanwhile both survive, and that a message
+  deleted on the server while flagged offline is deleted here too, with
+  nothing left waiting.
 - **Verify:** In a Plasma session, also confirm the desktop path: the IMAP
   resource rereads its password from the wallet when it reconnects, and the
-  folder list shows the account as offline meanwhile.
+  folder list shows the account as offline meanwhile. Edit an event offline and
+  the same event in another client, reconnect, and check that the conflict
+  copy appears beside the server's version with a **Sync conflict**
+  notification, which **Settings > Configure Notifications…** lists under
+  Opus MC Conflict Guard.
 
 ### Verify the News workspace
 
