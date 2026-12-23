@@ -130,17 +130,26 @@ authoritative for fork issue status.
   `-DOPUS_MC_WITH_CONTACTS_WORKSPACE=OFF` and confirm the tab says the build has
   no optional areas and the tooltip says the feature is not in the build.
 
-### Verify Next Unread Folder
+### Verify folder navigation
 
 - **Tracking:** [#268](https://github.com/mikepadiernos/opus-mc/issues/268).
 - **Current implementation:** **Go > Next Unread Folder** and **Previous Unread
   Folder** wrap around the folder list and, when they change the folder, focus
-  the message list on its first unread message.
+  the message list on its first unread message. **Go > Go to Folder…** (the
+  inherited Jump to Folder) and the role entries **Inbox**, **Drafts**,
+  **Sent**, **Archive**, **Junk**, and **Trash** open the current folder's
+  account's folder and focus the message list; `folderrolestest` covers how
+  roles are found.
 - **Verify:** In a Plasma session with unread mail in two accounts, press the
   Next Unread Folder shortcut from the last unread folder and confirm it wraps
   to the first, opens that account's accordion section, and focuses the message
   list so the arrow keys move between messages. With no unread mail, confirm
-  the focus stays where it was.
+  the focus stays where it was. In an IMAP account, confirm **Go > Inbox**,
+  **Sent** (from the identity), and **Trash** open that account's folders, that
+  **Junk** and **Archive** are disabled with a reason until configured, and
+  that switching to Local Folders retargets them. In Local Folders' spam folder,
+  confirm the folder menu offers **Empty Junk**, asks first, and deletes the
+  messages rather than moving them to Trash.
 
 ### Verify the Accounts window
 
