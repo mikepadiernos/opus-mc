@@ -548,8 +548,13 @@ are planning estimates, not commitments:
      - [ ] Reconcile with stable backend identifiers after reconnect.
   6. [ ] **Unseen and unread states and view toggles** (P2, S;
          [R25](philosophy/inspirations.md#r25-distinct-unseen-and-unread-states-and-non-moving-views)):
-     - [ ] Check whether Akonadi flags can represent unseen separately from
-           unread; record the gap rather than approximating it.
+     - [x] Check whether Akonadi flags can represent unseen separately from
+           unread; record the gap rather than approximating it ([#355]):
+           `Akonadi::MessageStatus` and `Akonadi::MessageFlags` have one read
+           state, `\SEEN`, and no new or unseen status (KDE PIM 24.12). An
+           unseen state needs a flag of the app's own, whose sync to each
+           kind of server must be checked, or a list kept on this computer;
+           until then the message list shows read and unread only.
      - [ ] Show each state with text or an icon as well as color.
      - [ ] Switch plain text, HTML, and headers without moving the message or
            changing its flags, building on the inherited format tabs.
@@ -2302,6 +2307,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#327]: https://github.com/mikepadiernos/opus-mc/issues/327
 [#329]: https://github.com/mikepadiernos/opus-mc/issues/329
 [#353]: https://github.com/mikepadiernos/opus-mc/issues/353
+[#355]: https://github.com/mikepadiernos/opus-mc/issues/355
 [#332]: https://github.com/mikepadiernos/opus-mc/issues/332
 [#334]: https://github.com/mikepadiernos/opus-mc/issues/334
 [#337]: https://github.com/mikepadiernos/opus-mc/issues/337

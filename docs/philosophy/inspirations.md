@@ -263,7 +263,10 @@ changing it. Its indexed search is covered by
 
 Confirm that the inherited Akonadi flags can represent unseen and unread
 separately before promising either state. If they cannot, record the gap instead
-of approximating it with color or a badge.
+of approximating it with color or a badge. They cannot: Akonadi keeps one read
+state, `\SEEN`, so the gap is recorded under
+[M01 item 6](../ROADMAP.md#m01-mail)
+([#355](https://github.com/mikepadiernos/opus-mc/issues/355)).
 
 ## Thunderbird — optional mail tabs
 
