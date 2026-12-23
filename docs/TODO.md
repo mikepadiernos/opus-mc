@@ -378,7 +378,10 @@ authoritative for fork issue status.
   **Feed Settings…** pauses updates, marks changed articles unread again, marks
   old new articles read, and filters new articles (#282), and sets the feed's
   own article order, which a Nextcloud News feed takes from the server (#288).
-- **Remaining work:** The M00 column navigation.
+  Keyboard shortcuts step through articles and feeds and act on the article
+  (#323); `newsnavigationtest` covers the stepping, and the shortcuts are kept
+  in `[News Shortcuts]`.
+- **Remaining work:** Marking read on scrolling past.
 - **Prerequisites:** A disposable profile, and the static feeds in `dev/feeds/`
   served with
   `python3 -m http.server 18090 --bind 127.0.0.1 --directory dev/feeds` (see
@@ -417,7 +420,12 @@ authoritative for fork issue status.
   source is chosen; **Keep Unread** and **Star** update the list and Starred;
   links and **Open in Browser** open the default browser; remote images stay
   blocked. Turn News off and confirm the window returns to Mail. Restart and
-  confirm read and starred state persist.
+  confirm read and starred state persist. With focus in News, press **N**,
+  **P**, **+**, **-**, **F**, and **D** and confirm each moves as described in
+  the user guide; **S** and **U** change the article, and **Space** scrolls a
+  long article and then moves to the next unread one. Change **Next Article**
+  in **More > Configure Shortcuts…**, restart, and confirm the new key works
+  and **N** in Mail still goes to the next message.
 
 ### Implement Activity-linked workspace integration
 
