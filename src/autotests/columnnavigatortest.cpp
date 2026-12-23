@@ -167,6 +167,41 @@ private Q_SLOTS:
         mList->parentWidget()->show();
     }
 
+    void f6CyclesTheColumns()
+    {
+        ColumnNavigator navigator;
+        navigator.setColumns({{mTree, {}},
+                              {mList->parentWidget(),
+                               [this]() {
+                                   mList->setFocus(Qt::OtherFocusReason);
+                               }},
+                              {mPreview, {}}});
+        mTree->setFocus();
+        press(Qt::Key_F6);
+        QCOMPARE(QApplication::focusWidget(), mList);
+        press(Qt::Key_F6);
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+        // From the last column back to the first.
+        press(Qt::Key_F6);
+        QCOMPARE(QApplication::focusWidget(), mTree);
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_F6, Qt::ShiftModifier);
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+
+        // From a text field too, and past a hidden column.
+        mSearch->setFocus();
+        press(Qt::Key_F6);
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+        mList->parentWidget()->hide();
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_F6, Qt::ShiftModifier);
+        QCOMPARE(QApplication::focusWidget(), mTree);
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_F6, Qt::ShiftModifier);
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+        mList->parentWidget()->show();
+        // Other modifiers are other shortcuts.
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_F6, Qt::ControlModifier);
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+    }
+
     void letterKeysOnlyWhenTurnedOn()
     {
         ColumnNavigator navigator;
