@@ -167,7 +167,11 @@ private Q_SLOTS:
         settings.updatedBecomesUnread = true;
         settings.markReadAfterDays = 30;
         settings.filters = {u"one"_s, u"two"_s};
+        settings.order = OpusMC::Feeds::FeedOrder::OldestFirst;
         QCOMPARE(FeedSettings::fromJson(settings.toJson()), settings);
+        settings.order = OpusMC::Feeds::FeedOrder::NewestFirst;
+        QCOMPARE(FeedSettings::fromJson(settings.toJson()), settings);
+        QCOMPARE(FeedSettings::fromJson(QJsonObject{{u"order"_s, u"sideways"_s}}).order, OpusMC::Feeds::FeedOrder::Default);
         QCOMPARE(FeedSettings::fromJson({}), FeedSettings());
     }
 

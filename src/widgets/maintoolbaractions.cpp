@@ -281,14 +281,18 @@ void MainToolBarActions::updateNetworkAction()
 void MainToolBarActions::updateActivitiesAction()
 {
     QString text;
+    QString tip;
     if (mActiveOperations > 0) {
         text = i18ncp("@action", "Activities (%1 running)", "Activities (%1 running)", mActiveOperations);
+        tip = i18nc("@info:tooltip", "Show background mail operations and their progress");
+    } else if (mFailedOperations > 0) {
+        text = i18ncp("@action", "Activities (%1 failed)", "Activities (%1 failed)", mFailedOperations);
+        tip = i18nc("@info:tooltip", "Some background mail operations failed; show what happened and retry");
     } else {
         text = i18nc("@action", "Activities (idle)");
+        tip = i18nc("@info:tooltip", "No background mail operations are running; show recent ones");
     }
     mActivitiesAction->setText(text);
-    const QString tip = mActiveOperations > 0 ? i18nc("@info:tooltip", "Show background mail operations and their progress")
-                                              : i18nc("@info:tooltip", "No background mail operations are running");
     mActivitiesAction->setToolTip(tip);
     mActivitiesAction->setStatusTip(tip);
 }
@@ -384,6 +388,16 @@ void MainToolBarActions::setActiveOperationCount(int count)
         return;
     }
     mActiveOperations = count;
+    updateActivitiesAction();
+}
+
+void MainToolBarActions::setFailedOperationCount(int count)
+{
+    count = std::max(0, count);
+    if (count == mFailedOperations) {
+        return;
+    }
+    mFailedOperations = count;
     updateActivitiesAction();
 }
 

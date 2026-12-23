@@ -99,6 +99,9 @@ public:
     /** Reports background work for the Activities entry; zero means idle. */
     void setActiveOperationCount(int count);
 
+    /** Reports failed operations not yet dismissed; shown while nothing runs. */
+    void setFailedOperationCount(int count);
+
     /** Shows Logs only while debug logging is on, as layout.md requires. */
     void setDebugLoggingEnabled(bool enabled);
 
@@ -150,6 +153,7 @@ private:
     QMetaObject::Connection mNetworkConnection;
     QPointer<QAction> mFilterLogAction;
     int mActiveOperations = 0;
+    int mFailedOperations = 0;
     bool mDebugLoggingEnabled = false;
 };
 } // namespace KMail

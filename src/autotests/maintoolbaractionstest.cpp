@@ -319,6 +319,14 @@ private Q_SLOTS:
         QVERIFY(actions.activitiesAction()->text().contains(u"2"_s));
         actions.setActiveOperationCount(-3);
         QVERIFY(actions.activitiesAction()->text().contains(u"idle"_s));
+        // Failures show while nothing runs.
+        actions.setFailedOperationCount(1);
+        QVERIFY(actions.activitiesAction()->text().contains(u"1 failed"_s));
+        actions.setActiveOperationCount(1);
+        QVERIFY(actions.activitiesAction()->text().contains(u"running"_s));
+        actions.setActiveOperationCount(0);
+        actions.setFailedOperationCount(0);
+        QVERIFY(actions.activitiesAction()->text().contains(u"idle"_s));
 
         actions.activitiesAction()->trigger();
         QCOMPARE(requested.count(), 1);
