@@ -1089,7 +1089,10 @@ are planning estimates, not commitments:
      - [ ] Offer write mail, copy address, and open in Contacts when enabled.
   6. [ ] **Contact editing** (P2, M; [#22]): create, update, and delete contacts
          using supported fields, write permissions, and explicit error
-         reporting.
+         reporting. The Contacts workspace ([#312]) creates, edits, and deletes
+         contacts and groups with KDE's contact editors, saved through Akonadi
+         and offered only where the address book allows it; duplicate handling
+         remains.
   7. [ ] **Contact presentation** (P3, S): offer supported sorting, visible
          fields, and useful source filters without inventing fields the selected
          address book cannot store.
@@ -2254,6 +2257,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#303]: https://github.com/mikepadiernos/opus-mc/issues/303
 [#305]: https://github.com/mikepadiernos/opus-mc/issues/305
 [#307]: https://github.com/mikepadiernos/opus-mc/issues/307
+[#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45

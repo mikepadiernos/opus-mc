@@ -369,9 +369,11 @@ The main toolbar's default buttons are the hamburger menu, **Mail**,
 **Tasks**, and **Notes** are available.
 **Contacts** replaces the mail view with the address book: address books on the
 left, a searchable list of contacts and groups, and the selected entry on the
-right. **Mail** returns to your mail as you left it. The address book here is
-read-only; **Address Book** in the menus still opens the separate address book
-application for editing. While Contacts is shown, mail keyboard shortcuts do
+right. **Mail** returns to your mail as you left it. **New Contact…** and **New
+Group…** add an entry to the chosen address book, and **Edit…** (or a
+double-click) and **Delete…** change the chosen one; changes are saved on this
+computer at once and sent when the account is online again. **Address Book** in
+the menus still opens the separate address book application. While Contacts is shown, mail keyboard shortcuts do
 nothing, so they cannot act on mail you cannot see. **Sync** checks mail in
 every account. The **Application** menu holds **Accounts…**, **Network**,
 **Activities**, **Folder History…**, and, while debug logging is on, **Logs…**.
