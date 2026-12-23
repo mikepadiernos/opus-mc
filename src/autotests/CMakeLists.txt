@@ -734,6 +734,8 @@ if(OPUS_MC_WITH_NOTES)
     add_executable(
         notepreviewtest
         notepreviewtest.cpp
+        ../notes/notelinks.cpp
+        ../notes/notelinks.h
         ../notes/notepreview.cpp
         ../notes/notepreview.h
     )
@@ -758,6 +760,20 @@ if(OPUS_MC_WITH_NOTES)
     )
     add_test(NAME notetagstest COMMAND notetagstest)
     ecm_mark_as_test(notetagstest)
+
+    add_executable(
+        notelinkstest
+        notelinkstest.cpp
+        ../notes/notelinks.cpp
+        ../notes/notelinks.h
+    )
+    target_link_libraries(
+        notelinkstest
+        Qt::Test
+        Qt::Core
+    )
+    add_test(NAME notelinkstest COMMAND notelinkstest)
+    ecm_mark_as_test(notelinkstest)
 endif()
 
 if(OPUS_MC_WITH_NEWS)
