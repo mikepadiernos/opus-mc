@@ -20,6 +20,10 @@
  * event, adds a contact, and deletes the synced contact, checks that the server
  * has seen none of it, brings the resource back online, and checks that all
  * three changes reached the server, reading the server directly over HTTP.
+ *
+ * When the Opus MC conflict guard agent is available, it then changes the event
+ * offline while the server gets a different change, and checks that both
+ * versions survive on the server and in Akonadi (#281).
  */
 
 #include "../../accounts/changejournal.h"
@@ -188,6 +192,14 @@ private:
     QString createdContact() const
     {
         return u"Created offline "_s + mStamp;
+    }
+    QString localEdit() const
+    {
+        return u"Edited here "_s + mStamp;
+    }
+    QString serverEdit() const
+    {
+        return u"Edited on the server "_s + mStamp;
     }
 
     /** Makes sure a Secret Service answers on the test session bus. */
@@ -384,6 +396,43 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(!serverHas(mAddressBook, syncedContact()), timeoutMs);
         QTRY_COMPARE_WITH_TIMEOUT(KMail::ChangeJournal::pendingChanges(journal), std::optional<qint64>(0), timeoutMs);
         QVERIFY(!serverHas(mCalendar, syncedEvent()));
+    }
+
+    void conflictingChangesKeepBothVersions()
+    {
+        const QString guardType = u"akonadi_opusmc_conflictguard_agent"_s;
+        if (!Akonadi::AgentManager::self()->type(guardType).isValid()) {
+            QSKIP("The conflict guard agent is not installed.");
+        }
+        auto guard = new Akonadi::AgentInstanceCreateJob(guardType, this);
+        AKVERIFYEXEC(guard);
+        // Let it learn the items before anything changes.
+        QTest::qWait(5000);
+
+        mInstance.setIsOnline(false);
+        QTRY_VERIFY_WITH_TIMEOUT(!Akonadi::AgentManager::self()->instance(mInstance.identifier()).isOnline(), 30000);
+        Akonadi::Item event = itemContaining(changedEvent());
+        QVERIFY(event.isValid());
+        QByteArray edited = event.payloadData();
+        edited.replace(changedEvent().toUtf8(), localEdit().toUtf8());
+        event.setPayloadFromData(edited);
+        auto modify = new Akonadi::ItemModifyJob(event, this);
+        AKVERIFYEXEC(modify);
+
+        // Meanwhile the event changes on the server too.
+        const int replaced =
+            mServer.send("PUT", mCalendar.resolved(QUrl(u"synced.ics"_s)), eventData(u"synced-"_s + mStamp, serverEdit()), "text/calendar").status;
+        QVERIFY2(replaced == 201 || replaced == 204, qPrintable(QString::number(replaced)));
+
+        // Back online the server's version wins, and the local one is kept as a copy next to it.
+        mInstance.setIsOnline(true);
+        QTRY_VERIFY_WITH_TIMEOUT(serverHas(mCalendar, serverEdit()), timeoutMs);
+        QTRY_VERIFY_WITH_TIMEOUT(serverHas(mCalendar, localEdit() + u" (conflict copy)"_s), timeoutMs);
+        QTRY_VERIFY_WITH_TIMEOUT(itemContaining(serverEdit()).isValid(), timeoutMs);
+        QTRY_VERIFY_WITH_TIMEOUT(itemContaining(localEdit()).isValid(), timeoutMs);
+        QVERIFY(itemContaining(serverEdit()).id() != itemContaining(localEdit()).id());
+        const QString journal = KMail::ChangeJournal::path(mInstance.identifier());
+        QTRY_COMPARE_WITH_TIMEOUT(KMail::ChangeJournal::pendingChanges(journal), std::optional<qint64>(0), timeoutMs);
     }
 };
 
