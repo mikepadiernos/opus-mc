@@ -30,8 +30,11 @@ private Q_SLOTS:
     void nothingShowsWhileNothingApplies()
     {
         StatusIndicators indicators;
-        for (const char *name :
-             {StatusIndicators::connectionName, StatusIndicators::pendingName, StatusIndicators::outboxName, StatusIndicators::operationsName}) {
+        for (const char *name : {StatusIndicators::connectionName,
+                                 StatusIndicators::attentionName,
+                                 StatusIndicators::pendingName,
+                                 StatusIndicators::outboxName,
+                                 StatusIndicators::operationsName}) {
             QVERIFY(button(indicators, name));
             QVERIFY2(!shown(indicators, name), name);
         }
@@ -82,6 +85,22 @@ private Q_SLOTS:
         QCOMPARE(outbox.count(), 1);
         indicators.setOutboxCount(0);
         QVERIFY(!shown(indicators, StatusIndicators::outboxName));
+    }
+
+    void accountsThatNeedAttention()
+    {
+        StatusIndicators indicators;
+        QSignalSpy accounts(&indicators, &StatusIndicators::accountsRequested);
+        indicators.setAttention(2, u"Work: Login failed\nFeeds: not set up"_s);
+        QVERIFY(shown(indicators, StatusIndicators::attentionName));
+        QCOMPARE(button(indicators, StatusIndicators::attentionName)->text(), u"2 accounts need attention"_s);
+        QVERIFY(button(indicators, StatusIndicators::attentionName)->toolTip().startsWith(u"Work: Login failed\n"_s));
+        button(indicators, StatusIndicators::attentionName)->click();
+        QCOMPARE(accounts.count(), 1);
+        indicators.setAttention(1, {});
+        QCOMPARE(button(indicators, StatusIndicators::attentionName)->text(), u"1 account needs attention"_s);
+        indicators.setAttention(0, {});
+        QVERIFY(!shown(indicators, StatusIndicators::attentionName));
     }
 
     void failuresComeBeforeRunningJobs()
