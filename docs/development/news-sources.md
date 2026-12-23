@@ -63,13 +63,15 @@ The shared pieces, `FeedAttribute`, the article type, and its payload, are in
   the user's Nextcloud server, and only when the user adds the account. It
   downloads every article on the first update and only changes afterwards, keeps
   everything locally, and sends changes made offline in order when the server is
-  reachable again. Until the Accounts window can add accounts ([#57]), one is set
-  with the resource's `configureAccount` D-Bus method; the app password goes to
-  the system keychain. It talks to the server through the API client in
-  `agents/nextcloudnews` ([#182]).
+  reachable again. **Add Account > Nextcloud News Account…** in the Accounts
+  window ([#57], [#297]) asks for the server, user, and app password and hands
+  them to the resource's `configureAccount` D-Bus method; the app password goes
+  to the system keychain, and an empty one keeps the stored password. It talks
+  to the server through the API client in `agents/nextcloudnews` ([#182]).
 
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#186]: https://github.com/mikepadiernos/opus-mc/issues/186
+[#297]: https://github.com/mikepadiernos/opus-mc/issues/297
 [#57]: https://github.com/mikepadiernos/opus-mc/issues/57
 [#189]: https://github.com/mikepadiernos/opus-mc/issues/189
 [#224]: https://github.com/mikepadiernos/opus-mc/issues/224

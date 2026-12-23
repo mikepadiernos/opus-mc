@@ -151,6 +151,23 @@ authoritative for fork issue status.
   confirm the folder menu offers **Empty Junk**, asks first, and deletes the
   messages rather than moving them to Trash.
 
+### Verify column navigation
+
+- **Tracking:** [#294](https://github.com/mikepadiernos/opus-mc/issues/294),
+  part of M00 item 7.
+- **Current implementation:** `KMail::ColumnNavigator` moves focus between
+  columns on Left and Right, after tree entries open or close in place, and
+  skips hidden columns. Mail (folders, messages, preview), News, and Contacts
+  use it. **Go > Vim-Style Navigation Keys** adds h, j, k, and l.
+  `columnnavigatortest` covers it with plain Qt views.
+- **Remaining work:** Nested folder columns, narrow-window sliding, the feature
+  selector on Left from the primary column, and attachment columns.
+- **Verify:** In a Plasma session, select a folder and press Right: the message
+  list takes focus with its selection; Right again focuses the preview, and
+  Left returns. Confirm Right on a collapsed thread opens it first, the quick
+  search fields keep Left and Right, and with Vim-style keys on, j and k move
+  in the message list while J no longer opens Go to Folder there.
+
 ### Verify the operations center
 
 - **Tracking:** [#291](https://github.com/mikepadiernos/opus-mc/issues/291),
@@ -169,6 +186,60 @@ authoritative for fork issue status.
   and confirm the job fails with the server's message, **Activities** reads
   "1 failed", **Sign In…** opens the account's settings, and **Retry** after
   fixing it succeeds. Send a message and confirm the send job is listed.
+
+### Verify the Calendar workspace
+
+- **Tracking:** [#299](https://github.com/mikepadiernos/opus-mc/issues/299).
+- **Current implementation:** `KMail::CalendarWorkspace` reads events through
+  Akonadi's `ETMCalendar` with collection filtering; every calendar starts
+  checked and unchecked ones are kept in `[CalendarWorkspace] HiddenCalendars`.
+  `KMail::AgendaModel` expands occurrences for 60 days and groups them;
+  `agendamodeltest` covers grouping, recurrences, all-day and ongoing events,
+  the range, and changes.
+- **Remaining work:** Day, week, and month grids; the M00 accordion for
+  sources; editing, invitations, and reminders.
+- **Verify:** In a Plasma session with a local calendar and a DAV account,
+  choose **Calendar** and confirm both calendars are listed and checked,
+  unchecking one hides its events and survives a restart, a daily event
+  appears once per day, and the details show the calendar's name. Go offline
+  and confirm the agenda still shows everything.
+
+### Verify the Tasks workspace
+
+- **Tracking:** [#303](https://github.com/mikepadiernos/opus-mc/issues/303).
+- **Current implementation:** `KMail::TasksWorkspace` reads to-dos through
+  Akonadi's `ETMCalendar`, shows or hides lists with the Calendar workspace's
+  `KMail::CalendarSources` (kept in `[CalendarWorkspace] HiddenTaskLists`), and
+  saves every change with Akonadi's `IncidenceChanger`. `KMail::TaskModel`
+  groups the tasks; `taskmodeltest` covers grouping, ordering, completion
+  requests, changes, and the edit dialog.
+- **Remaining work:** The M00 accordion for lists, reminders, tags, quick entry
+  with dates, and message-to-task.
+- **Verify:** In a Plasma session with a local calendar and a DAV account with
+  a task list, add a task from the entry line, complete and reopen it, edit its
+  due date and priority, and delete it; confirm each change reaches the server.
+  Go offline, add and complete tasks, restart, reconnect, and confirm they are
+  sent in order.
+
+### Verify the Markdown notes resource
+
+- **Tracking:** [#305](https://github.com/mikepadiernos/opus-mc/issues/305).
+- **Current implementation:** `akonadi_opusmc_markdown_notes_resource`
+  (`agents/markdownnotes/`) serves a folder of `.md` files through Akonadi.
+  `notefilestest` covers naming, titles, revisions, and the trash; the isolated
+  `markdownnotesresourcetest` lists a folder, adds, edits, and deletes notes,
+  follows another program's edits, and keeps both versions of a note changed
+  offline and on disk. It passed in 6 s with Debian's KDE PIM 24.12.
+- **Remaining work:** Proposing the resource to KDE PIM. The Notes workspace
+  (#307) turns on the Notes area: `KMail::NotesWorkspace` starts the resource
+  on first use, lists folders and notes (`KMail::NoteListModel`, covered by
+  `notelistmodeltest`), and edits a note's Markdown source with saves a second
+  after typing stops; **Folder…** sets the folder over D-Bus.
+- **Verify:** In a Plasma session, choose **Notes**, add a note, type, and
+  confirm the file appears in the documents folder's Notes with the text. Edit
+  a note in another editor while the app runs and confirm the change appears;
+  type in a note while another editor changes it and confirm both versions
+  remain; delete a note and confirm it is in the trash.
 
 ### Verify the Accounts window
 
@@ -360,10 +431,12 @@ authoritative for fork issue status.
 - **Tracking:** No issue is linked yet. [M08](ROADMAP.md#m08-integrations) item
   7 and the [Nextcloud plan](integrations/nextcloud.md) describe the proposed
   integration.
-- **Remaining work:** Nothing is implemented or verified. Calendar, tasks, and
-  contacts are planned through the Akonadi DAV resource; notes and news need new
-  Akonadi resources, proposed to KDE PIM first. Akonadi remains the only local
-  store.
+- **Remaining work:** News sync is implemented in Opus MC's own resource
+  (#189) and is set up with **Add Account > Nextcloud News Account…** in the
+  Accounts window (#297); it still needs its opt-in live check against a real
+  server and a Plasma session check of the dialog. Calendar, tasks, and contacts
+  are planned through the Akonadi DAV resource; notes need a new Akonadi
+  resource. Akonadi remains the only local store.
 - **Prerequisites:** The DAV resource is excluded from the desktop-session
   runtime (see [caveats](CAVEATS.md#side-by-side-installation)); enable and
   verify it first. The local services in

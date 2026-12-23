@@ -13,10 +13,19 @@
 #include "operations/operationlog.h"
 #include "operations/operationswindow.h"
 #include "operations/operationtracker.h"
+#if OPUS_MC_WITH_CALENDAR
+#include "calendar/calendarworkspace.h"
+#endif
 #if OPUS_MC_WITH_CONTACTS_WORKSPACE
 #include "contacts/contactsworkspace.h"
 #endif
+#if OPUS_MC_WITH_TASKS
+#include "tasks/tasksworkspace.h"
+#endif
 #include "features/featureregistry.h"
+#if OPUS_MC_WITH_NOTES
+#include "notes/notesworkspace.h"
+#endif
 #if OPUS_MC_WITH_NEWS
 #include "news/newsworkspace.h"
 #endif
@@ -124,9 +133,25 @@ KMMainWin::KMMainWin(QWidget *)
     mWorkspaceStack = new KMail::FeatureWorkspaceStack(mainWidget);
     mWorkspaceStack->setObjectName(u"featureWorkspaceStack"_s);
     mWorkspaceStack->setWorkspace(KMail::MainToolBarActions::Feature::Mail, mKMMainWidget);
+#if OPUS_MC_WITH_CALENDAR
+    mWorkspaceStack->setWorkspaceFactory(KMail::MainToolBarActions::Feature::Calendar, [](QWidget *parent) {
+        return new KMail::CalendarWorkspace(parent);
+    });
+#endif
 #if OPUS_MC_WITH_CONTACTS_WORKSPACE
     mWorkspaceStack->setWorkspaceFactory(KMail::MainToolBarActions::Feature::Contacts, [](QWidget *parent) {
         return new KMail::ContactsWorkspace(parent);
+    });
+#endif
+#if OPUS_MC_WITH_TASKS
+    mWorkspaceStack->setWorkspaceFactory(KMail::MainToolBarActions::Feature::Tasks, [](QWidget *parent) {
+        return new KMail::TasksWorkspace(parent);
+    });
+#endif
+#if OPUS_MC_WITH_NOTES
+    KMail::NotesWorkspace::trackBackend(mFeatureRegistry);
+    mWorkspaceStack->setWorkspaceFactory(KMail::MainToolBarActions::Feature::Notes, [](QWidget *parent) {
+        return new KMail::NotesWorkspace(parent);
     });
 #endif
 #if OPUS_MC_WITH_NEWS
@@ -373,9 +398,24 @@ void KMMainWin::setupMainToolBarActions()
             }
             return;
         }
+#if OPUS_MC_WITH_CALENDAR
+        if (auto calendar = qobject_cast<KMail::CalendarWorkspace *>(workspace)) {
+            calendar->focusPrimaryColumn();
+        }
+#endif
 #if OPUS_MC_WITH_CONTACTS_WORKSPACE
         if (auto contacts = qobject_cast<KMail::ContactsWorkspace *>(workspace)) {
             contacts->focusPrimaryColumn();
+        }
+#endif
+#if OPUS_MC_WITH_TASKS
+        if (auto tasks = qobject_cast<KMail::TasksWorkspace *>(workspace)) {
+            tasks->focusPrimaryColumn();
+        }
+#endif
+#if OPUS_MC_WITH_NOTES
+        if (auto notes = qobject_cast<KMail::NotesWorkspace *>(workspace)) {
+            notes->focusPrimaryColumn();
         }
 #endif
 #if OPUS_MC_WITH_NEWS

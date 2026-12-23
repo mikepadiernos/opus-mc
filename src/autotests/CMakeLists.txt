@@ -361,6 +361,20 @@ add_test(NAME accountlistmodeltest COMMAND accountlistmodeltest)
 ecm_mark_as_test(accountlistmodeltest)
 
 add_executable(
+    columnnavigatortest
+    columnnavigatortest.cpp
+    ../widgets/columnnavigator.cpp
+    ../widgets/columnnavigator.h
+)
+target_link_libraries(
+    columnnavigatortest
+    Qt::Test
+    Qt::Widgets
+)
+add_test(NAME columnnavigatortest COMMAND columnnavigatortest)
+ecm_mark_as_test(columnnavigatortest)
+
+add_executable(
     operationlogtest
     operationlogtest.cpp
     ../operations/operationlog.cpp
@@ -642,6 +656,63 @@ target_link_libraries(
     KF6::XmlGui
 )
 
+if(OPUS_MC_WITH_CALENDAR)
+    add_executable(
+        agendamodeltest
+        agendamodeltest.cpp
+        ../calendar/agendamodel.cpp
+        ../calendar/agendamodel.h
+    )
+    target_link_libraries(
+        agendamodeltest
+        Qt::Test
+        Qt::Gui
+        KF6::I18n
+        KF6::CalendarCore
+    )
+    add_test(NAME agendamodeltest COMMAND agendamodeltest)
+    ecm_mark_as_test(agendamodeltest)
+endif()
+
+if(OPUS_MC_WITH_TASKS)
+    add_executable(
+        taskmodeltest
+        taskmodeltest.cpp
+        ../tasks/taskeditdialog.cpp
+        ../tasks/taskeditdialog.h
+        ../tasks/taskmodel.cpp
+        ../tasks/taskmodel.h
+    )
+    target_link_libraries(
+        taskmodeltest
+        Qt::Test
+        Qt::Widgets
+        KF6::I18n
+        KF6::CalendarCore
+    )
+    add_test(NAME taskmodeltest COMMAND taskmodeltest)
+    ecm_mark_as_test(taskmodeltest)
+endif()
+
+if(OPUS_MC_WITH_NOTES)
+    add_executable(
+        notelistmodeltest
+        notelistmodeltest.cpp
+        ../notes/notelistmodel.cpp
+        ../notes/notelistmodel.h
+    )
+    target_link_libraries(
+        notelistmodeltest
+        opusmcnotecore
+        Qt::Test
+        Qt::Gui
+        KF6::I18n
+        KPim6::AkonadiCore
+    )
+    add_test(NAME notelistmodeltest COMMAND notelistmodeltest)
+    ecm_mark_as_test(notelistmodeltest)
+endif()
+
 if(OPUS_MC_WITH_NEWS)
     foreach(_test newsarticlebrowsertest newsarticlefiltermodeltest newssubscribedialogtest)
         add_executable(
@@ -666,6 +737,22 @@ if(OPUS_MC_WITH_NEWS)
         add_test(NAME ${_test} COMMAND ${_test})
         ecm_mark_as_test(${_test})
     endforeach()
+
+    add_executable(
+        nextcloudnewsaccountdialogtest
+        nextcloudnewsaccountdialogtest.cpp
+        ../news/nextcloudnewsaccountdialog.cpp
+        ../news/nextcloudnewsaccountdialog.h
+    )
+    target_link_libraries(
+        nextcloudnewsaccountdialogtest
+        opusmcnextcloudnews
+        Qt::Test
+        Qt::Widgets
+        KF6::I18n
+    )
+    add_test(NAME nextcloudnewsaccountdialogtest COMMAND nextcloudnewsaccountdialogtest)
+    ecm_mark_as_test(nextcloudnewsaccountdialogtest)
 
     add_executable(
         newspinstest
