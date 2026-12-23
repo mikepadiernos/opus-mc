@@ -532,6 +532,8 @@ if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
     target_sources(
         kmailprivate
         PRIVATE
+            contacts/contacthandoffs.cpp
+            contacts/contacthandoffs.h
             contacts/contactsworkspace.cpp
             contacts/contactsworkspace.h
     )

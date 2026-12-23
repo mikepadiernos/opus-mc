@@ -4,11 +4,13 @@
 */
 
 #include "contactsworkspace.h"
+#include "contacthandoffs.h"
 #include "widgets/columnnavigator.h"
 
 #include <Akonadi/CollectionFetchScope>
 #include <Akonadi/ContactEditorDialog>
 #include <Akonadi/ContactGroupEditorDialog>
+#include <Akonadi/ContactGroupExpandJob>
 #include <Akonadi/ContactGroupViewer>
 #include <Akonadi/ContactViewer>
 #include <Akonadi/ContactsFilterProxyModel>
@@ -27,9 +29,12 @@
 #include <KMessageBox>
 #include <KMessageWidget>
 #include <KStandardGuiItem>
+#include <QClipboard>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLineEdit>
+#include <QMenu>
 #include <QPointer>
 #include <QPushButton>
 #include <QSplitter>
@@ -118,6 +123,11 @@ ContactsWorkspace::ContactsWorkspace(QWidget *parent)
     // Changes are saved through Akonadi, so they apply offline and are sent when the account is online.
     mNewContactButton = new QPushButton(QIcon::fromTheme(u"contact-new-symbolic"_s), i18nc("@action:button", "New Contact…"), this);
     mNewGroupButton = new QPushButton(QIcon::fromTheme(u"user-group-new-symbolic"_s), i18nc("@action:button", "New Group…"), this);
+    mWriteButton = new QPushButton(QIcon::fromTheme(u"mail-message-new-symbolic"_s), i18nc("@action:button", "Write Email…"), this);
+    mWriteButton->setObjectName(u"contactsWriteEmail"_s);
+    connect(mWriteButton, &QPushButton::clicked, this, &ContactsWorkspace::writeEmail);
+    mContactView->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(mContactView, &QWidget::customContextMenuRequested, this, &ContactsWorkspace::showContextMenu);
     mEditButton = new QPushButton(QIcon::fromTheme(u"document-edit-symbolic"_s), i18nc("@action:button", "Edit…"), this);
     mDeleteButton = new QPushButton(QIcon::fromTheme(u"edit-delete-symbolic"_s), i18nc("@action:button", "Delete…"), this);
     mNewContactButton->setObjectName(u"contactsNewContact"_s);
@@ -150,6 +160,7 @@ ContactsWorkspace::ContactsWorkspace(QWidget *parent)
     viewerLayout->setContentsMargins({});
     viewerLayout->addWidget(mViewerStack, 1);
     auto changeRow = new QHBoxLayout;
+    changeRow->addWidget(mWriteButton);
     changeRow->addWidget(mEditButton);
     changeRow->addWidget(mDeleteButton);
     changeRow->addStretch(1);
@@ -248,6 +259,80 @@ void ContactsWorkspace::updateActions()
     const Akonadi::Collection::Rights rights = parent.isValid() ? parent.rights() : Akonadi::Collection::AllRights;
     mEditButton->setEnabled(entry.isValid() && (rights & Akonadi::Collection::CanChangeItem));
     mDeleteButton->setEnabled(entry.isValid() && (rights & Akonadi::Collection::CanDeleteItem));
+    bool canWrite = false;
+    if (entry.hasPayload<KContacts::Addressee>()) {
+        canWrite = !entry.payload<KContacts::Addressee>().preferredEmail().isEmpty();
+    } else if (entry.hasPayload<KContacts::ContactGroup>()) {
+        canWrite = entry.payload<KContacts::ContactGroup>().count() > 0;
+    }
+    mWriteButton->setEnabled(canWrite);
+}
+
+void ContactsWorkspace::writeEmail()
+{
+    const Akonadi::Item entry = currentEntry();
+    if (entry.hasPayload<KContacts::Addressee>()) {
+        if (const QString recipient = ContactHandoffs::emailRecipient(entry.payload<KContacts::Addressee>()); !recipient.isEmpty()) {
+            Q_EMIT composeRequested({recipient});
+        }
+        return;
+    }
+    if (!entry.hasPayload<KContacts::ContactGroup>()) {
+        return;
+    }
+    // Members may be contacts kept elsewhere; they are looked up in the local copy.
+    auto job = new Akonadi::ContactGroupExpandJob(entry.payload<KContacts::ContactGroup>(), this);
+    connect(job, &KJob::result, this, [this, job]() {
+        if (job->error()) {
+            showError(i18nc("@info %1 is the error message", "The group's members could not be read: %1", job->errorString()));
+            return;
+        }
+        QStringList recipients;
+        const KContacts::Addressee::List members = job->contacts();
+        for (const KContacts::Addressee &member : members) {
+            if (const QString recipient = ContactHandoffs::emailRecipient(member); !recipient.isEmpty() && !recipients.contains(recipient)) {
+                recipients.append(recipient);
+            }
+        }
+        if (recipients.isEmpty()) {
+            showError(i18nc("@info", "No one in this group has an email address."));
+            return;
+        }
+        Q_EMIT composeRequested(recipients);
+    });
+    job->start();
+}
+
+void ContactsWorkspace::showContextMenu(const QPoint &position)
+{
+    const QModelIndex index = mContactView->indexAt(position);
+    if (!index.isValid()) {
+        return;
+    }
+    mContactView->setCurrentIndex(index);
+    const Akonadi::Item entry = currentEntry();
+    QMenu menu(this);
+    QAction *write = menu.addAction(mWriteButton->icon(), mWriteButton->text(), this, &ContactsWorkspace::writeEmail);
+    write->setEnabled(mWriteButton->isEnabled());
+    if (entry.hasPayload<KContacts::Addressee>()) {
+        const auto contact = entry.payload<KContacts::Addressee>();
+        const QString address = ContactHandoffs::emailRecipient(contact);
+        QAction *copyAddress = menu.addAction(QIcon::fromTheme(u"edit-copy-symbolic"_s), i18nc("@action:inmenu", "Copy Email Address"), this, [address]() {
+            QGuiApplication::clipboard()->setText(address);
+        });
+        copyAddress->setEnabled(!address.isEmpty());
+        const QString phone = ContactHandoffs::phoneNumber(contact);
+        QAction *copyPhone = menu.addAction(QIcon::fromTheme(u"edit-copy-symbolic"_s), i18nc("@action:inmenu", "Copy Phone Number"), this, [phone]() {
+            QGuiApplication::clipboard()->setText(phone);
+        });
+        copyPhone->setEnabled(!phone.isEmpty());
+    }
+    menu.addSeparator();
+    QAction *edit = menu.addAction(mEditButton->icon(), mEditButton->text(), this, &ContactsWorkspace::editEntry);
+    edit->setEnabled(mEditButton->isEnabled());
+    QAction *remove = menu.addAction(mDeleteButton->icon(), mDeleteButton->text(), this, &ContactsWorkspace::deleteEntry);
+    remove->setEnabled(mDeleteButton->isEnabled());
+    menu.exec(mContactView->viewport()->mapToGlobal(position));
 }
 
 void ContactsWorkspace::newContact()
