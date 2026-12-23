@@ -7,6 +7,7 @@
 #include "agendamodel.h"
 #include "calendarsources.h"
 #include "eventeditdialog.h"
+#include "eventreminders.h"
 #include "monthdelegate.h"
 #include "monthmodel.h"
 #include "recurrenceedit.h"
@@ -473,6 +474,11 @@ QString CalendarWorkspace::detailsHtml(const KCalendarCore::Incidence::Ptr &inci
     }
     if (!calendarName.isEmpty()) {
         html += row(i18nc("@label", "Calendar:"), calendarName);
+    }
+    if (const std::optional<int> reminder = EventReminders::offsetOf(incidence); !reminder) {
+        html += row(i18nc("@label", "Reminder:"), i18nc("@info more than one reminder, or one at a fixed time", "Set"));
+    } else if (*reminder != EventReminders::none) {
+        html += row(i18nc("@label", "Reminder:"), EventReminders::describe(*reminder, incidence->allDay()));
     }
     if (!incidence->description().isEmpty()) {
         // Shown as plain text: nothing in an event loads or runs.

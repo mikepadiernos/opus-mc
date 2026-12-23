@@ -4,6 +4,7 @@
 */
 
 #include "eventeditdialog.h"
+#include "eventreminders.h"
 
 #include <KLocalizedString>
 
@@ -16,6 +17,7 @@
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QTextDocumentFragment>
 #include <QTimeZone>
 #include <QVBoxLayout>
@@ -32,6 +34,9 @@ QDateTime inSystemZone(const QDateTime &time)
 {
     return time.toTimeZone(QTimeZone::systemTimeZone());
 }
+
+/** The reminder choice that leaves reminders the dialog cannot show as they are. */
+constexpr int keepReminders = EventReminders::none + 1;
 
 QString plain(const QString &text, bool rich)
 {
@@ -84,6 +89,12 @@ EventEditDialog::EventEditDialog(const KCalendarCore::Event::Ptr &event,
     mLocation->setObjectName(u"eventLocation"_s);
     mLocation->setText(plain(event->location(), event->locationIsRich()));
     form->addRow(i18nc("@label:textbox", "&Where:"), mLocation);
+    mReminder = new QComboBox(this);
+    mReminder->setObjectName(u"eventReminder"_s);
+    mOriginalReminder = EventReminders::offsetOf(event);
+    fillReminders(event->allDay());
+    mReminder->setCurrentIndex(std::max(0, mReminder->findData(mOriginalReminder.value_or(keepReminders))));
+    form->addRow(i18nc("@label:listbox", "&Reminder:"), mReminder);
     mCalendar->setObjectName(u"eventCalendar"_s);
     for (const Akonadi::Collection &calendar : calendars) {
         mCalendar->addItem(calendar.displayName(), calendar.id());
@@ -155,7 +166,32 @@ void EventEditDialog::allDayChanged(bool allDay)
     for (QDateTimeEdit *edit : {mStart, mEnd}) {
         edit->setDisplayFormat(format);
     }
+    fillReminders(allDay);
     updateState();
+}
+
+void EventEditDialog::fillReminders(bool allDay)
+{
+    const bool hadChoice = mReminder->count() > 0;
+    const int previous = hadChoice ? mReminder->currentData().toInt() : EventReminders::none;
+    const QSignalBlocker blocker(mReminder);
+    mReminder->clear();
+    const QList<EventReminders::Choice> choices = EventReminders::choices(allDay);
+    for (const EventReminders::Choice &choice : choices) {
+        mReminder->addItem(choice.label, choice.offset);
+    }
+    // The event's own reminder, when it is at another time or cannot be shown.
+    if (!mOriginalReminder) {
+        mReminder->addItem(i18nc("@item reminder", "Keep the current reminders"), keepReminders);
+    } else if (mReminder->findData(*mOriginalReminder) < 0) {
+        mReminder->addItem(EventReminders::describe(*mOriginalReminder, allDay), *mOriginalReminder);
+    }
+    int index = mReminder->findData(previous);
+    if (index < 0) {
+        // The timed and all-day reminders differ; take the first of the other kind.
+        index = previous == EventReminders::none ? 0 : 1;
+    }
+    mReminder->setCurrentIndex(index);
 }
 
 void EventEditDialog::updateState()
@@ -191,6 +227,10 @@ KCalendarCore::Event::Ptr EventEditDialog::editedEvent() const
     }
     if (mDescription->toPlainText() != plain(mEvent->description(), mEvent->descriptionIsRich())) {
         edited->setDescription(mDescription->toPlainText(), false);
+    }
+    // An unchanged reminder is left as it is, with whatever else it carries.
+    if (const int reminder = mReminder->currentData().toInt(); reminder != keepReminders && (!mOriginalReminder || reminder != *mOriginalReminder)) {
+        EventReminders::setOffset(edited, reminder);
     }
     return edited;
 }

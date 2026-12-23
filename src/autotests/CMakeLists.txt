@@ -693,6 +693,8 @@ if(OPUS_MC_WITH_CALENDAR)
         eventeditdialogtest.cpp
         ../calendar/eventeditdialog.cpp
         ../calendar/eventeditdialog.h
+        ../calendar/eventreminders.cpp
+        ../calendar/eventreminders.h
     )
     target_link_libraries(
         eventeditdialogtest
@@ -734,6 +736,21 @@ if(OPUS_MC_WITH_CALENDAR)
     )
     add_test(NAME recurrenceedittest COMMAND recurrenceedittest)
     ecm_mark_as_test(recurrenceedittest)
+
+    add_executable(
+        eventreminderstest
+        eventreminderstest.cpp
+        ../calendar/eventreminders.cpp
+        ../calendar/eventreminders.h
+    )
+    target_link_libraries(
+        eventreminderstest
+        Qt::Test
+        KF6::I18n
+        KF6::CalendarCore
+    )
+    add_test(NAME eventreminderstest COMMAND eventreminderstest)
+    ecm_mark_as_test(eventreminderstest)
 endif()
 
 if(OPUS_MC_WITH_TASKS)
