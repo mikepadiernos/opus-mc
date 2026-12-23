@@ -587,8 +587,9 @@ account changes the address or user; leave the password empty to keep it (see
   feed follows the order set on the server.
   **Mark All Read** above the article list marks the list read.
 - **View:** **View** above the article list chooses **Default Rows**, with a
-  short preview, or **Compact Rows**, **Newest First** or **Oldest First**, and
-  **Unread Only**. The choices are kept.
+  short preview, or **Compact Rows**, **Newest First** or **Oldest First**,
+  **Unread Only**, and **Mark Read When Scrolled Past**, which marks unread
+  articles read as they scroll above the list. The choices are kept.
 - **OPML:** **More > Import OPML…** and **Export OPML…** move a subscription
   list from and to Nextcloud News, Akregator, and other feed readers.
 - **Keeping articles:** after each update, read articles the feed no longer

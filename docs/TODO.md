@@ -442,7 +442,9 @@ authoritative for fork issue status.
   Keyboard shortcuts step through articles and feeds and act on the article
   (#323); `newsnavigationtest` covers the stepping, and the shortcuts are kept
   in `[News Shortcuts]`.
-- **Remaining work:** Marking read on scrolling past.
+  **Mark Read When Scrolled Past** (#341) is kept as `MarkReadOnScroll` in
+  `[News]`; `newsnavigationtest` covers the rows it marks.
+- **Remaining work:** Full text and newsgroups (M04 items 8 and 9).
 - **Prerequisites:** A disposable profile, and the static feeds in `dev/feeds/`
   served with
   `python3 -m http.server 18090 --bind 127.0.0.1 --directory dev/feeds` (see
@@ -486,7 +488,10 @@ authoritative for fork issue status.
   the user guide; **S** and **U** change the article, and **Space** scrolls a
   long article and then moves to the next unread one. Change **Next Article**
   in **More > Configure Shortcuts…**, restart, and confirm the new key works
-  and **N** in Mail still goes to the next message.
+  and **N** in Mail still goes to the next message. Turn on **Mark Read When
+  Scrolled Past**, scroll a feed's list down, and confirm the articles above
+  the list are read and stay listed; scroll back up and confirm nothing else
+  changes.
 
 ### Implement Activity-linked workspace integration
 

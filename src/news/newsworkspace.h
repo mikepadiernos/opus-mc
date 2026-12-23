@@ -102,6 +102,8 @@ private:
     void stepFeed(int step);
     /** Scrolls the article a page, and at its end goes to the next unread article. */
     void readOn();
+    /** Marks the unread articles that scrolled above the list read, when chosen in View (#341). */
+    void markScrolledPastRead();
     void configureShortcuts();
     /** Lists the pinned feeds under All Unread and Starred, keeping the current choice. */
     void updatePinnedFeeds();
@@ -171,6 +173,9 @@ private:
     QToolButton *mListOptionsButton = nullptr;
     QAction *mNewestFirstAction = nullptr;
     KActionCollection *mActions = nullptr;
+    bool mMarkReadOnScroll = false;
+    /** The article list's first visible row when it was last looked at, or -1. */
+    int mListTop = -1;
     QAction *mOldestFirstAction = nullptr;
     /** The View menu's order, which feeds without their own follow. */
     bool mDefaultNewestFirst = true;
