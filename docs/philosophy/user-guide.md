@@ -570,6 +570,13 @@ account changes the address or user; leave the password empty to keep it (see
 - **Keeping articles:** after each update, read articles the feed no longer
   lists are removed beyond the newest 200 of the feed. Unread and starred
   articles are always kept.
+- **Keyboard:** while News has focus, **N** and **P** choose the next and
+  previous article, **+** and **-** the next and previous unread one, and **F**
+  and **D** the next and previous feed. **S** stars, **U** keeps unread, **O**
+  opens in the browser, **Shift+A** marks the list read, and **F5** updates
+  the feeds. **Space** in the article list or reader scrolls the article a
+  page and, at its end, goes to the next unread article. **More > Configure
+  Shortcuts…** changes them.
 
 Turn News off in **Settings → Misc → Features** to hide it; its feeds and
 articles are kept. See the [News workspace](../../src/news/newsworkspace.cpp).

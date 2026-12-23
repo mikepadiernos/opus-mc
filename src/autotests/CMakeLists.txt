@@ -862,6 +862,20 @@ if(OPUS_MC_WITH_NEWS)
     )
     add_test(NAME opmltest COMMAND opmltest)
     ecm_mark_as_test(opmltest)
+
+    add_executable(
+        newsnavigationtest
+        newsnavigationtest.cpp
+        ../news/newsnavigation.cpp
+        ../news/newsnavigation.h
+    )
+    target_link_libraries(
+        newsnavigationtest
+        Qt::Test
+        Qt::Gui
+    )
+    add_test(NAME newsnavigationtest COMMAND newsnavigationtest)
+    ecm_mark_as_test(newsnavigationtest)
 endif()
 
 add_executable(
