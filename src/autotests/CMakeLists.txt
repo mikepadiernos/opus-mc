@@ -672,6 +672,23 @@ if(OPUS_MC_WITH_CALENDAR)
     )
     add_test(NAME agendamodeltest COMMAND agendamodeltest)
     ecm_mark_as_test(agendamodeltest)
+
+    add_executable(
+        eventeditdialogtest
+        eventeditdialogtest.cpp
+        ../calendar/eventeditdialog.cpp
+        ../calendar/eventeditdialog.h
+    )
+    target_link_libraries(
+        eventeditdialogtest
+        Qt::Test
+        Qt::Widgets
+        KF6::I18n
+        KF6::CalendarCore
+        KPim6::AkonadiCore
+    )
+    add_test(NAME eventeditdialogtest COMMAND eventeditdialogtest)
+    ecm_mark_as_test(eventeditdialogtest)
 endif()
 
 if(OPUS_MC_WITH_TASKS)

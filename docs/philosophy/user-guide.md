@@ -430,7 +430,8 @@ it. See the
 
 **Calendar** shows the calendars Akonadi keeps on this computer, from every
 source, such as local calendar files and CalDAV accounts like Nextcloud. It
-reads the local copy, so it works offline, and it never changes an event.
+works from the local copy, so events can be read, added, changed, and deleted
+offline; the changes are sent when the account is online again.
 
 - **Calendars:** the left column lists them by source. Uncheck one to hide its
   events; the choice is kept.
@@ -441,6 +442,11 @@ reads the local copy, so it works offline, and it never changes an event.
   listed under Today.
 - **Details:** the right column shows the chosen event's title, time, place,
   calendar, and description, as plain text.
+- **Changing events:** **New Event…** below the agenda opens a dialog for the
+  title, all-day, start and end, place, description, and calendar; it starts
+  at the next whole hour, or at 09:00 on the chosen event's later day.
+  **Edit…** (or a double-click) and **Delete…** act on the chosen event; for a
+  repeating event they change or delete the whole series, and say so.
 
 Left and Right move between the columns, as in Mail.
 

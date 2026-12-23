@@ -551,6 +551,8 @@ if(OPUS_MC_WITH_CALENDAR)
             calendar/agendamodel.h
             calendar/calendarworkspace.cpp
             calendar/calendarworkspace.h
+            calendar/eventeditdialog.cpp
+            calendar/eventeditdialog.h
     )
 endif()
 if(OPUS_MC_WITH_TASKS)
