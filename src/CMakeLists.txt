@@ -536,6 +536,8 @@ if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
             contacts/contacthandoffs.h
             contacts/contactsworkspace.cpp
             contacts/contactsworkspace.h
+            contacts/vcardtransfer.cpp
+            contacts/vcardtransfer.h
     )
 endif()
 if(OPUS_MC_WITH_CALENDAR OR OPUS_MC_WITH_TASKS)

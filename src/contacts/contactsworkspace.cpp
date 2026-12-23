@@ -5,6 +5,7 @@
 
 #include "contactsworkspace.h"
 #include "contacthandoffs.h"
+#include "vcardtransfer.h"
 #include "widgets/columnnavigator.h"
 
 #include <Akonadi/CollectionFetchScope>
@@ -19,6 +20,7 @@
 #include <Akonadi/EntityTreeModel>
 #include <Akonadi/EntityTreeView>
 #include <Akonadi/Item>
+#include <Akonadi/ItemCreateJob>
 #include <Akonadi/ItemDeleteJob>
 #include <Akonadi/ItemFetchScope>
 #include <Akonadi/Monitor>
@@ -30,6 +32,8 @@
 #include <KMessageWidget>
 #include <KStandardGuiItem>
 #include <QClipboard>
+#include <QFile>
+#include <QFileDialog>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -37,12 +41,15 @@
 #include <QMenu>
 #include <QPointer>
 #include <QPushButton>
+#include <QSaveFile>
 #include <QSplitter>
 #include <QStackedWidget>
+#include <QToolButton>
 #include <QTreeView>
 #include <QVBoxLayout>
 
 #include <functional>
+#include <memory>
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -153,6 +160,18 @@ ContactsWorkspace::ContactsWorkspace(QWidget *parent)
     newRow->addWidget(mNewContactButton);
     newRow->addWidget(mNewGroupButton);
     newRow->addStretch(1);
+    auto moreButton = new QToolButton(this);
+    moreButton->setObjectName(u"contactsMore"_s);
+    moreButton->setIcon(QIcon::fromTheme(u"overflow-menu-symbolic"_s));
+    moreButton->setText(i18nc("@action:button", "More"));
+    moreButton->setToolTip(i18nc("@info:tooltip", "Import and export contacts"));
+    moreButton->setAutoRaise(true);
+    moreButton->setPopupMode(QToolButton::InstantPopup);
+    auto moreMenu = new QMenu(moreButton);
+    moreMenu->addAction(QIcon::fromTheme(u"document-import-symbolic"_s), i18nc("@action:inmenu", "Import vCard…"), this, &ContactsWorkspace::importVCard);
+    moreMenu->addAction(QIcon::fromTheme(u"document-export-symbolic"_s), i18nc("@action:inmenu", "Export vCard…"), this, &ContactsWorkspace::exportVCard);
+    moreButton->setMenu(moreMenu);
+    newRow->addWidget(moreButton);
     listLayout->addLayout(newRow);
 
     auto viewerColumn = new QWidget(this);
@@ -396,8 +415,100 @@ void ContactsWorkspace::deleteEntry()
 
 void ContactsWorkspace::showError(const QString &message)
 {
+    mMessage->setMessageType(KMessageWidget::Error);
     mMessage->setText(message);
     mMessage->animatedShow();
+}
+
+void ContactsWorkspace::showInformation(const QString &message)
+{
+    mMessage->setMessageType(KMessageWidget::Information);
+    mMessage->setText(message);
+    mMessage->animatedShow();
+}
+
+void ContactsWorkspace::importVCard()
+{
+    const Akonadi::Collection target = targetAddressBook();
+    if (!target.isValid()) {
+        showError(i18nc("@info", "There is no address book to import into yet. Add one in Application > Accounts…, or wait for the local copy to load."));
+        return;
+    }
+    const QString path = QFileDialog::getOpenFileName(this,
+                                                      i18nc("@title:window", "Import vCard"),
+                                                      QString(),
+                                                      i18nc("@item:inlistbox file type", "vCard files (*.vcf *.vcard)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        showError(i18nc("@info %1 is a file name, %2 the error", "“%1” could not be read: %2", path, file.errorString()));
+        return;
+    }
+    const VCardTransfer::Parsed parsed = VCardTransfer::parse(file.readAll());
+    if (parsed.contacts.isEmpty()) {
+        showError(i18nc("@info %1 is a file name", "No contacts were found in “%1”.", path));
+        return;
+    }
+    // Saved on this computer at once and sent to the account when it is online.
+    struct Progress {
+        int remaining = 0;
+        int added = 0;
+        int failed = 0;
+    };
+    auto progress = std::make_shared<Progress>();
+    progress->remaining = int(parsed.contacts.size());
+    const int skipped = parsed.skipped;
+    const QString name = target.displayName();
+    for (const KContacts::Addressee &contact : parsed.contacts) {
+        Akonadi::Item item(KContacts::Addressee::mimeType());
+        item.setPayload<KContacts::Addressee>(contact);
+        auto job = new Akonadi::ItemCreateJob(item, target, this);
+        connect(job, &KJob::result, this, [this, job, progress, skipped, name]() {
+            (job->error() ? progress->failed : progress->added) += 1;
+            if (--progress->remaining > 0) {
+                return;
+            }
+            const QString added = i18ncp("@info", "Imported 1 contact into %2.", "Imported %1 contacts into %2.", progress->added, name);
+            const int notImported = progress->failed + skipped;
+            if (notImported > 0) {
+                showError(added + u' ' + i18ncp("@info", "1 entry could not be imported.", "%1 entries could not be imported.", notImported));
+            } else {
+                showInformation(added);
+            }
+        });
+    }
+}
+
+void ContactsWorkspace::exportVCard()
+{
+    KContacts::Addressee::List contacts;
+    for (int row = 0, rows = mFilterModel->rowCount(); row < rows; ++row) {
+        const auto item = mFilterModel->index(row, 0).data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
+        if (item.hasPayload<KContacts::Addressee>()) {
+            contacts.append(item.payload<KContacts::Addressee>());
+        }
+    }
+    if (contacts.isEmpty()) {
+        showError(i18nc("@info", "There are no contacts in the list to export."));
+        return;
+    }
+    const auto book = mAddressBookView->currentIndex().data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+    const QString suggested = (book.isValid() ? book.displayName() : i18nc("@item default file name", "contacts")) + u".vcf"_s;
+    const QString path = QFileDialog::getSaveFileName(this,
+                                                      i18nc("@title:window", "Export vCard"),
+                                                      suggested,
+                                                      i18nc("@item:inlistbox file type", "vCard files (*.vcf *.vcard)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(VCardTransfer::write(contacts)) < 0 || !file.commit()) {
+        showError(i18nc("@info %1 is a file name, %2 the error", "“%1” could not be written: %2", path, file.errorString()));
+        return;
+    }
+    showInformation(i18ncp("@info", "Exported 1 contact.", "Exported %1 contacts.", contacts.size()));
 }
 } // namespace KMail
 

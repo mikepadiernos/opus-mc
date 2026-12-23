@@ -40,7 +40,8 @@ namespace KMail
  * same data as the separate address book application that the Address Book
  * action opens. Write Email… addresses a message to the chosen contact or
  * group, and the list's context menu copies an address or phone number
- * (#345).
+ * (#345). More imports contacts from a vCard file and exports the listed ones
+ * (#347).
  */
 class ContactsWorkspace final : public QWidget
 {
@@ -70,6 +71,9 @@ private:
     /** Asks for a message to the chosen contact, or to every member of the chosen group. */
     void writeEmail();
     void showContextMenu(const QPoint &position);
+    void importVCard();
+    void exportVCard();
+    void showInformation(const QString &message);
     void showError(const QString &message);
 
     Akonadi::Monitor *const mMonitor;
