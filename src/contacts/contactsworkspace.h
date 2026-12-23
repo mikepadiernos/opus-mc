@@ -38,7 +38,10 @@ namespace KMail
  * Delete use KDE's contact editors and save through Akonadi, so changes apply
  * offline and are sent when the account is online again (#312). It reads the
  * same data as the separate address book application that the Address Book
- * action opens.
+ * action opens. Write Email… addresses a message to the chosen contact or
+ * group, and the list's context menu copies an address or phone number
+ * (#345). More imports contacts from a vCard file and exports the listed ones
+ * (#347).
  */
 class ContactsWorkspace final : public QWidget
 {
@@ -51,6 +54,10 @@ public:
      * column. */
     void focusPrimaryColumn();
 
+Q_SIGNALS:
+    /** Asks for a new message to @p recipients, such as "Ada Lovelace <ada@example.org>". */
+    void composeRequested(const QStringList &recipients);
+
 private:
     void showEntry(const QModelIndex &index);
     /** The address book new entries go to: the chosen one when it takes them, else the first that does. */
@@ -61,6 +68,12 @@ private:
     void newGroup();
     void editEntry();
     void deleteEntry();
+    /** Asks for a message to the chosen contact, or to every member of the chosen group. */
+    void writeEmail();
+    void showContextMenu(const QPoint &position);
+    void importVCard();
+    void exportVCard();
+    void showInformation(const QString &message);
     void showError(const QString &message);
 
     Akonadi::Monitor *const mMonitor;
@@ -74,6 +87,7 @@ private:
     QPushButton *mNewContactButton = nullptr;
     QPushButton *mNewGroupButton = nullptr;
     QPushButton *mEditButton = nullptr;
+    QPushButton *mWriteButton = nullptr;
     QPushButton *mDeleteButton = nullptr;
     KMessageWidget *mMessage = nullptr;
 };

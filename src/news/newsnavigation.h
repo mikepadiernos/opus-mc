@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include <QList>
 #include <QModelIndex>
 
 #include <functional>
@@ -34,4 +35,11 @@ using Accept = std::function<bool(const QModelIndex &)>;
  * starts at the beginning going forward and at the end going back.
  */
 [[nodiscard]] QModelIndex nextInTree(const QAbstractItemModel *model, const QModelIndex &from, int step, const Accept &accept = {});
+
+/**
+ * Returns the rows that scrolled past the top of a list when its first
+ * visible row went from @p previousTop to @p top (#341): none when it went
+ * back up, or when either is unknown (-1).
+ */
+[[nodiscard]] QList<int> scrolledPast(int previousTop, int top);
 }

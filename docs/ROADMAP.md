@@ -548,8 +548,13 @@ are planning estimates, not commitments:
      - [ ] Reconcile with stable backend identifiers after reconnect.
   6. [ ] **Unseen and unread states and view toggles** (P2, S;
          [R25](philosophy/inspirations.md#r25-distinct-unseen-and-unread-states-and-non-moving-views)):
-     - [ ] Check whether Akonadi flags can represent unseen separately from
-           unread; record the gap rather than approximating it.
+     - [x] Check whether Akonadi flags can represent unseen separately from
+           unread; record the gap rather than approximating it ([#355]):
+           `Akonadi::MessageStatus` and `Akonadi::MessageFlags` have one read
+           state, `\SEEN`, and no new or unseen status (KDE PIM 24.12). An
+           unseen state needs a flag of the app's own, whose sync to each
+           kind of server must be checked, or a list kept on this computer;
+           until then the message list shows read and unread only.
      - [ ] Show each state with text or an icon as well as color.
      - [ ] Switch plain text, HTML, and headers without moving the message or
            changing its flags, building on the inherited format tabs.
@@ -967,6 +972,9 @@ are planning estimates, not commitments:
      - [ ] Use the M00 accordion component: Today, Upcoming, and Invitations as
            pinned views, sources as sections, and calendars as rows with their
            own color and a show or hide checkbox.
+     - [x] Ownership and permissions ([#359]): calendars and task lists are
+           listed under their accounts, read-only ones say so, and each one's
+           tooltip names its account.
   3. [ ] **Read-only views** (P1, M; [#7]): navigate with clear ownership and
          configurable event detail; overlapping events stay readable.
      - [ ] Day, week, month, and agenda views first. The agenda is in the
@@ -986,7 +994,9 @@ are planning estimates, not commitments:
      - [ ] Group the agenda in date accordions (Today, Tomorrow, This week,
            Later), each with its count and first start time. Groups with
            counts are in the Calendar workspace ([#299]).
-     - [ ] Today's events with **Join** and **Open in Calendar**.
+     - [ ] Today's events with **Join** and **Open in Calendar**. **Join**
+           for online meetings is in the Calendar workspace's details
+           ([#357]); the daily overview remains.
      - [x] Say when calendar data is unavailable instead of showing an empty
            schedule ([#299]).
      - [ ] A one-line footer form; the day follows the system time zone and
@@ -1089,7 +1099,9 @@ are planning estimates, not commitments:
   3. [ ] **Mail handoffs** (P2, S): preserve recipient completion and offer
          authorized compose/copy actions without requiring the address book to
          send mail.
-     - [ ] Compose to a contact, and copy an address or phone number.
+     - [x] Compose to a contact, and copy an address or phone number
+           ([#345]): **Write Email…** for a contact or group, and copying
+           from the contact list's context menu.
      - [ ] Make `--addressbook` open this app's Contacts feature.
   4. [ ] **Contact discovery** (P2, M): browse, search, and view contacts.
          Search covers names, nicknames, organizations, email addresses, and
@@ -1114,7 +1126,9 @@ are planning estimates, not commitments:
          messages or events when available and authorized.
   9. [ ] **Import, export, and organization** (P3, L; [#22]): make every
          transfer explicit and recoverable.
-     - [ ] vCard import and export.
+     - [x] vCard import and export ([#347]): **Import vCard…** into the
+           chosen address book and **Export vCard…** of the listed contacts,
+           as vCard 3.0.
      - [ ] Moves between address books.
      - [ ] Duplicate detection and resolution.
      - [ ] Explicit, non-destructive import of existing KAddressBook sources
@@ -1229,8 +1243,8 @@ are planning estimates, not commitments:
            Mark read on open came with [#168]. Keyboard navigation
            ([#323]): next and previous article, unread article, and feed,
            Read On with Space, and the article actions, changed with
-           **Configure Shortcuts…**; marking read on scrolling past
-           remains.
+           **Configure Shortcuts…**. **Mark Read When Scrolled Past**
+           ([#341]) is in the View menu.
      - [x] First slice ([#168]): `KMail::NewsWorkspace` behind the
            `OPUS_MC_WITH_NEWS` build switch and the News feature flag (on once
            the feed resource is installed, since [#180]). All Unread, Starred,
@@ -1395,9 +1409,9 @@ are planning estimates, not commitments:
   5. [ ] **Tags and filtering** (P2, M; [#30]): tags from the notes themselves.
      - [x] Inline `#tags`, nested `#project/opus`, and `tags:` in front matter
            ([#327]).
-     - [ ] A tag pane with counts, and rename across notes after a preview.
+     - [x] A tag pane with counts, and rename across notes after a preview.
            The **Tags** list with counts, which filters notes across folders,
-           came with [#327]; renaming remains.
+           came with [#327]; **Rename Tag…** with [#361].
      - [ ] Filters by tags (all or any), category, linked items, open tasks,
            favorites, and date, combined with search; saved filters as pinned
            views.
@@ -1418,7 +1432,9 @@ are planning estimates, not commitments:
          completes both.
   9. [ ] **Journal** (P3, S): an optional daily note from a file-name pattern
          and template, matching opus-fm's proposed journal, opened from the
-         daily overview.
+         daily overview. **Today** opens or starts the day's note, named
+         `YYYY-MM-DD`, in a Journal folder ([#353]); the pattern, template,
+         and the daily overview remain.
   10. [ ] **Cross-links** (P3, M; [#30]): links to messages, events, tasks,
           contacts, news articles, and files through M08's connected records.
   11. [ ] **Provider sync** (P3, L; [#32]): add optional, user-directed provider
@@ -1484,6 +1500,9 @@ are planning estimates, not commitments:
            Completed, with counts.
   3. [ ] **Quick entry and message-to-task** (P2, S; [#33]): provide quick entry
          and an explicit message-to-task action that retains source context.
+     - [x] Quick entry with a trailing due date and priority ([#351]), such
+           as "Call Ada tomorrow !1".
+     - [ ] Message-to-task.
   4. [ ] **Daily-overview tasks** (P2, S): carried from Plasma Impresario; show
          due and overdue tasks alongside flagged mail. Mail follow-up flags stay
          separate from to-do records, as the
@@ -1492,9 +1511,10 @@ are planning estimates, not commitments:
   5. [ ] **Planning details** (P2, M; [#28]): support due dates, priority, tags,
          and reminders only where verified services can persist and deliver
          them.
-     - [ ] Due dates and priority.
-     - [ ] Tags.
-     - [ ] Reminders.
+     - [x] Due dates and priority ([#303]).
+     - [x] Tags ([#343]): saved as the task's categories.
+     - [x] Reminders ([#343]): at 09:00 on the due date or days before,
+           shown by KDE's reminder service.
   6. [ ] **Agenda and sync** (P2, M; [#33]): show tasks alongside calendar items
          when available; make offline changes, conflicts, and sync failures
          visible.
@@ -1645,11 +1665,16 @@ are planning estimates, not commitments:
            position.
   6. [ ] **Region focus and shortcuts** (P2, S;
          [region focus](philosophy/design.md#region-focus-and-shortcuts-proposed)):
-     - [ ] F6 and Shift+F6 in screen order, mirrored for right-to-left layouts.
-     - [ ] Escape from the preview or a panel returns to the list.
+     - [x] F6 and Shift+F6 in screen order, mirrored for right-to-left layouts
+           ([#367]): the shared column navigation cycles the columns of Mail
+           and every area, wrapping around, in their reading order.
+     - [x] Escape from the preview or a panel returns to the list ([#367]):
+           in a column after the list, outside text fields; in the folder
+           list and message list, Escape still aborts the current operation.
      - [ ] Find goes to the search field, or the reader's find bar from the
            preview.
-     - [ ] A searchable Keyboard Shortcuts window.
+     - [x] A searchable Keyboard Shortcuts window: inherited, **Settings >
+           Configure Keyboard Shortcuts…** has a search field ([#367]).
      - [ ] Remember folder expansion per account.
   7. [ ] **Accordion appearance and account colors** (P2, M;
          [accordion appearance](philosophy/design.md#accordion-appearance-and-account-colors-proposed)):
@@ -1688,7 +1713,8 @@ are planning estimates, not commitments:
          only while it applies.
      - [ ] Connection state and background-account alerts. **Offline** and
            **No network**, and the count of changes waiting to sync, are in
-           the status bar ([#320]); background-account alerts remain.
+           the status bar ([#320]), as is an alert for accounts that need
+           attention ([#339]).
      - [ ] Operations, Outbox, and Sign In buttons backed by the M01 operations
            center. Operations and Outbox are in ([#320]); Sign In remains.
      - [ ] Per-account sync progress and last successful sync.
@@ -1705,6 +1731,12 @@ are planning estimates, not commitments:
           [R27](philosophy/inspirations.md#r27-command-discovery-follow-up-and-snooze)):
           list the actions valid in the current context by name with their
           shortcuts, complementing menus and the Keyboard Shortcuts window.
+      - [x] Inherited ([#363]): the main window is a `KXmlGuiWindow` that
+            calls `createGUI()`, so KDE Frameworks' `KCommandBar` lists its
+            actions with their shortcuts under **Help > Find Action…**
+            (Ctrl+Alt+I).
+      - [ ] List the area workspaces' own actions, such as News' shortcuts,
+            which are kept in their own collections.
   12. [ ] **Window regions and arrangements** (P2, L;
           [window regions](philosophy/design.md#window-regions-and-layouts-proposed)):
           configure navigation, message list, reader, and optional panels; save
@@ -2290,9 +2322,22 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#325]: https://github.com/mikepadiernos/opus-mc/issues/325
 [#327]: https://github.com/mikepadiernos/opus-mc/issues/327
 [#329]: https://github.com/mikepadiernos/opus-mc/issues/329
+[#353]: https://github.com/mikepadiernos/opus-mc/issues/353
+[#355]: https://github.com/mikepadiernos/opus-mc/issues/355
+[#361]: https://github.com/mikepadiernos/opus-mc/issues/361
+[#363]: https://github.com/mikepadiernos/opus-mc/issues/363
 [#332]: https://github.com/mikepadiernos/opus-mc/issues/332
 [#334]: https://github.com/mikepadiernos/opus-mc/issues/334
 [#337]: https://github.com/mikepadiernos/opus-mc/issues/337
+[#339]: https://github.com/mikepadiernos/opus-mc/issues/339
+[#341]: https://github.com/mikepadiernos/opus-mc/issues/341
+[#343]: https://github.com/mikepadiernos/opus-mc/issues/343
+[#345]: https://github.com/mikepadiernos/opus-mc/issues/345
+[#347]: https://github.com/mikepadiernos/opus-mc/issues/347
+[#351]: https://github.com/mikepadiernos/opus-mc/issues/351
+[#357]: https://github.com/mikepadiernos/opus-mc/issues/357
+[#367]: https://github.com/mikepadiernos/opus-mc/issues/367
+[#359]: https://github.com/mikepadiernos/opus-mc/issues/359
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#318]: https://github.com/mikepadiernos/opus-mc/issues/318

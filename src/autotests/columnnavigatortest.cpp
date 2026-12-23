@@ -167,6 +167,68 @@ private Q_SLOTS:
         mList->parentWidget()->show();
     }
 
+    void f6CyclesTheColumns()
+    {
+        ColumnNavigator navigator;
+        navigator.setColumns({{mTree, {}},
+                              {mList->parentWidget(),
+                               [this]() {
+                                   mList->setFocus(Qt::OtherFocusReason);
+                               }},
+                              {mPreview, {}}});
+        mTree->setFocus();
+        press(Qt::Key_F6);
+        QCOMPARE(QApplication::focusWidget(), mList);
+        press(Qt::Key_F6);
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+        // From the last column back to the first.
+        press(Qt::Key_F6);
+        QCOMPARE(QApplication::focusWidget(), mTree);
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_F6, Qt::ShiftModifier);
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+
+        // From a text field too, and past a hidden column.
+        mSearch->setFocus();
+        press(Qt::Key_F6);
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+        mList->parentWidget()->hide();
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_F6, Qt::ShiftModifier);
+        QCOMPARE(QApplication::focusWidget(), mTree);
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_F6, Qt::ShiftModifier);
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+        mList->parentWidget()->show();
+        // Other modifiers are other shortcuts.
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_F6, Qt::ControlModifier);
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+    }
+
+    void escapeReturnsToTheList()
+    {
+        ColumnNavigator navigator;
+        navigator.setColumns({{mTree, {}},
+                              {mList->parentWidget(),
+                               [this]() {
+                                   mList->setFocus(Qt::OtherFocusReason);
+                               }},
+                              {mPreview, {}}});
+        mPreview->setFocus();
+        press(Qt::Key_Escape);
+        QCOMPARE(QApplication::focusWidget(), mList);
+        // The list and the columns before it keep Escape, as do text fields.
+        press(Qt::Key_Escape);
+        QCOMPARE(QApplication::focusWidget(), mList);
+        mSearch->setFocus();
+        press(Qt::Key_Escape);
+        QCOMPARE(QApplication::focusWidget(), mSearch);
+        mTree->setFocus();
+        press(Qt::Key_Escape);
+        QCOMPARE(QApplication::focusWidget(), mTree);
+        navigator.setListColumn(-1);
+        mPreview->setFocus();
+        press(Qt::Key_Escape);
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+    }
+
     void letterKeysOnlyWhenTurnedOn()
     {
         ColumnNavigator navigator;

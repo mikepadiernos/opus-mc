@@ -42,6 +42,7 @@
 #include "widgets/sidebarpresentation.h"
 #include "widgets/statusindicators.h"
 #include <Akonadi/AgentManager>
+#include <Akonadi/AgentType>
 #include <Akonadi/CollectionStatistics>
 #include <Akonadi/CollectionStatisticsJob>
 #include <Akonadi/Monitor>
@@ -154,7 +155,12 @@ KMMainWin::KMMainWin(QWidget *)
 #endif
 #if OPUS_MC_WITH_CONTACTS_WORKSPACE
     mWorkspaceStack->setWorkspaceFactory(KMail::MainToolBarActions::Feature::Contacts, [](QWidget *parent) {
-        return new KMail::ContactsWorkspace(parent);
+        auto contacts = new KMail::ContactsWorkspace(parent);
+        // Write Email… opens the composer; the message waits in the outbox while offline (#345).
+        QObject::connect(contacts, &KMail::ContactsWorkspace::composeRequested, contacts, [](const QStringList &recipients) {
+            KMKernel::self()->openComposer(recipients.join(u", "_s), QString(), QString(), QString(), QString(), false);
+        });
+        return contacts;
     });
 #endif
 #if OPUS_MC_WITH_TASKS
@@ -520,6 +526,33 @@ void KMMainWin::setupStatusIndicators()
     connect(PimCommon::NetworkManager::self(), &PimCommon::NetworkManager::networkStatusChanged, this, updateConnection);
     connect(mStatusIndicators, &KMail::StatusIndicators::goOnlineRequested, kmkernel, &KMKernel::resumeNetworkJobs);
     updateConnection();
+
+    // Accounts that are not set up, or report a problem while the app is online (#339).
+    const auto updateAttention = [this]() {
+        const bool online = mStatusIndicators->connection() == KMail::StatusIndicators::Connection::Online;
+        QStringList details;
+        const Akonadi::AgentInstance::List instances = Akonadi::AgentManager::self()->instances();
+        for (const Akonadi::AgentInstance &instance : instances) {
+            if (!instance.type().capabilities().contains(u"Resource"_s)) {
+                continue;
+            }
+            if (instance.status() == Akonadi::AgentInstance::NotConfigured) {
+                details.append(i18nc("@info:tooltip %1 is an account name", "%1: not set up", instance.name()));
+            } else if (online && instance.status() == Akonadi::AgentInstance::Broken) {
+                details.append(instance.statusMessage().isEmpty()
+                                   ? instance.name()
+                                   : i18nc("@info:tooltip %1 is an account name, %2 its problem", "%1: %2", instance.name(), instance.statusMessage()));
+            }
+        }
+        mStatusIndicators->setAttention(int(details.size()), details.join(u'\n'));
+    };
+    connect(Akonadi::AgentManager::self(), &Akonadi::AgentManager::instanceStatusChanged, this, updateAttention);
+    connect(Akonadi::AgentManager::self(), &Akonadi::AgentManager::instanceAdded, this, updateAttention);
+    connect(Akonadi::AgentManager::self(), &Akonadi::AgentManager::instanceRemoved, this, updateAttention);
+    connect(Akonadi::AgentManager::self(), &Akonadi::AgentManager::instanceOnline, this, updateAttention);
+    connect(kmkernel, &KMKernel::onlineStatusChanged, this, updateAttention);
+    connect(PimCommon::NetworkManager::self(), &PimCommon::NetworkManager::networkStatusChanged, this, updateAttention);
+    updateAttention();
 
     // Changes recorded while accounts are offline or busy, read from the resources' journals.
     const auto updatePendingChanges = [this]() {

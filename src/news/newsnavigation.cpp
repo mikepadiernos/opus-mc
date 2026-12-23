@@ -37,6 +37,18 @@ int nextRow(const QAbstractItemModel *model, int from, int step, const Accept &a
     return -1;
 }
 
+QList<int> scrolledPast(int previousTop, int top)
+{
+    QList<int> rows;
+    if (previousTop < 0 || top <= previousTop) {
+        return rows;
+    }
+    for (int row = previousTop; row < top; ++row) {
+        rows.append(row);
+    }
+    return rows;
+}
+
 QModelIndex nextInTree(const QAbstractItemModel *model, const QModelIndex &from, int step, const Accept &accept)
 {
     if (!model || step == 0) {

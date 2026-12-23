@@ -329,6 +329,11 @@ and Contacts (address books, contacts, and the viewer) work the same way. With
 **Go > Vim-Style Navigation Keys** on, **h**, **j**, **k**, and **l** act as
 Left, Down, Up, and Right in these columns; while a list has focus they replace
 single-key shortcuts such as **J**. Search fields and other text keep every key.
+**F6** and **Shift+F6** go to the next and previous column from anywhere in
+them, also from a search field, and wrap around from the last to the first.
+**Escape** in the preview or details returns to the list.
+**Settings > Configure Keyboard Shortcuts…** lists every shortcut, with a
+search field.
 
 In an account's Trash or Junk folder, **Folder > Move All Messages to Trash**
 becomes **Empty Trash** or **Empty Junk**: after asking, it deletes the folder's
@@ -361,6 +366,11 @@ Each shortcut shows a hidden area or hides a shown one. Change them, or give an
 account section its own shortcut, in **Settings > Configure Keyboard
 Shortcuts…**.
 
+### Finding actions
+
+**Help > Find Action…** (Ctrl+Alt+I) lists the window's actions by name with
+their shortcuts; type part of a name and press Enter to run it.
+
 ### Main toolbar
 
 The main toolbar's default buttons are the hamburger menu, **Mail**,
@@ -372,7 +382,12 @@ left, a searchable list of contacts and groups, and the selected entry on the
 right. **Mail** returns to your mail as you left it. **New Contact…** and **New
 Group…** add an entry to the chosen address book, and **Edit…** (or a
 double-click) and **Delete…** change the chosen one; changes are saved on this
-computer at once and sent when the account is online again. **Address Book** in
+computer at once and sent when the account is online again. **Write Email…**
+opens a message to the chosen contact, or to everyone in the chosen group, and
+right-clicking a contact also copies its email address or phone number.
+**More > Import vCard…** adds the contacts of a `.vcf` file to the chosen
+address book, and **Export vCard…** saves the listed contacts to one.
+**Address Book** in
 the menus still opens the separate address book application. While Contacts
 is shown, mail keyboard shortcuts do nothing, so they cannot act on mail you
 cannot see. **Sync** checks mail in
@@ -436,6 +451,9 @@ The right side of the status bar shows these items only while they apply:
 - **Offline** while the app is set to work offline. Everything stays readable,
   and changes are kept on this computer; click it to go online. **No network**
   shows instead while the computer has no connection.
+- **N accounts need attention** while an account is not set up, or reports a
+  problem such as a refused password while the app is online; its tooltip
+  names them, and clicking it opens **Accounts**.
 - **N changes to sync** while changes made on this computer, such as edited
   events, tasks, contacts, or mail flags, wait to be sent to their accounts.
   They are sent in order when the accounts are online; click it to open
@@ -455,7 +473,9 @@ works from the local copy, so events can be read, added, changed, and deleted
 offline; the changes are sent when the account is online again.
 
 - **Calendars:** the left column lists them by source. Uncheck one to hide its
-  events; the choice is kept.
+  events; the choice is kept. A calendar you can only read, such as a
+  subscribed holiday calendar, reads "(read-only)", and its tooltip names its
+  account.
 - **Views:** **Agenda**, **Month**, and **Week** above the middle column
   switch between the views; the last one used is kept.
 - **Agenda:** lists the next 60 days from today, grouped as **Today**,
@@ -472,7 +492,9 @@ offline; the changes are sent when the account is online again.
 - **Week:** shows the chosen day's week as a row of seven tall days, with the
   same lists, buttons, and keys as the month view, moving a week at a time.
 - **Details:** the right column shows the chosen event's title, time, place,
-  calendar, and description, as plain text.
+  calendar, and description, as plain text. When the event is an online
+  meeting, such as Nextcloud Talk, Jitsi, Zoom, Google Meet, Teams, Webex, or
+  BigBlueButton, **Join** opens it.
 - **Changing events:** **New Event…** below the view opens a dialog for the
   title, all-day, start and end, place, reminder, description, and calendar; it
   starts at the next whole hour today, or at 09:00 on another day. In the agenda
@@ -508,10 +530,18 @@ can be added, edited, and completed offline.
   **Upcoming**, **No Due Date**, and **Completed**, which starts closed. A
   task's check box completes it, or reopens it; a repeating task moves on to
   its next due date instead. Type in the line above the tasks and press Enter
-  to add one to the chosen list, or to the first list that takes tasks.
+  to add one to the chosen list, or to the first list that takes tasks. End it
+  with a due date, such as `today`, `tomorrow`, `friday`, `next friday`,
+  `next week`, or a date, and a priority, `!1` high, `!2` medium, or `!3` low:
+  "Call Ada tomorrow !1" adds "Call Ada", due tomorrow, with high priority.
 - **Details:** the right column shows the chosen task. **Edit…** (or a
-  double-click) changes its title, due date, priority, and notes, and
-  **Delete…** removes it after asking.
+  double-click) changes its title, due date, priority, tags, reminder, and
+  notes, and **Delete…** removes it after asking.
+- **Tags and reminders:** **Tags** takes words separated by commas, such as
+  `home, errands`; they are saved in the task, so Nextcloud Tasks and other
+  apps show them too. With a due date, **Reminder** reminds you at 09:00 on
+  the day or days before; KDE's reminders show it even while the app is
+  closed or offline.
 
 Turn Tasks off in **Settings → Misc → Features** to hide it. See the
 [Tasks workspace](../../src/tasks/tasksworkspace.cpp).
@@ -530,9 +560,14 @@ one a sync program keeps up to date.
   it. Choosing a tag lists those notes from every folder; choosing a folder
   lists its notes again. **New Note** while a tag is chosen adds the tag to
   the note. Headings, code, and numbers such as `#1984` are not tags.
+  Right-click a tag and choose **Rename Tag…** to rename it, and the tags
+  below it, in every note; the notes that will change are listed first.
 - **Notes:** the middle column lists the chosen folder's notes, newest first,
   titled by their first heading. Type in **Search notes…** to find words in
-  titles and text. **New Note** starts one in the chosen folder.
+  titles and text. **New Note** starts one in the chosen folder. **Today**
+  opens today's journal note, named for the date such as `2026-12-23`, or
+  starts it in a folder called **Journal**, or in the notes folder when there
+  is none.
 - **Editor:** the right column shows the note's Markdown text. It saves by
   itself a moment after you stop typing, when you choose another note, and
   when the window closes; the line below it says whether it is saved.
@@ -584,8 +619,9 @@ account changes the address or user; leave the password empty to keep it (see
   feed follows the order set on the server.
   **Mark All Read** above the article list marks the list read.
 - **View:** **View** above the article list chooses **Default Rows**, with a
-  short preview, or **Compact Rows**, **Newest First** or **Oldest First**, and
-  **Unread Only**. The choices are kept.
+  short preview, or **Compact Rows**, **Newest First** or **Oldest First**,
+  **Unread Only**, and **Mark Read When Scrolled Past**, which marks unread
+  articles read as they scroll above the list. The choices are kept.
 - **OPML:** **More > Import OPML…** and **Export OPML…** move a subscription
   list from and to Nextcloud News, Akregator, and other feed readers.
 - **Keeping articles:** after each update, read articles the feed no longer

@@ -60,10 +60,12 @@ std::optional<int> offsetOf(const KCalendarCore::Incidence::Ptr &incidence)
         return std::nullopt;
     }
     const KCalendarCore::Alarm::Ptr alarm = alarms.constFirst();
-    if (!alarm->hasStartOffset() || alarm->repeatCount() > 0) {
+    // Tasks are reminded of from their due date, the end of a to-do.
+    const bool task = incidence->type() == KCalendarCore::IncidenceBase::TypeTodo;
+    if ((task ? !alarm->hasEndOffset() : !alarm->hasStartOffset()) || alarm->repeatCount() > 0) {
         return std::nullopt;
     }
-    const int seconds = alarm->startOffset().asSeconds();
+    const int seconds = (task ? alarm->endOffset() : alarm->startOffset()).asSeconds();
     if (seconds % 60 != 0) {
         return std::nullopt;
     }
@@ -81,7 +83,12 @@ void setOffset(const KCalendarCore::Incidence::Ptr &incidence, int offset)
     }
     KCalendarCore::Alarm::Ptr alarm = incidence->newAlarm();
     alarm->setDisplayAlarm(incidence->summary());
-    alarm->setStartOffset(KCalendarCore::Duration(qint64(offset) * 60));
+    const KCalendarCore::Duration duration(qint64(offset) * 60);
+    if (incidence->type() == KCalendarCore::IncidenceBase::TypeTodo) {
+        alarm->setEndOffset(duration);
+    } else {
+        alarm->setStartOffset(duration);
+    }
     alarm->setEnabled(true);
 }
 
