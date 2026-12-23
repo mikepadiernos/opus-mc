@@ -1665,7 +1665,9 @@ are planning estimates, not commitments:
      - [x] F6 and Shift+F6 in screen order, mirrored for right-to-left layouts
            ([#367]): the shared column navigation cycles the columns of Mail
            and every area, wrapping around, in their reading order.
-     - [ ] Escape from the preview or a panel returns to the list.
+     - [x] Escape from the preview or a panel returns to the list ([#367]):
+           in a column after the list, outside text fields; in the folder
+           list and message list, Escape still aborts the current operation.
      - [ ] Find goes to the search field, or the reader's find bar from the
            preview.
      - [x] A searchable Keyboard Shortcuts window: inherited, **Settings >

@@ -331,6 +331,7 @@ Left, Down, Up, and Right in these columns; while a list has focus they replace
 single-key shortcuts such as **J**. Search fields and other text keep every key.
 **F6** and **Shift+F6** go to the next and previous column from anywhere in
 them, also from a search field, and wrap around from the last to the first.
+**Escape** in the preview or details returns to the list.
 **Settings > Configure Keyboard Shortcuts…** lists every shortcut, with a
 search field.
 
