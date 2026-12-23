@@ -187,6 +187,21 @@ authoritative for fork issue status.
   "1 failed", **Sign In…** opens the account's settings, and **Retry** after
   fixing it succeeds. Send a message and confirm the send job is listed.
 
+### Verify the Markdown notes resource
+
+- **Tracking:** [#305](https://github.com/mikepadiernos/opus-mc/issues/305).
+- **Current implementation:** `akonadi_opusmc_markdown_notes_resource`
+  (`agents/markdownnotes/`) serves a folder of `.md` files through Akonadi.
+  `notefilestest` covers naming, titles, revisions, and the trash; the isolated
+  `markdownnotesresourcetest` lists a folder, adds, edits, and deletes notes,
+  follows another program's edits, and keeps both versions of a note changed
+  offline and on disk. It passed in 6 s with Debian's KDE PIM 24.12.
+- **Remaining work:** The Notes workspace that turns on the Notes area,
+  choosing the folder from the app, and proposing the resource to KDE PIM.
+- **Verify:** In a Plasma session, edit a note in another editor while the app
+  runs and confirm the change appears; delete a note and confirm it is in the
+  trash.
+
 ### Verify the Accounts window
 
 - **Tracking:** [#57](https://github.com/mikepadiernos/opus-mc/issues/57).

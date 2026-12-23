@@ -1339,11 +1339,16 @@ are planning estimates, not commitments:
          vault. See [Notes](philosophy/design.md#notes).
      - [ ] Choose the vault, or reuse opus-fm's, without moving files, running
            plugins, or changing Obsidian configuration.
-     - [ ] Read and write the vault through an Akonadi resource for Markdown
+     - [x] Read and write the vault through an Akonadi resource for Markdown
            folders, proposed to KDE PIM first, so notes get the local copy,
            change notifications, offline changes, and search.
-     - [ ] Detect changes made by opus-fm or other editors and never overwrite a
-           note silently.
+           `akonadi_opusmc_markdown_notes_resource` ([#305]) serves a folder
+           (by default Notes in the documents folder): subfolders are
+           collections and `.md` files notes; deletions go to the trash.
+           Proposing it to KDE PIM remains.
+     - [x] Detect changes made by opus-fm or other editors and never overwrite a
+           note silently ([#305]): edits on disk are followed, and a note
+           changed both here and on disk keeps both, as a conflict copy.
   3. [ ] **Note capture and Markdown editing** (P1, M; [#29]): create, edit, and
          delete notes with source, preview, and split modes.
      - [ ] CommonMark with Obsidian-style `[[wiki links]]`, `[[note#heading]]`,
@@ -2231,6 +2236,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#288]: https://github.com/mikepadiernos/opus-mc/issues/288
 [#291]: https://github.com/mikepadiernos/opus-mc/issues/291
 [#294]: https://github.com/mikepadiernos/opus-mc/issues/294
+[#305]: https://github.com/mikepadiernos/opus-mc/issues/305
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
