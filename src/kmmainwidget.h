@@ -70,6 +70,7 @@ namespace KMail
 {
 class AccountColors;
 class ColumnNavigator;
+class SearchFieldActions;
 class StatusFilterActions;
 class StatusFiltersToolBar;
 class FolderAccordion;
@@ -667,6 +668,7 @@ private:
     QPointer<QWidget> mMessageListColumn;
     QPointer<KMail::StatusFiltersToolBar> mStatusFiltersToolBar;
     KMail::StatusFilterActions *mStatusFilters = nullptr;
+    KMail::SearchFieldActions *mSearchFieldActions = nullptr;
     QSharedPointer<MailCommon::FolderSettings> mCurrentFolderSettings;
 
     MailCommon::FolderTreeWidget *mFolderTreeWidget = nullptr;
