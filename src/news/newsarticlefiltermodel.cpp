@@ -146,6 +146,11 @@ bool NewsArticleFilterModel::isStarred(const Akonadi::Item &item)
     return item.hasFlag(starredFlag.toByteArray());
 }
 
+bool NewsArticleFilterModel::isFiltered(const Akonadi::Item &item)
+{
+    return item.hasFlag(OpusMC::Feeds::filteredFlag.toByteArray());
+}
+
 Akonadi::Item NewsArticleFilterModel::item(const QModelIndex &index) const
 {
     return itemAt(index);
@@ -262,6 +267,8 @@ QVariant NewsArticleFilterModel::data(const QModelIndex &index, int role) const
         return isRead(item);
     case StarredRole:
         return isStarred(item);
+    case FilteredRole:
+        return isFiltered(item);
     case Qt::DisplayRole:
     case Qt::ToolTipRole: {
         QString details = feedTitle;
@@ -274,7 +281,7 @@ QVariant NewsArticleFilterModel::data(const QModelIndex &index, int role) const
             return role == Qt::DisplayRole || details.isEmpty() ? title : QString(title + u'\n' + details);
         }
         if (role == Qt::ToolTipRole) {
-            return title;
+            return isFiltered(item) ? i18nc("@info:tooltip %1 is an article title", "%1\nFiltered: a feed filter marked it read", title) : title;
         }
         QString text = details.isEmpty() ? title : QString(title + u'\n' + details);
         if (const QString preview = cachedPreview(item); !preview.isEmpty()) {
@@ -288,11 +295,16 @@ QVariant NewsArticleFilterModel::data(const QModelIndex &index, int role) const
         if (isStarred(item)) {
             state.append(i18nc("@info article state", "Starred"));
         }
+        if (isFiltered(item)) {
+            state.append(i18nc("@info article state: a feed filter marked it read", "Filtered"));
+        }
         return state.join(u", "_s);
     }
     case Qt::FontRole: {
         QFont font;
         font.setBold(!isRead(item));
+        // Filtered articles stay listed, set apart.
+        font.setItalic(isFiltered(item));
         return font;
     }
     case Qt::DecorationRole:
