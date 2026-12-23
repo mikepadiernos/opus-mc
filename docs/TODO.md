@@ -383,7 +383,10 @@ authoritative for fork issue status.
   app password in the system keychain under the DAV resource's keys, creates and
   configures one DAV resource over D-Bus, and creates a News resource or hands
   the password to the one for the same server and user. The packaged runtime
-  allows the DAV resource.
+  allows the DAV resource. On 2026-12-23 a read-only check against Nextcloud
+  34.0.7 found the `dav`, `notes`, and `deck` capabilities the parser reads, the
+  News API answering, and `/remote.php/dav` resolving the user's principal, as
+  the DAV resource expects.
 - **Remaining work:** Removal that revokes the app password, KDE Online
   Accounts entries, and a Deck and a Notes resource.
 - **Verify:** In a Plasma session, sign in to a real server in the browser,
