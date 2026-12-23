@@ -1681,7 +1681,8 @@ are planning estimates, not commitments:
          only while it applies.
      - [ ] Connection state and background-account alerts. **Offline** and
            **No network**, and the count of changes waiting to sync, are in
-           the status bar ([#320]); background-account alerts remain.
+           the status bar ([#320]), as is an alert for accounts that need
+           attention ([#339]).
      - [ ] Operations, Outbox, and Sign In buttons backed by the M01 operations
            center. Operations and Outbox are in ([#320]); Sign In remains.
      - [ ] Per-account sync progress and last successful sync.
@@ -2283,6 +2284,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#325]: https://github.com/mikepadiernos/opus-mc/issues/325
 [#327]: https://github.com/mikepadiernos/opus-mc/issues/327
 [#329]: https://github.com/mikepadiernos/opus-mc/issues/329
+[#339]: https://github.com/mikepadiernos/opus-mc/issues/339
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#318]: https://github.com/mikepadiernos/opus-mc/issues/318

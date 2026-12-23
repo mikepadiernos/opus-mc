@@ -436,6 +436,9 @@ The right side of the status bar shows these items only while they apply:
 - **Offline** while the app is set to work offline. Everything stays readable,
   and changes are kept on this computer; click it to go online. **No network**
   shows instead while the computer has no connection.
+- **N accounts need attention** while an account is not set up, or reports a
+  problem such as a refused password while the app is online; its tooltip
+  names them, and clicking it opens **Accounts**.
 - **N changes to sync** while changes made on this computer, such as edited
   events, tasks, contacts, or mail flags, wait to be sent to their accounts.
   They are sent in order when the accounts are online; click it to open
