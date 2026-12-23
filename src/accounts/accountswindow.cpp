@@ -7,6 +7,7 @@
 
 #include "accountcolors.h"
 #include "accountlistmodel.h"
+#include "changejournal.h"
 #include "features/featureregistry.h"
 
 #include <Akonadi/AgentConfigurationDialog>
@@ -41,6 +42,7 @@
 #include <QLabel>
 #include <QMenu>
 #include <QSortFilterProxyModel>
+#include <QTimer>
 #include <QTreeView>
 #include <QVBoxLayout>
 #include <QWindow>
@@ -213,6 +215,11 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
 
     loadAccounts();
     updateInactiveAreas();
+    // Waiting changes come and go as accounts sync; reading them is a small local file read.
+    updatePendingChanges();
+    auto pendingTimer = new QTimer(this);
+    connect(pendingTimer, &QTimer::timeout, this, &AccountsWindow::updatePendingChanges);
+    pendingTimer->start(5000);
     if (mSortedModel->rowCount() > 0) {
         mView->setCurrentIndex(mSortedModel->index(0, AccountListModel::NameColumn));
     }
@@ -292,6 +299,7 @@ void AccountsWindow::updateAccount(const Akonadi::AgentInstance &instance)
     if (AccountListModel::isAccount(instance.type().capabilities(), instance.type().mimeTypes())) {
         mModel->updateAccount(recordFor(instance));
         updateEmptyState();
+        updatePendingChanges();
         // Also after a change in the account's own settings dialog.
         readOfflineLimit(instance);
         updateAccountColor(instance.identifier());
@@ -539,6 +547,14 @@ void AccountsWindow::removeCurrentAccount()
         return;
     }
     Akonadi::AgentManager::self()->removeInstance(Akonadi::AgentManager::self()->instance(record.identifier));
+}
+
+void AccountsWindow::updatePendingChanges()
+{
+    for (int row = 0; row < mModel->rowCount(); ++row) {
+        const QString identifier = mModel->accountAt(row).identifier;
+        mModel->setPendingChanges(identifier, ChangeJournal::pendingChanges(ChangeJournal::path(identifier)).value_or(0));
+    }
 }
 
 #include "moc_accountswindow.cpp"
