@@ -728,6 +728,20 @@ if(OPUS_MC_WITH_NOTES)
     )
     add_test(NAME notelistmodeltest COMMAND notelistmodeltest)
     ecm_mark_as_test(notelistmodeltest)
+
+    add_executable(
+        notepreviewtest
+        notepreviewtest.cpp
+        ../notes/notepreview.cpp
+        ../notes/notepreview.h
+    )
+    target_link_libraries(
+        notepreviewtest
+        Qt::Test
+        Qt::Widgets
+    )
+    add_test(NAME notepreviewtest COMMAND notepreviewtest)
+    ecm_mark_as_test(notepreviewtest)
 endif()
 
 if(OPUS_MC_WITH_NEWS)

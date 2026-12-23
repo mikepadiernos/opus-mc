@@ -12,6 +12,7 @@
 #include <QWidget>
 
 class KMessageWidget;
+class QButtonGroup;
 class QLabel;
 class QLineEdit;
 class QListView;
@@ -30,6 +31,7 @@ namespace KMail
 {
 class FeatureRegistry;
 class NoteListModel;
+class NotePreview;
 
 /**
  * The Notes area of the main window (roadmap M05 item 3, #307), over the
@@ -59,6 +61,13 @@ public:
     /** How long after the last key press a note is saved. */
     static constexpr int saveDelayMs = 1000;
 
+    /** How a note is shown: its Markdown source, formatted, or both side by side. */
+    enum class Mode {
+        Source,
+        Preview,
+        Split,
+    };
+
 protected:
     void hideEvent(QHideEvent *event) override;
 
@@ -71,6 +80,10 @@ private:
     void noteChanged(const Akonadi::Item &item);
     void save();
     void setStatus(const QString &text);
+    void setMode(Mode mode);
+    void updatePreview();
+    /** Asks the folder service where the notes are, for the preview's images. */
+    void readVaultPath();
     void showError(const QString &message);
 
     Akonadi::AgentInstance mInstance;
@@ -81,6 +94,10 @@ private:
     QLineEdit *const mSearch;
     QListView *const mNoteView;
     QPlainTextEdit *const mEditor;
+    NotePreview *const mPreview;
+    QButtonGroup *const mModes;
+    QTimer mPreviewTimer;
+    QString mVaultPath;
     QLabel *const mStatus;
     QPushButton *const mNewButton;
     QPushButton *const mDeleteButton;

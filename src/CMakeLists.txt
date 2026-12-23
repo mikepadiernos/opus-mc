@@ -573,6 +573,8 @@ if(OPUS_MC_WITH_NOTES)
         PRIVATE
             notes/notelistmodel.cpp
             notes/notelistmodel.h
+            notes/notepreview.cpp
+            notes/notepreview.h
             notes/notesworkspace.cpp
             notes/notesworkspace.h
     )

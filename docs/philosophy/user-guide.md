@@ -369,10 +369,13 @@ The main toolbar's default buttons are the hamburger menu, **Mail**,
 **Tasks**, and **Notes** are available.
 **Contacts** replaces the mail view with the address book: address books on the
 left, a searchable list of contacts and groups, and the selected entry on the
-right. **Mail** returns to your mail as you left it. The address book here is
-read-only; **Address Book** in the menus still opens the separate address book
-application for editing. While Contacts is shown, mail keyboard shortcuts do
-nothing, so they cannot act on mail you cannot see. **Sync** checks mail in
+right. **Mail** returns to your mail as you left it. **New Contact…** and **New
+Group…** add an entry to the chosen address book, and **Edit…** (or a
+double-click) and **Delete…** change the chosen one; changes are saved on this
+computer at once and sent when the account is online again. **Address Book** in
+the menus still opens the separate address book application. While Contacts
+is shown, mail keyboard shortcuts do nothing, so they cannot act on mail you
+cannot see. **Sync** checks mail in
 every account. The **Application** menu holds **Accounts…**, **Network**,
 **Activities**, **Folder History…**, and, while debug logging is on, **Logs…**.
 **Accounts…** opens the Accounts window: every account, the areas it serves,
@@ -489,7 +492,11 @@ one a sync program keeps up to date.
 - **Editor:** the right column shows the note's Markdown text. It saves by
   itself a moment after you stop typing, when you choose another note, and
   when the window closes; the line below it says whether it is saved.
-  **Delete…** moves the note's file to the trash after asking.
+  **Source**, **Preview**, and **Split** above it show the Markdown text, the
+  formatted note, or both side by side, and the choice is kept. The preview
+  shows images that are files in the notes folder and loads nothing from the
+  internet; a link opens in your browser only when you click it. **Delete…**
+  moves the note's file to the trash after asking.
 
 A note changed by another program while you typed is not overwritten: your
 text is kept as a conflict copy beside it, and the editor shows the other

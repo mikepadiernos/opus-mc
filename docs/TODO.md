@@ -95,16 +95,20 @@ authoritative for fork issue status.
   `KMail::FeatureWorkspaceStack`. CI runs the offscreen
   `featureworkspacestacktest` for workspace switching and mail shortcut
   blocking; the address book view compiles but has not been run against a real
-  Akonadi store.
+  Akonadi store. **New Contact…**, **New Group…**, **Edit…**, and **Delete…**
+  use KDE's contact editors and save through Akonadi (#312), following the
+  address book's rights.
 - **Remaining work:** Run it in a Plasma session with real address books, then
-  plan editing, groups management, and the M00 accordion presentation.
+  the M00 accordion presentation.
 - **Prerequisites:** A disposable profile with local vCard and, if available,
   CardDAV address books containing synthetic contacts and groups.
 - **Verify:** Address books listed per profile, contact and group selection in
   the viewer, search by name and email, switching to Mail and back with both
   selections kept, mail shortcuts blocked and menus working while Contacts is
   shown, **Address Book** still opening the separate application, keyboard focus
-  on switching, and an empty or missing address book.
+  on switching, and an empty or missing address book. Add, edit, and delete a
+  contact in a CardDAV address book, also offline, and confirm the changes
+  reach the server after reconnecting.
 
 ### Finish feature flags
 
@@ -238,7 +242,9 @@ authoritative for fork issue status.
   (#307) turns on the Notes area: `KMail::NotesWorkspace` starts the resource
   on first use, lists folders and notes (`KMail::NoteListModel`, covered by
   `notelistmodeltest`), and edits a note's Markdown source with saves a second
-  after typing stops; **Folder…** sets the folder over D-Bus.
+  after typing stops; **Folder…** sets the folder over D-Bus. Source, Preview,
+  and Split modes (#314) render with Qt's Markdown support; `notepreviewtest`
+  checks that images load only from the notes folder.
 - **Verify:** In a Plasma session, choose **Notes**, add a note, type, and
   confirm the file appears in the documents folder's Notes with the text. Edit
   a note in another editor while the app runs and confirm the change appears;
