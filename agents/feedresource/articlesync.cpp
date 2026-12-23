@@ -59,8 +59,29 @@ std::optional<Article> decodeArticle(const QByteArray &payload)
     return article;
 }
 
+bool matchesFilters(const Article &article, const QStringList &filters)
+{
+    for (const QString &filter : filters) {
+        if (filter.isEmpty()) {
+            continue;
+        }
+        for (const QString &text : {article.title, article.summary, article.content, article.link.toString()}) {
+            if (text.contains(filter, Qt::CaseInsensitive)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 Akonadi::Item::List articleChanges(const Akonadi::Item::List &existing, const Feed &feed)
 {
+    return articleChanges(existing, feed, FeedSettings(), QDateTime::currentDateTimeUtc());
+}
+
+Akonadi::Item::List articleChanges(const Akonadi::Item::List &existing, const Feed &feed, const FeedSettings &settings, const QDateTime &now)
+{
+    const QDateTime oldest = settings.markReadAfterDays > 0 ? now.addDays(-settings.markReadAfterDays) : QDateTime();
     QHash<QString, Akonadi::Item> stored;
     for (const Akonadi::Item &item : existing) {
         stored.insert(item.remoteId(), item);
@@ -79,11 +100,21 @@ Akonadi::Item::List articleChanges(const Akonadi::Item::List &existing, const Fe
             Akonadi::Item item(articleMimeType);
             item.setRemoteId(article.id);
             item.setPayload(payload);
+            if (matchesFilters(article, settings.filters)) {
+                item.setFlag(articleReadFlag.toByteArray());
+                item.setFlag(articleFilteredFlag.toByteArray());
+            } else if (const QDateTime date = article.published.isValid() ? article.published : article.updated;
+                       oldest.isValid() && date.isValid() && date < oldest) {
+                item.setFlag(articleReadFlag.toByteArray());
+            }
             changes.append(item);
         } else if (!it->hasPayload<QByteArray>() || it->payload<QByteArray>() != payload) {
             // Copy the stored item, so its id and flags are kept.
             Akonadi::Item item = *it;
             item.setPayload(payload);
+            if (settings.updatedBecomesUnread) {
+                item.clearFlag(articleReadFlag.toByteArray());
+            }
             changes.append(item);
         }
     }

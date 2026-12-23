@@ -1216,6 +1216,10 @@ are planning estimates, not commitments:
          articles older than a threshold as read, and set keyword filters
          (title, body, and address) that mark matches read and show them as
          filtered. Changes apply to new updates and say so.
+     - [x] **Feed Settings…** ([#282]) for Local Feeds: pause updates, mark
+           changed articles unread again, mark new articles older than a number
+           of days read, and filters that mark new matches read and show them
+           in italics as filtered. Choosing a feed's order remains.
   6. [ ] **Offline and retention** (P2, M; partly done): keep articles readable
          offline, show update state and failures, and remove old read articles
          after a retention period while keeping starred and unread ones.
@@ -2207,6 +2211,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#263]: https://github.com/mikepadiernos/opus-mc/issues/263
 [#265]: https://github.com/mikepadiernos/opus-mc/issues/265
 [#271]: https://github.com/mikepadiernos/opus-mc/issues/271
+[#282]: https://github.com/mikepadiernos/opus-mc/issues/282
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
