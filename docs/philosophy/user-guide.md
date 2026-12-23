@@ -423,7 +423,9 @@ account can be another source; adding one from the app is planned (see
   **Feed Settings…** pauses a feed's updates, marks changed articles unread
   again, marks new articles older than a number of days read, and sets filter
   words: new articles that contain one arrive read and are shown in italics as
-  filtered. These apply to the next updates.
+  filtered. These apply to the next updates. Its **Article order** lists the
+  feed newest or oldest first whatever the View menu says; a Nextcloud News
+  feed follows the order set on the server.
   **Mark All Read** above the article list marks the list read.
 - **View:** **View** above the article list chooses **Default Rows**, with a
   short preview, or **Compact Rows**, **Newest First** or **Oldest First**, and
