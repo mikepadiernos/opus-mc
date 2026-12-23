@@ -542,6 +542,8 @@ if(OPUS_MC_WITH_CALENDAR OR OPUS_MC_WITH_TASKS)
         PRIVATE
             calendar/calendarsources.cpp
             calendar/calendarsources.h
+            calendar/sourcelabelmodel.cpp
+            calendar/sourcelabelmodel.h
     )
     target_link_libraries(kmailprivate PRIVATE KPim6::AkonadiCalendar)
 endif()
