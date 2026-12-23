@@ -61,6 +61,10 @@
         "id": "akonadi_contacts_resource",
         "private": false
     },
+    "davgroupwareresource.desktop": {
+        "id": "akonadi_davgroupware_resource",
+        "private": false
+    },
     "googleresource.desktop": {
         "id": "akonadi_google_resource",
         "private": false
