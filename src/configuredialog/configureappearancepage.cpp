@@ -564,8 +564,14 @@ AppearancePageLayoutTab::AppearancePageLayoutTab(QWidget *parent)
     auto showLayout = new QVBoxLayout(showGroup);
     mAreaVisibility = new KMail::AreaVisibilitySettingsWidget(showGroup);
     showLayout->addWidget(mAreaVisibility);
+    mShowLinesCB = new QCheckBox(i18nc("@option:check", "Lines, dividers, and borders"), showGroup);
+    mShowLinesCB->setToolTip(i18nc("@info:tooltip",
+                                   "Draw the lines that separate and frame areas, such as the calendar grid, panel borders, and separators. "
+                                   "Text fields, buttons, and menus keep their borders."));
+    showLayout->addWidget(mShowLinesCB);
     formLayout->addRow(showGroup);
     connect(mAreaVisibility, &KMail::AreaVisibilitySettingsWidget::changed, this, &ConfigModuleTab::slotEmitChanged);
+    connect(mShowLinesCB, &QAbstractButton::toggled, this, &ConfigModuleTab::slotEmitChanged);
 
     auto settingsListGroup = new QGroupBox(i18nc("@title:group", "Settings Sidebar"), this);
     auto settingsListLayout = new QVBoxLayout(settingsListGroup);
@@ -618,6 +624,7 @@ void AppearancePageLayoutTab::doLoadOther()
     }
     loadWidget(mFolderQuickSearchCB, KMailSettings::self()->enableFolderQuickSearchItem());
     loadWidget(mHideHtmlTabCB, KMailSettings::self()->hideHtmlTabForPlainTextItem());
+    loadWidget(mShowLinesCB, KMailSettings::self()->showLinesItem());
     if (const int checkedFolderToolTipsPolicy = KMailSettings::self()->toolTipDisplayPolicy(); checkedFolderToolTipsPolicy >= 0) {
         if (auto *button = mFolderToolTipsGroup->button(checkedFolderToolTipsPolicy)) {
             button->setChecked(true);
@@ -669,6 +676,7 @@ void AppearancePageLayoutTab::doResetToDefaultsOther()
     mSettingsPageListSettings->restoreDefaults();
     mSettingsPageListClassic->setChecked(KMail::SettingsPageList::defaultClassic);
     mAreaVisibility->restoreDefaults();
+    mShowLinesCB->setChecked(KMailSettings::self()->showLinesItem()->getDefault().toBool());
     mIconNormalizationSettings->restoreDefaults();
 }
 
@@ -681,6 +689,7 @@ void AppearancePageLayoutTab::save()
     }
     saveCheckBox(mFolderQuickSearchCB, KMailSettings::self()->enableFolderQuickSearchItem());
     saveCheckBox(mHideHtmlTabCB, KMailSettings::self()->hideHtmlTabForPlainTextItem());
+    saveCheckBox(mShowLinesCB, KMailSettings::self()->showLinesItem());
     // Main windows apply the saved choice when Settings reports the change.
     KMail::IconNormalizationSettings::save(mIconNormalizationSettings->options());
     KMailSettings::self()->setToolTipDisplayPolicy(mFolderToolTipsGroup->checkedId());

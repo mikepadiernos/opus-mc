@@ -229,6 +229,25 @@ add_test(NAME iconnormalizertest COMMAND iconnormalizertest)
 ecm_mark_as_test(iconnormalizertest)
 
 add_executable(
+    linevisibilitystyletest
+    linevisibilitystyletest.cpp
+    ../widgets/linevisibilitystyle.cpp
+    ../widgets/linevisibilitystyle.h
+    ../widgets/stylechain.h
+    ../widgets/iconnormalizationstyle.cpp
+    ../widgets/iconnormalizationstyle.h
+    ../widgets/iconnormalizer.cpp
+    ../widgets/iconnormalizer.h
+)
+target_link_libraries(
+    linevisibilitystyletest
+    Qt::Test
+    Qt::Widgets
+)
+add_test(NAME linevisibilitystyletest COMMAND linevisibilitystyletest)
+ecm_mark_as_test(linevisibilitystyletest)
+
+add_executable(
     foldericonsizetest
     foldericonsizetest.cpp
     ../widgets/foldericonsize.cpp

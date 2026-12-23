@@ -50,7 +50,7 @@ public:
     [[nodiscard]] static Options options();
 
     /**
-     * Returns @p icon normalized when the application style is an
+     * Returns @p icon normalized when the application style is or wraps an
      * IconNormalizationStyle that normalizes the area of @p widget, otherwise
      * @p icon itself. Widgets that paint icons themselves call this.
      */
