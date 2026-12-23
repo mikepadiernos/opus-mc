@@ -397,6 +397,8 @@ private Q_SLOTS:
     KMAIL_NO_EXPORT void slotSaveAttachments();
     KMAIL_NO_EXPORT void slotDeleteAttachments();
     KMAIL_NO_EXPORT void slotJumpToFolder();
+    /** Enables the Go menu's folder role entries for the current folder's account. */
+    KMAIL_NO_EXPORT void updateFolderRoleActions();
     KMAIL_NO_EXPORT void slotCheckVacation();
     KMAIL_NO_EXPORT void slotDebugSieve();
     KMAIL_NO_EXPORT void slotApplyFilters();
@@ -656,6 +658,10 @@ private:
     MailCommon::FolderTreeWidget *mFolderTreeWidget = nullptr;
     KMail::FolderAccordion *mFolderAccordion = nullptr;
     KMail::AccountColors *mAccountColors = nullptr;
+    /** Go menu entries for Inbox, Drafts, Sent, Archive, Junk, and Trash, in that order. */
+    QList<QAction *> mFolderRoleActions;
+    /** Whether the current folder is its account's Junk folder, which empties like Trash. */
+    bool mCurrentFolderIsJunk = false;
     /** View > Folder Sections actions of account sections, keyed by section identifier. */
     QHash<QString, QAction *> mAccountSectionActions;
 

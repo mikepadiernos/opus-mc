@@ -300,6 +300,22 @@ easier to read; **None**, the default, follows the theme. With high contrast
 turned on in System Settings, the color shows as a stripe at the header's edge.
 See the [folder accordion implementation](../../src/widgets/folderaccordion.cpp).
 
+### Going to folders
+
+**Go > Go to Folder…** (**J**) searches all folders and opens one. Below it,
+**Inbox**, **Drafts**, **Sent**, **Archive**, **Junk**, and **Trash** open that
+folder of the current folder's account. The folders come from the account's
+settings: the identity's drafts and sent-mail folders, the account's trash, its
+archive settings, and folders the server marks, never from folder names alone.
+An entry the account has no folder for is disabled, and its tooltip says where
+to set it up. **Go > Next Unread Folder** and **Previous Unread Folder** wrap
+around the folder list. Each of these moves the focus to the message list. Give
+any of them a shortcut in **Settings > Configure Keyboard Shortcuts…**.
+
+In an account's Trash or Junk folder, **Folder > Move All Messages to Trash**
+becomes **Empty Trash** or **Empty Junk**: after asking, it deletes the folder's
+messages instead of moving them.
+
 ### Showing and hiding main window areas
 
 The **View** menu shows or hides the **Menubar**, the **Main Toolbar** (the
@@ -344,17 +360,18 @@ every account. The **Application** menu holds **Accounts…**, **Network**,
 **Activities**, **Folder History…**, and, while debug logging is on, **Logs…**.
 **Accounts…** opens the Accounts window: every account, the areas it serves,
 such as Mail or Calendar, and whether it is ready, syncing, offline, or needs
-attention. Areas that are off are marked, and their accounts stay listed. A
-calendar account that keeps only recent events says so, with **Keep Everything
-Offline** to download the whole calendar. For the selected account, **Sync Now**
-syncs it at once, **Work Offline** or **Work Online** stops or resumes its
-syncing while its changes wait on this computer, **Settings…** (or a
-double-click) opens its settings, **Color** sets its account color, and
-**Remove…** removes it after asking; the server is not changed. **Add Account**
-starts the mail account wizard or adds another kind of account. The window stays
-open beside the main window and follows changes as they happen. The inherited
-buttons, such as New Message, Reply, and Forward, are no longer on the toolbar
-by default; add them back with **Settings > Configure Toolbars…**. See
+attention, with how many changes made on this computer still wait to be sent.
+Areas that are off are marked, and their accounts stay listed. A calendar
+account that keeps only recent events says so, with **Keep Everything Offline**
+to download the whole calendar. For the selected account, **Sync Now** syncs it
+at once, **Work Offline** or **Work Online** stops or resumes its syncing while
+its changes wait on this computer, **Settings…** (or a double-click) opens its
+settings, **Color** sets its account color, and **Remove…** removes it after
+asking; the server is not changed. **Add Account** starts the mail account
+wizard or adds another kind of account. The window stays open beside the main
+window and follows changes as they happen. The inherited buttons, such as New
+Message, Reply, and Forward, are no longer on the toolbar by default; add them
+back with **Settings > Configure Toolbars…**. See
 the [toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
 [toolbar definition](../../src/kmmainwin.rc).
 
@@ -403,6 +420,10 @@ account can be another source; adding one from the app is planned (see
 - **Organize:** the feed tree's context menu adds folders, renames, moves, and
   deletes feeds, marks a feed or folder read, updates it, and changes a feed's
   **Credentials…**. **Pin to Top** lists a feed under All Unread and Starred.
+  **Feed Settings…** pauses a feed's updates, marks changed articles unread
+  again, marks new articles older than a number of days read, and sets filter
+  words: new articles that contain one arrive read and are shown in italics as
+  filtered. These apply to the next updates.
   **Mark All Read** above the article list marks the list read.
 - **View:** **View** above the article list chooses **Default Rows**, with a
   short preview, or **Compact Rows**, **Newest First** or **Oldest First**, and

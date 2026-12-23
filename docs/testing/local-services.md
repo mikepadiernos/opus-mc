@@ -164,8 +164,10 @@ It creates a calendar and an address book for the run under the account's home
 collection, syncs an event and a contact, takes the resource offline, changes
 the event, adds a contact, and deletes the synced contact. It then checks over
 HTTP that the server has seen none of it, reconnects, checks that all three
-changes reached the server, and deletes both collections. Use the synthetic
-Radicale account:
+changes reached the server, and deletes both collections. It also checks that
+the resource's change journal, which the Accounts window reads, counts the
+waiting changes while offline and is empty after reconnecting. Use the
+synthetic Radicale account:
 
 ```sh
 OPUS_MC_TEST_DAV_URL=http://radicale:5232 \

@@ -130,17 +130,26 @@ authoritative for fork issue status.
   `-DOPUS_MC_WITH_CONTACTS_WORKSPACE=OFF` and confirm the tab says the build has
   no optional areas and the tooltip says the feature is not in the build.
 
-### Verify Next Unread Folder
+### Verify folder navigation
 
 - **Tracking:** [#268](https://github.com/mikepadiernos/opus-mc/issues/268).
 - **Current implementation:** **Go > Next Unread Folder** and **Previous Unread
   Folder** wrap around the folder list and, when they change the folder, focus
-  the message list on its first unread message.
+  the message list on its first unread message. **Go > Go to Folder…** (the
+  inherited Jump to Folder) and the role entries **Inbox**, **Drafts**,
+  **Sent**, **Archive**, **Junk**, and **Trash** open the current folder's
+  account's folder and focus the message list; `folderrolestest` covers how
+  roles are found.
 - **Verify:** In a Plasma session with unread mail in two accounts, press the
   Next Unread Folder shortcut from the last unread folder and confirm it wraps
   to the first, opens that account's accordion section, and focuses the message
   list so the arrow keys move between messages. With no unread mail, confirm
-  the focus stays where it was.
+  the focus stays where it was. In an IMAP account, confirm **Go > Inbox**,
+  **Sent** (from the identity), and **Trash** open that account's folders, that
+  **Junk** and **Archive** are disabled with a reason until configured, and
+  that switching to Local Folders retargets them. In Local Folders' spam folder,
+  confirm the folder menu offers **Empty Junk**, asks first, and deletes the
+  messages rather than moving them to Trash.
 
 ### Verify the Accounts window
 
@@ -157,7 +166,9 @@ authoritative for fork issue status.
   **Settings…** act on the selected account, also from its context menu.
   **Add Account** offers the mail account wizard or any resource that serves an
   area, and opens its settings; **Remove…** asks first, says what is lost, and
-  is unavailable for Local Folders and Local Feeds.
+  is unavailable for Local Folders and Local Feeds. The State column adds how
+  many changes made on this computer wait to be sent, read from the resource's
+  change journal without waking it (#255).
 - **Remaining work:** Authorization state and reauthentication; opening it
   from feature setup and first-run setup; and KDE Online Accounts linking.
 - **Verify:** In a Plasma session with an IMAP account, a DAV account, and the
@@ -176,7 +187,9 @@ authoritative for fork issue status.
   Add a CalDAV account with **Add Account > Other Account…** and confirm its
   settings open and it appears in the list. Remove it and confirm the question
   names its areas, Cancel keeps it, and **Remove** deletes it; confirm
-  **Remove…** is disabled for Local Folders and Local Feeds.
+  **Remove…** is disabled for Local Folders and Local Feeds. Take an IMAP
+  account offline, flag and move a few messages, and confirm the State column
+  counts them as waiting; bring it online and confirm the count goes away.
 
 ### Verify account colors
 
@@ -217,8 +230,9 @@ authoritative for fork issue status.
 - **Remaining work:** The DAV resource downloads only events from the last three
   months by default (`limitSyncRange`). The Accounts window shows this and
   offers **Keep Everything Offline** (#252), and DAV accounts added there start
-  with every event kept; accounts added elsewhere still start limited. Changes
-  waiting to sync and conflicts on reconnect are not shown yet (#255).
+  with every event kept; accounts added elsewhere still start limited. The
+  Accounts window shows how many changes each account still has to send (#255);
+  conflicts on reconnect are not reported yet.
 - **Verify:** In a Plasma session, also confirm the desktop path: the IMAP
   resource rereads its password from the wallet when it reconnects, and the
   folder list shows the account as offline meanwhile.
@@ -244,6 +258,8 @@ authoritative for fork issue status.
   password is only in the system keychain, and is sent only over HTTPS or to
   this computer (#263).
   **Pin to Top** in a feed's menu lists it under All Unread and Starred (#271).
+  **Feed Settings…** pauses updates, marks changed articles unread again, marks
+  old new articles read, and filters new articles (#282).
 - **Remaining work:** The M00 column navigation.
 - **Prerequisites:** A disposable profile, and the static feeds in `dev/feeds/`
   served with
@@ -273,7 +289,10 @@ authoritative for fork issue status.
   list file does not. Change it with **Credentials…**, then unsubscribe and
   confirm the keychain entry is gone. Pin two feeds, confirm they appear under
   Starred in pin order and show their articles, survive a restart and a rename,
-  and that **Unpin** from either list removes them.
+  and that **Unpin** from either list removes them. In **Feed Settings…**, add a
+  filter word from an upcoming article's title and confirm it arrives read, in
+  italics, with "Filtered" in its tooltip; pause updates and confirm **Update**
+  leaves the feed as it is.
   Selecting an article marks it read and keeps it in All Unread until another
   source is chosen; **Keep Unread** and **Star** update the list and Starred;
   links and **Open in Browser** open the default browser; remote images stay
