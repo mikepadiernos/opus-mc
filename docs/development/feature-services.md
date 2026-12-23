@@ -325,7 +325,7 @@ editing on a verified collection before rich content or attachments.
 Unsupported storage must appear unavailable with an explanation. Do not silently
 substitute a private SQLite database, filesystem vault, or cloud service to make
 the view appear functional. The planned provider path for Nextcloud Notes is a
-new Akonadi resource for the Notes API, proposed to KDE PIM first, as in the
+new Opus MC Akonadi resource for the Notes API, as in the
 [Nextcloud plan](../integrations/nextcloud.md).
 
 ## Typed commands and asynchronous lifecycle

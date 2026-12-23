@@ -816,8 +816,8 @@ The inherited message list already sorts threads by their latest message
 (`Aggregation::MostRecentMessage`) and can show the folder, size, and most
 recent date in a row. It still shows the thread's first message as the collapsed
 row and has no thread message count. Showing the latest message, the count
-badge, the header row, and the bar needs messagelib theme and delegate work,
-proposed upstream first like the quick-search changes.
+badge, the header row, and the bar needs theme and delegate work in the app,
+wrapping messagelib's delegate as the row spacing does.
 
 #### Folder roles and navigation (proposed)
 
@@ -977,12 +977,12 @@ profile.
   Both can be on at once.
 
 `SearchStatusButtons` is private in messagelib, and `QuickSearchLine` builds it
-in a fixed layout. Prefer an upstream messagelib change that exposes the status
-filters as actions and lets the host take the search field out of the row and
-hide the built-in buttons. The app can then host the field as a widget action,
-so it can live in any toolbar or region. Use a small pinned patch, like the
-existing dependency patches, only if upstream cannot take the change; do not
-fork the message list.
+in a fixed layout. The app adapts them without changing messagelib: each status
+action presses messagelib's own button, the row's buttons are hidden, and the
+search row moves into the Search toolbar as a widget action. If a messagelib
+update changes these internals, the actions turn off and the inherited buttons
+stay visible, and a test against messagelib's real search row fails in CI. Adapt
+the row in the app rather than forking messagelib.
 
 #### Deleting, confirmations, and results (proposed)
 
@@ -1270,10 +1270,10 @@ also come from [eM Client's notes](https://www.emclient.com/features-notes).
   pattern and template, matching opus-fm's proposed journal. The daily overview
   opens today's note.
 - **Storage and sync:** the vault reaches Akonadi through a resource for
-  Markdown folders, proposed to KDE PIM first, so notes get Akonadi's local
-  copy, change notifications, offline changes, and search index. Nextcloud Notes
-  stores Markdown files too, so the same vault can be a Nextcloud Notes folder.
-  Show whether a note is local or synced, and never overwrite a note silently.
+  Markdown folders that Opus MC ships, so notes get Akonadi's local copy, change
+  notifications, offline changes, and search index. Nextcloud Notes stores
+  Markdown files too, so the same vault can be a Nextcloud Notes folder. Show
+  whether a note is local or synced, and never overwrite a note silently.
 
 ### Tasks
 

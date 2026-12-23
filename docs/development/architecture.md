@@ -41,8 +41,7 @@ with their existing source and installation rules.
 
 The application uses KDE and PIM/Akonadi interfaces supplied by the dependency
 stack declared in `CMakeLists.txt`. Desktop, D-Bus, plugin, settings, and
-Akonadi integration remain inherited from upstream until fork-specific changes
-are introduced.
+Akonadi integration remain as inherited from KMail until Opus MC changes them.
 
 The [Qt model and typed-service implementation plan](feature-services.md)
 defines the proposed Mail, Calendar, Contacts, News, Tasks, and Notes
@@ -54,7 +53,10 @@ another PIM store or API server.
 
 ## Decisions and constraints
 
-- Preserve upstream synchronization unless a fork-specific change is explicit.
+- Opus MC is a separate application from KMail. It does not track upstream
+  KMail or contribute to messagelib or KDE PIM; it builds what it needs on the
+  KDE libraries it links, with a fallback to inherited behavior where it relies
+  on their internals.
 - Preserve compatible backend and data contracts where useful; do not preserve
   application identity collisions as a permanent requirement.
 - Migrate application-specific identities and lifecycle deliberately, with
@@ -237,8 +239,8 @@ implemented architecture.
 
 Akonadi stays the local store for every feature; Opus MC adds no database or
 sync engine of its own. Missing backends, such as the Nextcloud Notes and News
-resources in the [Nextcloud plan](../integrations/nextcloud.md), are planned as
-new Akonadi resources proposed to KDE PIM first.
+resources in the [Nextcloud plan](../integrations/nextcloud.md), are built as
+Opus MC's own Akonadi resources, like Local Feeds and Nextcloud News.
 
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47
 [#111]: https://github.com/mikepadiernos/opus-mc/issues/111
