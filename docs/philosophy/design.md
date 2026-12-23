@@ -1405,6 +1405,14 @@ The status bar holds these items, each shown only while it applies:
 
 #### Theme layers and text (proposed)
 
+- **Lines, dividers, and borders** (implemented,
+  [#376](https://github.com/mikepadiernos/opus-mc/issues/376)): one setting, on
+  by default, turns off the lines that separate and frame areas everywhere in
+  the app, such as the calendar grid, panel and list frames, separators, and
+  splitter lines. Turning it off keeps every size, so nothing moves, and keeps
+  the borders that show where to type or click: text fields, editable text,
+  buttons, focus outlines, and popups. A theme profile can carry the choice
+  later.
 - Apply appearance in layers: Plasma defaults, then a saved theme profile, then
   per-workspace overrides, then an optional custom stylesheet. A layer that a
   workspace does not set keeps the value from the layer below it.
