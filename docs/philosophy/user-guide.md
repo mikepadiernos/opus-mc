@@ -508,7 +508,10 @@ can be added, edited, and completed offline.
   **Upcoming**, **No Due Date**, and **Completed**, which starts closed. A
   task's check box completes it, or reopens it; a repeating task moves on to
   its next due date instead. Type in the line above the tasks and press Enter
-  to add one to the chosen list, or to the first list that takes tasks.
+  to add one to the chosen list, or to the first list that takes tasks. End it
+  with a due date, such as `today`, `tomorrow`, `friday`, `next friday`,
+  `next week`, or a date, and a priority, `!1` high, `!2` medium, or `!3` low:
+  "Call Ada tomorrow !1" adds "Call Ada", due tomorrow, with high priority.
 - **Details:** the right column shows the chosen task. **Edit…** (or a
   double-click) changes its title, due date, priority, tags, reminder, and
   notes, and **Delete…** removes it after asking.

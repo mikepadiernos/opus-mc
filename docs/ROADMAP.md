@@ -1471,6 +1471,9 @@ are planning estimates, not commitments:
            Completed, with counts.
   3. [ ] **Quick entry and message-to-task** (P2, S; [#33]): provide quick entry
          and an explicit message-to-task action that retains source context.
+     - [x] Quick entry with a trailing due date and priority ([#351]), such
+           as "Call Ada tomorrow !1".
+     - [ ] Message-to-task.
   4. [ ] **Daily-overview tasks** (P2, S): carried from Plasma Impresario; show
          due and overdue tasks alongside flagged mail. Mail follow-up flags stay
          separate from to-do records, as the
@@ -2278,6 +2281,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#334]: https://github.com/mikepadiernos/opus-mc/issues/334
 [#337]: https://github.com/mikepadiernos/opus-mc/issues/337
 [#343]: https://github.com/mikepadiernos/opus-mc/issues/343
+[#351]: https://github.com/mikepadiernos/opus-mc/issues/351
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#318]: https://github.com/mikepadiernos/opus-mc/issues/318
