@@ -71,16 +71,17 @@ the repository as currently cloned.
 - **Impact:** Accounts must be configured separately. Some internal IDs remain
   inherited. The launcher reads the desktop's `kdeglobals` and user theme
   resources without exposing the KMail profile. Normal-session mode makes the
-  Plasma global menu reachable. EWS/InTune, Graph, DAV, migration, custom
-  agents, and the inherited new-mail notifier are disabled in that mode. An
+  Plasma global menu reachable. EWS/InTune, Graph, migration, custom agents,
+  and the inherited new-mail notifier are disabled in that mode. An
   existing unsupported account resource or unscoped Akonadi configuration fails
   preflight explicitly. Legacy migration/new-mail notifier records no longer
   block startup: their descriptors stay excluded and their configuration is
   retained. This is not a security sandbox, and separately configured clients
-  still affect the same remote mail if pointed at the same account. The planned
-  [Nextcloud integration](integrations/nextcloud.md) depends on the DAV
-  resource, so it cannot be offered in this mode until that resource is enabled
-  and verified.
+  still affect the same remote mail if pointed at the same account. The DAV
+  resource, which the [Nextcloud integration](integrations/nextcloud.md) uses
+  for calendars, tasks, and contacts, is allowed; its passwords go to the
+  profile's scoped keychain like other accounts'. It still needs a Plasma
+  session check in this mode.
 - **Recovery:** Close the app before upgrading or uninstalling. Existing
   profiles must opt in with `opus-mc --adopt-desktop-session` or accept the
   application-menu consent dialog and reauthenticate; no old wallet entries are

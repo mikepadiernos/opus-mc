@@ -118,12 +118,13 @@ The shared `agents.json` policy gates metadata discovery through a curated
 `XDG_DATA_DIRS` view while preserving theme and other desktop resources.
 Profile-local agent metadata, unscoped `akonadi/agentsrc` overrides, and
 persisted unsupported agent types are refused. EWS/InTune can use the shared
-Microsoft Identity Broker, so EWS and unverified Graph/DAV/custom providers are
-not enabled. The planned M08 [Nextcloud services](../integrations/nextcloud.md)
-need the DAV resource enabled here and verified first. Migration and native
-new-mail notification agents are also excluded. Opus-owned agent descriptors use
-absolute payload executable paths: Akonadi otherwise searches its own executable
-directory before `PATH`.
+Microsoft Identity Broker, so EWS and unverified Graph/custom providers are not
+enabled. The DAV resource is allowed for the M08
+[Nextcloud services](../integrations/nextcloud.md) ([#374]); it stores
+passwords through QtKeychain, which the scoped build covers. Migration and
+native new-mail notification agents are also excluded. Opus-owned agent
+descriptors use absolute payload executable paths: Akonadi otherwise searches
+its own executable directory before `PATH`.
 
 An existing profile requires `--adopt-desktop-session`; old credentials are not
 copied, read as fallback, or deleted. Reauthentication creates new namespaced
@@ -242,6 +243,7 @@ new Akonadi resources proposed to KDE PIM first.
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47
 [#111]: https://github.com/mikepadiernos/opus-mc/issues/111
 [#117]: https://github.com/mikepadiernos/opus-mc/issues/117
+[#374]: https://github.com/mikepadiernos/opus-mc/issues/374
 [pop3-secrets]:
   https://github.com/KDE/kdepim-runtime/blob/v26.12.0/resources/pop3/pop3resource.cpp#L236-L242
 [gmail-secrets]:
