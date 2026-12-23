@@ -720,6 +720,20 @@ if(OPUS_MC_WITH_CALENDAR)
     )
     add_test(NAME monthmodeltest COMMAND monthmodeltest)
     ecm_mark_as_test(monthmodeltest)
+
+    add_executable(
+        recurrenceedittest
+        recurrenceedittest.cpp
+        ../calendar/recurrenceedit.cpp
+        ../calendar/recurrenceedit.h
+    )
+    target_link_libraries(
+        recurrenceedittest
+        Qt::Test
+        KF6::CalendarCore
+    )
+    add_test(NAME recurrenceedittest COMMAND recurrenceedittest)
+    ecm_mark_as_test(recurrenceedittest)
 endif()
 
 if(OPUS_MC_WITH_TASKS)
