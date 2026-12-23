@@ -193,12 +193,12 @@ On 2026-12-22 it passed in 74 s against Radicale 3.8.1 with Debian's KDE PIM
 
 When the build includes the conflict guard agent, the test then checks a
 conflict (#281): it changes the event offline, replaces it on the server over
-HTTP, reconnects, and checks that the server and Akonadi hold both the
-server's version and the local one as a conflict copy, that the journal
-is empty again, and that the conflict guard's file reports the conflict for
-the account, as the Accounts window reads it. The test environment finds the agent in the build tree. On
-2026-12-22 the whole test passed in 134 s against Radicale 3.8.1 with Debian's
-KDE PIM 24.12 DAV resource.
+HTTP, reconnects, and checks that the server and Akonadi hold both the server's
+version and the local one as a conflict copy, that the journal is empty again,
+and that the conflict guard's file reports the conflict for the account, as the
+Accounts window reads it. The test environment finds the agent in the build
+tree. On 2026-12-22 the whole test passed in 134 s against Radicale 3.8.1 with
+Debian's KDE PIM 24.12 DAV resource.
 
 `akonadi-sqlite-outboxofflinescenariotest` covers sending. It takes KDE's mail
 dispatcher agent offline, queues a message in the local outbox, and restarts
