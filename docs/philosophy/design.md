@@ -56,8 +56,12 @@ Where the rule applies:
   To-do, and the others it held).
 - **Quick search:** the Search and Status filters toolbars, or the **Classic**
   row with the field and status buttons together above the list.
-- **Thread rows:** Latest message or **Classic** (the thread's first message
-  leads), as in [thread presentation](#thread-presentation-proposed).
+- **Message list:** the Opus MC message list or the **Classic** message list,
+  the inherited one, as in
+  [message list](#message-list-opus-mc-and-classic-proposed).
+- **Thread rows:** in the Opus MC message list, Latest message or **Classic**
+  (the thread's first message leads), as in
+  [thread presentation](#thread-presentation-proposed).
 - **Message list theme:** the inherited **Classic** theme keeps its name.
 - **Window layout:** a **Classic** arrangement preset that restores the
   inherited panes, as in [window regions](#window-regions-and-layouts-proposed).
@@ -740,6 +744,37 @@ conversation:
   local index must explain which accounts, folders, and downloaded mail they
   cover. Rules should be inspectable and testable before destructive actions.
 
+#### Message list: Opus MC and Classic (proposed)
+
+Mail has two message lists, and one is shown at a time
+([#401](https://github.com/mikepadiernos/opus-mc/issues/401)):
+
+- **Opus MC message list**, the default: Opus MC's own view over messagelib's
+  public `MessageList::MessageModel`, a threaded model over Akonadi first
+  shipped in KDE Gear 26.12. It draws the
+  [message rows](#message-rows-and-quick-actions-proposed) and
+  [thread presentation](#thread-presentation-proposed) below, with densities, an
+  optional card layout, and quick actions.
+- **Classic message list:** the inherited messagelib list, with its themes,
+  aggregations, and tabs, unchanged.
+
+How the two fit together:
+
+- **One interface:** the main window asks either list the same things: the
+  current folder and message, the selection, next and previous, threads, search,
+  and filters. Menus, shortcuts, toolbars, the Search and Status filters
+  toolbars, filter tabs, and the preview work with either list.
+- **Switching:** **View > Message List** and the Appearance settings switch
+  between them. Switching keeps the folder, the selected message, the search,
+  and the focus. The Classic preset switches to the Classic list.
+- **Settings:** row spacing, lines, and icon sizes apply to both lists.
+  messagelib's themes and aggregations apply to the Classic list only. The
+  Classic list keeps its inherited tabs; the Opus MC list's tabs follow the
+  [optional mail tabs](#optional-mail-tabs-proposed).
+- **Release gate:** the Opus MC list becomes the default in a release only after
+  it handles large folders and assistive technology at least as well as the
+  Classic list.
+
 #### Message rows and quick actions (proposed)
 
 - Use a readable multi-line row that shows the sender, subject, date, unread
@@ -816,8 +851,9 @@ The inherited message list already sorts threads by their latest message
 (`Aggregation::MostRecentMessage`) and can show the folder, size, and most
 recent date in a row. It still shows the thread's first message as the collapsed
 row and has no thread message count. Showing the latest message, the count
-badge, the header row, and the bar needs theme and delegate work in the app,
-wrapping messagelib's delegate as the row spacing does.
+badge, the header row, and the bar is the Opus MC message list's job:
+messagelib's `MessageModel` reports each thread's root and messages, and the
+Opus MC list draws the rows. The Classic list keeps the inherited rows.
 
 #### Folder roles and navigation (proposed)
 
