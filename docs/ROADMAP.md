@@ -1375,8 +1375,11 @@ are planning estimates, not commitments:
          Impresario; off by default and explained when no vault is chosen. The
          note links back to the message.
   5. [ ] **Tags and filtering** (P2, M; [#30]): tags from the notes themselves.
-     - [ ] Inline `#tags`, nested `#project/opus`, and `tags:` in front matter.
+     - [x] Inline `#tags`, nested `#project/opus`, and `tags:` in front matter
+           ([#327]).
      - [ ] A tag pane with counts, and rename across notes after a preview.
+           The **Tags** list with counts, which filters notes across folders,
+           came with [#327]; renaming remains.
      - [ ] Filters by tags (all or any), category, linked items, open tasks,
            favorites, and date, combined with search; saved filters as pinned
            views.
@@ -2261,6 +2264,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#305]: https://github.com/mikepadiernos/opus-mc/issues/305
 [#307]: https://github.com/mikepadiernos/opus-mc/issues/307
 [#309]: https://github.com/mikepadiernos/opus-mc/issues/309
+[#327]: https://github.com/mikepadiernos/opus-mc/issues/327
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268

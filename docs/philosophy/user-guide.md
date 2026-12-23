@@ -486,6 +486,12 @@ Markdown editors can open them. **Folder…** chooses another folder, such as
 one a sync program keeps up to date.
 
 - **Folders:** the left column shows the folder and its subfolders.
+- **Tags:** below the folders, **Tags** lists the tags written in the notes,
+  such as `#idea`, nested ones such as `#project/opus` under `project`, and
+  those in a `tags:` line at the top of a note, each with how many notes carry
+  it. Choosing a tag lists those notes from every folder; choosing a folder
+  lists its notes again. **New Note** while a tag is chosen adds the tag to
+  the note. Headings, code, and numbers such as `#1984` are not tags.
 - **Notes:** the middle column lists the chosen folder's notes, newest first,
   titled by their first heading. Type in **Search notes…** to find words in
   titles and text. **New Note** starts one in the chosen folder.

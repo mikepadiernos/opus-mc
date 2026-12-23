@@ -244,12 +244,19 @@ authoritative for fork issue status.
   `notelistmodeltest`), and edits a note's Markdown source with saves a second
   after typing stops; **Folder…** sets the folder over D-Bus. Source, Preview,
   and Split modes (#314) render with Qt's Markdown support; `notepreviewtest`
-  checks that images load only from the notes folder.
+  checks that images load only from the notes folder. Tags (#327) come from
+  `KMail::NoteTags`, covered by `notetagstest`; the **Tags** list counts them
+  over every note and filters `KMail::NoteListModel` by tag.
 - **Verify:** In a Plasma session, choose **Notes**, add a note, type, and
   confirm the file appears in the documents folder's Notes with the text. Edit
   a note in another editor while the app runs and confirm the change appears;
   type in a note while another editor changes it and confirm both versions
-  remain; delete a note and confirm it is in the trash.
+  remain; delete a note and confirm it is in the trash. Write `#idea` in one
+  note and `tags: [project/opus]` at the top of another in a subfolder;
+  confirm **Tags** lists `idea (1)` and `project (1)` > `opus (1)`, choosing
+  `project` lists the second note, **New Note** then adds `#project` to the
+  new note, removing a tag while typing keeps the note open, and choosing a
+  folder lists its notes again.
 
 ### Verify the Accounts window
 
