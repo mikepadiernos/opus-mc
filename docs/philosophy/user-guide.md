@@ -426,6 +426,24 @@ search text, and unsaved changes, and right-clicking a page does not open
 it. See the
 [page list](../../src/configuredialog/settingspagelist.cpp).
 
+### Status bar
+
+The right side of the status bar shows these items only while they apply:
+
+- **Offline** while the app is set to work offline. Everything stays readable,
+  and changes are kept on this computer; click it to go online. **No network**
+  shows instead while the computer has no connection.
+- **N changes to sync** while changes made on this computer, such as edited
+  events, tasks, contacts, or mail flags, wait to be sent to their accounts.
+  They are sent in order when the accounts are online; click it to open
+  **Accounts**, which lists them per account.
+- **N messages to send** while mail waits in the outbox; click it to open the
+  outbox.
+- **N failed**, or **N running** while background jobs run; click it to open
+  Mail Operations, as **Application > Activities** does.
+
+See the [status bar items](../../src/widgets/statusindicators.cpp).
+
 ## Calendar
 
 **Calendar** shows the calendars Akonadi keeps on this computer, from every

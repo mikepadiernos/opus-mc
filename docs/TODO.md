@@ -178,14 +178,31 @@ authoritative for fork issue status.
   from startup, so jobs that ran before the window opened are listed. Retry,
   Sign In…, Review Rule…, Dismiss, Clear Finished, and Details… act on them.
   `operationlogtest` covers the list, failures, and the available actions.
-- **Remaining work:** The M07 status bar button; persisting unresolved
-  failures across restarts; per-account progress below the job level; and the
-  outbox states of M01 item 5.
+- **Remaining work:** Persisting unresolved failures across restarts;
+  per-account progress below the job level; and the outbox states of M01
+  item 5.
 - **Verify:** In a Plasma session, sync an IMAP account and confirm the job
   shows progress and then Done. Change its password to a wrong one, sync again,
   and confirm the job fails with the server's message, **Activities** reads
   "1 failed", **Sign In…** opens the account's settings, and **Retry** after
   fixing it succeeds. Send a message and confirm the send job is listed.
+
+### Verify the status bar items
+
+- **Tracking:** [#320](https://github.com/mikepadiernos/opus-mc/issues/320).
+- **Current implementation:** `KMail::StatusIndicators` holds the items;
+  `KMMainWin::setupStatusIndicators` feeds them from the network state, the
+  resources' change journals (every 5 s), the outbox's Akonadi statistics,
+  and `KMail::OperationLog`. `statusindicatorstest` covers when each item
+  shows and what it sends.
+- **Remaining work:** Sign In and background-account alerts; per-account sync
+  progress and the last successful sync; pending keys of a multi-key sequence.
+- **Verify:** In a Plasma session, choose **Work Offline** and confirm
+  **Offline** appears; edit an event in a DAV calendar and confirm "1 change to
+  sync" appears and opens Accounts. Write a message, send it, and confirm "1
+  message to send" appears and opens the outbox. Click **Offline**, confirm
+  the app goes online, the message is sent, and both items disappear. Unplug
+  the network and confirm **No network** appears.
 
 ### Verify the Calendar workspace
 
