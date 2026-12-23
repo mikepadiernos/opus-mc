@@ -360,7 +360,8 @@ every account. The **Application** menu holds **Accounts…**, **Network**,
 **Activities**, **Folder History…**, and, while debug logging is on, **Logs…**.
 **Accounts…** opens the Accounts window: every account, the areas it serves,
 such as Mail or Calendar, and whether it is ready, syncing, offline, or needs
-attention, with how many changes made on this computer still wait to be sent.
+attention, with how many changes made on this computer still wait to be sent
+and how many conflicts it had.
 Areas that are off are marked, and their accounts stay listed. A calendar
 account that keeps only recent events says so, with **Keep Everything Offline**
 to download the whole calendar. For the selected account, **Sync Now** syncs it
@@ -443,10 +444,11 @@ When an event, task, or contact is changed on this computer while offline and
 also changed elsewhere before the change is sent, the server keeps its version.
 Your version is not lost: it is saved next to the server's as a separate item
 with "(conflict copy)" after its title, it is uploaded like any new item, and a
-**Sync conflict** notification names it. Compare the two, keep what you need,
-and delete the other. This covers calendar and contact accounts that use CalDAV
-and CardDAV, such as Nextcloud. Turn the notification off or on in **Settings >
-Configure Notifications…** under Opus MC Conflict Guard. See the
+**Sync conflict** notification names it. **Application > Accounts…** also lists
+it for the account until you choose **Dismiss**. Compare the two, keep what you
+need, and delete the other. This covers calendar and contact accounts that use
+CalDAV and CardDAV, such as Nextcloud. Turn the notification off or on in
+**Settings > Configure Notifications…** under Opus MC Conflict Guard. See the
 [conflict guard](../../agents/conflictguard/conflictguardagent.h).
 
 ## Troubleshooting

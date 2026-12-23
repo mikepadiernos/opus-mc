@@ -168,7 +168,9 @@ authoritative for fork issue status.
   area, and opens its settings; **Remove…** asks first, says what is lost, and
   is unavailable for Local Folders and Local Feeds. The State column adds how
   many changes made on this computer wait to be sent, read from the resource's
-  change journal without waking it (#255).
+  change journal without waking it, and how many conflicts the conflict guard
+  agent recorded for it; a message above the list names the items, and
+  **Dismiss** hides them until the next conflict (#255).
 - **Remaining work:** Authorization state and reauthentication; opening it
   from feature setup and first-run setup; and KDE Online Accounts linking.
 - **Verify:** In a Plasma session with an IMAP account, a DAV account, and the
@@ -236,7 +238,12 @@ authoritative for fork issue status.
   dropping the local change; the conflict guard agent
   (`agents/conflictguard/`) keeps the local version as a copy next to it and
   sends a notification (#281), which `davofflinescenariotest` checks when the
-  agent is built. The Accounts window does not list conflicts yet (#255).
+  agent is built; the Accounts window then reports the conflict for the
+  account (#255). For mail, `imapofflinescenariotest` checks that the IMAP
+  resource sends flag changes as additions and removals, so a flag set offline
+  and another set on the server meanwhile both survive, and that a message
+  deleted on the server while flagged offline is deleted here too, with
+  nothing left waiting.
 - **Verify:** In a Plasma session, also confirm the desktop path: the IMAP
   resource rereads its password from the wallet when it reconnects, and the
   folder list shows the account as offline meanwhile. Edit an event offline and

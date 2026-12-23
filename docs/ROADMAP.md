@@ -987,8 +987,8 @@ are planning estimates, not commitments:
            An event changed here and on the server keeps both versions: the
            conflict guard agent stores the local one as a conflict copy next
            to the server's, which the DAV resource uploads, and says so in a
-           notification ([#281]). Reporting conflicts in the Accounts window
-           ([#255]) remains.
+           notification ([#281]), and the Accounts window lists it for the
+           account ([#255]).
   8. [ ] **Invitations and responses** (P2, M): handle supported invitations and
          responses through mail; ask before sharing or sending invitations.
   9. [ ] **Calendar preferences** (P3, S): make calendar visibility, week start,

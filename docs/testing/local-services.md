@@ -158,6 +158,12 @@ it from the wallet.
 On 2026-12-22 it passed in 9.5 s against Dovecot 2.4.5 with Debian's KDE PIM
 24.12 IMAP resource.
 
+It then checks conflicts on reconnect (#255): it flags two synced messages
+offline while another client answers the first and deletes the second. After
+reconnecting, the first has both flags on the server and here, the second is
+gone here too, and the change journal is empty. On 2026-12-22 the whole test
+passed in 12.5 s with the same server and resource.
+
 `akonadi-sqlite-davofflinescenariotest` runs the same scenario for calendars and
 contacts with KDE's DAV groupware resource against a test CalDAV/CardDAV server.
 It creates a calendar and an address book for the run under the account's home
@@ -188,8 +194,9 @@ On 2026-12-22 it passed in 74 s against Radicale 3.8.1 with Debian's KDE PIM
 When the build includes the conflict guard agent, the test then checks a
 conflict (#281): it changes the event offline, replaces it on the server over
 HTTP, reconnects, and checks that the server and Akonadi hold both the
-server's version and the local one as a conflict copy, and that the journal
-is empty again. The test environment finds the agent in the build tree. On
+server's version and the local one as a conflict copy, that the journal
+is empty again, and that the conflict guard's file reports the conflict for
+the account, as the Accounts window reads it. The test environment finds the agent in the build tree. On
 2026-12-22 the whole test passed in 134 s against Radicale 3.8.1 with Debian's
 KDE PIM 24.12 DAV resource.
 
