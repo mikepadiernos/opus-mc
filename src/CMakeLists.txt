@@ -587,6 +587,8 @@ if(OPUS_MC_WITH_NOTES)
     target_sources(
         kmailprivate
         PRIVATE
+            notes/notejournal.cpp
+            notes/notejournal.h
             notes/notelinks.cpp
             notes/notelinks.h
             notes/notelistmodel.cpp

@@ -548,7 +548,10 @@ one a sync program keeps up to date.
   the note. Headings, code, and numbers such as `#1984` are not tags.
 - **Notes:** the middle column lists the chosen folder's notes, newest first,
   titled by their first heading. Type in **Search notes…** to find words in
-  titles and text. **New Note** starts one in the chosen folder.
+  titles and text. **New Note** starts one in the chosen folder. **Today**
+  opens today's journal note, named for the date such as `2026-12-23`, or
+  starts it in a folder called **Journal**, or in the notes folder when there
+  is none.
 - **Editor:** the right column shows the note's Markdown text. It saves by
   itself a moment after you stop typing, when you choose another note, and
   when the window closes; the line below it says whether it is saved.

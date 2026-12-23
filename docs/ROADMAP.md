@@ -1422,7 +1422,9 @@ are planning estimates, not commitments:
          completes both.
   9. [ ] **Journal** (P3, S): an optional daily note from a file-name pattern
          and template, matching opus-fm's proposed journal, opened from the
-         daily overview.
+         daily overview. **Today** opens or starts the day's note, named
+         `YYYY-MM-DD`, in a Journal folder ([#353]); the pattern, template,
+         and the daily overview remain.
   10. [ ] **Cross-links** (P3, M; [#30]): links to messages, events, tasks,
           contacts, news articles, and files through M08's connected records.
   11. [ ] **Provider sync** (P3, L; [#32]): add optional, user-directed provider
@@ -2299,6 +2301,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#325]: https://github.com/mikepadiernos/opus-mc/issues/325
 [#327]: https://github.com/mikepadiernos/opus-mc/issues/327
 [#329]: https://github.com/mikepadiernos/opus-mc/issues/329
+[#353]: https://github.com/mikepadiernos/opus-mc/issues/353
 [#332]: https://github.com/mikepadiernos/opus-mc/issues/332
 [#334]: https://github.com/mikepadiernos/opus-mc/issues/334
 [#337]: https://github.com/mikepadiernos/opus-mc/issues/337

@@ -882,6 +882,21 @@ if(OPUS_MC_WITH_NOTES)
     )
     add_test(NAME notelinkstest COMMAND notelinkstest)
     ecm_mark_as_test(notelinkstest)
+
+    add_executable(
+        notejournaltest
+        notejournaltest.cpp
+        ../notes/notejournal.cpp
+        ../notes/notejournal.h
+    )
+    target_link_libraries(
+        notejournaltest
+        opusmcnotecore
+        Qt::Test
+        KF6::I18n
+    )
+    add_test(NAME notejournaltest COMMAND notejournaltest)
+    ecm_mark_as_test(notejournaltest)
 endif()
 
 if(OPUS_MC_WITH_NEWS)
