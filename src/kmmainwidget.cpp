@@ -25,6 +25,7 @@
 #include "widgets/iconnormalizer.h"
 #include "widgets/maintoolbaractions.h"
 #include "widgets/messagelistselection.h"
+#include "widgets/messagelistspacing.h"
 #include "widgets/messagelisttoolbar.h"
 #include "widgets/messagelisttoolbarlayout.h"
 #include "widgets/searchfieldaction.h"
@@ -159,6 +160,7 @@
 #include <KToggleAction>
 #include <KXMLGUIFactory>
 
+#include <QAbstractItemView>
 #include <QAction>
 #include <QApplication>
 #include <QByteArray>
@@ -959,6 +961,7 @@ void KMMainWidget::readConfig()
             mMsgView->readConfig();
         }
         mMessagePane->reloadGlobalConfiguration();
+        applyMessageListSpacing();
         mFolderTreeWidget->readConfig();
         applyFolderIconSize();
         mFolderAccordion->refresh();
@@ -1197,6 +1200,9 @@ void KMMainWidget::createWidgets()
     columnLayout->addWidget(mMessagePane, 1);
     // Each tab has its own search row; the status filters follow the current one.
     connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::bindStatusFilters);
+    // A new tab has its own list, which needs the spacing too.
+    connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::applyMessageListSpacing);
+    applyMessageListSpacing();
     if (mStatusFilters) {
         createMessageListToolBars();
         bindStatusFilters();
@@ -3218,6 +3224,19 @@ void KMMainWidget::placeMessageListToolBars()
     }
     if (mSearchField) {
         mSearchField->updatePlacement();
+    }
+}
+
+void KMMainWidget::applyMessageListSpacing()
+{
+    if (!mMessagePane) {
+        return;
+    }
+    const int padding = KMail::MessageListSpacing::padding(static_cast<KMail::MessageListSpacing::Choice>(KMailSettings::self()->messageListSpacing()));
+    // messagelib names each tab's list so.
+    const QList<QAbstractItemView *> lists = mMessagePane->findChildren<QAbstractItemView *>(u"messagealistview"_s);
+    for (QAbstractItemView *list : lists) {
+        KMail::MessageListSpacing::apply(list, padding);
     }
 }
 
