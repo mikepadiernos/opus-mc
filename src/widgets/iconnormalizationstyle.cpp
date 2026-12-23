@@ -5,6 +5,8 @@
 
 #include "iconnormalizationstyle.h"
 
+#include "stylechain.h"
+
 #include <QApplication>
 #include <QStyleOption>
 #include <QWidget>
@@ -60,7 +62,7 @@ IconNormalizationStyle::IconNormalizationStyle(QStyle *base)
 void IconNormalizationStyle::apply(const Options &options)
 {
     currentOptions() = options;
-    auto style = qobject_cast<IconNormalizationStyle *>(QApplication::style());
+    auto style = StyleChain::find<IconNormalizationStyle>(QApplication::style());
     if (!style && anyAreaNormalized(options)) {
         // QProxyStyle takes the application style over, so QApplication does not delete it.
         QApplication::setStyle(new IconNormalizationStyle(QApplication::style()));
@@ -83,7 +85,7 @@ bool IconNormalizationStyle::normalizes(const Options &options, Area area)
 
 QIcon IconNormalizationStyle::iconFor(const QIcon &icon, const QWidget *widget)
 {
-    if (icon.isNull() || !qobject_cast<IconNormalizationStyle *>(QApplication::style()) || !normalizes(currentOptions(), IconNormalizer::areaOf(widget))) {
+    if (icon.isNull() || !StyleChain::find<IconNormalizationStyle>(QApplication::style()) || !normalizes(currentOptions(), IconNormalizer::areaOf(widget))) {
         return icon;
     }
     return IconNormalizer::normalized(icon);

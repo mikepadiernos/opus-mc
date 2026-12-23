@@ -38,9 +38,11 @@
 #include "util.h"
 #include "widgets/areashortcuts.h"
 #include "widgets/featureworkspacestack.h"
+#include "widgets/linevisibilitystyle.h"
 #include "widgets/maintoolbaractions.h"
 #include "widgets/sidebarpresentation.h"
 #include "widgets/statusindicators.h"
+#include "widgets/stylechain.h"
 #include <Akonadi/AgentManager>
 #include <Akonadi/AgentType>
 #include <Akonadi/CollectionStatistics>
@@ -144,7 +146,7 @@ KMMainWin::KMMainWin(QWidget *)
     mFeatureRegistry = new KMail::FeatureRegistry(kmkernel->config(), KMail::FeatureRegistry::compiledFeatures(), this);
     // The Settings window saves feature choices; apply them when it closes.
     connect(kmkernel, &KMKernel::configChanged, mFeatureRegistry, &KMail::FeatureRegistry::reload);
-    connect(kmkernel, &KMKernel::configChanged, this, &KMMainWin::applyIconNormalization);
+    connect(kmkernel, &KMKernel::configChanged, this, &KMMainWin::applyStyleOptions);
     mWorkspaceStack = new KMail::FeatureWorkspaceStack(mainWidget);
     mWorkspaceStack->setObjectName(u"featureWorkspaceStack"_s);
     mWorkspaceStack->setWorkspace(KMail::MainToolBarActions::Feature::Mail, mKMMainWidget);
@@ -242,21 +244,25 @@ KMMainWin::KMMainWin(QWidget *)
     actionCollection()->setDefaultShortcut(mShowFullScreenAction, Qt::Key_F11);
     connect(mShowFullScreenAction, &QAction::toggled, this, &KMMainWin::slotFullScreen);
     KMKernel::self()->setSystemTryAssociatedWindow(windowHandle());
-    applyIconNormalization();
+    applyStyleOptions();
 }
 
-void KMMainWin::applyIconNormalization()
+void KMMainWin::applyStyleOptions()
 {
     KMail::IconNormalizationStyle::apply(KMail::IconNormalizationSettings::load());
+    KMail::LineVisibilityStyle::apply(KMailSettings::self()->showLines());
 }
 
 void KMMainWin::changeEvent(QEvent *event)
 {
     KXmlGuiWindow::changeEvent(event);
     // A new Plasma widget style replaces the application style, including the
-    // icon normalization wrapper; wrap the new style once every widget has it.
-    if (event->type() == QEvent::StyleChange && !qobject_cast<KMail::IconNormalizationStyle *>(QApplication::style())) {
-        QMetaObject::invokeMethod(this, &KMMainWin::applyIconNormalization, Qt::QueuedConnection);
+    // icon normalization and line visibility wrappers; wrap the new style once
+    // every widget has it. Each apply wraps only when its option needs it.
+    if (event->type() == QEvent::StyleChange
+        && (!KMail::StyleChain::find<KMail::IconNormalizationStyle>(QApplication::style())
+            || !KMail::StyleChain::find<KMail::LineVisibilityStyle>(QApplication::style()))) {
+        QMetaObject::invokeMethod(this, &KMMainWin::applyStyleOptions, Qt::QueuedConnection);
     }
 }
 

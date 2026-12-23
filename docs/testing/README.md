@@ -206,6 +206,15 @@ bars, and marked widgets, the per-area options, a tool button painted with and
 without normalization, and the Settings controls. A real Plasma session,
 Breeze and third-party icon themes, and fractional scaling remain unverified.
 
+`linevisibilitystyletest` covers the lines, dividers, and borders setting: the
+frames, separators, splitter handles, and tab, dock, and status bar frames it
+stops drawing; the line edit, focus, button, and menu borders it keeps; editable
+text that keeps its frame until it is read-only; widgets in popups; group boxes
+that keep their title; a table that renders exactly as one without a grid; and
+wrapping the application style once, together with icon normalization in either
+order. It uses the Fusion style offscreen; Breeze and a real Plasma session
+remain unverified.
+
 `areavisibilitytest` covers the View menu entries of `kmmainwin.rc` and
 `kmail_part.rc`, Show Main Toolbar and Show Statusbar in a window built from
 `kmmainwin.rc`, the account section action list, and the Settings **Show**

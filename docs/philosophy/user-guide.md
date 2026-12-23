@@ -434,6 +434,16 @@ status bar, menus, the folder list, the Settings page list, or everywhere else.
 The message list's own icons are not changed. See the
 [icon settings](../../src/configuredialog/iconnormalizationsettingswidget.cpp).
 
+**Settings > Configure KMail… > Appearance > Layout > Show > Lines, dividers,
+and borders** is on by default. Turned off, the app stops drawing the lines that
+separate and frame areas in every window: the calendar's month grid, the frames
+around lists and panels, separator lines, splitter lines, and the frames of
+group boxes, tabs, and the status bar. Only the drawing stops, so nothing moves
+or changes size. Text fields, editable text such as the composer, buttons, focus
+outlines, menus, and tooltips keep their borders. It works with any widget style
+and stays applied when the Plasma style changes. See the
+[line style](../../src/widgets/linevisibilitystyle.cpp).
+
 The Settings window's page list shows small symbolic icons with each page's
 name beside its icon by default. Right-click the list, or use **Appearance >
 Layout > Settings Sidebar**, to choose 16, 22, or 32 px icons, hide the names
