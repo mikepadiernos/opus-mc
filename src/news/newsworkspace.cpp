@@ -68,6 +68,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 
 using namespace Qt::Literals::StringLiterals;
 using OpusMC::Feeds::FeedAttribute;
@@ -211,6 +212,8 @@ void NewsWorkspace::setupModels()
     mDescendants->setSourceModel(mEntities);
     mArticles = new NewsArticleFilterModel(this);
     mArticles->setSourceModel(mDescendants);
+    // A feed's own order can change while it is shown, from its settings or its server.
+    connect(mEntities, &QAbstractItemModel::dataChanged, this, &NewsWorkspace::applyOrder);
 }
 
 void NewsWorkspace::setupListOptions(QMenu *menu)
@@ -218,7 +221,8 @@ void NewsWorkspace::setupListOptions(QMenu *menu)
     // Saved for every list; each choice applies at once.
     KConfigGroup config(KSharedConfig::openConfig(), u"News"_s);
     mArticles->setRowStyle(config.readEntry("CompactRows", false) ? NewsArticleFilterModel::RowStyle::Compact : NewsArticleFilterModel::RowStyle::Default);
-    mArticles->setNewestFirst(!config.readEntry("OldestFirst", false));
+    mDefaultNewestFirst = !config.readEntry("OldestFirst", false);
+    mArticles->setNewestFirst(mDefaultNewestFirst);
     mArticles->setUnreadOnly(config.readEntry("UnreadOnly", false));
     const auto save = [](const char *key, bool value) {
         KConfigGroup group(KSharedConfig::openConfig(), u"News"_s);
@@ -247,12 +251,13 @@ void NewsWorkspace::setupListOptions(QMenu *menu)
 
     menu->addSeparator();
     auto order = new QActionGroup(menu);
-    addChoice(order, i18nc("@action:inmenu sort order", "Newest First"), mArticles->newestFirst());
-    QAction *oldestFirst = addChoice(order, i18nc("@action:inmenu sort order", "Oldest First"), !mArticles->newestFirst());
-    connect(order, &QActionGroup::triggered, this, [this, oldestFirst, save](QAction *chosen) {
-        const bool oldest = chosen == oldestFirst;
-        mArticles->setNewestFirst(!oldest);
+    mNewestFirstAction = addChoice(order, i18nc("@action:inmenu sort order", "Newest First"), mDefaultNewestFirst);
+    mOldestFirstAction = addChoice(order, i18nc("@action:inmenu sort order", "Oldest First"), !mDefaultNewestFirst);
+    connect(order, &QActionGroup::triggered, this, [this, save](QAction *chosen) {
+        const bool oldest = chosen == mOldestFirstAction;
+        mDefaultNewestFirst = !oldest;
         save("OldestFirst", oldest);
+        applyOrder();
     });
 
     menu->addSeparator();
@@ -385,7 +390,9 @@ void NewsWorkspace::setupWidgets()
             return;
         }
         // A pinned feed.
-        mArticles->setFeeds({current->data(Qt::UserRole + 1).value<Akonadi::Collection::Id>()});
+        mShownFeed = current->data(Qt::UserRole + 1).value<Akonadi::Collection::Id>();
+        mArticles->setFeeds({mShownFeed});
+        applyOrder();
         showCurrentArticle();
     });
     connect(mFeedTree->selectionModel(), &QItemSelectionModel::currentChanged, this, [this](const QModelIndex &current) {
@@ -616,6 +623,8 @@ void NewsWorkspace::showPinnedFeedMenu(const QPoint &position)
 
 void NewsWorkspace::showShortcut(Shortcut shortcut)
 {
+    mShownFeed = -1;
+    applyOrder();
     mArticles->setSource(shortcut == Shortcut::Starred ? NewsArticleFilterModel::Source::Starred : NewsArticleFilterModel::Source::AllUnread);
     if (!mShortcuts->currentItem() || mShortcuts->currentItem()->data(Qt::UserRole).toInt() != static_cast<int>(shortcut)) {
         const QSignalBlocker blocker(mShortcuts);
@@ -628,8 +637,44 @@ void NewsWorkspace::showCollection(const QModelIndex &index)
 {
     QSet<Akonadi::Collection::Id> feeds;
     collectFeeds(index.model(), index, feeds);
+    const auto collection = index.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+    mShownFeed = collection.hasAttribute<FeedAttribute>() ? collection.id() : -1;
     mArticles->setFeeds(feeds);
+    applyOrder();
     showCurrentArticle();
+}
+
+void NewsWorkspace::applyOrder()
+{
+    std::optional<bool> own;
+    if (mShownFeed >= 0 && mEntities) {
+        const QModelIndex index = Akonadi::EntityTreeModel::modelIndexForCollection(mEntities, Akonadi::Collection(mShownFeed));
+        const auto collection = index.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+        if (const auto *attribute = collection.attribute<FeedAttribute>()) {
+            switch (attribute->settings().order) {
+            case OpusMC::Feeds::FeedOrder::NewestFirst:
+                own = true;
+                break;
+            case OpusMC::Feeds::FeedOrder::OldestFirst:
+                own = false;
+                break;
+            case OpusMC::Feeds::FeedOrder::Default:
+                break;
+            }
+        }
+    }
+    const bool newest = own.value_or(mDefaultNewestFirst);
+    if (mArticles->newestFirst() != newest) {
+        mArticles->setNewestFirst(newest);
+    }
+    if (mNewestFirstAction && mOldestFirstAction) {
+        const QString why = own ? i18nc("@info:tooltip", "This feed has its own order; change it in its Feed Settings") : QString();
+        for (QAction *action : {mNewestFirstAction, mOldestFirstAction}) {
+            action->setEnabled(!own);
+            action->setToolTip(why);
+        }
+        (newest ? mNewestFirstAction : mOldestFirstAction)->setChecked(true);
+    }
 }
 
 void NewsWorkspace::showCurrentArticle()
@@ -812,6 +857,19 @@ void NewsWorkspace::editFeedSettings(const Akonadi::Collection &collection)
     ageRow->addWidget(age);
     ageRow->addStretch(1);
     layout->addLayout(ageRow);
+    auto orderRow = new QHBoxLayout;
+    auto order = new QComboBox(&dialog);
+    order->setObjectName(u"feedOrder"_s);
+    order->addItem(i18nc("@item:inlistbox article order", "As in the View menu"), int(OpusMC::Feeds::FeedOrder::Default));
+    order->addItem(i18nc("@item:inlistbox article order", "Newest first"), int(OpusMC::Feeds::FeedOrder::NewestFirst));
+    order->addItem(i18nc("@item:inlistbox article order", "Oldest first"), int(OpusMC::Feeds::FeedOrder::OldestFirst));
+    order->setCurrentIndex(order->findData(int(current.order)));
+    auto orderLabel = new QLabel(i18nc("@label:listbox", "Article &order:"), &dialog);
+    orderLabel->setBuddy(order);
+    orderRow->addWidget(orderLabel);
+    orderRow->addWidget(order);
+    orderRow->addStretch(1);
+    layout->addLayout(orderRow);
     auto filtersLabel = new QLabel(
         i18nc("@label:textbox", "&Filters, one per line. New articles whose title, text, or address contains one arrive read and are shown as filtered:"),
         &dialog);
@@ -821,7 +879,8 @@ void NewsWorkspace::editFeedSettings(const Akonadi::Collection &collection)
     filtersLabel->setBuddy(filters);
     layout->addWidget(filtersLabel);
     layout->addWidget(filters, 1);
-    auto note = new QLabel(i18nc("@info", "Changes apply to the next updates; articles already here keep their state."), &dialog);
+    auto note =
+        new QLabel(i18nc("@info", "The order applies at once. Other changes apply to the next updates; articles already here keep their state."), &dialog);
     note->setWordWrap(true);
     layout->addWidget(note);
     auto buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
@@ -836,6 +895,7 @@ void NewsWorkspace::editFeedSettings(const Akonadi::Collection &collection)
     chosen.updates = updates->isChecked();
     chosen.updatedBecomesUnread = unreadAgain->isChecked();
     chosen.markReadAfterDays = age->value();
+    chosen.order = static_cast<OpusMC::Feeds::FeedOrder>(order->currentData().toInt());
     const QStringList lines = filters->toPlainText().split(u'\n');
     for (const QString &line : lines) {
         if (const QString word = line.trimmed(); !word.isEmpty() && !chosen.filters.contains(word)) {

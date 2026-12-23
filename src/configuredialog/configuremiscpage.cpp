@@ -9,14 +9,17 @@
 #include <PimCommon/ConfigureImmutableWidgetUtils>
 using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include "kmkernel.h"
+#include "kmmainwidget.h"
 #include "settings/kmailsettings.h"
 #include "ui_miscpagemaintab.h"
+#include "widgets/maintoolbaractions.h"
 #include <MailCommon/FolderRequester>
 #include <MessageViewer/InvitationSettings>
 #include <MessageViewer/MessageViewerSettings>
 #include <MessageViewer/PrintingSettings>
 
 #include <KLocalizedString>
+#include <QAction>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 
@@ -166,6 +169,16 @@ MiscPageFeaturesTab::MiscPageFeaturesTab(QWidget *parent)
     auto layout = new QVBoxLayout(this);
     layout->addWidget(mFeatureSettings);
     connect(mFeatureSettings, &KMail::FeatureSettingsWidget::changed, this, &ConfigModuleTab::slotEmitChanged);
+    connect(mFeatureSettings, &KMail::FeatureSettingsWidget::accountsRequested, this, []() {
+        // The main window owns the Accounts window; its action opens or raises it.
+        KMMainWidget *mainWidget = KMKernel::self() ? KMKernel::self()->getKMMainWidget() : nullptr;
+        if (!mainWidget) {
+            return;
+        }
+        if (auto action = mainWidget->window()->findChild<QAction *>(QLatin1StringView(KMail::MainToolBarActions::accountsActionName))) {
+            action->trigger();
+        }
+    });
 }
 
 namespace

@@ -375,6 +375,21 @@ add_test(NAME columnnavigatortest COMMAND columnnavigatortest)
 ecm_mark_as_test(columnnavigatortest)
 
 add_executable(
+    operationlogtest
+    operationlogtest.cpp
+    ../operations/operationlog.cpp
+    ../operations/operationlog.h
+)
+target_link_libraries(
+    operationlogtest
+    Qt::Test
+    Qt::Gui
+    KF6::I18n
+)
+add_test(NAME operationlogtest COMMAND operationlogtest)
+ecm_mark_as_test(operationlogtest)
+
+add_executable(
     changejournaltest
     changejournaltest.cpp
     ../accounts/changejournal.cpp

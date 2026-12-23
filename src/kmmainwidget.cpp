@@ -22,6 +22,7 @@
 #include "widgets/areashortcuts.h"
 #include "widgets/columnnavigator.h"
 #include "widgets/iconnormalizer.h"
+#include "widgets/maintoolbaractions.h"
 #include "widgets/messagelistselection.h"
 #include "widgets/vacationscriptindicatorwidget.h"
 #include "widgets/zoomlabelwidget.h"
@@ -381,6 +382,12 @@ KMMainWidget::KMMainWidget(QWidget *parent, KXMLGUIClient *aGUIClient, KActionCo
         } else {
             mLaunchExternalComponent->slotAccountWizard();
         }
+        // The Accounts window then shows what is set up and adds calendars, contacts, and feeds beside mail.
+        QTimer::singleShot(0, this, [this]() {
+            if (auto action = window()->findChild<QAction *>(QLatin1StringView(KMail::MainToolBarActions::accountsActionName))) {
+                action->trigger();
+            }
+        });
     }
 
     mCheckMailTimer.setInterval(3s);

@@ -110,7 +110,12 @@ FeatureSettingsWidget::FeatureSettingsWidget(const QList<Feature> &features, QWi
     mRestoreDefault = new QPushButton(i18nc("@action:button", "Restore Default"), this);
     mRestoreDefault->setObjectName(u"restoreDefault"_s);
     connect(mRestoreDefault, &QPushButton::clicked, this, &FeatureSettingsWidget::restoreDefaults);
+    auto accounts = new QPushButton(QIcon::fromTheme(u"system-users-symbolic"_s), i18nc("@action:button", "Accounts…"), this);
+    accounts->setObjectName(u"accounts"_s);
+    accounts->setToolTip(i18nc("@info:tooltip", "Add or check the accounts that serve these areas"));
+    connect(accounts, &QPushButton::clicked, this, &FeatureSettingsWidget::accountsRequested);
     auto buttonRow = new QHBoxLayout;
+    buttonRow->addWidget(accounts);
     buttonRow->addStretch(1);
     buttonRow->addWidget(mRestoreDefault);
     layout->addLayout(buttonRow);

@@ -1,0 +1,335 @@
+/*
+    SPDX-FileCopyrightText: 2026 Mike Padiernos <mike@padiernos.me>
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#include "operationlog.h"
+
+#include <KLocalizedString>
+
+#include <QIcon>
+#include <QLocale>
+
+#include <algorithm>
+
+using namespace Qt::Literals::StringLiterals;
+
+namespace KMail
+{
+OperationLog::OperationLog(QObject *parent)
+    : QAbstractTableModel(parent)
+{
+}
+
+OperationLog::~OperationLog() = default;
+
+int OperationLog::runningRow(const QString &key) const
+{
+    for (int row = 0; row < mOperations.size(); ++row) {
+        const Operation &operation = mOperations.at(row);
+        if (operation.key == key && operation.state == Operation::State::Running) {
+            return row;
+        }
+    }
+    return -1;
+}
+
+void OperationLog::changedRow(int row)
+{
+    Q_EMIT dataChanged(index(row, 0), index(row, ColumnCount - 1));
+}
+
+void OperationLog::started(const QString &key, const QString &title, const QString &account, Operation::Kind kind, const QDateTime &now)
+{
+    if (runningRow(key) >= 0) {
+        return;
+    }
+    Operation operation;
+    operation.key = key;
+    operation.title = title;
+    operation.account = account;
+    operation.kind = kind;
+    operation.started = now;
+    beginInsertRows({}, 0, 0);
+    mOperations.prepend(operation);
+    endInsertRows();
+    trim();
+    Q_EMIT countsChanged();
+}
+
+void OperationLog::progressed(const QString &key, int percent, const QString &status)
+{
+    const int row = runningRow(key);
+    if (row < 0) {
+        return;
+    }
+    Operation &operation = mOperations[row];
+    const int clamped = percent < 0 ? -1 : std::min(percent, 100);
+    if (operation.percent == clamped && (status.isEmpty() || operation.status == status)) {
+        return;
+    }
+    operation.percent = clamped;
+    if (!status.isEmpty()) {
+        operation.status = status;
+    }
+    changedRow(row);
+}
+
+void OperationLog::end(const QString &key, Operation::State state, const QDateTime &now)
+{
+    const int row = runningRow(key);
+    if (row < 0) {
+        return;
+    }
+    Operation &operation = mOperations[row];
+    operation.state = state;
+    operation.ended = now;
+    if (state == Operation::State::Finished) {
+        operation.percent = 100;
+    }
+    changedRow(row);
+    Q_EMIT countsChanged();
+}
+
+void OperationLog::finished(const QString &key, const QDateTime &now)
+{
+    end(key, Operation::State::Finished, now);
+}
+
+void OperationLog::canceled(const QString &key, const QDateTime &now)
+{
+    end(key, Operation::State::Canceled, now);
+}
+
+void OperationLog::failed(const QString &account, const QString &title, const QString &message, const QDateTime &now)
+{
+    if (account.isEmpty()) {
+        return;
+    }
+    for (int row = 0; row < mOperations.size(); ++row) {
+        Operation &operation = mOperations[row];
+        if (operation.account != account) {
+            continue;
+        }
+        const bool running = operation.state == Operation::State::Running;
+        const bool justEnded = operation.state == Operation::State::Finished && operation.ended.secsTo(now) <= errorWindowSeconds;
+        if (operation.state == Operation::State::Failed && operation.status == message) {
+            // The same error again; the job already says so.
+            return;
+        }
+        if (running || justEnded) {
+            operation.state = Operation::State::Failed;
+            operation.status = message;
+            if (running) {
+                operation.ended = now;
+            }
+            changedRow(row);
+            Q_EMIT countsChanged();
+            return;
+        }
+        break;
+    }
+    Operation operation;
+    operation.key = account;
+    operation.title = title;
+    operation.account = account;
+    operation.kind = Operation::Kind::Sync;
+    operation.state = Operation::State::Failed;
+    operation.status = message;
+    operation.started = now;
+    operation.ended = now;
+    beginInsertRows({}, 0, 0);
+    mOperations.prepend(operation);
+    endInsertRows();
+    trim();
+    Q_EMIT countsChanged();
+}
+
+void OperationLog::dismiss(int row)
+{
+    if (row < 0 || row >= mOperations.size() || mOperations.at(row).state != Operation::State::Failed) {
+        return;
+    }
+    beginRemoveRows({}, row, row);
+    mOperations.removeAt(row);
+    endRemoveRows();
+    Q_EMIT countsChanged();
+}
+
+void OperationLog::clearFinished()
+{
+    for (int row = int(mOperations.size()) - 1; row >= 0; --row) {
+        const Operation::State state = mOperations.at(row).state;
+        if (state == Operation::State::Finished || state == Operation::State::Canceled) {
+            beginRemoveRows({}, row, row);
+            mOperations.removeAt(row);
+            endRemoveRows();
+        }
+    }
+}
+
+void OperationLog::trim()
+{
+    // Drop the oldest jobs that are over, keeping running and failed ones.
+    for (int row = int(mOperations.size()) - 1; row >= 0 && mOperations.size() > capacity; --row) {
+        const Operation::State state = mOperations.at(row).state;
+        if (state == Operation::State::Finished || state == Operation::State::Canceled) {
+            beginRemoveRows({}, row, row);
+            mOperations.removeAt(row);
+            endRemoveRows();
+        }
+    }
+}
+
+const Operation &OperationLog::operationAt(int row) const
+{
+    return mOperations.at(row);
+}
+
+int OperationLog::runningCount() const
+{
+    return int(std::count_if(mOperations.cbegin(), mOperations.cend(), [](const Operation &operation) {
+        return operation.state == Operation::State::Running;
+    }));
+}
+
+int OperationLog::failedCount() const
+{
+    return int(std::count_if(mOperations.cbegin(), mOperations.cend(), [](const Operation &operation) {
+        return operation.state == Operation::State::Failed;
+    }));
+}
+
+OperationLog::Actions OperationLog::availableActions(const Operation &operation, bool accountConfigurable)
+{
+    Actions actions;
+    const bool over = operation.state != Operation::State::Running;
+    if (over && (operation.kind == Operation::Kind::Sync || operation.kind == Operation::Kind::Send) && !operation.account.isEmpty()) {
+        actions |= Action::Retry;
+    }
+    if (operation.state == Operation::State::Failed && operation.kind == Operation::Kind::Sync && accountConfigurable) {
+        actions |= Action::SignIn;
+    }
+    if (operation.kind == Operation::Kind::Rule) {
+        actions |= Action::ReviewRule;
+    }
+    if (operation.state == Operation::State::Failed) {
+        actions |= Action::Dismiss;
+    }
+    return actions;
+}
+
+QString OperationLog::stateText(Operation::State state)
+{
+    switch (state) {
+    case Operation::State::Running:
+        return i18nc("@item operation state", "Running");
+    case Operation::State::Finished:
+        return i18nc("@item operation state", "Done");
+    case Operation::State::Failed:
+        return i18nc("@item operation state", "Failed");
+    case Operation::State::Canceled:
+        return i18nc("@item operation state; work done before canceling is kept", "Canceled");
+    }
+    return {};
+}
+
+int OperationLog::rowCount(const QModelIndex &parent) const
+{
+    return parent.isValid() ? 0 : int(mOperations.size());
+}
+
+int OperationLog::columnCount(const QModelIndex &parent) const
+{
+    return parent.isValid() ? 0 : ColumnCount;
+}
+
+QVariant OperationLog::data(const QModelIndex &index, int role) const
+{
+    if (!checkIndex(index, CheckIndexOption::IndexIsValid | CheckIndexOption::ParentIsInvalid)) {
+        return {};
+    }
+    const Operation &operation = mOperations.at(index.row());
+    switch (role) {
+    case StateRole:
+        return static_cast<int>(operation.state);
+    case KindRole:
+        return static_cast<int>(operation.kind);
+    case AccountRole:
+        return operation.account;
+    case KeyRole:
+        return operation.key;
+    default:
+        break;
+    }
+    switch (index.column()) {
+    case OperationColumn:
+        if (role == Qt::DisplayRole) {
+            return operation.title;
+        }
+        if (role == Qt::ToolTipRole && !operation.status.isEmpty()) {
+            return operation.status;
+        }
+        if (role == Qt::DecorationRole) {
+            switch (operation.kind) {
+            case Operation::Kind::Sync:
+                return QIcon::fromTheme(u"view-refresh-symbolic"_s);
+            case Operation::Kind::Send:
+                return QIcon::fromTheme(u"mail-send-symbolic"_s);
+            case Operation::Kind::Rule:
+                return QIcon::fromTheme(u"view-filter-symbolic"_s);
+            case Operation::Kind::Other:
+                return QIcon::fromTheme(u"system-run-symbolic"_s);
+            }
+        }
+        return {};
+    case StateColumn:
+        if (role == Qt::DisplayRole) {
+            QString text = stateText(operation.state);
+            if (operation.state == Operation::State::Running && operation.percent >= 0) {
+                text = i18nc("@item operation state with progress, such as: Running · 40%", "%1 · %2%", text, operation.percent);
+            }
+            if (!operation.status.isEmpty() && operation.state != Operation::State::Finished) {
+                text = i18nc("@item operation state, then its latest status or error", "%1: %2", text, operation.status);
+            }
+            return text;
+        }
+        if (role == Qt::DecorationRole && operation.state == Operation::State::Failed) {
+            return QIcon::fromTheme(u"dialog-error-symbolic"_s);
+        }
+        if (role == Qt::ToolTipRole && operation.state == Operation::State::Canceled) {
+            return i18nc("@info:tooltip", "Canceled; work already done on the server is kept.");
+        }
+        return {};
+    case StartedColumn:
+        if (role == Qt::DisplayRole) {
+            return QLocale().toString(operation.started.toLocalTime().time(), QLocale::ShortFormat);
+        }
+        if (role == Qt::ToolTipRole) {
+            return QLocale().toString(operation.started.toLocalTime(), QLocale::LongFormat);
+        }
+        return {};
+    default:
+        return {};
+    }
+}
+
+QVariant OperationLog::headerData(int section, Qt::Orientation orientation, int role) const
+{
+    if (orientation != Qt::Horizontal || role != Qt::DisplayRole) {
+        return {};
+    }
+    switch (section) {
+    case OperationColumn:
+        return i18nc("@title:column", "Operation");
+    case StateColumn:
+        return i18nc("@title:column", "State");
+    case StartedColumn:
+        return i18nc("@title:column time an operation started", "Started");
+    default:
+        return {};
+    }
+}
+} // namespace KMail
+
+#include "moc_operationlog.cpp"

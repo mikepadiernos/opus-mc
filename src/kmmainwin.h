@@ -21,6 +21,8 @@ class KToggleFullScreenAction;
 namespace KMail
 {
 class AccountsWindow;
+class OperationLog;
+class OperationsWindow;
 class FeatureRegistry;
 class FeatureWorkspaceStack;
 class MainToolBarActions;
@@ -71,6 +73,7 @@ private:
     KMAIL_NO_EXPORT void applyDefaultMainToolBarPlacement();
     KMAIL_NO_EXPORT void setupMainToolBarActions();
     KMAIL_NO_EXPORT void showAccountsWindow();
+    KMAIL_NO_EXPORT void showOperationsWindow();
     KMAIL_NO_EXPORT void slotShortcutSaved();
     KMAIL_NO_EXPORT void slotFullScreen(bool t);
     KPIM::ProgressStatusBarWidget *mProgressBar = nullptr;
@@ -83,6 +86,8 @@ private:
     KMail::FeatureWorkspaceStack *mWorkspaceStack = nullptr;
     KMail::FeatureRegistry *mFeatureRegistry = nullptr;
     QPointer<KMail::AccountsWindow> mAccountsWindow;
+    KMail::OperationLog *mOperationLog = nullptr;
+    QPointer<KMail::OperationsWindow> mOperationsWindow;
     int mActiveOperationCount = 0;
     bool mReallyClose = false;
 };
