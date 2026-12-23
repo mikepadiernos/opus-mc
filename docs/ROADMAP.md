@@ -1377,15 +1377,20 @@ are planning estimates, not commitments:
          searches, and deletes notes in the folder, with source, preview, and
          split modes ([#314]).
      - [ ] CommonMark with Obsidian-style `[[wiki links]]`, `[[note#heading]]`,
-           and `![[embeds]]`.
+           and `![[embeds]]`. Links open their note and embedded images show
+           in the preview ([#329]); jumping to the heading and embedding a
+           note's text remain.
      - [ ] Images and attachments as vault files, following the remote-content
            setting.
   4. [ ] **Save as Note from a message** (P2, S): carried from Plasma
          Impresario; off by default and explained when no vault is chosen. The
          note links back to the message.
   5. [ ] **Tags and filtering** (P2, M; [#30]): tags from the notes themselves.
-     - [ ] Inline `#tags`, nested `#project/opus`, and `tags:` in front matter.
+     - [x] Inline `#tags`, nested `#project/opus`, and `tags:` in front matter
+           ([#327]).
      - [ ] A tag pane with counts, and rename across notes after a preview.
+           The **Tags** list with counts, which filters notes across folders,
+           came with [#327]; renaming remains.
      - [ ] Filters by tags (all or any), category, linked items, open tasks,
            favorites, and date, combined with search; saved filters as pinned
            views.
@@ -1395,7 +1400,9 @@ are planning estimates, not commitments:
   6. [ ] **Backlinks and relationship view** (P2, M; [#30]): a backlinks panel
          with incoming and outgoing links and unresolved links that can create
          notes, link updates on rename, and an optional graph matching
-         opus-fm's.
+         opus-fm's. **Linked from** lists incoming links, and an unresolved
+         link offers to create its note ([#329]); outgoing links, updates on
+         rename, and the graph remain.
   7. [ ] **Storage and sync state** (P2, M; [#32]): identify local or synced
          storage, surface sync and conflict state, and recover without losing
          edits.
@@ -2274,6 +2281,8 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#309]: https://github.com/mikepadiernos/opus-mc/issues/309
 [#323]: https://github.com/mikepadiernos/opus-mc/issues/323
 [#325]: https://github.com/mikepadiernos/opus-mc/issues/325
+[#327]: https://github.com/mikepadiernos/opus-mc/issues/327
+[#329]: https://github.com/mikepadiernos/opus-mc/issues/329
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#318]: https://github.com/mikepadiernos/opus-mc/issues/318
