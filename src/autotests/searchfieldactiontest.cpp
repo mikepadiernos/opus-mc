@@ -83,6 +83,39 @@ private Q_SLOTS:
         QVERIFY(tab.row->isVisible());
     }
 
+    void hidesAtHomeWhenAsked()
+    {
+        QWidget window;
+        auto layout = new QVBoxLayout(&window);
+        auto toolBar = new QToolBar(&window);
+        layout->addWidget(toolBar);
+        const Tab tab = addTab(&window);
+        SearchFieldAction action;
+        QVERIFY(action.isShownAtHome());
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+        // No toolbar holds it: Show Search Toolbar still hides and shows it in its tab.
+        action.setSearchRow(tab.row);
+        QVERIFY(tab.row->isVisible());
+        action.setShownAtHome(false);
+        QTRY_VERIFY(!tab.row->isVisible());
+        QVERIFY(atHome(tab));
+        action.setShownAtHome(true);
+        QTRY_VERIFY(tab.row->isVisible());
+
+        // A visible toolbar holding it shows it regardless.
+        action.setShownAtHome(false);
+        toolBar->addAction(&action);
+        QTRY_COMPARE(tab.row->parentWidget()->objectName(), u"searchFieldHost"_s);
+        QVERIFY(tab.row->isVisible());
+
+        // Taken off the toolbar, it stays hidden in its tab.
+        toolBar->removeAction(&action);
+        QTRY_VERIFY(atHome(tab));
+        QVERIFY(!tab.row->isVisible());
+    }
+
     void switchesRowsWithTheTab()
     {
         QWidget window;
