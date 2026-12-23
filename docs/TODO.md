@@ -151,6 +151,23 @@ authoritative for fork issue status.
   confirm the folder menu offers **Empty Junk**, asks first, and deletes the
   messages rather than moving them to Trash.
 
+### Verify column navigation
+
+- **Tracking:** [#294](https://github.com/mikepadiernos/opus-mc/issues/294),
+  part of M00 item 7.
+- **Current implementation:** `KMail::ColumnNavigator` moves focus between
+  columns on Left and Right, after tree entries open or close in place, and
+  skips hidden columns. Mail (folders, messages, preview), News, and Contacts
+  use it. **Go > Vim-Style Navigation Keys** adds h, j, k, and l.
+  `columnnavigatortest` covers it with plain Qt views.
+- **Remaining work:** Nested folder columns, narrow-window sliding, the feature
+  selector on Left from the primary column, and attachment columns.
+- **Verify:** In a Plasma session, select a folder and press Right: the message
+  list takes focus with its selection; Right again focuses the preview, and
+  Left returns. Confirm Right on a collapsed thread opens it first, the quick
+  search fields keep Left and Right, and with Vim-style keys on, j and k move
+  in the message list while J no longer opens Go to Folder there.
+
 ### Verify the Accounts window
 
 - **Tracking:** [#57](https://github.com/mikepadiernos/opus-mc/issues/57).
