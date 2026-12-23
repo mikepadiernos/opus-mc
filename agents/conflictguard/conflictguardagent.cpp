@@ -305,6 +305,11 @@ void ConflictGuardAgent::save() const
     }
 }
 
+// Newer Akonadi names the main function of an agent without widgets this way.
+#ifdef AKONADI_AGENT_CORE_MAIN
+AKONADI_AGENT_CORE_MAIN(ConflictGuardAgent)
+#else
 AKONADI_AGENT_MAIN(ConflictGuardAgent)
+#endif
 
 #include "moc_conflictguardagent.cpp"
