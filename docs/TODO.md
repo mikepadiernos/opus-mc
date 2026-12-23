@@ -278,7 +278,12 @@ authoritative for fork issue status.
   by `KMail::MonthDelegate`; the chosen view is kept in
   `[CalendarWorkspace] View`. `monthmodeltest` covers the grid, the first day
   of the week, recurrences, events across days, and changes. The week view
-  (#337) shows `MonthModel`'s one-week span, also in `monthmodeltest`.
+  (#337) shows `MonthModel`'s one-week span, also in `monthmodeltest`. The
+  work week and custom views and the first day of the week (#372) are
+  `MonthModel` spans and settings kept in `[CalendarWorkspace]`
+  (`FirstDayOfWeek`, `CustomLength`, `CustomUnit`); `monthmodeltest` covers
+  each first day, the work week, and the custom spans, and `agendamodeltest`
+  This Week for each first day.
   **Join** (#357) finds meeting links with `KMail::MeetingLinks`, covered by
   `meetinglinkstest`.
   `KMail::SourceLabelModel` marks read-only calendars and task lists and
@@ -287,9 +292,10 @@ authoritative for fork issue status.
   as an exception or a date left out; `recurrenceedittest` covers it.
   `KMail::EventReminders` reads and sets an event's reminder (#334), covered
   by `eventreminderstest` and `eventeditdialogtest`.
-- **Remaining work:** Hour-by-hour day and week grids; the M00 accordion for
-  sources; editing recurrence rules, invitations, and several reminders per
-  event.
+- **Remaining work:** Hour-by-hour day and week grids; the day and year views;
+  the first day of the week in date pickers and the Tasks date groups; the M00
+  accordion for sources; editing recurrence rules, invitations, and several
+  reminders per event.
 - **Verify:** In a Plasma session with a local calendar and a DAV account,
   choose **Calendar** and confirm both calendars are listed and checked,
   unchecking one hides its events and survives a restart, a daily event
@@ -302,9 +308,13 @@ authoritative for fork issue status.
   lists its events beside the grid. Press Enter on a day and confirm the new
   event starts there at 09:00. Restart and confirm **Month** is still chosen.
   Choose **Week**, confirm the label names the week's first and last days,
-  **Next Week** and Page Down move a week, and a restart keeps **Week**. Add
-  an event whose place is a Nextcloud Talk link and confirm **Join** opens
-  the call; an event with an ordinary web link shows no **Join**.
+  **Next Week** and Page Down move a week, and a restart keeps **Week**. Set
+  **First Day of the Week** to Sunday and confirm the month, week, and **Work
+  Week** start on Sunday and the agenda's This Week ends on Saturday; choose
+  **5 Days** and **3 Weeks** under **Custom View**, step with Page Down, and
+  restart to confirm the view and length are kept. Add an event whose place is a
+  Nextcloud Talk link and confirm **Join** opens the call; an event with an
+  ordinary web link shows no **Join**.
   Subscribe to a read-only calendar on the server and confirm it reads
   "(read-only)" and its tooltip names the account.
   For a daily event in the DAV calendar, edit one occurrence with **This

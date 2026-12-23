@@ -516,8 +516,11 @@ offline; the changes are sent when the account is online again.
   events; the choice is kept. A calendar you can only read, such as a
   subscribed holiday calendar, reads "(read-only)", and its tooltip names its
   account.
-- **Views:** **Agenda**, **Month**, and **Week** above the middle column
-  switch between the views; the last one used is kept.
+- **Views:** **Agenda**, **Month**, **Week**, **Work Week**, and a custom view,
+  such as **3 Days**, above the middle column switch between the views; the
+  last one used is kept. The settings button beside them sets the **First Day
+  of the Week**, your region's by default or any day, and the custom view's
+  length: 2 to 14 days, or 2 to 6 weeks.
 - **Agenda:** lists the next 60 days from today, grouped as **Today**,
   **Tomorrow**, **This Week**, and **Later**, each with how many events it
   has. Recurring events appear once per occurrence, all-day events come first
@@ -531,6 +534,11 @@ offline; the changes are sent when the account is online again.
   column lists the chosen day's events.
 - **Week:** shows the chosen day's week as a row of seven tall days, with the
   same lists, buttons, and keys as the month view, moving a week at a time.
+  **Work Week** shows only its working days, Monday to Friday unless your
+  region says otherwise. The custom view shows that many days from the chosen
+  day, or that many weeks, and moves by its own length.
+- **First day of the week:** the month grid, the weeks, and the agenda's **This
+  Week** all follow it.
 - **Details:** the right column shows the chosen event's title, time, place,
   calendar, and description, as plain text. When the event is an online
   meeting, such as Nextcloud Talk, Jitsi, Zoom, Google Meet, Teams, Webex, or
