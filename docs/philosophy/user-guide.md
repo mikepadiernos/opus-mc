@@ -344,17 +344,18 @@ every account. The **Application** menu holds **Accounts…**, **Network**,
 **Activities**, **Folder History…**, and, while debug logging is on, **Logs…**.
 **Accounts…** opens the Accounts window: every account, the areas it serves,
 such as Mail or Calendar, and whether it is ready, syncing, offline, or needs
-attention. Areas that are off are marked, and their accounts stay listed. A
-calendar account that keeps only recent events says so, with **Keep Everything
-Offline** to download the whole calendar. For the selected account, **Sync Now**
-syncs it at once, **Work Offline** or **Work Online** stops or resumes its
-syncing while its changes wait on this computer, **Settings…** (or a
-double-click) opens its settings, **Color** sets its account color, and
-**Remove…** removes it after asking; the server is not changed. **Add Account**
-starts the mail account wizard or adds another kind of account. The window stays
-open beside the main window and follows changes as they happen. The inherited
-buttons, such as New Message, Reply, and Forward, are no longer on the toolbar
-by default; add them back with **Settings > Configure Toolbars…**. See
+attention, with how many changes made on this computer still wait to be sent.
+Areas that are off are marked, and their accounts stay listed. A calendar
+account that keeps only recent events says so, with **Keep Everything Offline**
+to download the whole calendar. For the selected account, **Sync Now** syncs it
+at once, **Work Offline** or **Work Online** stops or resumes its syncing while
+its changes wait on this computer, **Settings…** (or a double-click) opens its
+settings, **Color** sets its account color, and **Remove…** removes it after
+asking; the server is not changed. **Add Account** starts the mail account
+wizard or adds another kind of account. The window stays open beside the main
+window and follows changes as they happen. The inherited buttons, such as New
+Message, Reply, and Forward, are no longer on the toolbar by default; add them
+back with **Settings > Configure Toolbars…**. See
 the [toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
 [toolbar definition](../../src/kmmainwin.rc).
 

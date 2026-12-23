@@ -157,7 +157,9 @@ authoritative for fork issue status.
   **Settings…** act on the selected account, also from its context menu.
   **Add Account** offers the mail account wizard or any resource that serves an
   area, and opens its settings; **Remove…** asks first, says what is lost, and
-  is unavailable for Local Folders and Local Feeds.
+  is unavailable for Local Folders and Local Feeds. The State column adds how
+  many changes made on this computer wait to be sent, read from the resource's
+  change journal without waking it (#255).
 - **Remaining work:** Authorization state and reauthentication; opening it
   from feature setup and first-run setup; and KDE Online Accounts linking.
 - **Verify:** In a Plasma session with an IMAP account, a DAV account, and the
@@ -176,7 +178,9 @@ authoritative for fork issue status.
   Add a CalDAV account with **Add Account > Other Account…** and confirm its
   settings open and it appears in the list. Remove it and confirm the question
   names its areas, Cancel keeps it, and **Remove** deletes it; confirm
-  **Remove…** is disabled for Local Folders and Local Feeds.
+  **Remove…** is disabled for Local Folders and Local Feeds. Take an IMAP
+  account offline, flag and move a few messages, and confirm the State column
+  counts them as waiting; bring it online and confirm the count goes away.
 
 ### Verify account colors
 
@@ -217,8 +221,9 @@ authoritative for fork issue status.
 - **Remaining work:** The DAV resource downloads only events from the last three
   months by default (`limitSyncRange`). The Accounts window shows this and
   offers **Keep Everything Offline** (#252), and DAV accounts added there start
-  with every event kept; accounts added elsewhere still start limited. Changes
-  waiting to sync and conflicts on reconnect are not shown yet (#255).
+  with every event kept; accounts added elsewhere still start limited. The
+  Accounts window shows how many changes each account still has to send (#255);
+  conflicts on reconnect are not reported yet.
 - **Verify:** In a Plasma session, also confirm the desktop path: the IMAP
   resource rereads its password from the wallet when it reconnects, and the
   folder list shows the account as offline meanwhile.
