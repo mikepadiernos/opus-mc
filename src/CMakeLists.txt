@@ -553,6 +553,10 @@ if(OPUS_MC_WITH_CALENDAR)
             calendar/calendarworkspace.h
             calendar/eventeditdialog.cpp
             calendar/eventeditdialog.h
+            calendar/monthdelegate.cpp
+            calendar/monthdelegate.h
+            calendar/monthmodel.cpp
+            calendar/monthmodel.h
     )
 endif()
 if(OPUS_MC_WITH_TASKS)

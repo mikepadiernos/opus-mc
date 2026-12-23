@@ -323,9 +323,9 @@ The folder list, the message list, and the preview are columns. **Right** moves
 to the next column and **Left** back, once the selected entry has nothing to
 open or close in place: a folder or thread with children still opens first and
 closes last. Each column keeps its selection and scroll position. Calendar
-(calendars, agenda, and details), Tasks (lists, tasks, and details), Notes
-(folders, notes, and the editor), News (feeds, articles, and the reader), and
-Contacts (address books, contacts, and the viewer) work the same way. With
+(calendars, agenda or month, and details), Tasks (lists, tasks, and details),
+Notes (folders, notes, and the editor), News (feeds, articles, and the reader),
+and Contacts (address books, contacts, and the viewer) work the same way. With
 **Go > Vim-Style Navigation Keys** on, **h**, **j**, **k**, and **l** act as
 Left, Down, Up, and Right in these columns; while a list has focus they replace
 single-key shortcuts such as **J**. Search fields and other text keep every key.
@@ -438,18 +438,28 @@ offline; the changes are sent when the account is online again.
 
 - **Calendars:** the left column lists them by source. Uncheck one to hide its
   events; the choice is kept.
-- **Agenda:** the middle column lists the next 60 days from today, grouped as
-  **Today**, **Tomorrow**, **This Week**, and **Later**, each with how many
-  events it has. Recurring events appear once per occurrence, all-day events
-  come first in a day, and an event that began earlier but goes on today is
-  listed under Today.
+- **Views:** **Agenda** and **Month** above the middle column switch between
+  the two views; the last one used is kept.
+- **Agenda:** lists the next 60 days from today, grouped as **Today**,
+  **Tomorrow**, **This Week**, and **Later**, each with how many events it
+  has. Recurring events appear once per occurrence, all-day events come first
+  in a day, and an event that began earlier but goes on today is listed under
+  Today.
+- **Month:** shows a month as six weeks, starting on the first day of the
+  week your language uses. Each day lists its events, all-day ones first and
+  then by time, with "+N more" when they do not fit; an event that lasts
+  several days appears on each of them. **Previous Month**, **Today**, and
+  **Next Month** move between months, as do Page Up and Page Down. The right
+  column lists the chosen day's events.
 - **Details:** the right column shows the chosen event's title, time, place,
   calendar, and description, as plain text.
-- **Changing events:** **New Event…** below the agenda opens a dialog for the
+- **Changing events:** **New Event…** below the view opens a dialog for the
   title, all-day, start and end, place, description, and calendar; it starts
-  at the next whole hour, or at 09:00 on the chosen event's later day.
-  **Edit…** (or a double-click) and **Delete…** act on the chosen event; for a
-  repeating event they change or delete the whole series, and say so.
+  at the next whole hour today, or at 09:00 on another day. In the agenda that
+  day is the chosen event's later day; in the month view it is the chosen
+  day, and Enter or a double-click on a day starts there too. **Edit…** (or a
+  double-click) and **Delete…** act on the chosen event; for a repeating event
+  they change or delete the whole series, and say so.
 
 Left and Right move between the columns, as in Mail.
 

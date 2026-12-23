@@ -970,7 +970,9 @@ are planning estimates, not commitments:
      - [ ] Day, week, month, and agenda views first. The agenda is in the
            Calendar workspace ([#299]): calendars with show or hide, the next
            60 days grouped Today, Tomorrow, This Week, and Later, and the
-           chosen event's details; day, week, and month remain.
+           chosen event's details. The month view ([#318]) shows six weeks
+           with each day's events and lists the chosen day's events beside
+           it; day and week remain.
      - [ ] Multiweek and year views next.
   4. [ ] **Add to Calendar from a message** (P2, S): carried from Plasma
          Impresario; verify the inherited plugin, and open this app's Calendar
@@ -2263,6 +2265,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#309]: https://github.com/mikepadiernos/opus-mc/issues/309
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
+[#318]: https://github.com/mikepadiernos/opus-mc/issues/318
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
