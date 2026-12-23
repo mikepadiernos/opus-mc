@@ -311,8 +311,10 @@ are planning estimates, not commitments:
            **Application > Accounts…** lists every account with the areas it
            serves and whether it is ready, syncing, offline, or needs
            attention, and marks areas that are off.
-     - [ ] Open it from a global Accounts action (done), from feature setup,
-           and from first-run setup.
+     - [x] Open it from a global Accounts action, from feature setup
+           (**Accounts…** on the Features settings page), and from first-run
+           setup (it opens after the mail account wizard or import is
+           offered).
      - [ ] Add authorization state and recovery actions without activating
            disabled features or requesting new scopes on inspection. Sync Now,
            Work Offline/Online, and Settings… per account are done;
