@@ -277,8 +277,19 @@ in a real Plasma session:
   changes apply at once.
 - **Settings > Appearance > Layout > Show** lists the same areas, except the
   message preview, which the page's **Message preview pane** choice already
-  covers, and the folder sections. It triggers the View actions on Apply or OK,
-  and **Defaults** shows every area.
+  covers, and the folder sections, plus **Show Search Toolbar**
+  (`view_search_toolbar`, in **View > Search and Filters**). It triggers the
+  View actions on Apply or OK, so each entry has the action's own wording and
+  stored value, and **Defaults** shows every area.
+- The search field has one setting, **Show Search Toolbar** (#237). messagelib
+  adds **Show Quick Search Bar** (`show_quick_search`, Ctrl+H) to the action
+  collection with each pane; `KMMainWidget` removes it, the `.rc` files no
+  longer list it, and `view_search_toolbar` takes Ctrl+H as its default.
+  `MessageListToolBarLayout::mergeQuickSearchSetting()` carries a hidden quick
+  search bar over once, as `Visible=false` in `SearchToolBar`, recorded by
+  `QuickSearchMerged`; `MessageListSettings::showQuickSearch` is then kept on so
+  the rows are never empty. The Classic row and a field held by no toolbar
+  follow the same setting (`SearchFieldAction::setShownAtHome()`).
 - While the folder list is hidden, its width is not saved, so it returns at its
   previous width.
 - Default shortcuts, implemented in #215 (`KMail::AreaShortcuts`), are
