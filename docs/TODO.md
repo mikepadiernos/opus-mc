@@ -170,7 +170,8 @@ authoritative for fork issue status.
 - **Current implementation:** `KMail::ColumnNavigator` moves focus between
   columns on Left and Right, after tree entries open or close in place, and
   skips hidden columns. Mail (folders, messages, preview), News, and Contacts
-  use it. **Go > Vim-Style Navigation Keys** adds h, j, k, and l.
+  use it. **Go > Vim-Style Navigation Keys** adds h, j, k, and l. F6 and
+  Shift+F6 cycle the columns, wrapping around (#367).
   `columnnavigatortest` covers it with plain Qt views.
 - **Remaining work:** Nested folder columns, narrow-window sliding, the feature
   selector on Left from the primary column, and attachment columns.
@@ -178,7 +179,9 @@ authoritative for fork issue status.
   list takes focus with its selection; Right again focuses the preview, and
   Left returns. Confirm Right on a collapsed thread opens it first, the quick
   search fields keep Left and Right, and with Vim-style keys on, j and k move
-  in the message list while J no longer opens Go to Folder there.
+  in the message list while J no longer opens Go to Folder there. Press F6
+  from the quick search field and confirm the preview takes focus, and F6
+  again returns to the folders; Shift+F6 goes the other way.
 
 ### Verify the operations center
 

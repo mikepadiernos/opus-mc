@@ -329,6 +329,10 @@ and Contacts (address books, contacts, and the viewer) work the same way. With
 **Go > Vim-Style Navigation Keys** on, **h**, **j**, **k**, and **l** act as
 Left, Down, Up, and Right in these columns; while a list has focus they replace
 single-key shortcuts such as **J**. Search fields and other text keep every key.
+**F6** and **Shift+F6** go to the next and previous column from anywhere in
+them, also from a search field, and wrap around from the last to the first.
+**Settings > Configure Keyboard Shortcuts…** lists every shortcut, with a
+search field.
 
 In an account's Trash or Junk folder, **Folder > Move All Messages to Trash**
 becomes **Empty Trash** or **Empty Junk**: after asking, it deletes the folder's
