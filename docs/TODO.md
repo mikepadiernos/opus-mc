@@ -293,9 +293,9 @@ authoritative for fork issue status.
   and that **Unpin** from either list removes them. In **Feed Settings…**, add a
   filter word from an upcoming article's title and confirm it arrives read, in
   italics, with "Filtered" in its tooltip; pause updates and confirm **Update**
-  leaves the feed as it is. Set **Article order** to **Oldest first** and confirm
-  the feed's list turns over at once, the View menu's order is disabled while
-  it is shown, and other feeds keep the View menu's order.
+  leaves the feed as it is. Set **Article order** to **Oldest first** and
+  confirm the feed's list turns over at once, the View menu's order is disabled
+  while it is shown, and other feeds keep the View menu's order.
   Selecting an article marks it read and keeps it in All Unread until another
   source is chosen; **Keep Unread** and **Star** update the list and Starred;
   links and **Open in Browser** open the default browser; remote images stay
