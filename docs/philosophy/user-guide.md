@@ -472,7 +472,9 @@ offline; the changes are sent when the account is online again.
 - **Week:** shows the chosen day's week as a row of seven tall days, with the
   same lists, buttons, and keys as the month view, moving a week at a time.
 - **Details:** the right column shows the chosen event's title, time, place,
-  calendar, and description, as plain text.
+  calendar, and description, as plain text. When the event is an online
+  meeting, such as Nextcloud Talk, Jitsi, Zoom, Google Meet, Teams, Webex, or
+  BigBlueButton, **Join** opens it.
 - **Changing events:** **New Event…** below the view opens a dialog for the
   title, all-day, start and end, place, reminder, description, and calendar; it
   starts at the next whole hour today, or at 09:00 on another day. In the agenda
