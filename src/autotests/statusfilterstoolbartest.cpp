@@ -4,6 +4,7 @@
 */
 
 #include "../widgets/statusfilterstoolbar.h"
+#include "../widgets/messagelisttoolbareditor.h"
 
 #include <QAction>
 #include <QHash>
@@ -111,6 +112,44 @@ private Q_SLOTS:
         // None of this pressed a filter or changed one.
         QCOMPARE(mTriggered, triggered);
         QVERIFY(mActions.value(u"messagelist_status_unread"_s)->isChecked());
+    }
+    void configureEditsTheButtonsOnly()
+    {
+        MessageListToolBarLayout layout;
+        layout.setPlacement(MessageListToolBarLayout::Placement::Below);
+        StatusFiltersToolBar toolBar(layout, lookup());
+        // Any named action can be added, as with the main window's action collection.
+        auto extra = new QAction(u"Mark All as Read"_s, &toolBar);
+        extra->setObjectName(u"mark_all_as_read"_s);
+        mActions.insert(extra->objectName(), extra);
+        toolBar.setAvailableActions([this, extra]() {
+            return QList<QAction *>{mActions.value(u"messagelist_status_unread"_s), extra};
+        });
+        QSignalSpy changed(&toolBar, &StatusFiltersToolBar::layoutChanged);
+
+        // From the menu, also while the toolbar is hidden.
+        QVERIFY(toolBar.isHidden());
+        QMenu menu;
+        toolBar.fillMenu(&menu);
+        menuAction(menu, u"Configure Toolbar…"_s)->trigger();
+        auto editor = toolBar.findChild<KMail::MessageListToolBarEditor *>();
+        QVERIFY(editor);
+        editor->reject();
+        QCOMPARE(changed.count(), 0);
+        QTRY_VERIFY(!toolBar.findChild<KMail::MessageListToolBarEditor *>());
+
+        toolBar.configure();
+        editor = toolBar.findChild<KMail::MessageListToolBarEditor *>();
+        QVERIFY(editor);
+        editor->restoreDefaultItems();
+        editor->addSelected();
+        editor->accept();
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(toolBar.toolBarLayout().items().constFirst().actionName, u"mark_all_as_read"_s);
+        QCOMPARE(toolBar.actions().constFirst(), extra);
+        QCOMPARE(toolBar.toolBarLayout().placement(), MessageListToolBarLayout::Placement::Below);
+        QVERIFY(toolBar.isHidden());
+        mActions.remove(extra->objectName());
     }
 };
 
