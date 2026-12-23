@@ -81,6 +81,17 @@ private:
     /** The calendars that take new events, in list order. */
     [[nodiscard]] Akonadi::Collection::List writableCalendars() const;
     [[nodiscard]] KCalendarCore::Incidence::Ptr currentIncidence() const;
+    /** When the chosen occurrence starts, for a repeating event's occurrence. */
+    [[nodiscard]] QDateTime currentOccurrenceStart() const;
+    enum class Scope {
+        Cancel,
+        ThisOccurrence,
+        AllOccurrences,
+    };
+    /** Asks whether a change to a repeating event is for the chosen occurrence or all of them (#332). */
+    [[nodiscard]] Scope askScope(const QString &question, const QString &title);
+    /** Deletes an occurrence that was changed on its own, and leaves its date out of the series. */
+    void deleteException(const KCalendarCore::Incidence::Ptr &exception, const Akonadi::Item &item);
     void newEvent();
     void newEventOn(QDate day);
     void editEvent();

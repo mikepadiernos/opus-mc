@@ -226,8 +226,12 @@ authoritative for fork issue status.
   by `KMail::MonthDelegate`; the chosen view is kept in
   `[CalendarWorkspace] View`. `monthmodeltest` covers the grid, the first day
   of the week, recurrences, events across days, and changes.
-- **Remaining work:** Day and week grids; the M00 accordion for
-  sources; single occurrences of repeating events, invitations, and reminders.
+  `KMail::RecurrenceEdit` changes one occurrence of a repeating event (#332),
+  as an exception or a date left out; `recurrenceedittest` covers it.
+  `KMail::EventReminders` reads and sets an event's reminder (#334), covered
+  by `eventreminderstest` and `eventeditdialogtest`.
+- **Remaining work:** Day and week grids; the M00 accordion for sources;
+  editing recurrence rules, invitations, and several reminders per event.
 - **Verify:** In a Plasma session with a local calendar and a DAV account,
   choose **Calendar** and confirm both calendars are listed and checked,
   unchecking one hides its events and survives a restart, a daily event
@@ -239,6 +243,14 @@ authoritative for fork issue status.
   on each day, a day with many events shows "+N more", and choosing a day
   lists its events beside the grid. Press Enter on a day and confirm the new
   event starts there at 09:00. Restart and confirm **Month** is still chosen.
+  For a daily event in the DAV calendar, edit one occurrence with **This
+  Occurrence**, move it an hour, and confirm only that day moves, here and on
+  the server; delete another day's with **This Occurrence** and confirm only
+  that day is gone. Delete the moved occurrence and confirm the day stays
+  empty rather than showing the original time again. Add an event two
+  minutes ahead with **Reminder** set to **At the start**, close the app, and
+  confirm KDE's reminder appears; confirm the details say "At the start" and
+  the reminder reaches the server.
 
 ### Verify the Tasks workspace
 

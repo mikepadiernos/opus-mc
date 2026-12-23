@@ -472,12 +472,20 @@ offline; the changes are sent when the account is online again.
 - **Details:** the right column shows the chosen event's title, time, place,
   calendar, and description, as plain text.
 - **Changing events:** **New Event…** below the view opens a dialog for the
-  title, all-day, start and end, place, description, and calendar; it starts
-  at the next whole hour today, or at 09:00 on another day. In the agenda that
-  day is the chosen event's later day; in the month view it is the chosen
+  title, all-day, start and end, place, reminder, description, and calendar; it
+  starts at the next whole hour today, or at 09:00 on another day. In the agenda
+  that day is the chosen event's later day; in the month view it is the chosen
   day, and Enter or a double-click on a day starts there too. **Edit…** (or a
-  double-click) and **Delete…** act on the chosen event; for a repeating event
-  they change or delete the whole series, and say so.
+  double-click) and **Delete…** act on the chosen event. For a repeating event
+  they ask whether to change or delete **This Occurrence** or **All
+  Occurrences**: a changed occurrence is kept on its own and the rest of the
+  series stays as it was, and a deleted one leaves that date out of the series.
+- **Reminders:** **Reminder** in the dialog sets when you are reminded: at
+  the start, or minutes, hours, or days before; for an all-day event, at
+  09:00 on the day or days before. The reminder is kept with the event, so
+  KDE's reminders show it even while the app is closed or offline, and the
+  details say when it is. Reminders set elsewhere that the dialog cannot show
+  are kept unless you choose another.
 
 Left and Right move between the columns, as in Mail.
 

@@ -5,11 +5,14 @@
 
 #include "../calendar/eventeditdialog.h"
 
+#include <KCalendarCore/Alarm>
+
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDateTimeEdit>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLocale>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QTest>
@@ -41,6 +44,12 @@ private:
     }
 
 private Q_SLOTS:
+    void initTestCase()
+    {
+        // Reminder labels name times of day.
+        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedKingdom));
+    }
+
     void newEventsStartAtTheNextHour()
     {
         const QTimeZone zone = QTimeZone::systemTimeZone();
@@ -108,6 +117,44 @@ private Q_SLOTS:
         auto event = EventEditDialog::newEvent(QDate(2026, 12, 22), QDateTime(QDate(2026, 12, 21), QTime(8, 0), QTimeZone::systemTimeZone()));
         EventEditDialog dialog(event, true, {});
         QVERIFY(!saveButton(dialog)->isEnabled());
+    }
+
+    void remindersAreChosenAndKept()
+    {
+        const QTimeZone zone = QTimeZone::systemTimeZone();
+        auto event = EventEditDialog::newEvent(QDate(2026, 12, 22), QDateTime(QDate(2026, 12, 21), QTime(8, 0), zone));
+        {
+            EventEditDialog dialog(event, false);
+            auto reminder = dialog.findChild<QComboBox *>(u"eventReminder"_s);
+            QCOMPARE(reminder->currentText(), u"None"_s);
+            QVERIFY(dialog.editedEvent()->alarms().isEmpty());
+            reminder->setCurrentIndex(reminder->findText(u"15 minutes before"_s));
+            const auto edited = dialog.editedEvent();
+            QCOMPARE(edited->alarms().size(), 1);
+            QCOMPARE(edited->alarms().constFirst()->time(), QDateTime(QDate(2026, 12, 22), QTime(8, 45), zone));
+            event = edited;
+        }
+        {
+            // Shown again as chosen, and left alone when unchanged.
+            EventEditDialog dialog(event, false);
+            auto reminder = dialog.findChild<QComboBox *>(u"eventReminder"_s);
+            QCOMPARE(reminder->currentText(), u"15 minutes before"_s);
+            QVERIFY(*dialog.editedEvent()->alarms().constFirst() == *event->alarms().constFirst());
+            // All-day events offer times of day instead.
+            dialog.findChild<QCheckBox *>(u"eventAllDay"_s)->setChecked(true);
+            QVERIFY(reminder->findText(u"The day before at 09:00"_s) >= 0);
+        }
+        {
+            // Reminders the dialog cannot show are kept unless another choice is made.
+            KCalendarCore::Event::Ptr twice(event->clone());
+            twice->newAlarm()->setStartOffset(KCalendarCore::Duration(-3600));
+            EventEditDialog dialog(twice, false);
+            auto reminder = dialog.findChild<QComboBox *>(u"eventReminder"_s);
+            QCOMPARE(reminder->currentText(), u"Keep the current reminders"_s);
+            QCOMPARE(dialog.editedEvent()->alarms().size(), 2);
+            reminder->setCurrentIndex(0);
+            QVERIFY(dialog.editedEvent()->alarms().isEmpty());
+        }
     }
 };
 

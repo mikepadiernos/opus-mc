@@ -7,8 +7,10 @@
 #include "agendamodel.h"
 #include "calendarsources.h"
 #include "eventeditdialog.h"
+#include "eventreminders.h"
 #include "monthdelegate.h"
 #include "monthmodel.h"
+#include "recurrenceedit.h"
 #include "widgets/columnnavigator.h"
 
 #include <Akonadi/CalendarUtils>
@@ -473,6 +475,11 @@ QString CalendarWorkspace::detailsHtml(const KCalendarCore::Incidence::Ptr &inci
     if (!calendarName.isEmpty()) {
         html += row(i18nc("@label", "Calendar:"), calendarName);
     }
+    if (const std::optional<int> reminder = EventReminders::offsetOf(incidence); !reminder) {
+        html += row(i18nc("@label", "Reminder:"), i18nc("@info more than one reminder, or one at a fixed time", "Set"));
+    } else if (*reminder != EventReminders::none) {
+        html += row(i18nc("@label", "Reminder:"), EventReminders::describe(*reminder, incidence->allDay()));
+    }
     if (!incidence->description().isEmpty()) {
         // Shown as plain text: nothing in an event loads or runs.
         const QString description =
@@ -536,6 +543,31 @@ Akonadi::Collection::List CalendarWorkspace::writableCalendars() const
     return calendars;
 }
 
+QDateTime CalendarWorkspace::currentOccurrenceStart() const
+{
+    if (mView == View::Month) {
+        const QListWidgetItem *item = mDayList->currentItem();
+        return item ? item->data(StartRole).toDateTime() : QDateTime();
+    }
+    return mAgendaView->currentIndex().data(AgendaModel::StartRole).toDateTime();
+}
+
+CalendarWorkspace::Scope CalendarWorkspace::askScope(const QString &question, const QString &title)
+{
+    switch (KMessageBox::questionTwoActionsCancel(this,
+                                                  question,
+                                                  title,
+                                                  KGuiItem(i18nc("@action:button", "This Occurrence"), u"view-calendar-day-symbolic"_s),
+                                                  KGuiItem(i18nc("@action:button", "All Occurrences"), u"view-calendar-symbolic"_s))) {
+    case KMessageBox::PrimaryAction:
+        return Scope::ThisOccurrence;
+    case KMessageBox::SecondaryAction:
+        return Scope::AllOccurrences;
+    default:
+        return Scope::Cancel;
+    }
+}
+
 KCalendarCore::Incidence::Ptr CalendarWorkspace::currentIncidence() const
 {
     if (mView == View::Month) {
@@ -585,6 +617,25 @@ void CalendarWorkspace::editEvent()
     if (!item.isValid()) {
         return;
     }
+    const QDateTime occurrence = currentOccurrenceStart();
+    if (event->recurs() && occurrence.isValid()) {
+        const QString title = event->summary().isEmpty() ? i18nc("@item an event without a title", "(No title)") : event->summary();
+        const Scope scope = askScope(i18nc("@info %1 is an event title", "“%1” repeats. Change only this occurrence, or every time it happens?", title),
+                                     i18nc("@title:window", "Edit Repeating Event"));
+        if (scope == Scope::Cancel) {
+            return;
+        }
+        if (scope == Scope::ThisOccurrence) {
+            // Saved beside the series as an exception for that date.
+            const KCalendarCore::Event::Ptr exception = RecurrenceEdit::occurrenceException(event, occurrence);
+            QPointer<EventEditDialog> dialog = new EventEditDialog(exception, false, {}, -1, this);
+            if (dialog->exec() == QDialog::Accepted && dialog) {
+                mChanger->createIncidence(dialog->editedEvent(), mCalendar->collection(item.parentCollection().id()), this);
+            }
+            delete dialog;
+            return;
+        }
+    }
     QPointer<EventEditDialog> dialog = new EventEditDialog(event, false, {}, -1, this);
     if (dialog->exec() == QDialog::Accepted && dialog) {
         item.setPayload<KCalendarCore::Incidence::Ptr>(dialog->editedEvent());
@@ -604,12 +655,54 @@ void CalendarWorkspace::deleteEvent()
         return;
     }
     const QString title = incidence->summary().isEmpty() ? i18nc("@item an event without a title", "(No title)") : incidence->summary();
-    const QString question = incidence->recurs() ? i18nc("@info %1 is an event title", "Delete “%1”? It repeats, and every time it happens is deleted.", title)
-                                                 : i18nc("@info %1 is an event title", "Delete “%1”?", title);
-    if (KMessageBox::warningContinueCancel(this, question, i18nc("@title:window", "Delete Event"), KStandardGuiItem::del()) != KMessageBox::Continue) {
+    const QDateTime occurrence = currentOccurrenceStart();
+    if (incidence->recurs() && occurrence.isValid()) {
+        const Scope scope = askScope(i18nc("@info %1 is an event title", "“%1” repeats. Delete only this occurrence, or every time it happens?", title),
+                                     i18nc("@title:window", "Delete Repeating Event"));
+        if (scope == Scope::Cancel) {
+            return;
+        }
+        if (scope == Scope::ThisOccurrence) {
+            // The series stays, without that date.
+            const auto event = incidence.dynamicCast<KCalendarCore::Event>();
+            if (!event) {
+                return;
+            }
+            Akonadi::Item changed = item;
+            changed.setPayload<KCalendarCore::Incidence::Ptr>(RecurrenceEdit::withoutOccurrence(event, occurrence));
+            mChanger->modifyIncidence(changed, incidence, this);
+            return;
+        }
+        mChanger->deleteIncidence(item, this);
+        return;
+    }
+    if (KMessageBox::warningContinueCancel(this,
+                                           i18nc("@info %1 is an event title", "Delete “%1”?", title),
+                                           i18nc("@title:window", "Delete Event"),
+                                           KStandardGuiItem::del())
+        != KMessageBox::Continue) {
+        return;
+    }
+    if (incidence->hasRecurrenceId()) {
+        deleteException(incidence, item);
         return;
     }
     mChanger->deleteIncidence(item, this);
+}
+
+void CalendarWorkspace::deleteException(const KCalendarCore::Incidence::Ptr &exception, const Akonadi::Item &item)
+{
+    // Deleting the changed occurrence alone would bring back the series' own one on that date.
+    const auto series = mCalendar->event(exception->uid());
+    const Akonadi::Item seriesItem = series ? mCalendar->item(series) : Akonadi::Item();
+    mChanger->startAtomicOperation(i18nc("@info:status", "Deleting an occurrence"));
+    mChanger->deleteIncidence(item, this);
+    if (seriesItem.isValid() && series->recurs()) {
+        Akonadi::Item changed = seriesItem;
+        changed.setPayload<KCalendarCore::Incidence::Ptr>(RecurrenceEdit::withoutOccurrence(series, exception->recurrenceId()));
+        mChanger->modifyIncidence(changed, series, this);
+    }
+    mChanger->endAtomicOperation();
 }
 
 void CalendarWorkspace::showError(const QString &message)
