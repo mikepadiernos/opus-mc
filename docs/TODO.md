@@ -260,14 +260,17 @@ authoritative for fork issue status.
   `KMail::CalendarSources` (kept in `[CalendarWorkspace] HiddenTaskLists`), and
   saves every change with Akonadi's `IncidenceChanger`. `KMail::TaskModel`
   groups the tasks; `taskmodeltest` covers grouping, ordering, completion
-  requests, changes, and the edit dialog.
-- **Remaining work:** The M00 accordion for lists, reminders, tags, quick entry
-  with dates, and message-to-task.
+  requests, changes, and the edit dialog, including tags and reminders (#343),
+  which `KMail::EventReminders` sets from the due date.
+- **Remaining work:** The M00 accordion for lists, filtering by tag, quick
+  entry with dates, and message-to-task.
 - **Verify:** In a Plasma session with a local calendar and a DAV account with
   a task list, add a task from the entry line, complete and reopen it, edit its
   due date and priority, and delete it; confirm each change reaches the server.
   Go offline, add and complete tasks, restart, reconnect, and confirm they are
-  sent in order.
+  sent in order. Give a task due tomorrow the tags `home, errands` and a
+  reminder **On the day at 09:00**; confirm Nextcloud Tasks shows the tags and
+  KDE's reminder appears at 09:00.
 
 ### Verify the Markdown notes resource
 

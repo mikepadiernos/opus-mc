@@ -510,8 +510,13 @@ can be added, edited, and completed offline.
   its next due date instead. Type in the line above the tasks and press Enter
   to add one to the chosen list, or to the first list that takes tasks.
 - **Details:** the right column shows the chosen task. **Edit…** (or a
-  double-click) changes its title, due date, priority, and notes, and
-  **Delete…** removes it after asking.
+  double-click) changes its title, due date, priority, tags, reminder, and
+  notes, and **Delete…** removes it after asking.
+- **Tags and reminders:** **Tags** takes words separated by commas, such as
+  `home, errands`; they are saved in the task, so Nextcloud Tasks and other
+  apps show them too. With a due date, **Reminder** reminds you at 09:00 on
+  the day or days before; KDE's reminders show it even while the app is
+  closed or offline.
 
 Turn Tasks off in **Settings → Misc → Features** to hide it. See the
 [Tasks workspace](../../src/tasks/tasksworkspace.cpp).
