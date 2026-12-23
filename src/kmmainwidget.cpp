@@ -24,6 +24,9 @@
 #include "widgets/iconnormalizer.h"
 #include "widgets/maintoolbaractions.h"
 #include "widgets/messagelistselection.h"
+#include "widgets/messagelisttoolbarlayout.h"
+#include "widgets/statusfilteractions.h"
+#include "widgets/statusfilterstoolbar.h"
 #include "widgets/vacationscriptindicatorwidget.h"
 #include "widgets/zoomlabelwidget.h"
 #include <MailCommon/FolderSelectionDialog>
@@ -91,6 +94,7 @@
 
 #include <MessageComposer/MessageHelper>
 #include <MessageComposer/MessageSender>
+#include <MessageList/QuickSearchLine>
 #include <MessageList/WidgetBase>
 #include <QTreeView>
 
@@ -161,6 +165,7 @@
 #include <QSignalBlocker>
 #include <QSplitter>
 #include <QStatusBar>
+#include <QToolButton>
 #include <QVBoxLayout>
 #include <WebEngineViewer/WebHitTestResult>
 #if KMAIL_HAVE_ACTIVITY_SUPPORT
@@ -746,7 +751,7 @@ void KMMainWidget::layoutSplitters()
         } else {
             mSplitter2->setOrientation(Qt::Vertical);
         }
-        mSplitter2->addWidget(mMessagePane);
+        mSplitter2->addWidget(mMessageListColumn);
 
         // add the preview window, if there is one
         if (mMsgView) {
@@ -766,7 +771,7 @@ void KMMainWidget::layoutSplitters()
         // add folder tree
         mSplitter2->addWidget(folderTreeWidget);
         // add message list to splitter 2
-        mSplitter2->addWidget(mMessagePane);
+        mSplitter2->addWidget(mMessageListColumn);
 
         // add the preview window, if there is one
         if (mMsgView) {
@@ -1178,6 +1183,20 @@ void KMMainWidget::createWidgets()
 
     connect(mMessagePane, &MessageList::Pane::forceLostFocus, this, &KMMainWidget::slotSetFocusToViewer);
 
+    // The message list sits in a column with the toolbars that go above or below it (#237).
+    mMessageListColumn = new QWidget(this);
+    mMessageListColumn->setObjectName(u"messageListColumn"_s);
+    auto columnLayout = new QVBoxLayout(mMessageListColumn);
+    columnLayout->setContentsMargins({});
+    columnLayout->setSpacing(0);
+    columnLayout->addWidget(mMessagePane, 1);
+    // Each tab has its own search row; the status filters follow the current one.
+    connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::bindStatusFilters);
+    if (mStatusFilters) {
+        createStatusFiltersToolBar();
+        bindStatusFilters();
+    }
+
     //
     // Create the reader window
     //
@@ -1336,7 +1355,7 @@ void KMMainWidget::createWidgets()
          [this]() {
              mFolderTreeWidget->folderTreeView()->setFocus(Qt::OtherFocusReason);
          }},
-        {mMessagePane,
+        {mMessageListColumn,
          [this]() {
              mMessagePane->focusView();
          }},
@@ -3066,8 +3085,89 @@ void KMMainWidget::applyFolderIconSize()
     }
 }
 
+void KMMainWidget::createStatusFiltersToolBar()
+{
+    if (!mMessageListColumn || !mStatusFilters) {
+        return;
+    }
+    delete mStatusFiltersToolBar;
+    KMail::MessageListToolBarLayout layout;
+    layout.load(KConfigGroup(mConfig, u"StatusFiltersToolBar"_s));
+    mStatusFiltersToolBar = new KMail::StatusFiltersToolBar(
+        layout,
+        [this](const QString &name) {
+            return actionCollection()->action(name);
+        },
+        mMessageListColumn);
+    connect(mStatusFiltersToolBar, &KMail::StatusFiltersToolBar::layoutChanged, this, [this](const KMail::MessageListToolBarLayout &changed) {
+        KConfigGroup group(mConfig, u"StatusFiltersToolBar"_s);
+        changed.save(group);
+        group.sync();
+        placeStatusFiltersToolBar();
+    });
+    placeStatusFiltersToolBar();
+}
+
+void KMMainWidget::placeStatusFiltersToolBar()
+{
+    if (!mStatusFiltersToolBar || !mMessageListColumn) {
+        return;
+    }
+    auto columnLayout = qobject_cast<QVBoxLayout *>(mMessageListColumn->layout());
+    columnLayout->removeWidget(mStatusFiltersToolBar);
+    const bool below = mStatusFiltersToolBar->toolBarLayout().placement() == KMail::MessageListToolBarLayout::Placement::Below;
+    columnLayout->insertWidget(below ? columnLayout->count() : 0, mStatusFiltersToolBar);
+    if (auto toggle = actionCollection()->action(u"view_status_filters_toolbar"_s)) {
+        const QSignalBlocker blocker(toggle);
+        toggle->setChecked(mStatusFiltersToolBar->toolBarLayout().visible());
+    }
+}
+
+void KMMainWidget::bindStatusFilters()
+{
+    if (!mMessagePane || !mStatusFilters) {
+        return;
+    }
+    // The filters are the actions now, in the toolbar and the View menu; the rows keep the search field.
+    const QList<MessageList::Core::QuickSearchLine *> rows = mMessagePane->findChildren<MessageList::Core::QuickSearchLine *>();
+    for (MessageList::Core::QuickSearchLine *row : rows) {
+        KMail::StatusFilterActions::setInlineButtonsVisible(row, false);
+    }
+    QWidget *tab = mMessagePane->currentWidget();
+    mStatusFilters->setSearchRow(tab ? tab->findChild<MessageList::Core::QuickSearchLine *>() : nullptr);
+}
+
 void KMMainWidget::setupActions()
 {
+    // The message list's status filters as actions, and the toolbar that shows them (#237).
+    mStatusFilters = new KMail::StatusFilterActions(actionCollection(), this);
+    {
+        auto menu = new KActionMenu(QIcon::fromTheme(u"view-filter-symbolic"_s), i18nc("@title:menu", "Status Filters"), this);
+        menu->setPopupMode(QToolButton::InstantPopup);
+        actionCollection()->addAction(u"view_status_filters"_s, menu);
+        auto toggle = new KToggleAction(i18nc("@action:inmenu", "Show Status Filters Toolbar"), this);
+        actionCollection()->addAction(u"view_status_filters_toolbar"_s, toggle);
+        connect(toggle, &QAction::toggled, this, [this](bool show) {
+            if (!mStatusFiltersToolBar) {
+                return;
+            }
+            KMail::MessageListToolBarLayout layout = mStatusFiltersToolBar->toolBarLayout();
+            layout.setVisible(show);
+            mStatusFiltersToolBar->applyLayout(layout);
+            KConfigGroup group(mConfig, u"StatusFiltersToolBar"_s);
+            layout.save(group);
+            group.sync();
+        });
+        menu->addAction(toggle);
+        menu->addSeparator();
+        const QList<QAction *> filters = mStatusFilters->actions();
+        for (QAction *filter : filters) {
+            menu->addAction(filter);
+        }
+    }
+    createStatusFiltersToolBar();
+    bindStatusFilters();
+
     auto accordionAction = new QAction(i18nc("@action:inmenu", "Accordion Folder List"), this);
     accordionAction->setCheckable(true);
     accordionAction->setChecked(mFolderAccordion->isEnabled());

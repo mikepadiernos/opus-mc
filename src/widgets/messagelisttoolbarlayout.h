@@ -52,9 +52,9 @@ public:
     MessageListToolBarLayout();
 
     /**
-     * Returns the object names of the status toggles that the search row
-     * inherits from messagelib, in their default order. The search field
-     * itself is not an action and is not listed.
+     * Returns the object names of the status filters the Status filters
+     * toolbar shows by default (#237), Unread through Ham, in messagelib's
+     * order. Lock search and the saved filters are in neither default toolbar.
      */
     [[nodiscard]] static QList<QString> defaultActionNames();
 

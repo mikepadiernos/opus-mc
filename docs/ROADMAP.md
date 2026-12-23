@@ -1775,19 +1775,28 @@ are planning estimates, not commitments:
           toolbar holds Unread, Replied, Forwarded, Important, Action Item,
           Watched, Ignored, Has Attachment, Has Invitation, Spam, and Ham. The
           row comes from messagelib, where the toggles are fixed, private
-          buttons. Not built yet: the inherited row, with every toggle, is
-          still shown and cannot be edited or moved.
+          buttons. The status filters are actions and the Status filters
+          toolbar exists ([#237]); the Search toolbar and the toolbar editor
+          remain.
       - [ ] Propose an upstream messagelib change that exposes the status
             filters as checkable actions and lets the host take the search field
             out of the row and hide the built-in buttons. Use a small pinned
-            patch only if upstream cannot take it.
+            patch only if upstream cannot take it. Not needed for the status
+            filters ([#237]): each action clicks messagelib's own button by
+            its status id, so the list filters as before, and the row's
+            buttons are hidden; a test runs against messagelib's real search
+            row. Moving the search field may still need it.
       - [ ] Show the Search toolbar above the message list by default, movable
             to any column like the other column toolbars (item 19).
       - [ ] Register Lock search, saved filters, and each status toggle as
             actions shared with menus, shortcuts, and the command palette.
+            The eleven status toggles are actions in **View > Status
+            Filters** ([#237]); Lock search and saved filters remain.
       - [ ] Add the Status filters toolbar, off by default. When turned on, it
             can be placed in any column. Its setting is not offered while filter
-            tabs (item 17) are on.
+            tabs (item 17) are on. Built ([#237]), above or below the message
+            list, with icon size, labels, Restore Default, and Hide in its
+            context menu; other columns and the filter-tabs rule remain.
       - [ ] Add, remove, and reorder its buttons, separators, and spacers in the
             toolbar editor, including Clear filters, Sort, Show Related, and
             Select Similar.

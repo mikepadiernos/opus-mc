@@ -163,6 +163,30 @@ authoritative for fork issue status.
   confirm the folder menu offers **Empty Junk**, asks first, and deletes the
   messages rather than moving them to Trash.
 
+### Verify the status filters
+
+- **Tracking:** [#237](https://github.com/mikepadiernos/opus-mc/issues/237).
+- **Current implementation:** `KMail::StatusFilterActions` makes Unread
+  through Ham checkable actions that click messagelib's own status buttons in
+  the current tab's quick-search row, found by object name and status id, and
+  follow them both ways; the row's buttons are hidden and stay hidden when
+  messagelib shows the row again. `KMail::StatusFiltersToolBar` shows them
+  from `KMail::MessageListToolBarLayout`, saved in `[StatusFiltersToolBar]`.
+  `statusfilteractionstest` runs against messagelib's real search row, so a
+  rename there fails CI; it and `statusfilterstoolbartest` pass with
+  messagelib 24.12 and 26.12.
+- **Remaining work:** The Search toolbar and moving the search field; Lock
+  search and saved filters as actions; the toolbar editor (add, remove, and
+  reorder); other columns; filter tabs.
+- **Verify:** In a Plasma session, confirm the quick-search row shows only the
+  search field and its buttons, and **View > Status Filters > Unread** filters
+  the list. Turn on **Show Status Filters Toolbar**, filter with its buttons,
+  open a second tab and confirm its filters are its own, and clear the search
+  to see the toolbar's buttons turn off. Move the toolbar below the list, show
+  labels, set 22 px, restart, and confirm each is kept and the filters stayed
+  as they were. Toggle **Settings > Show Quick Search** off and on and confirm
+  the row's own buttons stay hidden.
+
 ### Verify column navigation
 
 - **Tracking:** [#294](https://github.com/mikepadiernos/opus-mc/issues/294),
