@@ -216,9 +216,10 @@ target_sources(
         widgets/columnnavigator.cpp
         widgets/messagelisttoolbareditor.cpp
         widgets/messagelisttoolbarlayout.cpp
+        widgets/searchfieldaction.cpp
         widgets/searchfieldactions.cpp
         widgets/statusfilteractions.cpp
-        widgets/statusfilterstoolbar.cpp
+        widgets/messagelisttoolbar.cpp
         widgets/statusindicators.cpp
         widgets/messagelistselection.cpp
         widgets/foldericonsize.cpp
@@ -367,9 +368,10 @@ target_sources(
         widgets/columnnavigator.h
         widgets/messagelisttoolbareditor.h
         widgets/messagelisttoolbarlayout.h
+        widgets/searchfieldaction.h
         widgets/searchfieldactions.h
         widgets/statusfilteractions.h
-        widgets/statusfilterstoolbar.h
+        widgets/messagelisttoolbar.h
         widgets/statusindicators.h
         widgets/featureworkspacestack.h
         features/featureregistry.h
