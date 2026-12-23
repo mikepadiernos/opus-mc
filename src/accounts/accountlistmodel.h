@@ -78,6 +78,8 @@ public:
         OfflineLimitRole,
         /** The account's color (QColor), invalid for none. */
         AccountColorRole,
+        /** How many changes made on this computer wait to be sent (qint64). */
+        PendingChangesRole,
     };
 
     /** Returns the areas, in toolbar order, that content of @p mimeTypes belongs to. */
@@ -137,6 +139,12 @@ public:
     /** Records the color of the account @p identifier; an invalid color clears it. */
     void setAccountColor(const QString &identifier, const QColor &color);
 
+    /** Records how many changes the account @p identifier still has to send. */
+    void setPendingChanges(const QString &identifier, qint64 count);
+
+    /** Returns the words that say @p count changes are waiting, or an empty string for none. */
+    [[nodiscard]] static QString pendingChangesText(qint64 count);
+
     /** Returns the account in @p row, which must be valid. */
     [[nodiscard]] const AccountRecord &accountAt(int row) const;
 
@@ -155,6 +163,7 @@ private:
     QList<Feature> mInactiveAreas;
     QHash<QString, QString> mOfflineLimits;
     QHash<QString, QColor> mColors;
+    QHash<QString, qint64> mPendingChanges;
 };
 } // namespace KMail
 

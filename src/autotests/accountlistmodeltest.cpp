@@ -213,6 +213,32 @@ private Q_SLOTS:
         QVERIFY(!name.data(AccountListModel::AccountColorRole).value<QColor>().isValid());
     }
 
+    void waitingChangesShowInTheState()
+    {
+        AccountListModel model;
+        QAbstractItemModelTester tester(&model, QAbstractItemModelTester::FailureReportingMode::QtTest);
+        AccountRecord record = account(u"imap"_s, u"Work"_s, {u"message/rfc822"_s});
+        record.online = false;
+        model.setAccounts({record});
+        const QModelIndex state = model.index(0, AccountListModel::StateColumn);
+        QCOMPARE(state.data().toString(), u"Offline"_s);
+        QVERIFY(AccountListModel::pendingChangesText(0).isEmpty());
+
+        QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+        model.setPendingChanges(u"imap"_s, 3);
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(state.data().toString(), u"Offline · 3 changes waiting"_s);
+        QCOMPARE(state.data(AccountListModel::PendingChangesRole).toLongLong(), 3);
+        QVERIFY(state.data(Qt::ToolTipRole).toString().contains(u"sent in order"_s));
+        model.setPendingChanges(u"imap"_s, 3);
+        QCOMPARE(changed.count(), 1);
+
+        model.setPendingChanges(u"imap"_s, 1);
+        QCOMPARE(state.data().toString(), u"Offline · 1 change waiting"_s);
+        model.setPendingChanges(u"imap"_s, 0);
+        QCOMPARE(state.data().toString(), u"Offline"_s);
+    }
+
     void accountAtReturnsTheRecord()
     {
         AccountListModel model;

@@ -67,6 +67,8 @@ private:
     void addOtherAccount();
     void removeCurrentAccount();
     void updateAccountColor(const QString &identifier);
+    /** Reads how many changes each account still has to send. */
+    void updatePendingChanges();
 
     FeatureRegistry *const mFeatures;
     AccountListModel *const mModel;
