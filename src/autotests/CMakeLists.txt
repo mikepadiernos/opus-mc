@@ -757,6 +757,8 @@ if(OPUS_MC_WITH_TASKS)
     add_executable(
         taskmodeltest
         taskmodeltest.cpp
+        ../calendar/eventreminders.cpp
+        ../calendar/eventreminders.h
         ../tasks/taskeditdialog.cpp
         ../tasks/taskeditdialog.h
         ../tasks/taskmodel.cpp
