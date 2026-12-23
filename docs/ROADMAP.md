@@ -1726,6 +1726,12 @@ are planning estimates, not commitments:
           [R27](philosophy/inspirations.md#r27-command-discovery-follow-up-and-snooze)):
           list the actions valid in the current context by name with their
           shortcuts, complementing menus and the Keyboard Shortcuts window.
+      - [x] Inherited ([#363]): the main window is a `KXmlGuiWindow` that
+            calls `createGUI()`, so KDE Frameworks' `KCommandBar` lists its
+            actions with their shortcuts under **Help > Find Action…**
+            (Ctrl+Alt+I).
+      - [ ] List the area workspaces' own actions, such as News' shortcuts,
+            which are kept in their own collections.
   12. [ ] **Window regions and arrangements** (P2, L;
           [window regions](philosophy/design.md#window-regions-and-layouts-proposed)):
           configure navigation, message list, reader, and optional panels; save
@@ -2314,6 +2320,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#353]: https://github.com/mikepadiernos/opus-mc/issues/353
 [#355]: https://github.com/mikepadiernos/opus-mc/issues/355
 [#361]: https://github.com/mikepadiernos/opus-mc/issues/361
+[#363]: https://github.com/mikepadiernos/opus-mc/issues/363
 [#332]: https://github.com/mikepadiernos/opus-mc/issues/332
 [#334]: https://github.com/mikepadiernos/opus-mc/issues/334
 [#337]: https://github.com/mikepadiernos/opus-mc/issues/337

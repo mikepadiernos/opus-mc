@@ -361,6 +361,11 @@ Each shortcut shows a hidden area or hides a shown one. Change them, or give an
 account section its own shortcut, in **Settings > Configure Keyboard
 Shortcuts…**.
 
+### Finding actions
+
+**Help > Find Action…** (Ctrl+Alt+I) lists the window's actions by name with
+their shortcuts; type part of a name and press Enter to run it.
+
 ### Main toolbar
 
 The main toolbar's default buttons are the hamburger menu, **Mail**,
