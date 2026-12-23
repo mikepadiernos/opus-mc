@@ -46,24 +46,24 @@ The current design direction, detailed in the
 ### At a glance
 
 The status below follows each parent issue on the project board as of
-2026-12-22. M00 precedes the existing M01–M09; all ten parent issues are in
+2026-12-23. M00 precedes the existing M01–M09; all ten parent issues are in
 **Backlog** on the board, while some of their sub-issues have merged. **Done**
 counts the checked candidate features and, in parentheses, the checked sub-tasks
 in each milestone, as checked out of total. A board status or a checked box does
 not establish feature verification or release availability.
 
-| Milestone                | Focus        | Parent | Done         |
-| ------------------------ | ------------ | ------ | ------------ |
-| [M00](#m00-global)       | Global       | [#58]  | 1/11 (18/61) |
-| [M01](#m01-mail)         | Mail         | [#4]   | 0/33 (0/142) |
-| [M02](#m02-calendar)     | Calendar     | [#2]   | 0/10 (0/15)  |
-| [M03](#m03-contacts)     | Contacts     | [#6]   | 0/9 (1/11)   |
-| [M04](#m04-news)         | News         | [#5]   | 2/9 (13/16)  |
-| [M05](#m05-notes)        | Notes        | [#27]  | 0/11 (0/9)   |
-| [M06](#m06-tasks)        | Tasks        | [#26]  | 0/9 (0/11)   |
-| [M07](#m07-workspace)    | Workspace    | [#3]   | 0/23 (9/89)  |
-| [M08](#m08-integrations) | Integrations | [#34]  | 0/14 (0/36)  |
-| [M09](#m09-refinements)  | Refinements  | [#35]  | 0/11 (0/7)   |
+| Milestone                | Focus        | Parent | Done          |
+| ------------------------ | ------------ | ------ | ------------- |
+| [M00](#m00-global)       | Global       | [#58]  | 1/11 (25/62)  |
+| [M01](#m01-mail)         | Mail         | [#4]   | 0/33 (13/142) |
+| [M02](#m02-calendar)     | Calendar     | [#2]   | 0/10 (3/18)   |
+| [M03](#m03-contacts)     | Contacts     | [#6]   | 0/9 (3/12)    |
+| [M04](#m04-news)         | News         | [#5]   | 3/9 (18/20)   |
+| [M05](#m05-notes)        | Notes        | [#27]  | 0/11 (4/10)   |
+| [M06](#m06-tasks)        | Tasks        | [#26]  | 0/9 (5/15)    |
+| [M07](#m07-workspace)    | Workspace    | [#3]   | 0/23 (9/90)   |
+| [M08](#m08-integrations) | Integrations | [#34]  | 0/14 (0/38)   |
+| [M09](#m09-refinements)  | Refinements  | [#35]  | 0/11 (0/7)    |
 
 ### Contents
 
@@ -384,6 +384,7 @@ are planning estimates, not commitments:
   - [x] Run the full ctest suite and the installer tests in CI [#142]
   - [x] Turn optional areas on by default once they are available [#180]
   - [x] Report crashes and telemetry as Opus MC, not KMail [#243]
+  - [ ] Give every feature a default Local source [#373]
 - **Dependencies:** Reuse the supported Plasma/Arch-family baseline and the
   existing explicit cross-platform opt-in; domain feature flags do not expand
   platform support. Optional KAccounts/providers must not block manual setup.
@@ -975,6 +976,8 @@ are planning estimates, not commitments:
      - [x] Ownership and permissions ([#359]): calendars and task lists are
            listed under their accounts, read-only ones say so, and each one's
            tooltip names its account.
+     - [ ] A **Local Calendar** that needs no account, created on first use and
+           listed first ([#373]).
   3. [ ] **Read-only views** (P1, M; [#7]): navigate with clear ownership and
          configurable event detail; overlapping events stay readable.
      - [ ] Day, week, month, and agenda views first. The agenda is in the
@@ -984,7 +987,13 @@ are planning estimates, not commitments:
            with each day's events and lists the chosen day's events beside
            it. The week view ([#337]) shows a week as a row of days; an
            hour-by-hour grid and the day view remain.
-     - [ ] Multiweek and year views next.
+     - [ ] Day, work week, year, and custom views ([#372]): one day hour by
+           hour, the working days only (Monday to Friday by default, from the
+           locale), twelve months that mark days with events, and a chosen 2 to
+           14 days or 2 to 6 weeks.
+     - [ ] A first-day-of-the-week setting ([#372]): the locale by default, or
+           Sunday, Monday, or any other day, followed by every week-based view,
+           the agenda, date pickers, and the Tasks date groups.
   4. [ ] **Add to Calendar from a message** (P2, S): carried from Plasma
          Impresario; verify the inherited plugin, and open this app's Calendar
          workspace rather than KOrganizer.
@@ -1048,6 +1057,8 @@ are planning estimates, not commitments:
   - [ ] Plan the calendar workspace and agenda [#7]
   - [ ] Define agenda and My Day scope alongside the full calendar [#17]
   - [ ] Specify event, time-zone, reminder, and fallback behavior [#23]
+  - [ ] Add day, work week, year, and custom views, and the first day of the
+        week [#372]
 - **Dependencies:** M00 feature gating, shared account/authorization contracts,
   and a usable shell; calendar service availability must be handled explicitly.
 - **Acceptance:** Users can navigate the calendar and create or edit an event
@@ -1096,6 +1107,8 @@ are planning estimates, not commitments:
            read-only viewer ([#127]). The **Address Book** action still opens
            the separate application. Implemented; switching is tested offscreen
            and the view is not yet checked against a real Akonadi store.
+     - [ ] A **Local Address Book** that needs no account, created on first use
+           and listed first ([#373]).
   3. [ ] **Mail handoffs** (P2, S): preserve recipient completion and offer
          authorized compose/copy actions without requiring the address book to
          send mail.
@@ -1392,6 +1405,7 @@ are planning estimates, not commitments:
      - [x] Detect changes made by opus-fm or other editors and never overwrite a
            note silently ([#305]): edits on disk are followed, and a note
            changed both here and on disk keeps both, as a conflict copy.
+     - [ ] Name the default folder **Local Notes** and list it first ([#373]).
   3. [ ] **Note capture and Markdown editing** (P1, M; [#29]): create, edit, and
          delete notes with source, preview, and split modes. The Notes
          workspace ([#307]) creates, edits (Markdown source, saved by itself),
@@ -1498,6 +1512,8 @@ are planning estimates, not commitments:
      - [x] Group a list by due date in date accordions, with Completed closed by
            default ([#303]): Overdue, Today, Upcoming, No Due Date, and
            Completed, with counts.
+     - [ ] A **Local Tasks** list that needs no account, created on first use
+           and listed first ([#373]).
   3. [ ] **Quick entry and message-to-task** (P2, S; [#33]): provide quick entry
          and an explicit message-to-task action that retains source context.
      - [x] Quick entry with a trailing due date and priority ([#351]), such
@@ -1535,6 +1551,8 @@ are planning estimates, not commitments:
            status columns without creating a second task model.
      - [ ] Columns by status (default), priority, list, or tag; moving a card
            changes that field with undo, and card order is only a view setting.
+     - [ ] Nextcloud Deck boards with their stacks as columns; moving a card
+           moves it between stacks on the server ([#374]).
 - **Implementation path:** verify an existing to-do store; ship list-based
   capture and lifecycle first; add Kanban as an alternate view of the same
   tasks; add reminders and mail/calendar handoffs only where supported.
@@ -1749,37 +1767,41 @@ are planning estimates, not commitments:
       - [ ] An optional header with account, folder, and status, off by default.
       - [ ] A **Classic** arrangement preset that restores the inherited panes
             and splitter positions.
-  13. [ ] **Movable search field and optional status-filter toolbar** (P2, L;
+  13. [ ] **Search and Status filters toolbars** (P2, L; [#237], [#371];
           [quick search](philosophy/design.md#quick-search-and-filter-tabs-proposed)):
-          split the message list's quick-search row into a search field and a
-          separate status-filter toolbar (Lock search, saved filters, and the
-          Unread through Ham toggles). The row comes from messagelib, where the
-          toggles are fixed, private buttons.
+          split the message list's quick-search row into two toolbars. The
+          Search toolbar holds the search field, its clear button, and the
+          **Show or Hide search command line** button. The Status filters
+          toolbar holds Unread, Replied, Forwarded, Important, Action Item,
+          Watched, Ignored, Has Attachment, Has Invitation, Spam, and Ham. The
+          row comes from messagelib, where the toggles are fixed, private
+          buttons. Not built yet: the inherited row, with every toggle, is
+          still shown and cannot be edited or moved.
       - [ ] Propose an upstream messagelib change that exposes the status
             filters as checkable actions and lets the host take the search field
             out of the row and hide the built-in buttons. Use a small pinned
             patch only if upstream cannot take it.
-      - [ ] Make the search field movable to any region of the app, above the
-            message list by default, reusing the main toolbar's drag-to-dock,
-            keyboard placement, and lock.
+      - [ ] Show the Search toolbar above the message list by default, movable
+            to any column like the other column toolbars (item 19).
       - [ ] Register Lock search, saved filters, and each status toggle as
             actions shared with menus, shortcuts, and the command palette.
-      - [ ] Add the status-filter toolbar, off by default. When turned on, it
-            can be placed in any region of the app. Its setting is not offered
-            while filter tabs (item 17) are on.
+      - [ ] Add the Status filters toolbar, off by default. When turned on, it
+            can be placed in any column. Its setting is not offered while filter
+            tabs (item 17) are on.
       - [ ] Add, remove, and reorder its buttons, separators, and spacers in the
             toolbar editor, including Clear filters, Sort, Show Related, and
             Select Similar.
       - [ ] Use symbolic icons with their own icon-size setting, separate from
             the sidebar, and optional labels beside the icons.
-      - [ ] Restore Default without clearing the current search: the field
-            returns above the list and the toolbar to its inherited buttons,
-            turned off. Save both in the app-owned profile.
+      - [ ] Restore Default without clearing the current search: the Search
+            toolbar returns above the list with its three items, and the Status
+            filters toolbar to its eleven toggles, turned off. Save both in the
+            app-owned profile.
       - [ ] Test that moving, hiding, or editing never changes the active search
             or filters, and that the search field keeps its own typing and
             Escape.
-      - [ ] A **Classic** placement with the field and status buttons together
-            in one row above the list.
+      - [ ] A **Classic** placement with the field, Lock search, saved filters,
+            and status buttons together in one row above the list.
   14. [ ] **Contextual panels** (P2, L;
           [contextual panels](philosophy/design.md#contextual-panels-proposed)):
           Attachments is the only default panel, so the default window matches
@@ -1841,9 +1863,13 @@ are planning estimates, not commitments:
       - [ ] A setting, on by default, to turn off lines, dividers, and borders
             across the app, such as the calendar grid. Implemented ([#376]);
             not yet checked with Breeze in a real Plasma session.
-  19. [ ] **Toolbars and customization mode** (P3, L;
+  19. [ ] **Toolbars and customization mode** (P3, L; [#371];
           [toolbars](philosophy/design.md#toolbars-and-customization-proposed)):
-      - [ ] Toolbars on content panes and in any region.
+      - [ ] Column toolbars at the top or bottom of any column, including the
+            reading pane and the columns of other workspaces, with **Move To**
+            for placing them without dragging.
+      - [ ] Custom toolbars: create, rename, delete, edit, and place them like
+            the built-in ones, saved in the app-owned profile.
       - [ ] A full-height main-toolbar placement.
       - [ ] One customization mode for panels, toolbars, and items, including
             sliding or floating panels.
@@ -1895,6 +1921,7 @@ are planning estimates, not commitments:
   - [x] Default accordion folder icons to 16 px [#219]
   - [x] Add Alt+Up and Alt+Down thread stepping [#88]
   - [x] Add Select Thread, Select Similar, and Invert Selection [#89]
+  - [ ] Add search and status toolbars, and custom toolbars in any column [#371]
 - **Dependencies:** M00 core shell/activation contracts and the inherited
   interface; preserve settings and consume shared feature/account availability.
   Add feature entry points only when their capabilities are verified.
@@ -1966,20 +1993,24 @@ are planning estimates, not commitments:
      - [ ] Show when the desktop Activity and the local workspace differ.
      - [ ] Explicit project attach, save, and reveal handoffs; defer automatic
            folder discovery until a public contract exists.
-  7. [ ] **Nextcloud services with local management** (P2, L): make a Nextcloud
-         server on the same computer, the local network, or the internet a
-         native source for calendar, tasks, contacts, notes, and news, and
-         support mail with contacts, invitations, and files. Data is kept
-         locally by Akonadi, with offline changes, sync state, and confirmed
-         server-side collection changes. Off by default; no feature depends on
-         it. Follow the [Nextcloud plan](integrations/nextcloud.md). `opus-fm`
-         keeps Nextcloud file browsing and shares.
+  7. [ ] **Nextcloud services with local management** (P2, L; [#374]): make a
+         Nextcloud server on the same computer, the local network, or the
+         internet a native source for calendar, tasks, Deck boards, contacts,
+         notes, and news, all set up from one account, and support mail with
+         contacts, invitations, and files. Data is kept locally by Akonadi, with
+         offline changes, sync state, and confirmed server-side collection
+         changes. Off by default; no feature depends on it. Follow the
+         [Nextcloud plan](integrations/nextcloud.md). `opus-fm` keeps Nextcloud
+         file browsing and shares.
      - [ ] Add a disposable Nextcloud test server with Calendar, Contacts,
-           Tasks, Notes, and News to the M00 local services ([#43]).
+           Tasks, Deck, Notes, and News to the M00 local services ([#43]).
      - [ ] Nextcloud accounts in the M00 Accounts window: Login Flow v2 with the
            app password in the KDE wallet, KDE Online Accounts entries after
-           opt-in, a capability and app-version check, per-service consent, and
-           removal that offers to revoke the app password.
+           opt-in, a capability and app-version check, every available service
+           selected for the user to confirm, and removal that offers to revoke
+           the app password.
+     - [ ] Adopt an existing Nextcloud News account ([#297]) into the Nextcloud
+           account for the same server and user, keeping its local copy.
      - [ ] Calendars and task lists through the Akonadi DAV resource's Nextcloud
            profile, shown in the M02 and M06 workspaces with their source.
      - [ ] Address books through the same resource, feeding M03, recipient
@@ -2007,6 +2038,9 @@ are planning estimates, not commitments:
      - [ ] News through a new Akonadi resource for the Nextcloud News API,
            syncing feeds and read and starred state, proposed to KDE PIM first
            (feeds M04).
+     - [ ] Deck through a new Akonadi resource for the Deck API: boards as task
+           lists, stacks as Kanban columns, and cards as tasks, proposed to KDE
+           PIM first (feeds M06).
      - [ ] An optional second address for the same server, such as a home
            network address and a public one, used only after confirming the
            server and user match, without downgrading TLS (P3).
@@ -2082,15 +2116,14 @@ are planning estimates, not commitments:
   restoration, then project file handoffs; verify each app independently before
   two-app acceptance. Deliver Nextcloud services one at a time on the test
   server: account first, then calendar, tasks, and contacts on the existing DAV
-  resource, then notes and news once their resources exist.
+  resource, then notes, news, and Deck once their resources exist.
 - **Tracked planning work:**
   - [ ] Inventory supported KDE desktop and service handoffs [#38]
   - [ ] Specify optional file-provider access and sharing boundaries [#41]
   - [ ] Define Activity-linked workspace integration and companion file handoff
         contracts [#39]
-
-  The Nextcloud services in item 7 have no issue yet; open one before adding it
-  here.
+  - [ ] One Nextcloud account for calendar, contacts, tasks, Deck, notes, and
+        news [#374]
 
 - **Dependencies:** Consume M00's runtime, credentials, capability flags, and
   default-handler framework. Integrations may depend on the relevant feature
@@ -2228,6 +2261,16 @@ Decided:
   and News, are built as Akonadi resources and proposed to KDE PIM first.
 - **Upstream first:** message-list presentation changes (thread rows and the
   quick-search row) are proposed to messagelib before carrying a patch.
+- **Local sources:** every feature has a default local source that needs no
+  account and cannot be removed: Local Folders, Local Calendar, Local Tasks,
+  Local Address Book, Local Notes, and Local Feeds. See
+  [local sources](philosophy/design.md#local-sources-proposed).
+- **Column toolbars:** every toolbar but the main toolbar sits at the top or
+  bottom of a column, including the reading pane, and users can add their own.
+  See [toolbars](philosophy/design.md#toolbars-and-customization-proposed).
+- **Nextcloud accounts:** one account sets up every service the server offers,
+  Deck included, with the user confirming the selection. See the
+  [Nextcloud plan](integrations/nextcloud.md).
 
 Open:
 
@@ -2385,4 +2428,9 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#243]: https://github.com/mikepadiernos/opus-mc/issues/243
 [#255]: https://github.com/mikepadiernos/opus-mc/issues/255
 [#281]: https://github.com/mikepadiernos/opus-mc/issues/281
+[#237]: https://github.com/mikepadiernos/opus-mc/issues/237
+[#371]: https://github.com/mikepadiernos/opus-mc/issues/371
+[#372]: https://github.com/mikepadiernos/opus-mc/issues/372
+[#373]: https://github.com/mikepadiernos/opus-mc/issues/373
+[#374]: https://github.com/mikepadiernos/opus-mc/issues/374
 [#376]: https://github.com/mikepadiernos/opus-mc/issues/376
