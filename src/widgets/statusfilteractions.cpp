@@ -170,6 +170,29 @@ void StatusFilterActions::updateFromButtons()
             action->setChecked(button && button->isChecked());
         }
     }
+    Q_EMIT changed();
+}
+
+QStringList StatusFilterActions::checkedNames() const
+{
+    QStringList names;
+    for (const QAction *action : mActions) {
+        if (action->isChecked()) {
+            names.append(action->objectName());
+        }
+    }
+    return names;
+}
+
+void StatusFilterActions::setCheckedNames(const QStringList &names)
+{
+    for (QAction *action : std::as_const(mActions)) {
+        const bool wanted = names.contains(action->objectName());
+        if (action->isEnabled() && action->isChecked() != wanted) {
+            // Triggering clicks the row's button, which filters the list as a click does.
+            action->trigger();
+        }
+    }
 }
 
 void StatusFilterActions::setInlineButtonsVisible(QWidget *searchRow, bool visible)

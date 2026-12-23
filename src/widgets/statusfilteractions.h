@@ -8,6 +8,7 @@
 #include <QList>
 #include <QObject>
 #include <QPointer>
+#include <QStringList>
 
 class KActionCollection;
 class QAction;
@@ -59,6 +60,15 @@ public:
      * hidden when messagelib shows the row again.
      */
     static void setInlineButtonsVisible(QWidget *searchRow, bool visible);
+
+    /** Returns the object names of the checked filters, in messagelib's order. */
+    [[nodiscard]] QStringList checkedNames() const;
+    /** Checks exactly the filters named in @p names, through the row's own buttons, and unchecks the others. */
+    void setCheckedNames(const QStringList &names);
+
+Q_SIGNALS:
+    /** The checked filters or the row followed changed. */
+    void changed();
 
 private:
     void updateFromButtons();

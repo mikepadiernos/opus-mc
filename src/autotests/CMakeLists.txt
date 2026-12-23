@@ -203,8 +203,33 @@ add_test(NAME statusfilteractionstest COMMAND statusfilteractionstest)
 ecm_mark_as_test(statusfilteractionstest)
 
 add_executable(
+    filtertabbartest
+    filtertabbartest.cpp
+    ../widgets/filtertabbar.cpp
+    ../widgets/filtertabbar.h
+    ../widgets/statusfilteractions.cpp
+    ../widgets/statusfilteractions.h
+)
+target_link_libraries(
+    filtertabbartest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::XmlGui
+    KPim6::AkonadiMime
+    KPim6::MessageList
+)
+add_test(NAME filtertabbartest COMMAND filtertabbartest)
+ecm_mark_as_test(filtertabbartest)
+
+add_executable(
     searchfieldactionstest
     searchfieldactionstest.cpp
+    ../widgets/messagelisttoolbarlayout.cpp
+    ../widgets/messagelisttoolbarlayout.h
+    ../widgets/searchfieldaction.cpp
+    ../widgets/searchfieldaction.h
     ../widgets/searchfieldactions.cpp
     ../widgets/searchfieldactions.h
 )
@@ -212,6 +237,7 @@ target_link_libraries(
     searchfieldactionstest
     Qt::Test
     Qt::Widgets
+    KF6::ConfigCore
     KF6::I18n
     KF6::XmlGui
     KPim6::MessageList
@@ -238,24 +264,42 @@ add_test(NAME messagelisttoolbareditortest COMMAND messagelisttoolbareditortest)
 ecm_mark_as_test(messagelisttoolbareditortest)
 
 add_executable(
-    statusfilterstoolbartest
-    statusfilterstoolbartest.cpp
+    messagelisttoolbartest
+    messagelisttoolbartest.cpp
     ../widgets/messagelisttoolbareditor.cpp
     ../widgets/messagelisttoolbareditor.h
     ../widgets/messagelisttoolbarlayout.cpp
     ../widgets/messagelisttoolbarlayout.h
-    ../widgets/statusfilterstoolbar.cpp
-    ../widgets/statusfilterstoolbar.h
+    ../widgets/messagelisttoolbar.cpp
+    ../widgets/messagelisttoolbar.h
 )
 target_link_libraries(
-    statusfilterstoolbartest
+    messagelisttoolbartest
     Qt::Test
     Qt::Widgets
     KF6::ConfigCore
     KF6::I18n
 )
-add_test(NAME statusfilterstoolbartest COMMAND statusfilterstoolbartest)
-ecm_mark_as_test(statusfilterstoolbartest)
+add_test(NAME messagelisttoolbartest COMMAND messagelisttoolbartest)
+ecm_mark_as_test(messagelisttoolbartest)
+
+add_executable(
+    searchfieldactiontest
+    searchfieldactiontest.cpp
+    ../widgets/messagelisttoolbarlayout.cpp
+    ../widgets/messagelisttoolbarlayout.h
+    ../widgets/searchfieldaction.cpp
+    ../widgets/searchfieldaction.h
+)
+target_link_libraries(
+    searchfieldactiontest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+)
+add_test(NAME searchfieldactiontest COMMAND searchfieldactiontest)
+ecm_mark_as_test(searchfieldactiontest)
 
 add_executable(
     areavisibilitytest

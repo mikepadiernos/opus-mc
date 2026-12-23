@@ -14,12 +14,14 @@
 namespace KMail
 {
 /**
- * The Status filters toolbar above or below the message list (#237), built
- * from a MessageListToolBarLayout. It is off by default. Its context menu
- * moves it, sets its icon size and labels, restores its default, and hides it;
- * none of these changes the active filters or triggers a button.
+ * A toolbar above or below the message list (#237), built from a
+ * MessageListToolBarLayout: the Search toolbar, shown by default, or the
+ * Status filters toolbar, off by default. Its context menu moves it, sets its
+ * icon size and labels, edits its buttons, restores its default, and hides
+ * it; none of these changes the active search or filters or triggers a
+ * button.
  */
-class StatusFiltersToolBar : public QToolBar
+class MessageListToolBar : public QToolBar
 {
     Q_OBJECT
 public:
@@ -28,8 +30,8 @@ public:
     /** Returns the actions that can be added to the toolbar, in the order to offer them. */
     using ActionList = std::function<QList<QAction *>()>;
 
-    StatusFiltersToolBar(const MessageListToolBarLayout &layout, ActionLookup lookup, QWidget *parent = nullptr);
-    ~StatusFiltersToolBar() override;
+    MessageListToolBar(const MessageListToolBarLayout &layout, ActionLookup lookup, QWidget *parent = nullptr);
+    ~MessageListToolBar() override;
 
     [[nodiscard]] const MessageListToolBarLayout &toolBarLayout() const;
     /** Applies @p layout: its items, icon size, labels, and visibility. */

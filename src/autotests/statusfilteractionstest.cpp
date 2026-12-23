@@ -82,6 +82,30 @@ private Q_SLOTS:
         QVERIFY(!action(filters, "messagelist_status_spam")->isChecked());
     }
 
+    void setsAndReportsTheCheckedFilters()
+    {
+        QuickSearchLine row;
+        row.show();
+        StatusFilterActions filters(nullptr);
+        filters.setSearchRow(&row);
+        QSignalSpy changed(&filters, &StatusFilterActions::changed);
+        filters.setCheckedNames({u"messagelist_status_important"_s, u"messagelist_status_unread"_s});
+        QCOMPARE(filters.checkedNames(), (QStringList{u"messagelist_status_unread"_s, u"messagelist_status_important"_s}));
+        QCOMPARE(row.status().size(), 2);
+        QVERIFY(changed.count() >= 2);
+        filters.setCheckedNames({u"messagelist_status_has_attachment"_s});
+        QCOMPARE(filters.checkedNames(), QStringList{u"messagelist_status_has_attachment"_s});
+        QCOMPARE(row.status().size(), 1);
+        filters.setCheckedNames({});
+        QVERIFY(filters.checkedNames().isEmpty());
+        QVERIFY(row.status().isEmpty());
+        // Changes from the row are reported too.
+        changed.clear();
+        row.setFilterMessageStatus({Akonadi::MessageStatus::statusSpam()});
+        QVERIFY(!changed.isEmpty());
+        QCOMPARE(filters.checkedNames(), QStringList{u"messagelist_status_spam"_s});
+    }
+
     void inlineButtonsStayHidden()
     {
         QuickSearchLine row;
