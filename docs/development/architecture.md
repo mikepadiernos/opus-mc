@@ -57,6 +57,11 @@ another PIM store or API server.
   KMail or contribute to messagelib or KDE PIM; it builds what it needs on the
   KDE libraries it links, with a fallback to inherited behavior where it relies
   on their internals.
+- Where Opus MC replaces an inherited view or function, keep the original as
+  the Classic version behind one interface that both versions implement, over
+  the same data, and move callers onto the interface before building the Opus
+  MC version. See
+  [Opus MC and Classic versions](../philosophy/design.md#opus-mc-and-classic-versions).
 - Preserve compatible backend and data contracts where useful; do not preserve
   application identity collisions as a permanent requirement.
 - Migrate application-specific identities and lifecycle deliberately, with

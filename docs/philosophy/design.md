@@ -70,6 +70,41 @@ Where the rule applies:
 - **Everything at once:** a **Classic** preset that switches all of the above to
   Classic in one step and can be undone the same way.
 
+### Opus MC and Classic versions
+
+Where Opus MC offers its own version of a KMail view or function, it follows one
+model ([#402](https://github.com/mikepadiernos/opus-mc/issues/402)), first used
+for the [message list](#message-list-opus-mc-and-classic-proposed):
+
+- **Opus MC by default:** the Opus MC version is the default. The original stays
+  available as the **Classic** version, named under
+  [Classic naming](#classic-naming), and receives the same fixes, accessibility,
+  and localization.
+- **One interface:** both versions implement one interface for what the rest of
+  the app asks of them. Menus, shortcuts, toolbars, panels, and commands are
+  written once against it and work with either version; no command is
+  implemented twice.
+- **The same data:** both versions read and write the same Akonadi data and
+  shared settings. Switching never converts, copies, or loses anything. A
+  setting only one version uses says so.
+- **Switching:** one choice per area, in the View menu where it fits and in the
+  Appearance settings, plus the Classic preset. Switching keeps the account,
+  folder, selection, search, focus, and unsaved edits.
+- **Delivery order:** first put the original behind the interface, as the
+  Classic version, with no visible change. Then build the Opus MC version, then
+  the switch.
+- **Release gate:** the Opus MC version becomes the default in a release only
+  when it offers every Classic command or names the ones it lacks, and handles
+  large data, keyboard use, and assistive technology at least as well as the
+  Classic version.
+- **Tests:** one contract test suite runs against both versions.
+
+A setting of one component, such as the Classic toolbar buttons or the Classic
+page list, is a Classic choice and needs only the naming and switching rules. A
+separate component, such as the Classic message list, is a Classic version and
+follows the whole model. When a later plan replaces another inherited component,
+such as the reader, the composer, or account setup, it follows this model.
+
 ## Proposed design
 
 ### Global Accounts window
@@ -747,7 +782,9 @@ conversation:
 #### Message list: Opus MC and Classic (proposed)
 
 Mail has two message lists, and one is shown at a time
-([#401](https://github.com/mikepadiernos/opus-mc/issues/401)):
+([#401](https://github.com/mikepadiernos/opus-mc/issues/401)). They are the
+first area to follow the
+[Opus MC and Classic versions](#opus-mc-and-classic-versions) model:
 
 - **Opus MC message list**, the default: Opus MC's own view over messagelib's
   public `MessageList::MessageModel`, a threaded model over Akonadi first
