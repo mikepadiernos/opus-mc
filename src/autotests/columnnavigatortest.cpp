@@ -202,6 +202,33 @@ private Q_SLOTS:
         QCOMPARE(QApplication::focusWidget(), mPreview);
     }
 
+    void escapeReturnsToTheList()
+    {
+        ColumnNavigator navigator;
+        navigator.setColumns({{mTree, {}},
+                              {mList->parentWidget(),
+                               [this]() {
+                                   mList->setFocus(Qt::OtherFocusReason);
+                               }},
+                              {mPreview, {}}});
+        mPreview->setFocus();
+        press(Qt::Key_Escape);
+        QCOMPARE(QApplication::focusWidget(), mList);
+        // The list and the columns before it keep Escape, as do text fields.
+        press(Qt::Key_Escape);
+        QCOMPARE(QApplication::focusWidget(), mList);
+        mSearch->setFocus();
+        press(Qt::Key_Escape);
+        QCOMPARE(QApplication::focusWidget(), mSearch);
+        mTree->setFocus();
+        press(Qt::Key_Escape);
+        QCOMPARE(QApplication::focusWidget(), mTree);
+        navigator.setListColumn(-1);
+        mPreview->setFocus();
+        press(Qt::Key_Escape);
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+    }
+
     void letterKeysOnlyWhenTurnedOn()
     {
         ColumnNavigator navigator;

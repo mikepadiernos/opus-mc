@@ -24,7 +24,8 @@ namespace KMail
  * Left returns to the previous column once the entry is a closed top-level one.
  * With letter keys on, h, j, k, and l act as Left, Down, Up, and Right. F6 and
  * Shift+F6 go to the next and previous column from anywhere inside them,
- * wrapping around (#367). Hidden or disabled columns are skipped. Only focus moves, so each column keeps its
+ * wrapping around, and Escape in a column after the list returns to the list
+ * (#367). Hidden or disabled columns are skipped. Only focus moves, so each column keeps its
  * selection and scroll position. Text fields, editors, and item editors keep
  * every key.
  */
@@ -73,6 +74,9 @@ public:
     /** Focuses the next usable column after @p from in @p step direction, wrapping around; returns whether one took focus. */
     bool cycleColumn(int from, int step);
 
+    /** The column Escape returns to from the ones after it, such as the message list; 1 by default, -1 for none. */
+    void setListColumn(int column);
+
 Q_SIGNALS:
     /** Left was pressed in the first column with nothing left to close; the feature selector can open. */
     void leftFirstColumn();
@@ -86,6 +90,7 @@ private:
     void forward(QWidget *target, int key);
 
     QList<Column> mColumns;
+    int mListColumn = 1;
     bool mForwarding = false;
 };
 } // namespace KMail
