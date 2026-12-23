@@ -452,7 +452,12 @@ Add a calendar account in **Application > Accounts…**. Turn Calendar off in
 
 **News** reads RSS and Atom feeds. It needs no server: feeds are downloaded to
 this computer, and every article stays readable offline. A Nextcloud News
-account can be another source; adding one from the app is planned (see
+account can be another source: in **Application > Accounts…**, choose **Add
+Account > Nextcloud News Account…** and enter the server address, your user
+name, and an app password created in Nextcloud under Personal settings ›
+Security. The password is kept in the system keychain, and the account's feeds
+and articles stay readable offline after the first sync. **Settings…** on the
+account changes the address or user; leave the password empty to keep it (see
 [Nextcloud](../integrations/nextcloud.md)).
 
 - **Subscribe:** **Add Feed…** takes the address of a feed, or of a web page

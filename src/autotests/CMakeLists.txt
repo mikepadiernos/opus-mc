@@ -700,6 +700,22 @@ if(OPUS_MC_WITH_NEWS)
     endforeach()
 
     add_executable(
+        nextcloudnewsaccountdialogtest
+        nextcloudnewsaccountdialogtest.cpp
+        ../news/nextcloudnewsaccountdialog.cpp
+        ../news/nextcloudnewsaccountdialog.h
+    )
+    target_link_libraries(
+        nextcloudnewsaccountdialogtest
+        opusmcnextcloudnews
+        Qt::Test
+        Qt::Widgets
+        KF6::I18n
+    )
+    add_test(NAME nextcloudnewsaccountdialogtest COMMAND nextcloudnewsaccountdialogtest)
+    ecm_mark_as_test(nextcloudnewsaccountdialogtest)
+
+    add_executable(
         newspinstest
         newspinstest.cpp
         ../news/newspins.cpp

@@ -394,10 +394,12 @@ authoritative for fork issue status.
 - **Tracking:** No issue is linked yet. [M08](ROADMAP.md#m08-integrations) item
   7 and the [Nextcloud plan](integrations/nextcloud.md) describe the proposed
   integration.
-- **Remaining work:** Nothing is implemented or verified. Calendar, tasks, and
-  contacts are planned through the Akonadi DAV resource; notes and news need new
-  Akonadi resources, proposed to KDE PIM first. Akonadi remains the only local
-  store.
+- **Remaining work:** News sync is implemented in Opus MC's own resource
+  (#189) and is set up with **Add Account > Nextcloud News Account…** in the
+  Accounts window (#297); it still needs its opt-in live check against a real
+  server and a Plasma session check of the dialog. Calendar, tasks, and contacts
+  are planned through the Akonadi DAV resource; notes need a new Akonadi
+  resource. Akonadi remains the only local store.
 - **Prerequisites:** The DAV resource is excluded from the desktop-session
   runtime (see [caveats](CAVEATS.md#side-by-side-installation)); enable and
   verify it first. The local services in

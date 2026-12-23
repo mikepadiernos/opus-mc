@@ -27,9 +27,9 @@ namespace OpusMC::NextcloudNews
  * kept and retried; one the server refuses is undone and reported.
  *
  * The server address and user name are in the General group of the resource
- * settings; the app password is in the system keychain, never in settings. Until
- * the M00 Accounts window exists, an account is set through the
- * org.kde.opusmc.NextcloudNews D-Bus interface at /NextcloudNews.
+ * settings; the app password is in the system keychain, never in settings.
+ * The Accounts window sets an account through the org.kde.opusmc.NextcloudNews
+ * D-Bus interface at /NextcloudNews.
  */
 class NextcloudNewsResource : public Akonadi::ResourceBase, public Akonadi::AgentBase::ObserverV2
 {
@@ -50,7 +50,8 @@ public Q_SLOTS:
     /**
      * Sets the account: the server address and user go to the settings, and the
      * app password to the keychain. The password is also kept for this session,
-     * so the account works where no keychain is available.
+     * so the account works where no keychain is available. An empty
+     * @p appPassword keeps the stored one.
      */
     Q_SCRIPTABLE void configureAccount(const QString &server, const QString &user, const QString &appPassword);
 

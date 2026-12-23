@@ -559,13 +559,20 @@ if(OPUS_MC_WITH_NEWS)
             news/newssources.h
             news/newssubscribedialog.cpp
             news/newssubscribedialog.h
+            news/nextcloudnewsaccountdialog.cpp
+            news/nextcloudnewsaccountdialog.h
             news/newsworkspace.cpp
             news/newsworkspace.h
             news/opml.cpp
             news/opml.h
     )
-    # Defined in agents/feedresource, which is configured after src.
-    target_link_libraries(kmailprivate PRIVATE opusmcfeedcore)
+    # Defined in agents/feedresource and agents/nextcloudnews, which are configured after src.
+    target_link_libraries(
+        kmailprivate
+        PRIVATE
+            opusmcfeedcore
+            opusmcnextcloudnews
+    )
 endif()
 
 if(COMPILE_WITH_UNITY_CMAKE_SUPPORT)

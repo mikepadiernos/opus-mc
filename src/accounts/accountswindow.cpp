@@ -4,12 +4,16 @@
 */
 
 #include "accountswindow.h"
+#include "config-kmail.h"
 
 #include "accountcolors.h"
 #include "accountlistmodel.h"
 #include "changejournal.h"
 #include "conflictreport.h"
 #include "features/featureregistry.h"
+#if OPUS_MC_WITH_NEWS
+#include "news/nextcloudnewsaccountdialog.h"
+#endif
 
 #include <Akonadi/AgentConfigurationDialog>
 #include <Akonadi/AgentFilterProxyModel>
@@ -21,6 +25,7 @@
 #include <Akonadi/ServerManager>
 #include <Akonadi/SpecialMailCollections>
 
+#include <KConfig>
 #include <KConfigGroup>
 #include <KLocalizedString>
 #include <KMessageBox>
@@ -58,6 +63,8 @@ constexpr auto configGroupName = "AccountsWindow"_L1;
 // (limitSyncRange, three months), which the offline scenario cannot accept.
 constexpr auto davResourceType = "akonadi_davgroupware_resource"_L1;
 constexpr auto davSettingsInterface = "org.kde.Akonadi.davGroupware.Settings"_L1;
+// Opus MC's optional Nextcloud News sync (#297), set up through its D-Bus interface.
+constexpr auto nextcloudNewsResourceType = "akonadi_opusmc_nextcloud_news_resource"_L1;
 
 /** The state config key that holds when the conflicts of an account were last dismissed. */
 QString conflictsSeenKey(const QString &identifier)
@@ -155,6 +162,14 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     addButton->setPopupMode(QToolButton::InstantPopup);
     auto addMenu = new QMenu(addButton);
     addMenu->addAction(QIcon::fromTheme(u"mail-message-new-symbolic"_s), i18nc("@action:inmenu", "Mail Account…"), this, &AccountsWindow::mailAccountRequested);
+#if OPUS_MC_WITH_NEWS
+    if (Akonadi::AgentManager::self()->type(QString(nextcloudNewsResourceType)).isValid()) {
+        addMenu->addAction(QIcon::fromTheme(u"application-rss+xml-symbolic"_s),
+                           i18nc("@action:inmenu", "Nextcloud News Account…"),
+                           this,
+                           &AccountsWindow::addNextcloudNewsAccount);
+    }
+#endif
     addMenu->addAction(QIcon::fromTheme(u"list-add-symbolic"_s), i18nc("@action:inmenu", "Other Account…"), this, &AccountsWindow::addOtherAccount);
     addButton->setMenu(addMenu);
 
@@ -491,6 +506,12 @@ void AccountsWindow::configureCurrentAccount()
 
 void AccountsWindow::openSettings(const Akonadi::AgentInstance &instance)
 {
+#if OPUS_MC_WITH_NEWS
+    if (instance.type().identifier() == nextcloudNewsResourceType) {
+        editNextcloudNewsAccount(instance);
+        return;
+    }
+#endif
     // The resource's own dialog, as in Settings; the window follows any change it makes.
     QPointer<Akonadi::AgentConfigurationDialog> dialog = new Akonadi::AgentConfigurationDialog(instance, this);
     dialog->exec();
@@ -546,6 +567,70 @@ void AccountsWindow::addOtherAccount()
     });
     create->start();
 }
+
+#if OPUS_MC_WITH_NEWS
+void AccountsWindow::addNextcloudNewsAccount()
+{
+    QPointer<NextcloudNewsAccountDialog> dialog = new NextcloudNewsAccountDialog(this);
+    if (dialog->exec() != QDialog::Accepted || !dialog) {
+        delete dialog;
+        return;
+    }
+    const QUrl server = dialog->server();
+    const QString user = dialog->user();
+    const QString password = dialog->appPassword();
+    delete dialog;
+
+    auto create = new Akonadi::AgentInstanceCreateJob(QString(nextcloudNewsResourceType), this);
+    connect(create, &KJob::result, this, [this, create, server, user, password]() {
+        if (create->error()) {
+            KMessageBox::error(this, create->errorString(), i18nc("@title:window", "Cannot Add the Account"));
+            return;
+        }
+        Akonadi::AgentInstance instance = create->instance();
+        instance.setName(i18nc("@item account name, %1 is the user and %2 the server", "Nextcloud News (%1 on %2)", user, server.host()));
+        sendNextcloudNewsAccount(instance.identifier(), server, user, password, 0);
+    });
+    create->start();
+}
+
+void AccountsWindow::editNextcloudNewsAccount(const Akonadi::AgentInstance &instance)
+{
+    // The resource keeps the address and user in its settings; the password stays in the keychain.
+    const KConfig settings(Akonadi::ServerManager::addNamespace(instance.identifier()) + u"rc"_s, KConfig::SimpleConfig);
+    const KConfigGroup general(&settings, u"General"_s);
+    QPointer<NextcloudNewsAccountDialog> dialog =
+        new NextcloudNewsAccountDialog(this, QUrl(general.readEntry("ServerUrl", QString())), general.readEntry("UserName", QString()));
+    if (dialog->exec() == QDialog::Accepted && dialog) {
+        sendNextcloudNewsAccount(instance.identifier(), dialog->server(), dialog->user(), dialog->appPassword(), 0);
+    }
+    delete dialog;
+}
+
+void AccountsWindow::sendNextcloudNewsAccount(const QString &identifier, const QUrl &server, const QString &user, const QString &password, int attempt)
+{
+    const QString service = Akonadi::ServerManager::agentServiceName(Akonadi::ServerManager::Resource, identifier);
+    QDBusMessage message = QDBusMessage::createMethodCall(service, u"/NextcloudNews"_s, u"org.kde.opusmc.NextcloudNews"_s, u"configureAccount"_s);
+    message << server.toString() << user << password;
+    auto watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [=, this](QDBusPendingCallWatcher *call) {
+        call->deleteLater();
+        if (!call->isError()) {
+            return;
+        }
+        // A new resource may still be starting.
+        if (attempt < 20) {
+            QTimer::singleShot(500, this, [=, this]() {
+                sendNextcloudNewsAccount(identifier, server, user, password, attempt + 1);
+            });
+            return;
+        }
+        KMessageBox::error(this,
+                           i18nc("@info %1 is the error message", "The Nextcloud News account could not be set up: %1", call->error().message()),
+                           i18nc("@title:window", "Cannot Set Up the Account"));
+    });
+}
+#endif
 
 void AccountsWindow::removeCurrentAccount()
 {
