@@ -512,13 +512,16 @@ are planning estimates, not commitments:
          [R15](philosophy/inspirations.md#r15-inspectable-mail-operations-and-delivery-recovery)):
          expose account-scoped jobs with actionable states. This is operation
          history, not a Plasma Activity or workspace selector.
-     - [ ] List sync, download, send, and rule jobs per account, extending
+     - [x] List sync, download, send, and rule jobs per account, extending
            `filter_log_viewer` and `notification_history` rather than replacing
-           them.
-     - [ ] Show progress and partial results.
-     - [ ] Offer Retry, Sign In, and Review Rule actions.
-     - [ ] Keep unresolved failures across view changes; distinguish
-           cancellation from rollback.
+           them: **Application > Activities** opens Mail Operations ([#291]),
+           fed by the progress manager and agent errors from startup.
+     - [ ] Show progress and partial results. Progress and the latest status
+           are shown; partial results remain.
+     - [x] Offer Retry, Sign In, and Review Rule actions ([#291]).
+     - [x] Keep unresolved failures across view changes; distinguish
+           cancellation from rollback ([#291]): failures stay until dismissed,
+           and Canceled says work already done is kept.
      - [ ] Provide the entry points used by the M07 status bar and Application
            menu.
   5. [ ] **Durable send and outbox recovery** (P1, L; [#15], [#87],
@@ -2212,6 +2215,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#265]: https://github.com/mikepadiernos/opus-mc/issues/265
 [#271]: https://github.com/mikepadiernos/opus-mc/issues/271
 [#282]: https://github.com/mikepadiernos/opus-mc/issues/282
+[#291]: https://github.com/mikepadiernos/opus-mc/issues/291
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
