@@ -204,6 +204,23 @@ authoritative for fork issue status.
   appears once per day, and the details show the calendar's name. Go offline
   and confirm the agenda still shows everything.
 
+### Verify the Tasks workspace
+
+- **Tracking:** [#303](https://github.com/mikepadiernos/opus-mc/issues/303).
+- **Current implementation:** `KMail::TasksWorkspace` reads to-dos through
+  Akonadi's `ETMCalendar`, shows or hides lists with the Calendar workspace's
+  `KMail::CalendarSources` (kept in `[CalendarWorkspace] HiddenTaskLists`), and
+  saves every change with Akonadi's `IncidenceChanger`. `KMail::TaskModel`
+  groups the tasks; `taskmodeltest` covers grouping, ordering, completion
+  requests, changes, and the edit dialog.
+- **Remaining work:** The M00 accordion for lists, reminders, tags, quick entry
+  with dates, and message-to-task.
+- **Verify:** In a Plasma session with a local calendar and a DAV account with
+  a task list, add a task from the entry line, complete and reopen it, edit its
+  due date and priority, and delete it; confirm each change reaches the server.
+  Go offline, add and complete tasks, restart, reconnect, and confirm they are
+  sent in order.
+
 ### Verify the Accounts window
 
 - **Tracking:** [#57](https://github.com/mikepadiernos/opus-mc/issues/57).

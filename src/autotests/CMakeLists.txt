@@ -674,6 +674,26 @@ if(OPUS_MC_WITH_CALENDAR)
     ecm_mark_as_test(agendamodeltest)
 endif()
 
+if(OPUS_MC_WITH_TASKS)
+    add_executable(
+        taskmodeltest
+        taskmodeltest.cpp
+        ../tasks/taskeditdialog.cpp
+        ../tasks/taskeditdialog.h
+        ../tasks/taskmodel.cpp
+        ../tasks/taskmodel.h
+    )
+    target_link_libraries(
+        taskmodeltest
+        Qt::Test
+        Qt::Widgets
+        KF6::I18n
+        KF6::CalendarCore
+    )
+    add_test(NAME taskmodeltest COMMAND taskmodeltest)
+    ecm_mark_as_test(taskmodeltest)
+endif()
+
 if(OPUS_MC_WITH_NEWS)
     foreach(_test newsarticlebrowsertest newsarticlefiltermodeltest newssubscribedialogtest)
         add_executable(

@@ -534,6 +534,15 @@ if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
             contacts/contactsworkspace.h
     )
 endif()
+if(OPUS_MC_WITH_CALENDAR OR OPUS_MC_WITH_TASKS)
+    target_sources(
+        kmailprivate
+        PRIVATE
+            calendar/calendarsources.cpp
+            calendar/calendarsources.h
+    )
+    target_link_libraries(kmailprivate PRIVATE KPim6::AkonadiCalendar)
+endif()
 if(OPUS_MC_WITH_CALENDAR)
     target_sources(
         kmailprivate
@@ -543,7 +552,18 @@ if(OPUS_MC_WITH_CALENDAR)
             calendar/calendarworkspace.cpp
             calendar/calendarworkspace.h
     )
-    target_link_libraries(kmailprivate PRIVATE KPim6::AkonadiCalendar)
+endif()
+if(OPUS_MC_WITH_TASKS)
+    target_sources(
+        kmailprivate
+        PRIVATE
+            tasks/taskeditdialog.cpp
+            tasks/taskeditdialog.h
+            tasks/taskmodel.cpp
+            tasks/taskmodel.h
+            tasks/tasksworkspace.cpp
+            tasks/tasksworkspace.h
+    )
 endif()
 if(OPUS_MC_WITH_NEWS)
     target_sources(

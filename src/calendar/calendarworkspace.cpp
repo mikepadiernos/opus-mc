@@ -5,18 +5,15 @@
 
 #include "calendarworkspace.h"
 #include "agendamodel.h"
+#include "calendarsources.h"
 #include "widgets/columnnavigator.h"
 
 #include <Akonadi/CalendarUtils>
 #include <Akonadi/ETMCalendar>
-#include <Akonadi/EntityMimeTypeFilterModel>
 #include <Akonadi/EntityTreeModel>
 
 #include <KCalendarCore/Event>
-#include <KCheckableProxyModel>
-#include <KConfigGroup>
 #include <KLocalizedString>
-#include <KSharedConfig>
 
 #include <QHeaderView>
 #include <QItemSelectionModel>
@@ -26,6 +23,7 @@
 #include <QStackedWidget>
 #include <QTextBrowser>
 #include <QTextDocumentFragment>
+#include <QTimeZone>
 #include <QTreeView>
 #include <QVBoxLayout>
 
@@ -35,11 +33,10 @@ namespace KMail
 {
 namespace
 {
-constexpr auto configGroupName = "CalendarWorkspace"_L1;
-
 QString dateTimeText(const QDateTime &time, bool allDay)
 {
-    return allDay ? QLocale().toString(time.date(), QLocale::LongFormat) : QLocale().toString(time.toLocalTime(), QLocale::LongFormat);
+    return allDay ? QLocale().toString(time.date(), QLocale::LongFormat)
+                  : QLocale().toString(time.toTimeZone(QTimeZone::systemTimeZone()), QLocale::LongFormat);
 }
 }
 
@@ -53,29 +50,14 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     , mDetails(new QTextBrowser(this))
 {
     setObjectName(u"calendarWorkspace"_s);
-    const KConfigGroup group = KSharedConfig::openConfig()->group(configGroupName);
-    const QList<qint64> hidden = group.readEntry("HiddenCalendars", QList<qint64>());
-    mHidden = QSet<Akonadi::Collection::Id>(hidden.cbegin(), hidden.cend());
-
-    // Only checked calendars feed the agenda; every calendar starts checked.
-    mCalendar->setCollectionFilteringEnabled(true);
-    KCheckableProxyModel *checkable = mCalendar->checkableProxyModel();
-    auto calendars = new Akonadi::EntityMimeTypeFilterModel(this);
-    calendars->setSourceModel(checkable);
-    calendars->addMimeTypeInclusionFilter(Akonadi::Collection::mimeType());
-    calendars->setHeaderGroup(Akonadi::EntityTreeModel::CollectionTreeHeaders);
+    mSources = new CalendarSources(mCalendar, u"HiddenCalendars"_s, KCalendarCore::Event::eventMimeType(), this);
     mCalendarView->setObjectName(u"calendarList"_s);
     mCalendarView->setAccessibleName(i18nc("@info:whatsthis", "Calendars"));
-    mCalendarView->setModel(calendars);
+    mCalendarView->setModel(mSources->model());
     mCalendarView->header()->setVisible(false);
-    connect(checkable, &QAbstractItemModel::rowsInserted, this, &CalendarWorkspace::checkNewCalendars);
-    connect(checkable->selectionModel(), &QItemSelectionModel::selectionChanged, this, &CalendarWorkspace::saveHiddenCalendars);
     connect(mCalendarView->model(), &QAbstractItemModel::rowsInserted, mCalendarView, [this]() {
         mCalendarView->expandAll();
     });
-    if (checkable->rowCount() > 0) {
-        checkNewCalendars({}, 0, checkable->rowCount() - 1);
-    }
 
     mAgenda = new AgendaModel(mCalendar, this);
     mAgendaView->setObjectName(u"agendaView"_s);
@@ -133,55 +115,6 @@ CalendarWorkspace::~CalendarWorkspace() = default;
 void CalendarWorkspace::focusPrimaryColumn()
 {
     mCalendarView->setFocus(Qt::ShortcutFocusReason);
-}
-
-void CalendarWorkspace::checkNewCalendars(const QModelIndex &parent, int first, int last)
-{
-    KCheckableProxyModel *checkable = mCalendar->checkableProxyModel();
-    QItemSelection shown;
-    for (int row = first; row <= last; ++row) {
-        const QModelIndex index = checkable->index(row, 0, parent);
-        const auto collection = index.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
-        if (collection.isValid() && !mHidden.contains(collection.id())) {
-            shown.select(index, index);
-        }
-        if (checkable->rowCount(index) > 0) {
-            checkNewCalendars(index, 0, checkable->rowCount(index) - 1);
-        }
-    }
-    if (!shown.isEmpty()) {
-        mApplyingChecks = true;
-        checkable->selectionModel()->select(shown, QItemSelectionModel::Select);
-        mApplyingChecks = false;
-    }
-}
-
-void CalendarWorkspace::saveHiddenCalendars()
-{
-    if (mApplyingChecks) {
-        return;
-    }
-    // Hidden means listed but unchecked; calendars not loaded yet keep their saved state.
-    KCheckableProxyModel *checkable = mCalendar->checkableProxyModel();
-    const QItemSelectionModel *selection = checkable->selectionModel();
-    const std::function<void(const QModelIndex &)> visit = [&](const QModelIndex &parent) {
-        for (int row = 0; row < checkable->rowCount(parent); ++row) {
-            const QModelIndex index = checkable->index(row, 0, parent);
-            const auto collection = index.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
-            if (collection.isValid() && collection.contentMimeTypes().contains(KCalendarCore::Event::eventMimeType())) {
-                if (selection->isSelected(index)) {
-                    mHidden.remove(collection.id());
-                } else {
-                    mHidden.insert(collection.id());
-                }
-            }
-            visit(index);
-        }
-    };
-    visit({});
-    KConfigGroup group = KSharedConfig::openConfig()->group(configGroupName);
-    group.writeEntry("HiddenCalendars", QList<qint64>(mHidden.cbegin(), mHidden.cend()));
-    group.sync();
 }
 
 QString CalendarWorkspace::detailsHtml(const QModelIndex &occurrence, const QString &calendarName)

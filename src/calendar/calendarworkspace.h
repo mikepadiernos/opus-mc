@@ -8,7 +8,6 @@
 #include <Akonadi/Collection>
 #include <Akonadi/ETMCalendar>
 
-#include <QSet>
 #include <QWidget>
 
 class QLabel;
@@ -20,6 +19,7 @@ class QTreeView;
 namespace KMail
 {
 class AgendaModel;
+class CalendarSources;
 
 /**
  * The Calendar area of the main window (roadmap M02, #299): read-only, from
@@ -44,20 +44,16 @@ public:
     [[nodiscard]] static QString detailsHtml(const QModelIndex &occurrence, const QString &calendarName);
 
 private:
-    void checkNewCalendars(const QModelIndex &parent, int first, int last);
-    void saveHiddenCalendars();
     void showOccurrence(const QModelIndex &index);
     void updateEmptyState();
 
     const Akonadi::ETMCalendar::Ptr mCalendar;
+    CalendarSources *mSources = nullptr;
     AgendaModel *mAgenda = nullptr;
     QTreeView *const mCalendarView;
     QTreeView *const mAgendaView;
     QStackedWidget *const mAgendaStack;
     QLabel *const mEmptyLabel;
     QTextBrowser *const mDetails;
-    /** Calendars the user hid; every other calendar is shown. */
-    QSet<Akonadi::Collection::Id> mHidden;
-    bool mApplyingChecks = false;
 };
 } // namespace KMail

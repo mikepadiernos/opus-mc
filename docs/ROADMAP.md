@@ -1436,12 +1436,15 @@ are planning estimates, not commitments:
   2. [ ] **Task lists and lifecycle** (P1, M; [#28]): in a list view, create,
          edit, complete, reopen, and remove tasks while showing list ownership
          and state. Nextcloud task lists arrive through the DAV resource, as in
-         the [Nextcloud plan](integrations/nextcloud.md).
+         the [Nextcloud plan](integrations/nextcloud.md). The Tasks workspace
+         ([#303]) creates, edits, completes, reopens, and deletes tasks
+         through Akonadi, offline first; the M00 accordion remains.
      - [ ] Use the M00 accordion component: Today, Overdue, and Scheduled as
            pinned views, sources as sections, and task lists or categories as
            rows with their colors.
-     - [ ] Group a list by due date in date accordions, with Completed closed by
-           default.
+     - [x] Group a list by due date in date accordions, with Completed closed by
+           default ([#303]): Overdue, Today, Upcoming, No Due Date, and
+           Completed, with counts.
   3. [ ] **Quick entry and message-to-task** (P2, S; [#33]): provide quick entry
          and an explicit message-to-task action that retains source context.
   4. [ ] **Daily-overview tasks** (P2, S): carried from Plasma Impresario; show
@@ -2240,6 +2243,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#294]: https://github.com/mikepadiernos/opus-mc/issues/294
 [#297]: https://github.com/mikepadiernos/opus-mc/issues/297
 [#299]: https://github.com/mikepadiernos/opus-mc/issues/299
+[#303]: https://github.com/mikepadiernos/opus-mc/issues/303
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
