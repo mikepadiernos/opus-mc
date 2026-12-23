@@ -67,6 +67,30 @@ authoritative for fork issue status.
   Check keyboard-only reordering, missing/offline folder roles, source-account
   visibility, preserved subscriptions, and no implicit rule execution.
 
+### Verify the message list row spacing
+
+- **Tracking:** [#223](https://github.com/mikepadiernos/opus-mc/issues/223).
+- **Current implementation:** `KMail::MessageListSpacing` wraps messagelib's
+  delegate in each tab's list: rows are taller by twice the padding,
+  messagelib paints once over the whole row for its background and selection
+  and once in the middle for its content, and mouse positions move up by the
+  padding within the row before messagelib's hit test sees them.
+  `[General] MessageListSpacing` holds Classic, Default (2 px, the default),
+  or Comfort (4 px), set in **Appearance > Message List > Row spacing**.
+  `messagelistspacingtest` covers row heights with and without uniform rows,
+  where the content is drawn, and where clicks land, against a stand-in for
+  messagelib's delegate.
+- **Remaining work:** Horizontal spacing, which would need a messagelib change.
+- **Verify:** In a Plasma session with Breeze, open a folder with threads,
+  tags, and unread mail, and switch between **Classic**, **Default**, and
+  **Comfort** with **Apply**. Confirm the rows grow, a tagged message's color
+  and the selection fill the whole row with no stripe at the top or bottom,
+  alternate row colors line up, and the focus frame surrounds the row. Click
+  the star, the thread toggle, and a column's text in each setting and confirm
+  each acts on what is under the pointer; drag a message to a folder; hover for
+  the tooltip. Open a second tab and confirm it has the same spacing. Grouped
+  by date, confirm the group headers look right.
+
 ### Verify the default main toolbar and sidebar presentation
 
 - **Tracking:** [#111](https://github.com/mikepadiernos/opus-mc/issues/111)

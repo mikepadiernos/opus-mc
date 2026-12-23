@@ -1888,7 +1888,11 @@ are planning estimates, not commitments:
       - [ ] Color presets, a color editor, and an app accent with contrast
             checks.
       - [ ] Account and folder colors, never as the only identifier.
-      - [ ] Per-area fonts, spacing, and animation speed.
+      - [ ] Per-area fonts, spacing, and animation speed. The message list's
+            row spacing is built ([#223]): Classic, Default (2 px more above
+            and below each row, the default), or Comfort (4 px more), without
+            changing messagelib; horizontal spacing would need a messagelib
+            change.
       - [ ] Settings that explain inheritance.
       - [ ] A setting, on by default, to turn off lines, dividers, and borders
             across the app, such as the calendar grid. Implemented ([#376]);
@@ -2465,6 +2469,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#219]: https://github.com/mikepadiernos/opus-mc/issues/219
 [#128]: https://github.com/mikepadiernos/opus-mc/issues/128
 [#127]: https://github.com/mikepadiernos/opus-mc/issues/127
+[#223]: https://github.com/mikepadiernos/opus-mc/issues/223
 [#224]: https://github.com/mikepadiernos/opus-mc/issues/224
 [#243]: https://github.com/mikepadiernos/opus-mc/issues/243
 [#255]: https://github.com/mikepadiernos/opus-mc/issues/255
