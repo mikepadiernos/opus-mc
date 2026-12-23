@@ -227,6 +227,8 @@ authoritative for fork issue status.
   `[CalendarWorkspace] View`. `monthmodeltest` covers the grid, the first day
   of the week, recurrences, events across days, and changes. The week view
   (#337) shows `MonthModel`'s one-week span, also in `monthmodeltest`.
+  `KMail::SourceLabelModel` marks read-only calendars and task lists and
+  names their accounts (#359), covered by `sourcelabelmodeltest`.
   `KMail::RecurrenceEdit` changes one occurrence of a repeating event (#332),
   as an exception or a date left out; `recurrenceedittest` covers it.
   `KMail::EventReminders` reads and sets an event's reminder (#334), covered
@@ -247,6 +249,8 @@ authoritative for fork issue status.
   event starts there at 09:00. Restart and confirm **Month** is still chosen.
   Choose **Week**, confirm the label names the week's first and last days,
   **Next Week** and Page Down move a week, and a restart keeps **Week**.
+  Subscribe to a read-only calendar on the server and confirm it reads
+  "(read-only)" and its tooltip names the account.
   For a daily event in the DAV calendar, edit one occurrence with **This
   Occurrence**, move it an hour, and confirm only that day moves, here and on
   the server; delete another day's with **This Occurrence** and confirm only
