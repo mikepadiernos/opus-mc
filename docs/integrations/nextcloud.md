@@ -60,7 +60,11 @@ and notes editing to the suite's PIM client. Opus MC is that client:
 as **Nextcloud News Account…**, and nothing else for Nextcloud. One **Nextcloud
 Account…** entry replaces these per-service entries
 ([#374](https://github.com/mikepadiernos/opus-mc/issues/374)). Adding an account
-stays the user's choice, as the integration is off by default.
+stays the user's choice, as the integration is off by default. The sign-in it
+will use is built but not offered yet: `KMail::NextcloudSignIn` runs Login Flow
+v2 to an app password, refuses addresses without https except on this
+computer, and checks the server's version and services from its capabilities,
+probing News, which publishes none.
 
 1. **Add an account** in the M00 Global Accounts window: enter the server
    address, then sign in through Nextcloud

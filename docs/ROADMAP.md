@@ -2008,7 +2008,11 @@ are planning estimates, not commitments:
            app password in the KDE wallet, KDE Online Accounts entries after
            opt-in, a capability and app-version check, every available service
            selected for the user to confirm, and removal that offers to revoke
-           the app password.
+           the app password. The sign-in and server check are built
+           ([#374]): Login Flow v2 returns an app password, and the
+           capabilities and a News probe say which of Calendar, Tasks,
+           Contacts, News, Notes, and Deck the server offers. The account
+           entry, the service list, and the wallet remain.
      - [ ] Adopt an existing Nextcloud News account ([#297]) into the Nextcloud
            account for the same server and user, keeping its local copy.
      - [ ] Calendars and task lists through the Akonadi DAV resource's Nextcloud
