@@ -76,6 +76,36 @@ private Q_SLOTS:
         QCOMPARE(counts.at(3).tag, u"project/opus"_s);
         QCOMPARE(counts.at(3).notes, 2);
     }
+
+    void renamed_data()
+    {
+        QTest::addColumn<QString>("markdown");
+        QTest::addColumn<QString>("expected");
+        QTest::newRow("inline") << u"Plan #work and #Work."_s << u"Plan #job and #job."_s;
+        QTest::newRow("nested") << u"#work/opus and #work/fm/docs"_s << u"#job/opus and #job/fm/docs"_s;
+        QTest::newRow("look-alike") << u"#workshop #homework #work-life #work"_s << u"#workshop #homework #work-life #job"_s;
+        QTest::newRow("code") << u"`#work` stays\n```\n#work\n```\n#work goes"_s << u"`#work` stays\n```\n#work\n```\n#job goes"_s;
+        QTest::newRow("headings and links") << u"# work\nhttps://example.org/#work"_s << u"# work\nhttps://example.org/#work"_s;
+        QTest::newRow("front matter") << u"---\ntitle: work\ntags: [work, 'work/opus', home]\n---\n#work"_s
+                                      << u"---\ntitle: work\ntags: [job, 'job/opus', home]\n---\n#job"_s;
+        QTest::newRow("front matter list") << u"---\ntags:\n  - Work\n  - homework\n---\n"_s << u"---\ntags:\n  - job\n  - homework\n---\n"_s;
+        QTest::newRow("untouched") << u"Nothing here"_s << u"Nothing here"_s;
+    }
+
+    void renamed()
+    {
+        QFETCH(QString, markdown);
+        QFETCH(QString, expected);
+        QCOMPARE(NoteTags::renamed(markdown, u"#work"_s, u"job"_s), expected);
+    }
+
+    void renamingNeedsTwoTags()
+    {
+        QCOMPARE(NoteTags::renamed(u"#work"_s, u"work"_s, u"two words"_s), u"#work"_s);
+        QCOMPARE(NoteTags::renamed(u"#work"_s, u""_s, u"job"_s), u"#work"_s);
+        QCOMPARE(NoteTags::cleaned(u"#project/opus/"_s), u"project/opus"_s);
+        QVERIFY(NoteTags::cleaned(u"1984"_s).isEmpty());
+    }
 };
 
 QTEST_GUILESS_MAIN(NoteTagsTest)

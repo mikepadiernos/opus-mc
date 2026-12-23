@@ -4,7 +4,9 @@
 */
 
 #include "calendarsources.h"
+#include "sourcelabelmodel.h"
 
+#include <Akonadi/AgentManager>
 #include <Akonadi/EntityMimeTypeFilterModel>
 #include <Akonadi/EntityTreeModel>
 
@@ -41,7 +43,16 @@ CalendarSources::CalendarSources(const Akonadi::ETMCalendar::Ptr &calendar, cons
     collections->setSourceModel(checkable);
     collections->addMimeTypeInclusionFilter(Akonadi::Collection::mimeType());
     collections->setHeaderGroup(Akonadi::EntityTreeModel::CollectionTreeHeaders);
-    mModel = collections;
+    // Read-only calendars say so, and each names its account (#359).
+    auto labels = new SourceLabelModel(
+        mMimeType,
+        [](const QString &resource) {
+            const Akonadi::AgentInstance instance = Akonadi::AgentManager::self()->instance(resource);
+            return instance.isValid() ? instance.name() : QString();
+        },
+        this);
+    labels->setSourceModel(collections);
+    mModel = labels;
     connect(checkable, &QAbstractItemModel::rowsInserted, this, &CalendarSources::checkNew);
     connect(checkable->selectionModel(), &QItemSelectionModel::selectionChanged, this, &CalendarSources::saveHidden);
     if (checkable->rowCount() > 0) {
