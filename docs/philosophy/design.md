@@ -1165,9 +1165,23 @@ Plasma-native calendar, task, and attendee workflows;
 queued sending, and invitation handling. These are references, not claims of
 implemented behavior or instructions to copy source code.
 
-- Provide day, week, multiweek, month, year, and agenda views, with clear date
-  navigation and configurable event detail. The grid should accommodate
-  overlapping or detailed events without hiding information.
+- Provide these views, switched from the toolbar or by shortcut. Switching keeps
+  the chosen date and the selected event.
+  - **Day:** one day, hour by hour, with all-day events above the hours.
+  - **Work week:** the working days only, Monday to Friday by default. The
+    working days come from the locale and can be changed.
+  - **Week:** seven days, starting on the first day of the week.
+  - **Month:** six weeks with each day's events.
+  - **Year:** twelve small months that mark the days with events. Choosing a day
+    opens it in the Day or Week view.
+  - **Agenda:** upcoming events grouped by date.
+  - **Custom:** a chosen number of days (2 to 14) or weeks (2 to 6), kept
+    between sessions.
+- **First day of the week:** follows the system locale by default, and the user
+  can choose Sunday, Monday, or any other day. Every week-based view, the
+  agenda's This Week group, date pickers, and the Tasks date groups follow it.
+- Offer clear date navigation and configurable event detail. The grid should
+  accommodate overlapping or detailed events without hiding information.
 - Offer inline event creation and editing alongside a keyboard-accessible
   dialog. Show the target calendar, time zone, recurrence, reminders, and save
   errors.
