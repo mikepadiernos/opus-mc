@@ -15,6 +15,7 @@
 #include "newssources.h"
 #include "newssubscribedialog.h"
 #include "opml.h"
+#include "widgets/columnnavigator.h"
 
 #include <Akonadi/AgentInstanceCreateJob>
 #include <Akonadi/AgentManager>
@@ -494,6 +495,23 @@ void NewsWorkspace::setupWidgets()
     splitter->setStretchFactor(0, 1);
     splitter->setStretchFactor(1, 2);
     splitter->setStretchFactor(2, 4);
+
+    // Sources > articles > reader, for Left and Right (roadmap M00 item 7).
+    auto navigator = new KMail::ColumnNavigator(this);
+    navigator->setColumns({
+        {sources,
+         [this]() {
+             focusPrimaryColumn();
+         }},
+        {articlePane,
+         [this]() {
+             mArticleList->setFocus(Qt::OtherFocusReason);
+         }},
+        {readerPane,
+         [this]() {
+             mReader->setFocus(Qt::OtherFocusReason);
+         }},
+    });
 
     updateArticleActions();
 }

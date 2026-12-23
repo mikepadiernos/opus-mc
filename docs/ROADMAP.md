@@ -257,13 +257,16 @@ are planning estimates, not commitments:
          the mail actions and M07 the feature-selector control. See the
          [column contract](philosophy/design.md#milleryazi-style-mail-columns)
          and [keyboard contract](development/layout.md#keyboard-workflow).
-     - [ ] Column focus: Right/l advances, Left/h returns, and Up/Down or j/k
+     - [x] Column focus: Right/l advances, Left/h returns, and Up/Down or j/k
            chooses within the focused column. Restore each level's selection and
-           scroll position.
+           scroll position. `KMail::ColumnNavigator` ([#294]) serves Mail,
+           News, and Contacts; h/j/k/l follow **Go > Vim-Style Navigation
+           Keys**, off by default.
      - [ ] Scoped key routing: arrows and h/j/k/l apply only in navigation
            focus; Enter and Space go to the owning feature's actions. Never
            intercept text entry or embedded controls, and keep bindings
-           remappable.
+           remappable. Text entry and item editors keep their keys ([#294]);
+           remappable letters and Enter/Space actions remain.
      - [ ] Left from the primary column opens the feature selector; Escape or
            Right returns without switching.
      - [ ] Nested columns to any backend-supported depth, built from stable
@@ -2227,6 +2230,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#282]: https://github.com/mikepadiernos/opus-mc/issues/282
 [#288]: https://github.com/mikepadiernos/opus-mc/issues/288
 [#291]: https://github.com/mikepadiernos/opus-mc/issues/291
+[#294]: https://github.com/mikepadiernos/opus-mc/issues/294
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
