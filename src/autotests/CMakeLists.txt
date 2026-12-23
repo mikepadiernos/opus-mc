@@ -738,6 +738,20 @@ if(OPUS_MC_WITH_CALENDAR)
     ecm_mark_as_test(recurrenceedittest)
 
     add_executable(
+        meetinglinkstest
+        meetinglinkstest.cpp
+        ../calendar/meetinglinks.cpp
+        ../calendar/meetinglinks.h
+    )
+    target_link_libraries(
+        meetinglinkstest
+        Qt::Test
+        Qt::Core
+    )
+    add_test(NAME meetinglinkstest COMMAND meetinglinkstest)
+    ecm_mark_as_test(meetinglinkstest)
+
+    add_executable(
         eventreminderstest
         eventreminderstest.cpp
         ../calendar/eventreminders.cpp
