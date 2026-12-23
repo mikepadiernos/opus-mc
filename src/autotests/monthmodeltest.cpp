@@ -151,6 +151,86 @@ private Q_SLOTS:
         QCOMPARE(MonthModel::weekStart(QDate(2026, 12, 20), Qt::Sunday), QDate(2026, 12, 20));
         QCOMPARE(MonthModel::weekStart(QDate(2026, 12, 20), Qt::Monday), QDate(2026, 12, 14));
     }
+    void startsWeeksOnTheChosenDay()
+    {
+        MonthModel model(nullptr);
+        QAbstractItemModelTester tester(&model);
+        model.setToday(QDate(2026, 12, 23));
+        model.setMonth(QDate(2026, 12, 23));
+        QCOMPARE(model.firstDayOfWeek(), Qt::Monday);
+        // Each first day starts the month grid and the week on that weekday, and heads the first column.
+        for (int day = Qt::Monday; day <= Qt::Sunday; ++day) {
+            const auto first = static_cast<Qt::DayOfWeek>(day);
+            model.setFirstDayOfWeek(first);
+            model.setSpan(MonthModel::Span::Month);
+            QCOMPARE(model.firstDay(), MonthModel::gridStart(QDate(2026, 12, 1), first));
+            QCOMPARE(model.firstDay().dayOfWeek(), day);
+            QVERIFY(model.firstDay() <= QDate(2026, 12, 1));
+            QCOMPARE(model.headerData(0, Qt::Horizontal).toString(), QLocale().dayName(day, QLocale::ShortFormat));
+            model.setSpan(MonthModel::Span::Week);
+            QCOMPARE(model.firstDay().dayOfWeek(), day);
+            QVERIFY(model.firstDay() <= QDate(2026, 12, 23) && model.lastDay() >= QDate(2026, 12, 23));
+            QCOMPARE(model.columnCount(), 7);
+        }
+        // Sunday first: the week of Wednesday 23 December runs from the 20th to the 26th.
+        model.setFirstDayOfWeek(Qt::Sunday);
+        QCOMPARE(model.firstDay(), QDate(2026, 12, 20));
+        QCOMPARE(model.lastDay(), QDate(2026, 12, 26));
+    }
+
+    void showsTheWorkWeek()
+    {
+        MonthModel model(nullptr);
+        QAbstractItemModelTester tester(&model);
+        model.setMonth(QDate(2026, 12, 23));
+        model.setSpan(MonthModel::Span::WorkWeek);
+        // The locale's working days: Monday to Friday.
+        QCOMPARE(model.columnCount(), 5);
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.firstDay(), QDate(2026, 12, 21));
+        QCOMPARE(model.lastDay(), QDate(2026, 12, 25));
+        QVERIFY(!model.indexOf(QDate(2026, 12, 26)).isValid());
+        QCOMPARE(model.indexOf(QDate(2026, 12, 23)).column(), 2);
+        QVERIFY(model.headerData(0, Qt::Horizontal).toString().contains(u"21"_s));
+
+        // Other working days, in the order of the week.
+        model.setFirstDayOfWeek(Qt::Sunday);
+        model.setWorkDays({Qt::Thursday, Qt::Sunday, Qt::Monday, Qt::Tuesday, Qt::Wednesday});
+        QCOMPARE(model.columnCount(), 5);
+        QCOMPARE(model.firstDay(), QDate(2026, 12, 20));
+        QCOMPARE(model.lastDay(), QDate(2026, 12, 24));
+        model.setWorkDays({});
+        QCOMPARE(model.columnCount(), 5);
+    }
+
+    void showsCustomSpans()
+    {
+        MonthModel model(nullptr);
+        QAbstractItemModelTester tester(&model);
+        model.setMonth(QDate(2026, 12, 23));
+        model.setSpan(MonthModel::Span::Days);
+        model.setCustomDays(4);
+        QCOMPARE(model.columnCount(), 4);
+        QCOMPARE(model.firstDay(), QDate(2026, 12, 23));
+        QCOMPARE(model.lastDay(), QDate(2026, 12, 26));
+        model.setCustomDays(40);
+        QCOMPARE(model.customDays(), MonthModel::maximumDays);
+        QCOMPARE(model.columnCount(), 14);
+        model.setCustomDays(1);
+        QCOMPARE(model.customDays(), MonthModel::minimumDays);
+
+        model.setSpan(MonthModel::Span::Weeks);
+        model.setCustomWeeks(3);
+        QCOMPARE(model.rowCount(), 3);
+        QCOMPARE(model.columnCount(), 7);
+        QCOMPARE(model.firstDay(), QDate(2026, 12, 21));
+        QCOMPARE(model.lastDay(), QDate(2027, 1, 10));
+        // Every day of a custom span is its own, unlike the month grid's neighbours.
+        QVERIFY(model.indexOf(QDate(2027, 1, 4)).data(MonthModel::InMonthRole).toBool());
+        model.setCustomWeeks(9);
+        QCOMPARE(model.customWeeks(), MonthModel::maximumWeeks);
+        QCOMPARE(model.rowCount(), 6);
+    }
 };
 
 QTEST_GUILESS_MAIN(MonthModelTest)

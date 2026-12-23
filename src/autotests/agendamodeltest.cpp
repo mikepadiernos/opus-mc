@@ -77,6 +77,30 @@ private Q_SLOTS:
         QCOMPARE(AgendaModel::groupOf(sunday.addDays(2), sunday), AgendaModel::Later);
     }
 
+    void groupsFollowTheChosenFirstDay()
+    {
+        QCOMPARE(mToday.dayOfWeek(), int(Qt::Monday));
+        // Weeks from Sunday: this week ends on Saturday.
+        QCOMPARE(AgendaModel::groupOf(mToday.addDays(5), mToday, Qt::Sunday), AgendaModel::ThisWeek);
+        QCOMPARE(AgendaModel::groupOf(mToday.addDays(6), mToday, Qt::Sunday), AgendaModel::Later);
+        // Weeks from Tuesday: on Monday the week ends today, so Tuesday is tomorrow and Wednesday later.
+        QCOMPARE(AgendaModel::groupOf(mToday.addDays(1), mToday, Qt::Tuesday), AgendaModel::Tomorrow);
+        QCOMPARE(AgendaModel::groupOf(mToday.addDays(2), mToday, Qt::Tuesday), AgendaModel::Later);
+        // Every first day puts the next seven days in Today to Later in order.
+        for (int day = Qt::Monday; day <= Qt::Sunday; ++day) {
+            AgendaModel::Group previous = AgendaModel::Today;
+            for (int offset = 0; offset < 14; ++offset) {
+                const AgendaModel::Group group = AgendaModel::groupOf(mToday.addDays(offset), mToday, static_cast<Qt::DayOfWeek>(day));
+                QVERIFY(group >= previous);
+                previous = group;
+            }
+            QCOMPARE(previous, AgendaModel::Later);
+        }
+        AgendaModel model(nullptr);
+        model.setFirstDayOfWeek(Qt::Sunday);
+        QCOMPARE(model.firstDayOfWeek(), Qt::Sunday);
+    }
+
     void listsUpcomingOccurrencesByGroup()
     {
         auto calendar = KCalendarCore::MemoryCalendar::Ptr(new KCalendarCore::MemoryCalendar(QTimeZone::systemTimeZone()));

@@ -10,14 +10,16 @@
 #include <QAbstractTableModel>
 #include <QDate>
 #include <QHash>
+#include <QLocale>
 #include <QTimer>
 
 namespace KMail
 {
 /**
- * A month of a calendar as a grid of six weeks (#318), or a single week
- * (#337), starting on the
- * locale's first day of the week. Each day lists its events: all-day ones
+ * A month of a calendar as a grid of six weeks (#318), a single week (#337),
+ * its working days, a chosen number of days, or a chosen number of weeks
+ * (#372). Weeks start on the first day of the week, the locale's unless set.
+ * Each day lists its events: all-day ones
  * first, then by start. Repeating events appear on each day they happen, and
  * events that last several days on each of those days. It follows the
  * calendar's changes.
@@ -44,7 +46,19 @@ public:
         Month,
         /** Its week. */
         Week,
+        /** The working days of its week, in a row. */
+        WorkWeek,
+        /** A number of days in a row, from the chosen day. */
+        Days,
+        /** A number of weeks, from its week. */
+        Weeks,
     };
+
+    /** The shortest and longest custom spans. */
+    static constexpr int minimumDays = 2;
+    static constexpr int maximumDays = 14;
+    static constexpr int minimumWeeks = 2;
+    static constexpr int maximumWeeks = 6;
 
     /** An event as it happens on a day of the grid. */
     struct Occurrence {
@@ -69,6 +83,17 @@ public:
     [[nodiscard]] QDate lastDay() const;
     /** Uses @p today instead of the current date; tests set it. */
     void setToday(QDate today);
+    /** Starts weeks on @p day instead of the locale's first day of the week. */
+    void setFirstDayOfWeek(Qt::DayOfWeek day);
+    [[nodiscard]] Qt::DayOfWeek firstDayOfWeek() const;
+    /** Sets the working days the WorkWeek span shows; by default the locale's. An empty list keeps them. */
+    void setWorkDays(const QList<Qt::DayOfWeek> &days);
+    [[nodiscard]] QList<Qt::DayOfWeek> workDays() const;
+    /** Sets how many days the Days span shows, or weeks the Weeks span shows; clamped to their limits. */
+    void setCustomDays(int days);
+    [[nodiscard]] int customDays() const;
+    void setCustomWeeks(int weeks);
+    [[nodiscard]] int customWeeks() const;
 
     /** Returns the first day of the grid for the month of @p day. */
     [[nodiscard]] static QDate gridStart(QDate day, Qt::DayOfWeek firstDayOfWeek);
@@ -101,12 +126,20 @@ private:
     void calendarIncidenceDeleted(const KCalendarCore::Incidence::Ptr &incidence, const KCalendarCore::Calendar *calendar) override;
 
     KCalendarCore::Calendar::Ptr mCalendar;
-    [[nodiscard]] int weekCount() const;
+    /** Whether the span shows whole weeks under the weekday names. */
+    [[nodiscard]] bool showsWeeks() const;
 
     QDate mMonth;
     QDate mDay;
     Span mSpan = Span::Month;
     QDate mStart;
+    /** The days shown, row by row. */
+    QList<QDate> mDates;
+    int mColumns = 7;
+    Qt::DayOfWeek mFirstDayOfWeek = QLocale().firstDayOfWeek();
+    QList<Qt::DayOfWeek> mWorkDays = QLocale().weekdays();
+    int mCustomDays = 3;
+    int mCustomWeeks = 2;
     QDate mToday;
     QHash<QDate, QList<Entry>> mEntries;
     QTimer mRebuildTimer;
