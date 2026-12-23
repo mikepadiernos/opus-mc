@@ -203,6 +203,27 @@ add_test(NAME statusfilteractionstest COMMAND statusfilteractionstest)
 ecm_mark_as_test(statusfilteractionstest)
 
 add_executable(
+    filtertabbartest
+    filtertabbartest.cpp
+    ../widgets/filtertabbar.cpp
+    ../widgets/filtertabbar.h
+    ../widgets/statusfilteractions.cpp
+    ../widgets/statusfilteractions.h
+)
+target_link_libraries(
+    filtertabbartest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::XmlGui
+    KPim6::AkonadiMime
+    KPim6::MessageList
+)
+add_test(NAME filtertabbartest COMMAND filtertabbartest)
+ecm_mark_as_test(filtertabbartest)
+
+add_executable(
     searchfieldactionstest
     searchfieldactionstest.cpp
     ../widgets/messagelisttoolbarlayout.cpp
