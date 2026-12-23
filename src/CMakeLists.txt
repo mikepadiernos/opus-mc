@@ -532,8 +532,12 @@ if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
     target_sources(
         kmailprivate
         PRIVATE
+            contacts/contacthandoffs.cpp
+            contacts/contacthandoffs.h
             contacts/contactsworkspace.cpp
             contacts/contactsworkspace.h
+            contacts/vcardtransfer.cpp
+            contacts/vcardtransfer.h
     )
 endif()
 if(OPUS_MC_WITH_CALENDAR OR OPUS_MC_WITH_TASKS)
@@ -542,6 +546,8 @@ if(OPUS_MC_WITH_CALENDAR OR OPUS_MC_WITH_TASKS)
         PRIVATE
             calendar/calendarsources.cpp
             calendar/calendarsources.h
+            calendar/eventreminders.cpp
+            calendar/eventreminders.h
     )
     target_link_libraries(kmailprivate PRIVATE KPim6::AkonadiCalendar)
 endif()
@@ -555,8 +561,8 @@ if(OPUS_MC_WITH_CALENDAR)
             calendar/calendarworkspace.h
             calendar/eventeditdialog.cpp
             calendar/eventeditdialog.h
-            calendar/eventreminders.cpp
-            calendar/eventreminders.h
+            calendar/meetinglinks.cpp
+            calendar/meetinglinks.h
             calendar/monthdelegate.cpp
             calendar/monthdelegate.h
             calendar/monthmodel.cpp
@@ -573,6 +579,8 @@ if(OPUS_MC_WITH_TASKS)
             tasks/taskeditdialog.h
             tasks/taskmodel.cpp
             tasks/taskmodel.h
+            tasks/taskquickentry.cpp
+            tasks/taskquickentry.h
             tasks/tasksworkspace.cpp
             tasks/tasksworkspace.h
     )
@@ -581,6 +589,8 @@ if(OPUS_MC_WITH_NOTES)
     target_sources(
         kmailprivate
         PRIVATE
+            notes/notejournal.cpp
+            notes/notejournal.h
             notes/notelinks.cpp
             notes/notelinks.h
             notes/notelistmodel.cpp

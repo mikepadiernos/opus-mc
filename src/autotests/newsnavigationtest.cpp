@@ -92,6 +92,17 @@ private Q_SLOTS:
         QCOMPARE(name(NewsNavigation::nextInTree(&model, local->index(), 1)), u"feed a"_s);
         QCOMPARE(name(NewsNavigation::nextInTree(&model, nextcloud->index(), -1)), u"feed c"_s);
     }
+
+    void findsRowsScrolledPast()
+    {
+        QCOMPARE(NewsNavigation::scrolledPast(0, 3), (QList<int>{0, 1, 2}));
+        QCOMPARE(NewsNavigation::scrolledPast(5, 6), QList<int>{5});
+        QVERIFY(NewsNavigation::scrolledPast(4, 4).isEmpty());
+        // Scrolling back up marks nothing.
+        QVERIFY(NewsNavigation::scrolledPast(6, 2).isEmpty());
+        QVERIFY(NewsNavigation::scrolledPast(-1, 3).isEmpty());
+        QVERIFY(NewsNavigation::scrolledPast(2, -1).isEmpty());
+    }
 };
 
 QTEST_GUILESS_MAIN(NewsNavigationTest)

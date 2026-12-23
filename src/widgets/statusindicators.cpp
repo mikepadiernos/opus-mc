@@ -18,6 +18,7 @@ namespace KMail
 StatusIndicators::StatusIndicators(QWidget *parent)
     : QWidget(parent)
     , mConnection(addButton(connectionName))
+    , mAttention(addButton(attentionName))
     , mPending(addButton(pendingName))
     , mOutbox(addButton(outboxName))
     , mOperations(addButton(operationsName))
@@ -25,10 +26,11 @@ StatusIndicators::StatusIndicators(QWidget *parent)
     setObjectName(u"statusIndicators"_s);
     auto layout = new QHBoxLayout(this);
     layout->setContentsMargins({});
-    for (QToolButton *button : {mConnection, mPending, mOutbox, mOperations}) {
+    for (QToolButton *button : {mConnection, mAttention, mPending, mOutbox, mOperations}) {
         layout->addWidget(button);
     }
 
+    mAttention->setIcon(QIcon::fromTheme(u"data-warning-symbolic"_s));
     mPending->setIcon(QIcon::fromTheme(u"state-sync"_s));
     mPending->setToolTip(i18nc("@info:tooltip",
                                "Changes made on this computer that are waiting to be sent to their accounts. They are sent in order when the "
@@ -42,11 +44,13 @@ StatusIndicators::StatusIndicators(QWidget *parent)
             Q_EMIT goOnlineRequested();
         }
     });
+    connect(mAttention, &QToolButton::clicked, this, &StatusIndicators::accountsRequested);
     connect(mPending, &QToolButton::clicked, this, &StatusIndicators::accountsRequested);
     connect(mOutbox, &QToolButton::clicked, this, &StatusIndicators::outboxRequested);
     connect(mOperations, &QToolButton::clicked, this, &StatusIndicators::operationsRequested);
 
     setConnection(Connection::Online);
+    setAttention(0, {});
     setPendingChanges(0);
     setOutboxCount(0);
     setOperationCounts(0, 0);
@@ -93,6 +97,14 @@ void StatusIndicators::setConnection(Connection connection)
 StatusIndicators::Connection StatusIndicators::connection() const
 {
     return mConnectionState;
+}
+
+void StatusIndicators::setAttention(int accounts, const QString &details)
+{
+    mAttention->setText(i18ncp("@action:button status bar", "1 account needs attention", "%1 accounts need attention", accounts));
+    mAttention->setToolTip(details.isEmpty() ? i18nc("@info:tooltip", "Click to open Accounts.")
+                                             : i18nc("@info:tooltip %1 lists the accounts and their problems", "%1\nClick to open Accounts.", details));
+    mAttention->setVisible(accounts > 0);
 }
 
 void StatusIndicators::setPendingChanges(qint64 count)

@@ -7,6 +7,7 @@
 
 #include <KCalendarCore/Alarm>
 #include <KCalendarCore/Event>
+#include <KCalendarCore/Todo>
 
 #include <QLocale>
 #include <QTest>
@@ -94,6 +95,25 @@ private Q_SLOTS:
         KCalendarCore::Alarm::Ptr atTime = fixed->newAlarm();
         atTime->setTime(QDateTime(QDate(2026, 12, 22), QTime(18, 0), QTimeZone::systemTimeZone()));
         QVERIFY(!EventReminders::offsetOf(fixed).has_value());
+    }
+
+    void remindsOfTasksFromTheirDueDate()
+    {
+        KCalendarCore::Todo::Ptr task(new KCalendarCore::Todo);
+        task->setSummary(u"Report"_s);
+        task->setDtDue(QDate(2026, 12, 24).startOfDay(), true);
+        task->setAllDay(true);
+        EventReminders::setOffset(task, 9 * 60 - 24 * 60);
+        QCOMPARE(task->alarms().size(), 1);
+        QVERIFY(task->alarms().constFirst()->hasEndOffset());
+        QCOMPARE(task->alarms().constFirst()->time().date(), QDate(2026, 12, 23));
+        QCOMPARE(task->alarms().constFirst()->time().time(), QTime(9, 0));
+        QCOMPARE(EventReminders::offsetOf(task).value_or(1), 9 * 60 - 24 * 60);
+        // A reminder from the start of a task is not one the dialog shows.
+        KCalendarCore::Todo::Ptr started(task->clone());
+        started->clearAlarms();
+        started->newAlarm()->setStartOffset(KCalendarCore::Duration(0));
+        QVERIFY(!EventReminders::offsetOf(started).has_value());
     }
 };
 
