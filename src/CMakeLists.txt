@@ -597,6 +597,8 @@ if(OPUS_MC_WITH_NEWS)
             news/newssubscribedialog.h
             news/nextcloudnewsaccountdialog.cpp
             news/nextcloudnewsaccountdialog.h
+            news/newsnavigation.cpp
+            news/newsnavigation.h
             news/newsworkspace.cpp
             news/newsworkspace.h
             news/opml.cpp

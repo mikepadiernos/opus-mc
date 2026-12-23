@@ -11,6 +11,7 @@
 #include "feedcredentials.h"
 #include "newsarticlebrowser.h"
 #include "newsarticlefiltermodel.h"
+#include "newsnavigation.h"
 #include "newspins.h"
 #include "newssources.h"
 #include "newssubscribedialog.h"
@@ -32,12 +33,14 @@
 #include <Akonadi/ItemModifyJob>
 #include <Akonadi/Monitor>
 
+#include <KActionCollection>
 #include <KConfigGroup>
 #include <KDescendantsProxyModel>
 #include <KLocalizedString>
 #include <KMessageBox>
 #include <KMessageWidget>
 #include <KSharedConfig>
+#include <KShortcutsDialog>
 #include <KStandardGuiItem>
 
 #include <QActionGroup>
@@ -59,6 +62,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSaveFile>
+#include <QScrollBar>
 #include <QSpinBox>
 #include <QSplitter>
 #include <QTimer>
@@ -324,6 +328,11 @@ void NewsWorkspace::setupWidgets()
     moreMenu->addSeparator();
     moreMenu->addAction(QIcon::fromTheme(u"document-import-symbolic"_s), i18nc("@action:inmenu", "Import OPML…"), this, &NewsWorkspace::importOpml);
     moreMenu->addAction(QIcon::fromTheme(u"document-export-symbolic"_s), i18nc("@action:inmenu", "Export OPML…"), this, &NewsWorkspace::exportOpml);
+    moreMenu->addSeparator();
+    moreMenu->addAction(QIcon::fromTheme(u"configure-shortcuts-symbolic"_s),
+                        i18nc("@action:inmenu", "Configure Shortcuts…"),
+                        this,
+                        &NewsWorkspace::configureShortcuts);
     moreButton->setMenu(moreMenu);
     actions->addWidget(addButton);
     actions->addStretch(1);
@@ -513,7 +522,132 @@ void NewsWorkspace::setupWidgets()
          }},
     });
 
+    setupActions();
     updateArticleActions();
+}
+
+void NewsWorkspace::setupActions()
+{
+    // The shortcuts work while News has focus, so they never reach Mail or another area.
+    mActions = new KActionCollection(this, u"opus-mc-news"_s);
+    mActions->setComponentDisplayName(i18nc("@title shortcut group", "News"));
+    mActions->setConfigGroup(u"News Shortcuts"_s);
+    const auto add = [this](const QString &name, const QString &text, const QString &icon, const QList<QKeySequence> &keys, auto slot) {
+        QAction *action = mActions->addAction(name);
+        action->setText(text);
+        action->setIcon(QIcon::fromTheme(icon));
+        action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+        mActions->setDefaultShortcuts(action, keys);
+        connect(action, &QAction::triggered, this, slot);
+        addAction(action);
+        return action;
+    };
+    add(u"news_next_article"_s, i18nc("@action", "Next Article"), u"go-down-symbolic"_s, {QKeySequence(Qt::Key_N)}, [this]() {
+        stepArticle(1, false);
+    });
+    add(u"news_previous_article"_s, i18nc("@action", "Previous Article"), u"go-up-symbolic"_s, {QKeySequence(Qt::Key_P)}, [this]() {
+        stepArticle(-1, false);
+    });
+    add(u"news_next_unread_article"_s,
+        i18nc("@action", "Next Unread Article"),
+        u"go-down-search-symbolic"_s,
+        {QKeySequence(Qt::Key_Plus), QKeySequence(Qt::KeypadModifier | Qt::Key_Plus)},
+        [this]() {
+            stepArticle(1, true);
+        });
+    add(u"news_previous_unread_article"_s,
+        i18nc("@action", "Previous Unread Article"),
+        u"go-up-search-symbolic"_s,
+        {QKeySequence(Qt::Key_Minus), QKeySequence(Qt::KeypadModifier | Qt::Key_Minus)},
+        [this]() {
+            stepArticle(-1, true);
+        });
+    add(u"news_next_feed"_s, i18nc("@action", "Next Feed"), u"go-next-symbolic"_s, {QKeySequence(Qt::Key_F)}, [this]() {
+        stepFeed(1);
+    });
+    add(u"news_previous_feed"_s, i18nc("@action", "Previous Feed"), u"go-previous-symbolic"_s, {QKeySequence(Qt::Key_D)}, [this]() {
+        stepFeed(-1);
+    });
+    add(u"news_star"_s, i18nc("@action", "Star"), u"starred-symbolic"_s, {QKeySequence(Qt::Key_S)}, [this]() {
+        if (mStarButton->isEnabled()) {
+            mStarButton->click();
+        }
+    });
+    add(u"news_keep_unread"_s, i18nc("@action", "Keep Unread"), u"mail-mark-unread-symbolic"_s, {QKeySequence(Qt::Key_U)}, [this]() {
+        if (mKeepUnreadButton->isEnabled()) {
+            mKeepUnreadButton->click();
+        }
+    });
+    add(u"news_open_in_browser"_s, i18nc("@action", "Open in Browser"), u"internet-services-symbolic"_s, {QKeySequence(Qt::Key_O)}, [this]() {
+        if (mOpenButton->isEnabled()) {
+            openCurrentInBrowser();
+        }
+    });
+    add(u"news_mark_all_read"_s, i18nc("@action", "Mark All Read"), u"mail-mark-read-symbolic"_s, {QKeySequence(Qt::SHIFT | Qt::Key_A)}, [this]() {
+        if (mMarkAllReadButton->isEnabled()) {
+            markShownRead();
+        }
+    });
+    add(u"news_update"_s, i18nc("@action", "Update Feeds"), u"view-refresh-symbolic"_s, {QKeySequence(Qt::Key_F5)}, [this]() {
+        updateFeeds();
+    });
+    // Space reads on only in the article list and the reader, so it still presses a focused button.
+    QAction *readOnAction = add(u"news_read_on"_s, i18nc("@action", "Read On"), u"go-down-skip-symbolic"_s, {QKeySequence(Qt::Key_Space)}, [this]() {
+        readOn();
+    });
+    removeAction(readOnAction);
+    readOnAction->setShortcutContext(Qt::WidgetShortcut);
+    mArticleList->addAction(readOnAction);
+    mReader->addAction(readOnAction);
+    mActions->readSettings();
+}
+
+KActionCollection *NewsWorkspace::actionCollection() const
+{
+    return mActions;
+}
+
+void NewsWorkspace::stepArticle(int step, bool unreadOnly)
+{
+    const QModelIndex current = mArticleList->currentIndex();
+    const int row = NewsNavigation::nextRow(mArticles, current.isValid() ? current.row() : -1, step, [this, unreadOnly](const QModelIndex &index) {
+        return !unreadOnly || !NewsArticleFilterModel::isRead(mArticles->item(index));
+    });
+    if (row < 0) {
+        return;
+    }
+    const QModelIndex next = mArticles->index(row, 0);
+    mArticleList->setCurrentIndex(next);
+    mArticleList->scrollTo(next);
+}
+
+void NewsWorkspace::stepFeed(int step)
+{
+    const QModelIndex next = NewsNavigation::nextInTree(mFeedTree->model(), mFeedTree->currentIndex(), step, isFeed);
+    if (!next.isValid()) {
+        return;
+    }
+    mFeedTree->setCurrentIndex(next);
+    mFeedTree->scrollTo(next);
+}
+
+void NewsWorkspace::readOn()
+{
+    QScrollBar *bar = mReader->verticalScrollBar();
+    if (mShownItem >= 0 && bar->value() < bar->maximum()) {
+        bar->triggerAction(QAbstractSlider::SliderPageStepAdd);
+        return;
+    }
+    stepArticle(1, true);
+}
+
+void NewsWorkspace::configureShortcuts()
+{
+    auto dialog = new KShortcutsDialog(KShortcutsEditor::AllActions, KShortcutsEditor::LetterShortcutsAllowed, this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->addCollection(mActions, i18nc("@title shortcut group", "News"));
+    // Saves to the collection's group when accepted.
+    dialog->configure(true);
 }
 
 void NewsWorkspace::focusPrimaryColumn()
