@@ -803,6 +803,20 @@ if(OPUS_MC_WITH_TASKS)
     )
     add_test(NAME taskmodeltest COMMAND taskmodeltest)
     ecm_mark_as_test(taskmodeltest)
+
+    add_executable(
+        taskquickentrytest
+        taskquickentrytest.cpp
+        ../tasks/taskquickentry.cpp
+        ../tasks/taskquickentry.h
+    )
+    target_link_libraries(
+        taskquickentrytest
+        Qt::Test
+        Qt::Core
+    )
+    add_test(NAME taskquickentrytest COMMAND taskquickentrytest)
+    ecm_mark_as_test(taskquickentrytest)
 endif()
 
 if(OPUS_MC_WITH_NOTES)

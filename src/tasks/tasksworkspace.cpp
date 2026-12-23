@@ -8,6 +8,7 @@
 #include "calendar/eventreminders.h"
 #include "taskeditdialog.h"
 #include "taskmodel.h"
+#include "taskquickentry.h"
 #include "widgets/columnnavigator.h"
 
 #include <Akonadi/EntityTreeModel>
@@ -220,19 +221,28 @@ void TasksWorkspace::updateEntry()
 {
     const Akonadi::Collection target = targetList();
     mEntry->setEnabled(target.isValid());
-    mEntry->setPlaceholderText(target.isValid() ? i18nc("@info:placeholder %1 is a task list", "Add a task to %1…", target.displayName())
-                                                : i18nc("@info:placeholder", "No task list takes new tasks; add a calendar account first"));
+    mEntry->setPlaceholderText(target.isValid()
+                                   ? i18nc("@info:placeholder %1 is a task list", "Add a task to %1, such as “Call Ada tomorrow !1”…", target.displayName())
+                                   : i18nc("@info:placeholder", "No task list takes new tasks; add a calendar account first"));
+    mEntry->setToolTip(
+        i18nc("@info:tooltip", "End with a due date such as today, tomorrow, friday, next week, or a date, and a priority: !1 high, !2 medium, !3 low."));
 }
 
 void TasksWorkspace::addTask()
 {
-    const QString title = mEntry->text().trimmed();
+    // "Call Ada tomorrow !1": a trailing due date and priority are read out of the title (#351).
+    const TaskQuickEntry::Entry entry = TaskQuickEntry::parse(mEntry->text(), QDate::currentDate());
     const Akonadi::Collection target = targetList();
-    if (title.isEmpty() || !target.isValid()) {
+    if (entry.title.isEmpty() || !target.isValid()) {
         return;
     }
     KCalendarCore::Todo::Ptr todo(new KCalendarCore::Todo);
-    todo->setSummary(title);
+    todo->setSummary(entry.title);
+    if (entry.due.isValid()) {
+        todo->setDtDue(entry.due.startOfDay(), true);
+        todo->setAllDay(true);
+    }
+    todo->setPriority(entry.priority);
     todo->setCreated(QDateTime::currentDateTimeUtc());
     mChanger->createIncidence(todo, target, this);
     mEntry->clear();
