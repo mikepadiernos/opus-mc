@@ -4,6 +4,7 @@
 */
 
 #include "notepreview.h"
+#include "notelinks.h"
 
 #include <QDesktopServices>
 #include <QDir>
@@ -20,8 +21,12 @@ NotePreview::NotePreview(QWidget *parent)
 {
     setOpenLinks(false);
     setOpenExternalLinks(false);
-    connect(this, &QTextBrowser::anchorClicked, this, [](const QUrl &url) {
+    connect(this, &QTextBrowser::anchorClicked, this, [this](const QUrl &url) {
         const QString scheme = url.scheme().toLower();
+        if (const NoteLinks::Link link = NoteLinks::fromUrl(url); !link.target.isEmpty()) {
+            Q_EMIT noteLinkActivated(link.target, link.heading);
+            return;
+        }
         if (scheme == "https"_L1 || scheme == "http"_L1 || scheme == "mailto"_L1) {
             QDesktopServices::openUrl(url);
         }
@@ -36,7 +41,7 @@ void NotePreview::setNote(const QString &markdown, const QString &folder)
     // Keep the reading position while the text changes as it is typed.
     const int position = verticalScrollBar() ? verticalScrollBar()->value() : 0;
     document()->setBaseUrl(folder.isEmpty() ? QUrl() : QUrl::fromLocalFile(folder + u'/'));
-    setMarkdown(markdown);
+    setMarkdown(NoteLinks::toMarkdown(markdown));
     if (verticalScrollBar()) {
         verticalScrollBar()->setValue(position);
     }
