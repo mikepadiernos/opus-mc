@@ -313,6 +313,22 @@ add_test(NAME featureregistrytest COMMAND featureregistrytest)
 ecm_mark_as_test(featureregistrytest)
 
 add_executable(
+    folderrolestest
+    folderrolestest.cpp
+    ../widgets/folderroles.cpp
+    ../widgets/folderroles.h
+)
+target_link_libraries(
+    folderrolestest
+    Qt::Test
+    Qt::Gui
+    KF6::I18n
+    KPim6::AkonadiCore
+)
+add_test(NAME folderrolestest COMMAND folderrolestest)
+ecm_mark_as_test(folderrolestest)
+
+add_executable(
     temporaryattachmentcleanuptest
     temporaryattachmentcleanuptest.cpp
     ../temporaryattachmentcleanup.cpp
