@@ -82,22 +82,26 @@ keeps the hidden workspace, so unsaved edits survive and reappear if the feature
 is turned back on. Workspace factories still run only on first use, so a
 disabled feature creates no widgets, models, or jobs at startup.
 
-| Feature  | Build switch                                | Default           |
-| -------- | ------------------------------------------- | ----------------- |
-| Mail     | Always built                                | Always on         |
-| Contacts | `OPUS_MC_WITH_CONTACTS_WORKSPACE`           | On when available |
-| Calendar | Not implemented                             | On when available |
-| News     | `OPUS_MC_WITH_NEWS` (needs KF6 Syndication) | On when available |
-| Tasks    | Not implemented                             | On when available |
-| Notes    | Not implemented                             | On when available |
+| Feature  | Build switch                      | Default           |
+| -------- | --------------------------------- | ----------------- |
+| Mail     | Always built                      | Always on         |
+| Contacts | `OPUS_MC_WITH_CONTACTS_WORKSPACE` | On when available |
+| Calendar | `OPUS_MC_WITH_CALENDAR`           | On when available |
+| News     | `OPUS_MC_WITH_NEWS`               | On when available |
+| Tasks    | `OPUS_MC_WITH_TASKS`              | On when available |
+| Notes    | `OPUS_MC_WITH_NOTES`              | On when available |
+
+Calendar and Tasks need KPim6 AkonadiCalendar, and News needs KF6
+Syndication; without them, their switch turns off.
 
 Because choices equal to the default are not stored, an area added in a later
 build, or whose service is installed later, starts on without any setting.
 Turning Contacts off hides only the in-window workspace; the inherited **Address
 Book** command and recipient completion stay available because Mail uses them.
 
-News reports its backend: it is unavailable when Akonadi does not list the local
-feed resource type, and it updates as agent types are installed or removed.
+News and Notes report their backends: each is unavailable when Akonadi does not
+list its resource type (the local feed resource or the Markdown notes
+resource), and it updates as agent types are installed or removed.
 Turning a feature off is safe with unsaved work or pending writes, so it is never
 deferred:
 

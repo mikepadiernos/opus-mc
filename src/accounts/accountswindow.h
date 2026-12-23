@@ -12,6 +12,7 @@ class QAction;
 class QLabel;
 class QSortFilterProxyModel;
 class QTreeView;
+class QUrl;
 
 namespace Akonadi
 {
@@ -66,6 +67,11 @@ private:
     void openSettings(const Akonadi::AgentInstance &instance);
     void addOtherAccount();
     void removeCurrentAccount();
+    /** Asks for a Nextcloud News account, then creates the resource and hands the account to it. */
+    void addNextcloudNewsAccount();
+    void editNextcloudNewsAccount(const Akonadi::AgentInstance &instance);
+    /** Calls the resource's configureAccount, retrying while a new resource starts. */
+    void sendNextcloudNewsAccount(const QString &identifier, const QUrl &server, const QString &user, const QString &password, int attempt);
     void updateAccountColor(const QString &identifier);
     /** Reads how many changes each account still has to send, and the conflicts it had. */
     void updatePendingChanges();

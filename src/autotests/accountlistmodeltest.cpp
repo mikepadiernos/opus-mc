@@ -44,6 +44,7 @@ private Q_SLOTS:
         QCOMPARE(AccountListModel::areasFor({u"application/x-vnd.akonadi.calendar.todo"_s}), (QList<Feature>{Feature::Tasks}));
         QCOMPARE(AccountListModel::areasFor({u"application/x-vnd.opus-mc.feed-article"_s}), (QList<Feature>{Feature::News}));
         QCOMPARE(AccountListModel::areasFor({u"text/x-vnd.akonadi.note"_s}), (QList<Feature>{Feature::Notes}));
+        QCOMPARE(AccountListModel::areasFor({u"text/markdown"_s}), (QList<Feature>{Feature::Notes}));
         QVERIFY(AccountListModel::areasFor({u"inode/directory"_s}).isEmpty());
     }
 

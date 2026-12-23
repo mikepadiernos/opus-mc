@@ -967,7 +967,10 @@ are planning estimates, not commitments:
            own color and a show or hide checkbox.
   3. [ ] **Read-only views** (P1, M; [#7]): navigate with clear ownership and
          configurable event detail; overlapping events stay readable.
-     - [ ] Day, week, month, and agenda views first.
+     - [ ] Day, week, month, and agenda views first. The agenda is in the
+           Calendar workspace ([#299]): calendars with show or hide, the next
+           60 days grouped Today, Tomorrow, This Week, and Later, and the
+           chosen event's details; day, week, and month remain.
      - [ ] Multiweek and year views next.
   4. [ ] **Add to Calendar from a message** (P2, S): carried from Plasma
          Impresario; verify the inherited plugin, and open this app's Calendar
@@ -976,10 +979,11 @@ are planning estimates, not commitments:
          events and task summaries without making calendar availability a
          dependency of mail or task use.
      - [ ] Group the agenda in date accordions (Today, Tomorrow, This week,
-           Later), each with its count and first start time.
+           Later), each with its count and first start time. Groups with
+           counts are in the Calendar workspace ([#299]).
      - [ ] Today's events with **Join** and **Open in Calendar**.
-     - [ ] Say when calendar data is unavailable instead of showing an empty
-           schedule.
+     - [x] Say when calendar data is unavailable instead of showing an empty
+           schedule ([#299]).
      - [ ] A one-line footer form; the day follows the system time zone and
            rolls over at midnight.
   6. [ ] **Event editing** (P2, M): create, update, and delete events, showing
@@ -1257,7 +1261,10 @@ are planning estimates, not commitments:
            account's folders, feeds, and articles in Akonadi, downloaded in full
            and then by changes, usable offline, with changes made offline sent
            in order when back online. The app password is in the system
-           keychain. Account setup in the Accounts window ([#57]) follows.
+           keychain.
+     - [x] Account setup in the Accounts window ([#57], [#297]): **Add
+           Account > Nextcloud News Account…** and **Settings…** ask for the
+           server, user, and app password; Login Flow v2 remains.
      - [ ] Move or copy local feeds to a Nextcloud News account, and back (P3).
   8. [ ] **Full text** (P3, M): per feed, fetch the linked page and show its
          main content instead of the feed summary, with remote content still
@@ -1339,13 +1346,21 @@ are planning estimates, not commitments:
          vault. See [Notes](philosophy/design.md#notes).
      - [ ] Choose the vault, or reuse opus-fm's, without moving files, running
            plugins, or changing Obsidian configuration.
-     - [ ] Read and write the vault through an Akonadi resource for Markdown
+     - [x] Read and write the vault through an Akonadi resource for Markdown
            folders, proposed to KDE PIM first, so notes get the local copy,
            change notifications, offline changes, and search.
-     - [ ] Detect changes made by opus-fm or other editors and never overwrite a
-           note silently.
+           `akonadi_opusmc_markdown_notes_resource` ([#305]) serves a folder
+           (by default Notes in the documents folder): subfolders are
+           collections and `.md` files notes; deletions go to the trash.
+           Proposing it to KDE PIM remains.
+     - [x] Detect changes made by opus-fm or other editors and never overwrite a
+           note silently ([#305]): edits on disk are followed, and a note
+           changed both here and on disk keeps both, as a conflict copy.
   3. [ ] **Note capture and Markdown editing** (P1, M; [#29]): create, edit, and
-         delete notes with source, preview, and split modes.
+         delete notes with source, preview, and split modes. The Notes
+         workspace ([#307]) creates, edits (Markdown source, saved by itself),
+         searches, and deletes notes in the folder; preview and split modes
+         remain.
      - [ ] CommonMark with Obsidian-style `[[wiki links]]`, `[[note#heading]]`,
            and `![[embeds]]`.
      - [ ] Images and attachments as vault files, following the remote-content
@@ -1429,12 +1444,15 @@ are planning estimates, not commitments:
   2. [ ] **Task lists and lifecycle** (P1, M; [#28]): in a list view, create,
          edit, complete, reopen, and remove tasks while showing list ownership
          and state. Nextcloud task lists arrive through the DAV resource, as in
-         the [Nextcloud plan](integrations/nextcloud.md).
+         the [Nextcloud plan](integrations/nextcloud.md). The Tasks workspace
+         ([#303]) creates, edits, completes, reopens, and deletes tasks
+         through Akonadi, offline first; the M00 accordion remains.
      - [ ] Use the M00 accordion component: Today, Overdue, and Scheduled as
            pinned views, sources as sections, and task lists or categories as
            rows with their colors.
-     - [ ] Group a list by due date in date accordions, with Completed closed by
-           default.
+     - [x] Group a list by due date in date accordions, with Completed closed by
+           default ([#303]): Overdue, Today, Upcoming, No Due Date, and
+           Completed, with counts.
   3. [ ] **Quick entry and message-to-task** (P2, S; [#33]): provide quick entry
          and an explicit message-to-task action that retains source context.
   4. [ ] **Daily-overview tasks** (P2, S): carried from Plasma Impresario; show
@@ -2231,6 +2249,11 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#288]: https://github.com/mikepadiernos/opus-mc/issues/288
 [#291]: https://github.com/mikepadiernos/opus-mc/issues/291
 [#294]: https://github.com/mikepadiernos/opus-mc/issues/294
+[#297]: https://github.com/mikepadiernos/opus-mc/issues/297
+[#299]: https://github.com/mikepadiernos/opus-mc/issues/299
+[#303]: https://github.com/mikepadiernos/opus-mc/issues/303
+[#305]: https://github.com/mikepadiernos/opus-mc/issues/305
+[#307]: https://github.com/mikepadiernos/opus-mc/issues/307
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45

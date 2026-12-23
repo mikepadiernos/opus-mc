@@ -534,6 +534,49 @@ if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
             contacts/contactsworkspace.h
     )
 endif()
+if(OPUS_MC_WITH_CALENDAR OR OPUS_MC_WITH_TASKS)
+    target_sources(
+        kmailprivate
+        PRIVATE
+            calendar/calendarsources.cpp
+            calendar/calendarsources.h
+    )
+    target_link_libraries(kmailprivate PRIVATE KPim6::AkonadiCalendar)
+endif()
+if(OPUS_MC_WITH_CALENDAR)
+    target_sources(
+        kmailprivate
+        PRIVATE
+            calendar/agendamodel.cpp
+            calendar/agendamodel.h
+            calendar/calendarworkspace.cpp
+            calendar/calendarworkspace.h
+    )
+endif()
+if(OPUS_MC_WITH_TASKS)
+    target_sources(
+        kmailprivate
+        PRIVATE
+            tasks/taskeditdialog.cpp
+            tasks/taskeditdialog.h
+            tasks/taskmodel.cpp
+            tasks/taskmodel.h
+            tasks/tasksworkspace.cpp
+            tasks/tasksworkspace.h
+    )
+endif()
+if(OPUS_MC_WITH_NOTES)
+    target_sources(
+        kmailprivate
+        PRIVATE
+            notes/notelistmodel.cpp
+            notes/notelistmodel.h
+            notes/notesworkspace.cpp
+            notes/notesworkspace.h
+    )
+    # Defined in agents/markdownnotes, which is configured after src.
+    target_link_libraries(kmailprivate PRIVATE opusmcnotecore)
+endif()
 if(OPUS_MC_WITH_NEWS)
     target_sources(
         kmailprivate
@@ -548,13 +591,20 @@ if(OPUS_MC_WITH_NEWS)
             news/newssources.h
             news/newssubscribedialog.cpp
             news/newssubscribedialog.h
+            news/nextcloudnewsaccountdialog.cpp
+            news/nextcloudnewsaccountdialog.h
             news/newsworkspace.cpp
             news/newsworkspace.h
             news/opml.cpp
             news/opml.h
     )
-    # Defined in agents/feedresource, which is configured after src.
-    target_link_libraries(kmailprivate PRIVATE opusmcfeedcore)
+    # Defined in agents/feedresource and agents/nextcloudnews, which are configured after src.
+    target_link_libraries(
+        kmailprivate
+        PRIVATE
+            opusmcfeedcore
+            opusmcnextcloudnews
+    )
 endif()
 
 if(COMPILE_WITH_UNITY_CMAKE_SUPPORT)
