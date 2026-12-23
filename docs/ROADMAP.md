@@ -974,7 +974,8 @@ are planning estimates, not commitments:
            60 days grouped Today, Tomorrow, This Week, and Later, and the
            chosen event's details. The month view ([#318]) shows six weeks
            with each day's events and lists the chosen day's events beside
-           it; day and week remain.
+           it. The week view ([#337]) shows a week as a row of days; an
+           hour-by-hour grid and the day view remain.
      - [ ] Multiweek and year views next.
   4. [ ] **Add to Calendar from a message** (P2, S): carried from Plasma
          Impresario; verify the inherited plugin, and open this app's Calendar
@@ -994,13 +995,19 @@ are planning estimates, not commitments:
          the target calendar, reminders, and save errors.
      - [x] A keyboard-accessible dialog first ([#309]): **New Event…**,
            **Edit…**, and **Delete…** in the Calendar workspace, saved
-           through Akonadi's `IncidenceChanger`, offline first. Changing a
-           single occurrence of a repeating event remains.
+           through Akonadi's `IncidenceChanger`, offline first. One
+           occurrence of a repeating event can be changed or deleted on its
+           own ([#332]).
      - [ ] Inline creation and editing in the grid.
-     - [ ] Reminders, where the backend delivers them.
+     - [ ] Reminders, where the backend delivers them. One reminder per
+           event, before the start or on an all-day event's day, is set in
+           the dialog and shown by KDE's reminder service ([#334]); several
+           reminders and their kinds remain.
   7. [ ] **Recurrence, time zones, and conflicts** (P2, L; [#23]): define the
          behavior before implementation.
-     - [ ] Recurrence rules and exceptions.
+     - [ ] Recurrence rules and exceptions. Exceptions for one occurrence
+           and dates left out of a series came with [#332]; editing the
+           rules themselves remains.
      - [ ] Time zones and daylight-saving transitions.
      - [ ] Conflicts, offline changes, and recovery from unavailable services.
            An event changed here and on the server keeps both versions: the
@@ -2283,6 +2290,9 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#325]: https://github.com/mikepadiernos/opus-mc/issues/325
 [#327]: https://github.com/mikepadiernos/opus-mc/issues/327
 [#329]: https://github.com/mikepadiernos/opus-mc/issues/329
+[#332]: https://github.com/mikepadiernos/opus-mc/issues/332
+[#334]: https://github.com/mikepadiernos/opus-mc/issues/334
+[#337]: https://github.com/mikepadiernos/opus-mc/issues/337
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#318]: https://github.com/mikepadiernos/opus-mc/issues/318

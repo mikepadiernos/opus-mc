@@ -15,7 +15,8 @@
 namespace KMail
 {
 /**
- * A month of a calendar as a grid of six weeks (#318), starting on the
+ * A month of a calendar as a grid of six weeks (#318), or a single week
+ * (#337), starting on the
  * locale's first day of the week. Each day lists its events: all-day ones
  * first, then by start. Repeating events appear on each day they happen, and
  * events that last several days on each of those days. It follows the
@@ -34,7 +35,16 @@ public:
         EventLinesRole,
     };
 
+    /** How many weeks a month grid shows. */
     static constexpr int weeks = 6;
+
+    /** What the grid shows around the chosen day. */
+    enum class Span {
+        /** The six weeks around its month. */
+        Month,
+        /** Its week. */
+        Week,
+    };
 
     /** An event as it happens on a day of the grid. */
     struct Occurrence {
@@ -49,14 +59,21 @@ public:
     explicit MonthModel(const KCalendarCore::Calendar::Ptr &calendar, QObject *parent = nullptr);
     ~MonthModel() override;
 
-    /** Shows the month that contains @p day. */
+    /** Shows the month, or with the Week span the week, that contains @p day. */
     void setMonth(QDate day);
     [[nodiscard]] QDate month() const;
+    void setSpan(Span span);
+    [[nodiscard]] Span span() const;
+    /** The first and last day of the grid. */
+    [[nodiscard]] QDate firstDay() const;
+    [[nodiscard]] QDate lastDay() const;
     /** Uses @p today instead of the current date; tests set it. */
     void setToday(QDate today);
 
     /** Returns the first day of the grid for the month of @p day. */
     [[nodiscard]] static QDate gridStart(QDate day, Qt::DayOfWeek firstDayOfWeek);
+    /** Returns the first day of the week that contains @p day. */
+    [[nodiscard]] static QDate weekStart(QDate day, Qt::DayOfWeek firstDayOfWeek);
 
     /** Returns the events of @p date, in the order the grid lists them. */
     [[nodiscard]] KCalendarCore::Incidence::List eventsOn(QDate date) const;
@@ -84,7 +101,11 @@ private:
     void calendarIncidenceDeleted(const KCalendarCore::Incidence::Ptr &incidence, const KCalendarCore::Calendar *calendar) override;
 
     KCalendarCore::Calendar::Ptr mCalendar;
+    [[nodiscard]] int weekCount() const;
+
     QDate mMonth;
+    QDate mDay;
+    Span mSpan = Span::Month;
     QDate mStart;
     QDate mToday;
     QHash<QDate, QList<Entry>> mEntries;
