@@ -219,6 +219,9 @@ QJsonObject FeedSettings::toJson() const
     if (!filters.isEmpty()) {
         object.insert(u"filters"_s, QJsonArray::fromStringList(filters));
     }
+    if (order != FeedOrder::Default) {
+        object.insert(u"order"_s, order == FeedOrder::NewestFirst ? u"newest"_s : u"oldest"_s);
+    }
     return object;
 }
 
@@ -234,6 +237,8 @@ FeedSettings FeedSettings::fromJson(const QJsonObject &object)
             settings.filters.append(word);
         }
     }
+    const QString order = object.value("order"_L1).toString();
+    settings.order = order == "newest"_L1 ? FeedOrder::NewestFirst : order == "oldest"_L1 ? FeedOrder::OldestFirst : FeedOrder::Default;
     return settings;
 }
 

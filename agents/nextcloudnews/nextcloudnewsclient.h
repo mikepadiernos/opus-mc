@@ -78,6 +78,8 @@ struct Feed {
     qint64 folderId = 0;
     int unreadCount = 0;
     bool pinned = false;
+    /** The feed's own article order: 0 follows the reader's choice, 1 lists the oldest first, 2 the newest first. */
+    int ordering = 0;
     int updateErrorCount = 0;
     QString lastUpdateError;
 };
