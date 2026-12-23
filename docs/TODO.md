@@ -381,13 +381,24 @@ authoritative for fork issue status.
   Flow v2, reports the page to open, and polls every two seconds for up to 20
   minutes; `checkServer` reads the capabilities (version, DAV, Notes, Deck) and
   probes the News API. `nextcloudsignintest` covers the flow, the check, and
-  refusals against an in-process server. Nothing in the window uses it yet.
-- **Remaining work:** The **Nextcloud Account…** entry with the service list,
-  the app password in the wallet, creating the DAV and News resources, adopting
-  an existing News account, and removal that revokes the app password.
-- **Verify:** Once the entry exists, sign in to a real server in the browser,
+  refusals against an in-process server. **Add Account > Nextcloud Account…**
+  in the Accounts window opens `KMail::NextcloudAccountDialog`, which lists the
+  services; `nextcloudaccountdialogtest` covers it. The window then stores the
+  app password in the system keychain under the DAV resource's keys, creates and
+  configures one DAV resource over D-Bus, and creates a News resource or hands
+  the password to the one for the same server and user. The packaged runtime
+  allows the DAV resource. On 2026-12-23 a read-only check against Nextcloud
+  34.0.7 found the `dav`, `notes`, and `deck` capabilities the parser reads, the
+  News API answering, and `/remote.php/dav` resolving the user's principal, as
+  the DAV resource expects.
+- **Remaining work:** Removal that revokes the app password, KDE Online
+  Accounts entries, and a Deck and a Notes resource.
+- **Verify:** In a Plasma session, sign in to a real server in the browser,
   confirm the app password appears under Personal settings › Security as
-  "Opus MC", and the service list matches the server's apps.
+  "Opus MC", and the service list matches the server's apps. Add the account
+  and confirm one "Nextcloud (user on host)" account syncs calendars, task
+  lists, and address books with no password prompt, and that an existing News
+  account for the same user is reused, not duplicated.
 
 ### Verify the Accounts window
 
@@ -593,16 +604,14 @@ authoritative for fork issue status.
   7 and the [Nextcloud plan](integrations/nextcloud.md) describe the proposed
   integration.
 - **Remaining work:** News sync is implemented in Opus MC's own resource
-  (#189) and is set up with **Add Account > Nextcloud News Account…** in the
-  Accounts window (#297); it still needs its opt-in live check against a real
-  server and a Plasma session check of the dialog. Calendar, tasks, and contacts
-  are planned through the Akonadi DAV resource; notes need a new Akonadi
-  resource. Akonadi remains the only local store.
-- **Prerequisites:** The DAV resource is excluded from the desktop-session
-  runtime (see [caveats](CAVEATS.md#side-by-side-installation)); enable and
-  verify it first. The local services in
+  (#189). **Add Account > Nextcloud Account…** in the Accounts window (#374)
+  sets up News and a DAV account for calendars, tasks, and contacts; both need
+  a Plasma session check. Notes need a new Akonadi resource. Akonadi remains the
+  only local store.
+- **Prerequisites:** The local services in
   [#43](https://github.com/mikepadiernos/opus-mc/issues/43) and the M00 Accounts
-  window.
+  window. The desktop-session runtime now allows the DAV resource; verify it
+  there (see [caveats](CAVEATS.md#side-by-side-installation)).
 - **Resume:** Open an issue, then add a disposable Nextcloud test server with
   Calendar, Contacts, Tasks, Notes, and News to the
   [local services](testing/local-services.md), using synthetic accounts and

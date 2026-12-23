@@ -56,15 +56,22 @@ and notes editing to the suite's PIM client. Opus MC is that client:
 
 ## Accounts and addresses
 
-**Current state:** the Accounts window offers a separate entry per service, such
-as **Nextcloud News Account…**, and nothing else for Nextcloud. One **Nextcloud
-Account…** entry replaces these per-service entries
+**Current state:** **Add Account > Nextcloud Account…** in the Accounts window
+replaces the per-service **Nextcloud News Account…** entry
 ([#374](https://github.com/mikepadiernos/opus-mc/issues/374)). Adding an account
-stays the user's choice, as the integration is off by default. The sign-in it
-will use is built but not offered yet: `KMail::NextcloudSignIn` runs Login Flow
-v2 to an app password, refuses addresses without https except on this
-computer, and checks the server's version and services from its capabilities,
-probing News, which publishes none.
+stays the user's choice, as the integration is off by default.
+`KMail::NextcloudSignIn` runs Login Flow v2 to an app password, refuses
+addresses without https except on this computer, and checks the server's
+version and services from its capabilities, probing News, which publishes none.
+The dialog lists Calendar and Tasks, Contacts, News, Notes, and Deck; the ones
+Opus MC can sync start selected, and the others say why they cannot be chosen.
+For calendars, tasks, and contacts the window writes the app password to the
+system keychain under the keys KDE's DAV resource reads (`url,CalDav,user` and
+`url,CardDav,user`), creates one DAV resource, and sets its name, user, and
+`/remote.php/dav` addresses over D-Bus, keeping every event offline. For News it
+creates the News resource, or hands the new app password to the one that
+already syncs the same server and user. Removal with revoke, KDE Online
+Accounts, and the second address remain.
 
 1. **Add an account** in the M00 Global Accounts window: enter the server
    address, then sign in through Nextcloud

@@ -416,8 +416,20 @@ at once, **Work Offline** or **Work Online** stops or resumes its syncing while
 its changes wait on this computer, **Settings…** (or a double-click) opens its
 settings, **Color** sets its account color, and **Remove…** removes it after
 asking; the server is not changed. **Add Account** starts the mail account
-wizard or adds another kind of account. The window stays open beside the main
-window and follows changes as they happen.
+wizard, adds a Nextcloud account, or adds another kind of account. The window
+stays open beside the main window and follows changes as they happen.
+
+**Add Account > Nextcloud Account…** signs in to your Nextcloud once for every
+service. Enter the server address and choose **Sign In in Browser…**; grant
+access on the page that opens. The window then lists what the server offers,
+all selected: **Calendar and Tasks**, **Contacts**, and **News**. Untick any
+you do not want, then choose **Add Account**. Calendars, task lists, and
+address books become one account that keeps every event offline, and News
+becomes its own account; a News account you already have for the same user and
+server is kept and takes the new sign-in. The password Nextcloud creates for
+Opus MC is kept in the system keychain. **Notes** and **Deck** are listed but
+cannot be chosen yet. Nothing is downloaded until you add the account (see
+[Nextcloud](../integrations/nextcloud.md)).
 **Activities** opens Mail Operations: syncing, sending, and filtering jobs,
 newest first, with their account, progress, and outcome. A failed job keeps its
 error until you choose **Dismiss**, also after a restart; **Retry** syncs the
@@ -613,12 +625,11 @@ version. See the [Notes workspace](../../src/notes/notesworkspace.cpp).
 **News** reads RSS and Atom feeds. It needs no server: feeds are downloaded to
 this computer, and every article stays readable offline. A Nextcloud News
 account can be another source: in **Application > Accounts…**, choose **Add
-Account > Nextcloud News Account…** and enter the server address, your user
-name, and an app password created in Nextcloud under Personal settings ›
-Security. The password is kept in the system keychain, and the account's feeds
+Account > Nextcloud Account…**, sign in in the browser, and keep **News**
+selected. The password is kept in the system keychain, and the account's feeds
 and articles stay readable offline after the first sync. **Settings…** on the
-account changes the address or user; leave the password empty to keep it (see
-[Nextcloud](../integrations/nextcloud.md)).
+account changes the address, user, or app password; leave the password empty to
+keep it (see [Nextcloud](../integrations/nextcloud.md)).
 
 - **Subscribe:** **Add Feed…** takes the address of a feed, or of a web page
   that links to feeds, and finds them. Choose a name and a folder. For a feed

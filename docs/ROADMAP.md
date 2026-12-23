@@ -1311,9 +1311,9 @@ are planning estimates, not commitments:
            and then by changes, usable offline, with changes made offline sent
            in order when back online. The app password is in the system
            keychain.
-     - [x] Account setup in the Accounts window ([#57], [#297]): **Add
-           Account > Nextcloud News Account…** and **Settings…** ask for the
-           server, user, and app password; Login Flow v2 remains.
+     - [x] Account setup in the Accounts window ([#57], [#297], [#374]):
+           **Add Account > Nextcloud Account…** signs in with Login Flow v2,
+           and **Settings…** asks for the server, user, and app password.
      - [ ] Move or copy local feeds to a Nextcloud News account, and back (P3).
   8. [ ] **Full text** (P3, M): per feed, fetch the linked page and show its
          main content instead of the feed summary, with remote content still
@@ -2020,15 +2020,22 @@ are planning estimates, not commitments:
            app password in the KDE wallet, KDE Online Accounts entries after
            opt-in, a capability and app-version check, every available service
            selected for the user to confirm, and removal that offers to revoke
-           the app password. The sign-in and server check are built
-           ([#374]): Login Flow v2 returns an app password, and the
-           capabilities and a News probe say which of Calendar, Tasks,
-           Contacts, News, Notes, and Deck the server offers. The account
-           entry, the service list, and the wallet remain.
-     - [ ] Adopt an existing Nextcloud News account ([#297]) into the Nextcloud
-           account for the same server and user, keeping its local copy.
+           the app password. Built ([#374]): **Add Account > Nextcloud
+           Account…** signs in with Login Flow v2, checks the capabilities and
+           probes News, and lists Calendar and Tasks, Contacts, News, Notes,
+           and Deck, the ones it can sync selected. The app password goes to
+           the system keychain. KDE Online Accounts and removal with revoke
+           remain.
+     - [x] Adopt an existing Nextcloud News account ([#297]) into the Nextcloud
+           account for the same server and user, keeping its local copy: the
+           account with the same `ServerUrl` and `UserName` takes the new app
+           password instead of a second account being created ([#374]).
      - [ ] Calendars and task lists through the Akonadi DAV resource's Nextcloud
-           profile, shown in the M02 and M06 workspaces with their source.
+           profile, shown in the M02 and M06 workspaces with their source. The
+           account is created ([#374]): one DAV resource named "Nextcloud (user
+           on host)" with the CalDAV and CardDAV addresses under
+           `/remote.php/dav`, keeping every event offline. The packaged runtime
+           now allows the DAV resource; a Plasma session check remains.
      - [ ] Address books through the same resource, feeding M03, recipient
            completion, and the message Contacts panel.
      - [ ] Mail support: Nextcloud contacts for completion, CalDAV scheduling
