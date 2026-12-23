@@ -6,6 +6,7 @@
 #include "notesworkspace.h"
 #include "features/featureregistry.h"
 #include "notefiles.h"
+#include "notejournal.h"
 #include "notelinks.h"
 #include "notelistmodel.h"
 #include "notepreview.h"
@@ -209,7 +210,14 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     noteLayout->setContentsMargins({});
     noteLayout->addWidget(mSearch);
     noteLayout->addWidget(mNoteView, 1);
-    noteLayout->addWidget(mNewButton);
+    mTodayButton = new QPushButton(QIcon::fromTheme(u"view-calendar-day-symbolic"_s), i18nc("@action:button today's journal note", "Today"), this);
+    mTodayButton->setObjectName(u"noteToday"_s);
+    mTodayButton->setToolTip(i18nc("@info:tooltip", "Open today's journal note, or start it"));
+    connect(mTodayButton, &QPushButton::clicked, this, &NotesWorkspace::openToday);
+    auto newRow = new QHBoxLayout;
+    newRow->addWidget(mNewButton, 1);
+    newRow->addWidget(mTodayButton);
+    noteLayout->addLayout(newRow);
 
     auto editorColumn = new QWidget(this);
     auto editorLayout = new QVBoxLayout(editorColumn);
@@ -712,6 +720,39 @@ void NotesWorkspace::openLink(const QString &target)
     // Listed in its folder, so it opens once created.
     showFolderNotes();
     createNote(QByteArray("# ") + name.toUtf8() + "\n\n");
+}
+
+void NotesWorkspace::openToday()
+{
+    const QDate today = QDate::currentDate();
+    NoteLinks::Link link;
+    link.target = NoteJournal::name(today);
+    for (int row = 0, rows = mAllNotes->rowCount(); row < rows; ++row) {
+        const auto item = mAllNotes->index(row, 0).data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
+        if (item.isValid() && item.mimeType() == QLatin1StringView(OpusMC::Notes::noteMimeType)
+            && NoteLinks::refersTo(link, item.remoteId(), OpusMC::Notes::titleOf(item.hasPayload() ? item.payloadData() : QByteArray(), item.remoteId()))) {
+            openNote(item.id());
+            return;
+        }
+    }
+    // A new day's note goes into the Journal folder when there is one.
+    const QAbstractItemModel *folders = mFolderView->model();
+    if (folders->rowCount() == 0) {
+        showError(i18nc("@info", "The notes folder is still loading. Try again in a moment."));
+        return;
+    }
+    const QModelIndex root = folders->index(0, 0);
+    QModelIndex target = root;
+    for (int row = 0, rows = folders->rowCount(root); row < rows; ++row) {
+        const QModelIndex folder = folders->index(row, 0, root);
+        if (NoteJournal::isJournalFolder(folder.data(Qt::DisplayRole).toString())) {
+            target = folder;
+            break;
+        }
+    }
+    mFolderView->setCurrentIndex(target);
+    showFolderNotes();
+    createNote(NoteJournal::text(today));
 }
 
 void NotesWorkspace::showTag(const QString &tag)
