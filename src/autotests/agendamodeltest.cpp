@@ -37,8 +37,8 @@ private:
     {
         auto event = KCalendarCore::Event::Ptr(new KCalendarCore::Event);
         event->setSummary(summary);
-        event->setDtStart(QDateTime(first, QTime()));
-        event->setDtEnd(QDateTime(last, QTime()));
+        event->setDtStart(first.startOfDay());
+        event->setDtEnd(last.startOfDay());
         event->setAllDay(true);
         return event;
     }
@@ -102,7 +102,7 @@ private Q_SLOTS:
 
         QCOMPARE(model.rowCount(), 4);
         QCOMPARE(model.item(0)->data(AgendaModel::GroupRole).toInt(), int(AgendaModel::Today));
-        QCOMPARE(titles(model, 0), (QStringList{u"Trip"_s, u"Holiday"_s, u"Standup"_s}));
+        QVERIFY2(titles(model, 0) == (QStringList{u"Trip"_s, u"Holiday"_s, u"Standup"_s}), qPrintable(titles(model, 0).join(u", "_s)));
         QCOMPARE(titles(model, 1), (QStringList{u"Standup"_s, u"Lunch"_s}));
         QCOMPARE(titles(model, 2), (QStringList{u"Standup"_s, u"Review"_s}));
         QCOMPARE(titles(model, 3), QStringList{u"Planning"_s});
