@@ -1222,8 +1222,8 @@ are planning estimates, not commitments:
            Mark read on open came with [#168]. Keyboard navigation
            ([#323]): next and previous article, unread article, and feed,
            Read On with Space, and the article actions, changed with
-           **Configure Shortcuts…**; marking read on scrolling past
-           remains.
+           **Configure Shortcuts…**. **Mark Read When Scrolled Past**
+           ([#341]) is in the View menu.
      - [x] First slice ([#168]): `KMail::NewsWorkspace` behind the
            `OPUS_MC_WITH_NEWS` build switch and the News feature flag (on once
            the feed resource is installed, since [#180]). All Unread, Starred,
@@ -2283,6 +2283,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#325]: https://github.com/mikepadiernos/opus-mc/issues/325
 [#327]: https://github.com/mikepadiernos/opus-mc/issues/327
 [#329]: https://github.com/mikepadiernos/opus-mc/issues/329
+[#341]: https://github.com/mikepadiernos/opus-mc/issues/341
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#318]: https://github.com/mikepadiernos/opus-mc/issues/318
