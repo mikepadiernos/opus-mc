@@ -182,14 +182,31 @@ authoritative for fork issue status.
   from startup, so jobs that ran before the window opened are listed. Retry,
   Sign In…, Review Rule…, Dismiss, Clear Finished, and Details… act on them.
   `operationlogtest` covers the list, failures, and the available actions.
-- **Remaining work:** The M07 status bar button; persisting unresolved
-  failures across restarts; per-account progress below the job level; and the
-  outbox states of M01 item 5.
+- **Remaining work:** Persisting unresolved failures across restarts;
+  per-account progress below the job level; and the outbox states of M01
+  item 5.
 - **Verify:** In a Plasma session, sync an IMAP account and confirm the job
   shows progress and then Done. Change its password to a wrong one, sync again,
   and confirm the job fails with the server's message, **Activities** reads
   "1 failed", **Sign In…** opens the account's settings, and **Retry** after
   fixing it succeeds. Send a message and confirm the send job is listed.
+
+### Verify the status bar items
+
+- **Tracking:** [#320](https://github.com/mikepadiernos/opus-mc/issues/320).
+- **Current implementation:** `KMail::StatusIndicators` holds the items;
+  `KMMainWin::setupStatusIndicators` feeds them from the network state, the
+  resources' change journals (every 5 s), the outbox's Akonadi statistics,
+  and `KMail::OperationLog`. `statusindicatorstest` covers when each item
+  shows and what it sends.
+- **Remaining work:** Sign In and background-account alerts; per-account sync
+  progress and the last successful sync; pending keys of a multi-key sequence.
+- **Verify:** In a Plasma session, choose **Work Offline** and confirm
+  **Offline** appears; edit an event in a DAV calendar and confirm "1 change to
+  sync" appears and opens Accounts. Write a message, send it, and confirm "1
+  message to send" appears and opens the outbox. Click **Offline**, confirm
+  the app goes online, the message is sent, and both items disappear. Unplug
+  the network and confirm **No network** appears.
 
 ### Verify the Calendar workspace
 
@@ -201,8 +218,11 @@ authoritative for fork issue status.
   `agendamodeltest` covers grouping, recurrences, all-day and ongoing events,
   the range, and changes. `KMail::EventEditDialog` creates and edits events,
   saved with Akonadi's `IncidenceChanger` (#309); `eventeditdialogtest` covers
-  it.
-- **Remaining work:** Day, week, and month grids; the M00 accordion for
+  it. `KMail::MonthModel` lays out six weeks for the month view (#318), drawn
+  by `KMail::MonthDelegate`; the chosen view is kept in
+  `[CalendarWorkspace] View`. `monthmodeltest` covers the grid, the first day
+  of the week, recurrences, events across days, and changes.
+- **Remaining work:** Day and week grids; the M00 accordion for
   sources; single occurrences of repeating events, invitations, and reminders.
 - **Verify:** In a Plasma session with a local calendar and a DAV account,
   choose **Calendar** and confirm both calendars are listed and checked,
@@ -210,7 +230,11 @@ authoritative for fork issue status.
   appears once per day, and the details show the calendar's name. Add, edit,
   and delete an event in the DAV calendar and confirm each change reaches the
   server. Go offline, add an event, restart, reconnect, and confirm it is
-  sent; confirm the agenda still shows everything offline.
+  sent; confirm the agenda still shows everything offline. Choose **Month**,
+  confirm the grid starts on your first day of the week, a daily event shows
+  on each day, a day with many events shows "+N more", and choosing a day
+  lists its events beside the grid. Press Enter on a day and confirm the new
+  event starts there at 09:00. Restart and confirm **Month** is still chosen.
 
 ### Verify the Tasks workspace
 

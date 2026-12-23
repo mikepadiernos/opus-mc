@@ -7,6 +7,8 @@
 #include "agendamodel.h"
 #include "calendarsources.h"
 #include "eventeditdialog.h"
+#include "monthdelegate.h"
+#include "monthmodel.h"
 #include "widgets/columnnavigator.h"
 
 #include <Akonadi/CalendarUtils>
@@ -15,23 +17,30 @@
 #include <Akonadi/IncidenceChanger>
 
 #include <KCalendarCore/Event>
+#include <KConfigGroup>
 #include <KLocalizedString>
 #include <KMessageBox>
 #include <KMessageWidget>
+#include <KSharedConfig>
 #include <KStandardGuiItem>
 
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QItemSelectionModel>
+#include <QKeyEvent>
 #include <QLabel>
+#include <QListWidget>
 #include <QLocale>
 #include <QPointer>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QSplitter>
 #include <QStackedWidget>
+#include <QTableView>
 #include <QTextBrowser>
 #include <QTextDocumentFragment>
 #include <QTimeZone>
+#include <QToolButton>
 #include <QTreeView>
 #include <QVBoxLayout>
 
@@ -43,6 +52,16 @@ namespace KMail
 {
 namespace
 {
+constexpr auto configGroupName = "CalendarWorkspace"_L1;
+constexpr auto viewKey = "View";
+
+enum DayListRole {
+    IncidenceRole = Qt::UserRole + 1,
+    StartRole,
+    EndRole,
+    AllDayRole,
+};
+
 QString dateTimeText(const QDateTime &time, bool allDay)
 {
     return allDay ? QLocale().toString(time.date(), QLocale::LongFormat)
@@ -57,6 +76,14 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     , mAgendaView(new QTreeView(this))
     , mAgendaStack(new QStackedWidget(this))
     , mEmptyLabel(new QLabel(this))
+    , mViewStack(new QStackedWidget(this))
+    , mMonthPage(new QWidget(this))
+    , mMonthView(new QTableView(mMonthPage))
+    , mMonthLabel(new QLabel(mMonthPage))
+    , mAgendaButton(new QToolButton(this))
+    , mMonthButton(new QToolButton(this))
+    , mDayLabel(new QLabel(this))
+    , mDayList(new QListWidget(this))
     , mDetails(new QTextBrowser(this))
     , mChanger(new Akonadi::IncidenceChanger(this))
     , mNewButton(new QPushButton(QIcon::fromTheme(u"appointment-new-symbolic"_s), i18nc("@action:button", "New Event…"), this))
@@ -85,7 +112,105 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     connect(mAgenda, &QAbstractItemModel::modelReset, this, &CalendarWorkspace::updateEmptyState);
     connect(mAgenda, &QAbstractItemModel::rowsInserted, this, &CalendarWorkspace::updateEmptyState);
     connect(mAgenda, &QAbstractItemModel::rowsRemoved, this, &CalendarWorkspace::updateEmptyState);
-    connect(mAgendaView->selectionModel(), &QItemSelectionModel::currentChanged, this, &CalendarWorkspace::showOccurrence);
+    connect(mAgendaView->selectionModel(), &QItemSelectionModel::currentChanged, this, [this](const QModelIndex &index) {
+        if (mView == View::Agenda) {
+            showOccurrence(index);
+        }
+    });
+
+    mMonth = new MonthModel(mCalendar, this);
+    mMonthView->setObjectName(u"monthView"_s);
+    mMonthView->setAccessibleName(i18nc("@info:whatsthis", "Month"));
+    mMonthView->setModel(mMonth);
+    mMonthView->setItemDelegate(new MonthDelegate(mMonthView));
+    mMonthView->setSelectionMode(QAbstractItemView::SingleSelection);
+    mMonthView->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    mMonthView->setWordWrap(false);
+    mMonthView->verticalHeader()->setVisible(false);
+    mMonthView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    mMonthView->verticalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    mMonthView->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    mMonthView->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    mMonthView->installEventFilter(this);
+    connect(mMonthView->selectionModel(), &QItemSelectionModel::currentChanged, this, [this](const QModelIndex &index) {
+        if (index.isValid()) {
+            showDay(index.data(MonthModel::DateRole).toDate());
+        }
+    });
+    // The grid is rebuilt when the calendar changes; the chosen day stays chosen.
+    connect(mMonth, &QAbstractItemModel::modelReset, this, [this]() {
+        mMonthView->setCurrentIndex(mMonth->indexOf(mChosenDay));
+        showDay(mChosenDay);
+    });
+    connect(mMonthView, &QTableView::doubleClicked, this, [this](const QModelIndex &index) {
+        if (index.isValid()) {
+            newEventOn(index.data(MonthModel::DateRole).toDate());
+        }
+    });
+    mMonthLabel->setObjectName(u"monthLabel"_s);
+    QFont monthFont = mMonthLabel->font();
+    monthFont.setBold(true);
+    mMonthLabel->setFont(monthFont);
+    auto previousButton = new QToolButton(mMonthPage);
+    previousButton->setObjectName(u"monthPrevious"_s);
+    previousButton->setIcon(QIcon::fromTheme(u"go-previous-symbolic"_s));
+    previousButton->setText(i18nc("@action:button", "Previous Month"));
+    previousButton->setToolTip(previousButton->text());
+    connect(previousButton, &QToolButton::clicked, this, [this]() {
+        showMonth(mChosenDay.addMonths(-1));
+    });
+    auto todayButton = new QPushButton(i18nc("@action:button go to the current day", "Today"), mMonthPage);
+    todayButton->setObjectName(u"monthToday"_s);
+    connect(todayButton, &QPushButton::clicked, this, [this]() {
+        mMonth->setToday(QDate::currentDate());
+        showMonth(QDate::currentDate());
+    });
+    auto nextButton = new QToolButton(mMonthPage);
+    nextButton->setObjectName(u"monthNext"_s);
+    nextButton->setIcon(QIcon::fromTheme(u"go-next-symbolic"_s));
+    nextButton->setText(i18nc("@action:button", "Next Month"));
+    nextButton->setToolTip(nextButton->text());
+    connect(nextButton, &QToolButton::clicked, this, [this]() {
+        showMonth(mChosenDay.addMonths(1));
+    });
+    auto monthNavigation = new QHBoxLayout;
+    monthNavigation->addWidget(previousButton);
+    monthNavigation->addWidget(todayButton);
+    monthNavigation->addWidget(nextButton);
+    monthNavigation->addWidget(mMonthLabel, 1);
+    auto monthLayout = new QVBoxLayout(mMonthPage);
+    monthLayout->setContentsMargins({});
+    monthLayout->addLayout(monthNavigation);
+    monthLayout->addWidget(mMonthView, 1);
+
+    mDayLabel->setObjectName(u"dayLabel"_s);
+    mDayList->setObjectName(u"dayEvents"_s);
+    mDayList->setAccessibleName(i18nc("@info:whatsthis", "Events of the chosen day"));
+    mDayLabel->setBuddy(mDayList);
+    connect(mDayList, &QListWidget::currentRowChanged, this, &CalendarWorkspace::showDayOccurrence);
+    connect(mDayList, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem *item) {
+        if (item && item->data(IncidenceRole).value<KCalendarCore::Incidence::Ptr>()) {
+            editEvent();
+        }
+    });
+
+    mAgendaButton->setObjectName(u"viewAgenda"_s);
+    mAgendaButton->setIcon(QIcon::fromTheme(u"view-calendar-agenda"_s));
+    mAgendaButton->setText(i18nc("@action:button calendar view", "Agenda"));
+    mMonthButton->setObjectName(u"viewMonth"_s);
+    mMonthButton->setIcon(QIcon::fromTheme(u"view-calendar-month"_s));
+    mMonthButton->setText(i18nc("@action:button calendar view", "Month"));
+    for (QToolButton *button : {mAgendaButton, mMonthButton}) {
+        button->setCheckable(true);
+        button->setAutoExclusive(true);
+        button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    }
+    connect(mAgendaButton, &QToolButton::clicked, this, [this]() {
+        setView(View::Agenda);
+    });
+    connect(mMonthButton, &QToolButton::clicked, this, [this]() {
+        setView(View::Month);
+    });
 
     mEmptyLabel->setObjectName(u"agendaEmpty"_s);
     mEmptyLabel->setWordWrap(true);
@@ -138,15 +263,24 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     mEditButton->setEnabled(false);
     mDeleteButton->setEnabled(false);
 
+    mViewStack->addWidget(mAgendaStack);
+    mViewStack->addWidget(mMonthPage);
+    auto viewRow = new QHBoxLayout;
+    viewRow->addWidget(mAgendaButton);
+    viewRow->addWidget(mMonthButton);
+    viewRow->addStretch(1);
     auto agendaColumn = new QWidget(this);
     auto agendaLayout = new QVBoxLayout(agendaColumn);
     agendaLayout->setContentsMargins({});
-    agendaLayout->addWidget(mAgendaStack, 1);
+    agendaLayout->addLayout(viewRow);
+    agendaLayout->addWidget(mViewStack, 1);
     agendaLayout->addWidget(mNewButton);
     auto detailColumn = new QWidget(this);
     auto detailLayout = new QVBoxLayout(detailColumn);
     detailLayout->setContentsMargins({});
-    detailLayout->addWidget(mDetails, 1);
+    detailLayout->addWidget(mDayLabel);
+    detailLayout->addWidget(mDayList, 1);
+    detailLayout->addWidget(mDetails, 2);
     auto buttonRow = new QHBoxLayout;
     buttonRow->addWidget(mEditButton);
     buttonRow->addWidget(mDeleteButton);
@@ -171,41 +305,154 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     layout->addWidget(mMessage);
     layout->addWidget(splitter, 1);
 
-    // Calendars > agenda > details, for Left and Right (roadmap M00 item 7).
+    // Calendars > agenda or month > the day's events and details, for Left and Right (roadmap M00 item 7).
     auto navigator = new ColumnNavigator(this);
     navigator->setColumns({
         {mCalendarView, {}},
         {agendaColumn,
          [this]() {
-             mAgendaStack->currentWidget()->setFocus(Qt::OtherFocusReason);
+             if (mView == View::Month) {
+                 mMonthView->setFocus(Qt::OtherFocusReason);
+             } else {
+                 mAgendaStack->currentWidget()->setFocus(Qt::OtherFocusReason);
+             }
          }},
         {detailColumn,
          [this]() {
-             mDetails->setFocus(Qt::OtherFocusReason);
+             if (mView == View::Month) {
+                 mDayList->setFocus(Qt::OtherFocusReason);
+             } else {
+                 mDetails->setFocus(Qt::OtherFocusReason);
+             }
          }},
     });
 
     // Calendars arrive as the local copy loads; until then the agenda may be empty.
     connect(mCalendar.data(), &Akonadi::ETMCalendar::collectionsAdded, this, &CalendarWorkspace::updateEmptyState);
     updateEmptyState();
+
+    showMonth(QDate::currentDate());
+    const QString view = KSharedConfig::openConfig()->group(configGroupName).readEntry(viewKey, u"agenda"_s);
+    setView(view == "month"_L1 ? View::Month : View::Agenda);
 }
 
 CalendarWorkspace::~CalendarWorkspace() = default;
+
+bool CalendarWorkspace::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == mMonthView && event->type() == QEvent::KeyPress) {
+        switch (static_cast<QKeyEvent *>(event)->key()) {
+        case Qt::Key_Return:
+        case Qt::Key_Enter:
+            newEventOn(mChosenDay);
+            return true;
+        case Qt::Key_PageUp:
+            showMonth(mChosenDay.addMonths(-1));
+            return true;
+        case Qt::Key_PageDown:
+            showMonth(mChosenDay.addMonths(1));
+            return true;
+        default:
+            break;
+        }
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
+void CalendarWorkspace::setView(View view)
+{
+    mView = view;
+    const bool month = view == View::Month;
+    mAgendaButton->setChecked(!month);
+    mMonthButton->setChecked(month);
+    mViewStack->setCurrentWidget(month ? mMonthPage : static_cast<QWidget *>(mAgendaStack));
+    mDayLabel->setVisible(month);
+    mDayList->setVisible(month);
+    if (month) {
+        showDayOccurrence(mDayList->currentRow());
+    } else {
+        showOccurrence(mAgendaView->currentIndex());
+    }
+    KConfigGroup group = KSharedConfig::openConfig()->group(configGroupName);
+    group.writeEntry(viewKey, month ? u"month"_s : u"agenda"_s);
+}
+
+void CalendarWorkspace::showMonth(QDate day)
+{
+    mChosenDay = day;
+    // Rebuilding the grid chooses mChosenDay again; see the modelReset connection.
+    mMonth->setMonth(day);
+    mMonthLabel->setText(i18nc("@title month and year", "%1 %2", QLocale().standaloneMonthName(day.month()), QString::number(day.year())));
+}
+
+void CalendarWorkspace::showDay(QDate day)
+{
+    mChosenDay = day;
+    mDayLabel->setText(QLocale().toString(day, QLocale::LongFormat));
+    // Keeps the chosen event chosen when the list is filled again.
+    QString keptUid;
+    QDateTime keptStart;
+    if (const QListWidgetItem *current = mDayList->currentItem()) {
+        if (const auto incidence = current->data(IncidenceRole).value<KCalendarCore::Incidence::Ptr>()) {
+            keptUid = incidence->uid();
+            keptStart = current->data(StartRole).toDateTime();
+        }
+    }
+    int kept = -1;
+    {
+        const QSignalBlocker blocker(mDayList);
+        mDayList->clear();
+        const QList<MonthModel::Occurrence> occurrences = mMonth->occurrencesOn(day);
+        const QStringList lines = mMonth->indexOf(day).data(MonthModel::EventLinesRole).toStringList();
+        for (int row = 0; row < occurrences.size(); ++row) {
+            const MonthModel::Occurrence &occurrence = occurrences.at(row);
+            auto item = new QListWidgetItem(row < lines.size() ? lines.at(row) : occurrence.incidence->summary(), mDayList);
+            item->setData(IncidenceRole, QVariant::fromValue(occurrence.incidence));
+            item->setData(StartRole, occurrence.start);
+            item->setData(EndRole, occurrence.end);
+            item->setData(AllDayRole, occurrence.allDay);
+            if (occurrence.incidence->uid() == keptUid && occurrence.start == keptStart) {
+                kept = row;
+            }
+        }
+        if (occurrences.isEmpty()) {
+            auto item = new QListWidgetItem(i18nc("@info", "Nothing on this day. Press Enter or double-click the day to add an event."), mDayList);
+            item->setFlags(Qt::NoItemFlags);
+        }
+        mDayList->setCurrentRow(kept);
+    }
+    if (mView == View::Month) {
+        showDayOccurrence(kept);
+    }
+}
+
+void CalendarWorkspace::showDayOccurrence(int row)
+{
+    const QListWidgetItem *item = row >= 0 ? mDayList->item(row) : nullptr;
+    if (!item) {
+        showDetails({}, {}, {}, false);
+        return;
+    }
+    showDetails(item->data(IncidenceRole).value<KCalendarCore::Incidence::Ptr>(),
+                item->data(StartRole).toDateTime(),
+                item->data(EndRole).toDateTime(),
+                item->data(AllDayRole).toBool());
+}
 
 void CalendarWorkspace::focusPrimaryColumn()
 {
     mCalendarView->setFocus(Qt::ShortcutFocusReason);
 }
 
-QString CalendarWorkspace::detailsHtml(const QModelIndex &occurrence, const QString &calendarName)
+QString CalendarWorkspace::detailsHtml(const KCalendarCore::Incidence::Ptr &incidence,
+                                       const QDateTime &start,
+                                       const QDateTime &end,
+                                       bool allDay,
+                                       const QString &calendarName)
 {
-    const auto incidence = occurrence.data(AgendaModel::IncidenceRole).value<KCalendarCore::Incidence::Ptr>();
     if (!incidence) {
         return {};
     }
-    const bool allDay = occurrence.data(AgendaModel::AllDayRole).toBool();
-    const QDateTime start = occurrence.data(AgendaModel::StartRole).toDateTime();
-    const QDateTime end = occurrence.data(AgendaModel::EndRole).toDateTime();
     QString html = u"<h3>"_s + (incidence->summary().isEmpty() ? i18nc("@item an event without a title", "(No title)") : incidence->summary()).toHtmlEscaped()
         + u"</h3>"_s;
     QString when = dateTimeText(start, allDay);
@@ -237,7 +484,14 @@ QString CalendarWorkspace::detailsHtml(const QModelIndex &occurrence, const QStr
 
 void CalendarWorkspace::showOccurrence(const QModelIndex &index)
 {
-    const auto incidence = index.data(AgendaModel::IncidenceRole).value<KCalendarCore::Incidence::Ptr>();
+    showDetails(index.data(AgendaModel::IncidenceRole).value<KCalendarCore::Incidence::Ptr>(),
+                index.data(AgendaModel::StartRole).toDateTime(),
+                index.data(AgendaModel::EndRole).toDateTime(),
+                index.data(AgendaModel::AllDayRole).toBool());
+}
+
+void CalendarWorkspace::showDetails(const KCalendarCore::Incidence::Ptr &incidence, const QDateTime &start, const QDateTime &end, bool allDay)
+{
     mEditButton->setEnabled(incidence != nullptr);
     mDeleteButton->setEnabled(incidence != nullptr);
     if (!incidence) {
@@ -246,7 +500,7 @@ void CalendarWorkspace::showOccurrence(const QModelIndex &index)
     }
     const Akonadi::Item item = mCalendar->item(incidence);
     const Akonadi::Collection collection = mCalendar->collection(item.parentCollection().id());
-    mDetails->setHtml(detailsHtml(index, collection.isValid() ? collection.displayName() : QString()));
+    mDetails->setHtml(detailsHtml(incidence, start, end, allDay, collection.isValid() ? collection.displayName() : QString()));
 }
 
 void CalendarWorkspace::updateEmptyState()
@@ -284,17 +538,31 @@ Akonadi::Collection::List CalendarWorkspace::writableCalendars() const
 
 KCalendarCore::Incidence::Ptr CalendarWorkspace::currentIncidence() const
 {
+    if (mView == View::Month) {
+        const QListWidgetItem *item = mDayList->currentItem();
+        return item ? item->data(IncidenceRole).value<KCalendarCore::Incidence::Ptr>() : KCalendarCore::Incidence::Ptr();
+    }
     return mAgendaView->currentIndex().data(AgendaModel::IncidenceRole).value<KCalendarCore::Incidence::Ptr>();
 }
 
 void CalendarWorkspace::newEvent()
 {
-    // On the chosen occurrence's day, else today; in the chosen calendar when it takes events.
+    // On the chosen day in the month view; in the agenda on the chosen occurrence's day, else today.
+    if (mView == View::Month && mChosenDay.isValid()) {
+        newEventOn(mChosenDay);
+        return;
+    }
     QDate day = QDate::currentDate();
     const QDateTime chosen = mAgendaView->currentIndex().data(AgendaModel::StartRole).toDateTime();
     if (chosen.isValid() && chosen.toTimeZone(QTimeZone::systemTimeZone()).date() > day) {
         day = chosen.toTimeZone(QTimeZone::systemTimeZone()).date();
     }
+    newEventOn(day);
+}
+
+void CalendarWorkspace::newEventOn(QDate day)
+{
+    // In the chosen calendar when it takes events.
     const auto preferred = mCalendarView->currentIndex().data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
     QPointer<EventEditDialog> dialog =
         new EventEditDialog(EventEditDialog::newEvent(day, QDateTime::currentDateTime()), true, writableCalendars(), preferred.id(), this);
