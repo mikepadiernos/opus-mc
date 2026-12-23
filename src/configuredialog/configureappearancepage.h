@@ -144,6 +144,7 @@ private: // methods
 
 private: // data
     QCheckBox *mDisplayMessageToolTips = nullptr;
+    QComboBox *mRowSpacing = nullptr;
     MessageList::Utils::AggregationComboBox *mAggregationComboBox = nullptr;
     MessageList::Utils::ThemeComboBox *mThemeComboBox = nullptr;
     QButtonGroup *mDateDisplay = nullptr;
