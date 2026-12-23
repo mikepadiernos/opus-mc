@@ -17,6 +17,9 @@
 #include "contacts/contactsworkspace.h"
 #endif
 #include "features/featureregistry.h"
+#if OPUS_MC_WITH_NOTES
+#include "notes/notesworkspace.h"
+#endif
 #if OPUS_MC_WITH_NEWS
 #include "news/newsworkspace.h"
 #endif
@@ -127,6 +130,12 @@ KMMainWin::KMMainWin(QWidget *)
 #if OPUS_MC_WITH_CONTACTS_WORKSPACE
     mWorkspaceStack->setWorkspaceFactory(KMail::MainToolBarActions::Feature::Contacts, [](QWidget *parent) {
         return new KMail::ContactsWorkspace(parent);
+    });
+#endif
+#if OPUS_MC_WITH_NOTES
+    KMail::NotesWorkspace::trackBackend(mFeatureRegistry);
+    mWorkspaceStack->setWorkspaceFactory(KMail::MainToolBarActions::Feature::Notes, [](QWidget *parent) {
+        return new KMail::NotesWorkspace(parent);
     });
 #endif
 #if OPUS_MC_WITH_NEWS
@@ -376,6 +385,11 @@ void KMMainWin::setupMainToolBarActions()
 #if OPUS_MC_WITH_CONTACTS_WORKSPACE
         if (auto contacts = qobject_cast<KMail::ContactsWorkspace *>(workspace)) {
             contacts->focusPrimaryColumn();
+        }
+#endif
+#if OPUS_MC_WITH_NOTES
+        if (auto notes = qobject_cast<KMail::NotesWorkspace *>(workspace)) {
+            notes->focusPrimaryColumn();
         }
 #endif
 #if OPUS_MC_WITH_NEWS

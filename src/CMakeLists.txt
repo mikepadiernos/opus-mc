@@ -534,6 +534,18 @@ if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
             contacts/contactsworkspace.h
     )
 endif()
+if(OPUS_MC_WITH_NOTES)
+    target_sources(
+        kmailprivate
+        PRIVATE
+            notes/notelistmodel.cpp
+            notes/notelistmodel.h
+            notes/notesworkspace.cpp
+            notes/notesworkspace.h
+    )
+    # Defined in agents/markdownnotes, which is configured after src.
+    target_link_libraries(kmailprivate PRIVATE opusmcnotecore)
+endif()
 if(OPUS_MC_WITH_NEWS)
     target_sources(
         kmailprivate
