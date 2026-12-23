@@ -370,6 +370,21 @@ authoritative for fork issue status.
   preview lists both notes, the files change on disk, and `project/opus`
   became `work/opus`.
 
+### Verify the Nextcloud sign-in
+
+- **Tracking:** [#374](https://github.com/mikepadiernos/opus-mc/issues/374).
+- **Current implementation:** `KMail::NextcloudSignIn::LoginFlow` starts Login
+  Flow v2, reports the page to open, and polls every two seconds for up to 20
+  minutes; `checkServer` reads the capabilities (version, DAV, Notes, Deck) and
+  probes the News API. `nextcloudsignintest` covers the flow, the check, and
+  refusals against an in-process server. Nothing in the window uses it yet.
+- **Remaining work:** The **Nextcloud Account…** entry with the service list,
+  the app password in the wallet, creating the DAV and News resources, adopting
+  an existing News account, and removal that revokes the app password.
+- **Verify:** Once the entry exists, sign in to a real server in the browser,
+  confirm the app password appears under Personal settings › Security as
+  "Opus MC", and the service list matches the server's apps.
+
 ### Verify the Accounts window
 
 - **Tracking:** [#57](https://github.com/mikepadiernos/opus-mc/issues/57).

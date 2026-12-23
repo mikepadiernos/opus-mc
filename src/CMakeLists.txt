@@ -202,6 +202,7 @@ target_sources(
         features/featureregistry.cpp
         accounts/accountcolors.cpp
         accounts/changejournal.cpp
+        accounts/nextcloudsignin.cpp
         accounts/conflictreport.cpp
         accounts/accountlistmodel.cpp
         temporaryattachmentcleanup.cpp
@@ -369,6 +370,7 @@ target_sources(
         features/featureregistry.h
         accounts/accountcolors.h
         accounts/changejournal.h
+        accounts/nextcloudsignin.h
         accounts/conflictreport.h
         accounts/accountlistmodel.h
         temporaryattachmentcleanup.h
@@ -659,6 +661,7 @@ generate_export_header(kmailprivate BASE_NAME kmail)
 target_link_libraries(
     kmailprivate
     PRIVATE
+        Qt::Network
         KF6::KCMUtils
         KF6::I18n
         KF6::WidgetsAddons

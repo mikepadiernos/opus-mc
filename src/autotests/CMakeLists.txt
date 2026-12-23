@@ -477,6 +477,21 @@ add_test(NAME changejournaltest COMMAND changejournaltest)
 ecm_mark_as_test(changejournaltest)
 
 add_executable(
+    nextcloudsignintest
+    nextcloudsignintest.cpp
+    ../accounts/nextcloudsignin.cpp
+    ../accounts/nextcloudsignin.h
+)
+target_link_libraries(
+    nextcloudsignintest
+    Qt::Test
+    Qt::Network
+    KF6::I18n
+)
+add_test(NAME nextcloudsignintest COMMAND nextcloudsignintest)
+ecm_mark_as_test(nextcloudsignintest)
+
+add_executable(
     conflictreporttest
     conflictreporttest.cpp
     ../accounts/conflictreport.cpp
