@@ -294,7 +294,8 @@ authoritative for fork issue status.
   notes (#329) come from `KMail::NoteLinks`, covered by `notelinkstest`; the
   preview turns them into `note:` links, and **Linked from** lists backlinks.
   **Today** (#353) opens or starts the day's note with `KMail::NoteJournal`,
-  covered by `notejournaltest`.
+  covered by `notejournaltest`. **Rename Tag…** (#361) rewrites tags with
+  `NoteTags::renamed`, covered by `notetagstest`.
 - **Verify:** In a Plasma session, choose **Notes**, add a note, type, and
   confirm the file appears in the documents folder's Notes with the text. Edit
   a note in another editor while the app runs and confirm the change appears;
@@ -309,7 +310,9 @@ authoritative for fork issue status.
   without one, the app offers to create it. Confirm Plan's **Linked from**
   lists the first note and opens it. Choose **Today** twice and confirm the
   second opens the note the first started, in Journal when that folder
-  exists.
+  exists. Rename `project` to `work` from the Tags list and confirm the
+  preview lists both notes, the files change on disk, and `project/opus`
+  became `work/opus`.
 
 ### Verify the Accounts window
 

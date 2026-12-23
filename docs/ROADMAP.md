@@ -1395,9 +1395,9 @@ are planning estimates, not commitments:
   5. [ ] **Tags and filtering** (P2, M; [#30]): tags from the notes themselves.
      - [x] Inline `#tags`, nested `#project/opus`, and `tags:` in front matter
            ([#327]).
-     - [ ] A tag pane with counts, and rename across notes after a preview.
+     - [x] A tag pane with counts, and rename across notes after a preview.
            The **Tags** list with counts, which filters notes across folders,
-           came with [#327]; renaming remains.
+           came with [#327]; **Rename Tag…** with [#361].
      - [ ] Filters by tags (all or any), category, linked items, open tasks,
            favorites, and date, combined with search; saved filters as pinned
            views.
@@ -2293,6 +2293,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#327]: https://github.com/mikepadiernos/opus-mc/issues/327
 [#329]: https://github.com/mikepadiernos/opus-mc/issues/329
 [#353]: https://github.com/mikepadiernos/opus-mc/issues/353
+[#361]: https://github.com/mikepadiernos/opus-mc/issues/361
 [#332]: https://github.com/mikepadiernos/opus-mc/issues/332
 [#334]: https://github.com/mikepadiernos/opus-mc/issues/334
 [#337]: https://github.com/mikepadiernos/opus-mc/issues/337

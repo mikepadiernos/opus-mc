@@ -530,6 +530,8 @@ one a sync program keeps up to date.
   it. Choosing a tag lists those notes from every folder; choosing a folder
   lists its notes again. **New Note** while a tag is chosen adds the tag to
   the note. Headings, code, and numbers such as `#1984` are not tags.
+  Right-click a tag and choose **Rename Tag…** to rename it, and the tags
+  below it, in every note; the notes that will change are listed first.
 - **Notes:** the middle column lists the chosen folder's notes, newest first,
   titled by their first heading. Type in **Search notes…** to find words in
   titles and text. **New Note** starts one in the chosen folder. **Today**
