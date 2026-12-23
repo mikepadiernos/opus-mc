@@ -182,6 +182,45 @@ add_test(NAME messagelisttoolbarlayouttest COMMAND messagelisttoolbarlayouttest)
 ecm_mark_as_test(messagelisttoolbarlayouttest)
 
 add_executable(
+    statusfilteractionstest
+    statusfilteractionstest.cpp
+    ../widgets/messagelisttoolbarlayout.cpp
+    ../widgets/messagelisttoolbarlayout.h
+    ../widgets/statusfilteractions.cpp
+    ../widgets/statusfilteractions.h
+)
+target_link_libraries(
+    statusfilteractionstest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::XmlGui
+    KPim6::AkonadiMime
+    KPim6::MessageList
+)
+add_test(NAME statusfilteractionstest COMMAND statusfilteractionstest)
+ecm_mark_as_test(statusfilteractionstest)
+
+add_executable(
+    statusfilterstoolbartest
+    statusfilterstoolbartest.cpp
+    ../widgets/messagelisttoolbarlayout.cpp
+    ../widgets/messagelisttoolbarlayout.h
+    ../widgets/statusfilterstoolbar.cpp
+    ../widgets/statusfilterstoolbar.h
+)
+target_link_libraries(
+    statusfilterstoolbartest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+)
+add_test(NAME statusfilterstoolbartest COMMAND statusfilterstoolbartest)
+ecm_mark_as_test(statusfilterstoolbartest)
+
+add_executable(
     areavisibilitytest
     areavisibilitytest.cpp
     ../configuredialog/areavisibilitysettingswidget.cpp
