@@ -66,10 +66,14 @@
 #include <QMenuBar>
 
 #include <QDate>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QFontDatabase>
 #include <QLabel>
 #include <QMenu>
 #include <QPointer>
+#include <QSaveFile>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -428,9 +432,27 @@ void KMMainWin::setupMainToolBarActions()
     connect(mMainToolBarActions, &KMail::MainToolBarActions::accountsRequested, this, &KMMainWin::showAccountsWindow);
     // The operations center records jobs from the start, whether or not it is open.
     mOperationLog = new KMail::OperationLog(this);
+    // Failures stay listed across restarts until dismissed (#325).
+    if (QFile failures(KMail::OperationLog::failuresPath()); failures.open(QIODevice::ReadOnly)) {
+        mOperationLog->restoreFailures(failures.readAll());
+    }
+    mSavedOperationFailures = mOperationLog->saveFailures();
     new KMail::OperationTracker(mOperationLog, mOperationLog);
+    mMainToolBarActions->setFailedOperationCount(mOperationLog->failedCount());
     connect(mOperationLog, &KMail::OperationLog::countsChanged, this, [this]() {
         mMainToolBarActions->setFailedOperationCount(mOperationLog->failedCount());
+        const QByteArray failures = mOperationLog->saveFailures();
+        if (failures == mSavedOperationFailures) {
+            return;
+        }
+        const QString path = KMail::OperationLog::failuresPath();
+        QDir().mkpath(QFileInfo(path).absolutePath());
+        QSaveFile file(path);
+        if (file.open(QIODevice::WriteOnly) && file.write(failures) == failures.size() && file.commit()) {
+            mSavedOperationFailures = failures;
+        } else {
+            qCWarning(KMAIL_LOG) << "Cannot save the failed operations to" << path << file.errorString();
+        }
     });
     connect(mMainToolBarActions, &KMail::MainToolBarActions::activitiesRequested, this, &KMMainWin::showOperationsWindow);
 
