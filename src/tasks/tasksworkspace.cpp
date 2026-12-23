@@ -5,6 +5,7 @@
 
 #include "tasksworkspace.h"
 #include "calendar/calendarsources.h"
+#include "calendar/eventreminders.h"
 #include "taskeditdialog.h"
 #include "taskmodel.h"
 #include "widgets/columnnavigator.h"
@@ -322,6 +323,14 @@ QString TasksWorkspace::detailsHtml(const KCalendarCore::Todo::Ptr &todo, const 
             : todo->priority() <= 6                    ? i18nc("@item task priority", "Medium")
                                                        : i18nc("@item task priority", "Low");
         html += row(i18nc("@label", "Priority:"), priority);
+    }
+    if (!todo->categories().isEmpty()) {
+        html += row(i18nc("@label", "Tags:"), todo->categories().join(u", "_s));
+    }
+    if (const std::optional<int> reminder = EventReminders::offsetOf(todo); !reminder) {
+        html += row(i18nc("@label", "Reminder:"), i18nc("@info more than one reminder, or one at a fixed time", "Set"));
+    } else if (*reminder != EventReminders::none) {
+        html += row(i18nc("@label", "Reminder:"), EventReminders::describe(*reminder, true));
     }
     if (todo->recurs()) {
         html += row(i18nc("@label", "Repeats:"), i18nc("@info", "Yes; completing it moves it to the next time"));

@@ -4,8 +4,10 @@
 */
 
 #include "../tasks/taskmodel.h"
+#include "../calendar/eventreminders.h"
 #include "../tasks/taskeditdialog.h"
 
+#include <KCalendarCore/Alarm>
 #include <KCalendarCore/MemoryCalendar>
 
 #include <QAbstractItemModelTester>
@@ -145,6 +147,38 @@ private Q_SLOTS:
 
         dialog.findChild<QCheckBox *>(u"taskHasDue"_s)->setChecked(false);
         QVERIFY(!dialog.editedTodo()->hasDueDate());
+    }
+
+    void editDialogSetsTagsAndAReminder()
+    {
+        auto original = task(u"Report"_s, mToday, 0);
+        original->setCategories({u"work"_s});
+        {
+            TaskEditDialog dialog(original);
+            auto tags = dialog.findChild<QLineEdit *>(u"taskTags"_s);
+            auto reminder = dialog.findChild<QComboBox *>(u"taskReminder"_s);
+            QCOMPARE(tags->text(), u"work"_s);
+            QCOMPARE(reminder->currentData().toInt(), KMail::EventReminders::none);
+            QVERIFY(reminder->isEnabled());
+
+            tags->setText(u" work ,  home,, Work, errands run "_s);
+            reminder->setCurrentIndex(reminder->findData(9 * 60 - 24 * 60));
+            const KCalendarCore::Todo::Ptr edited = dialog.editedTodo();
+            QCOMPARE(edited->categories(), (QStringList{u"work"_s, u"home"_s, u"errands run"_s}));
+            QCOMPARE(edited->alarms().size(), 1);
+            QCOMPARE(edited->alarms().constFirst()->time(), QDateTime(mToday.addDays(-1), QTime(9, 0), mToday.startOfDay().timeZone()));
+            original = edited;
+        }
+        {
+            TaskEditDialog dialog(original);
+            auto reminder = dialog.findChild<QComboBox *>(u"taskReminder"_s);
+            QCOMPARE(reminder->currentData().toInt(), 9 * 60 - 24 * 60);
+            // Without a due date there is no reminder.
+            dialog.findChild<QCheckBox *>(u"taskHasDue"_s)->setChecked(false);
+            QVERIFY(!reminder->isEnabled());
+            QVERIFY(dialog.editedTodo()->alarms().isEmpty());
+        }
+        QCOMPARE(TaskEditDialog::tagsFromText(u", ,"_s), QStringList());
     }
 };
 

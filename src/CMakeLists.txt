@@ -542,6 +542,8 @@ if(OPUS_MC_WITH_CALENDAR OR OPUS_MC_WITH_TASKS)
         PRIVATE
             calendar/calendarsources.cpp
             calendar/calendarsources.h
+            calendar/eventreminders.cpp
+            calendar/eventreminders.h
     )
     target_link_libraries(kmailprivate PRIVATE KPim6::AkonadiCalendar)
 endif()
@@ -555,8 +557,6 @@ if(OPUS_MC_WITH_CALENDAR)
             calendar/calendarworkspace.h
             calendar/eventeditdialog.cpp
             calendar/eventeditdialog.h
-            calendar/eventreminders.cpp
-            calendar/eventreminders.h
             calendar/monthdelegate.cpp
             calendar/monthdelegate.h
             calendar/monthmodel.cpp
