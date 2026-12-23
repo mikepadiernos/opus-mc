@@ -317,6 +317,19 @@ to set it up. **Go > Next Unread Folder** and **Previous Unread Folder** wrap
 around the folder list. Each of these moves the focus to the message list. Give
 any of them a shortcut in **Settings > Configure Keyboard Shortcuts…**.
 
+### Moving between columns
+
+The folder list, the message list, and the preview are columns. **Right** moves
+to the next column and **Left** back, once the selected entry has nothing to
+open or close in place: a folder or thread with children still opens first and
+closes last. Each column keeps its selection and scroll position. Calendar
+(calendars, agenda, and details), Tasks (lists, tasks, and details), Notes
+(folders, notes, and the editor), News (feeds, articles, and the reader), and
+Contacts (address books, contacts, and the viewer) work the same way. With
+**Go > Vim-Style Navigation Keys** on, **h**, **j**, **k**, and **l** act as
+Left, Down, Up, and Right in these columns; while a list has focus they replace
+single-key shortcuts such as **J**. Search fields and other text keep every key.
+
 In an account's Trash or Junk folder, **Folder > Move All Messages to Trash**
 becomes **Empty Trash** or **Empty Junk**: after asking, it deletes the folder's
 messages instead of moving them.
@@ -352,9 +365,8 @@ Shortcuts…**.
 
 The main toolbar's default buttons are the hamburger menu, **Mail**,
 **Calendar**, **Contacts**, **News**, **Tasks**, **Notes**, **Sync**, and the
-**Application** menu. **Mail**, **Contacts**, and **News** are available; the
-other feature buttons are disabled with a tooltip saying the feature is not
-available yet.
+**Application** menu. **Mail**, **Calendar**, **Contacts**, **News**,
+**Tasks**, and **Notes** are available.
 **Contacts** replaces the mail view with the address book: address books on the
 left, a searchable list of contacts and groups, and the selected entry on the
 right. **Mail** returns to your mail as you left it. The address book here is
@@ -414,11 +426,79 @@ search text, and unsaved changes, and right-clicking a page does not open
 it. See the
 [page list](../../src/configuredialog/settingspagelist.cpp).
 
+## Calendar
+
+**Calendar** shows the calendars Akonadi keeps on this computer, from every
+source, such as local calendar files and CalDAV accounts like Nextcloud. It
+reads the local copy, so it works offline, and it never changes an event.
+
+- **Calendars:** the left column lists them by source. Uncheck one to hide its
+  events; the choice is kept.
+- **Agenda:** the middle column lists the next 60 days from today, grouped as
+  **Today**, **Tomorrow**, **This Week**, and **Later**, each with how many
+  events it has. Recurring events appear once per occurrence, all-day events
+  come first in a day, and an event that began earlier but goes on today is
+  listed under Today.
+- **Details:** the right column shows the chosen event's title, time, place,
+  calendar, and description, as plain text.
+
+Left and Right move between the columns, as in Mail.
+
+Add a calendar account in **Application > Accounts…**. Turn Calendar off in
+**Settings → Misc → Features** to hide it. See the
+[Calendar workspace](../../src/calendar/calendarworkspace.cpp).
+
+## Tasks
+
+**Tasks** shows the to-do lists Akonadi keeps on this computer, such as local
+calendar files and CalDAV task lists like Nextcloud Tasks. Every change is saved
+on this computer at once and sent when the account is online again, so tasks
+can be added, edited, and completed offline.
+
+- **Lists:** the left column lists them by source. Uncheck one to hide its
+  tasks; the choice is kept.
+- **Tasks:** the middle column groups them as **Overdue**, **Today**,
+  **Upcoming**, **No Due Date**, and **Completed**, which starts closed. A
+  task's check box completes it, or reopens it; a repeating task moves on to
+  its next due date instead. Type in the line above the tasks and press Enter
+  to add one to the chosen list, or to the first list that takes tasks.
+- **Details:** the right column shows the chosen task. **Edit…** (or a
+  double-click) changes its title, due date, priority, and notes, and
+  **Delete…** removes it after asking.
+
+Turn Tasks off in **Settings → Misc → Features** to hide it. See the
+[Tasks workspace](../../src/tasks/tasksworkspace.cpp).
+
+## Notes
+
+**Notes** keeps notes as Markdown files in a folder on this computer, by
+default **Notes** in your documents folder, so they work offline and other
+Markdown editors can open them. **Folder…** chooses another folder, such as
+one a sync program keeps up to date.
+
+- **Folders:** the left column shows the folder and its subfolders.
+- **Notes:** the middle column lists the chosen folder's notes, newest first,
+  titled by their first heading. Type in **Search notes…** to find words in
+  titles and text. **New Note** starts one in the chosen folder.
+- **Editor:** the right column shows the note's Markdown text. It saves by
+  itself a moment after you stop typing, when you choose another note, and
+  when the window closes; the line below it says whether it is saved.
+  **Delete…** moves the note's file to the trash after asking.
+
+A note changed by another program while you typed is not overwritten: your
+text is kept as a conflict copy beside it, and the editor shows the other
+version. See the [Notes workspace](../../src/notes/notesworkspace.cpp).
+
 ## News
 
 **News** reads RSS and Atom feeds. It needs no server: feeds are downloaded to
 this computer, and every article stays readable offline. A Nextcloud News
-account can be another source; adding one from the app is planned (see
+account can be another source: in **Application > Accounts…**, choose **Add
+Account > Nextcloud News Account…** and enter the server address, your user
+name, and an app password created in Nextcloud under Personal settings ›
+Security. The password is kept in the system keychain, and the account's feeds
+and articles stay readable offline after the first sync. **Settings…** on the
+account changes the address or user; leave the password empty to keep it (see
 [Nextcloud](../integrations/nextcloud.md)).
 
 - **Subscribe:** **Add Feed…** takes the address of a feed, or of a web page

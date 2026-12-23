@@ -1,0 +1,82 @@
+/*
+    SPDX-FileCopyrightText: 2026 Mike Padiernos <mike@padiernos.me>
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#pragma once
+
+#include <KCalendarCore/Calendar>
+#include <KCalendarCore/Todo>
+
+#include <QDate>
+#include <QStandardItemModel>
+#include <QTimer>
+
+namespace KMail
+{
+/**
+ * The Tasks workspace's list (roadmap M06 item 2, #303): the to-dos of a
+ * calendar grouped as Overdue, Today, Upcoming, No Due Date, and Completed.
+ * Open tasks sort by due date, then priority; completed ones by when they were
+ * completed, newest first. A task's check box asks to complete or reopen it
+ * through completionRequested(); the list changes once the calendar does.
+ */
+class TaskModel : public QStandardItemModel, private KCalendarCore::Calendar::CalendarObserver
+{
+    Q_OBJECT
+public:
+    enum Group {
+        Overdue,
+        Today,
+        Upcoming,
+        NoDueDate,
+        Completed,
+    };
+    Q_ENUM(Group)
+
+    enum Column {
+        TitleColumn,
+        DueColumn,
+        ColumnCount,
+    };
+
+    enum Role {
+        /** The task (KCalendarCore::Todo::Ptr). */
+        TodoRole = Qt::UserRole + 1,
+        /** The group of a group row (int). */
+        GroupRole,
+    };
+
+    explicit TaskModel(const KCalendarCore::Calendar::Ptr &calendar, QObject *parent = nullptr);
+    ~TaskModel() override;
+
+    /** Uses @p today instead of the current date; tests set it. */
+    void setToday(QDate today);
+
+    /** Returns the group of @p todo when the list is built on @p today. */
+    [[nodiscard]] static Group groupOf(const KCalendarCore::Todo::Ptr &todo, QDate today);
+    [[nodiscard]] static QString groupName(Group group);
+
+    /** Builds the list again from the calendar. */
+    void rebuild();
+
+    [[nodiscard]] int taskCount() const;
+
+    bool setData(const QModelIndex &index, const QVariant &value, int role = Qt::EditRole) override;
+
+Q_SIGNALS:
+    /** The user checked or unchecked @p todo's box. */
+    void completionRequested(const KCalendarCore::Todo::Ptr &todo, bool completed);
+
+private:
+    void calendarIncidenceAdded(const KCalendarCore::Incidence::Ptr &incidence) override;
+    void calendarIncidenceChanged(const KCalendarCore::Incidence::Ptr &incidence) override;
+    void calendarIncidenceDeleted(const KCalendarCore::Incidence::Ptr &incidence, const KCalendarCore::Calendar *calendar) override;
+
+    KCalendarCore::Calendar::Ptr mCalendar;
+    QDate mToday;
+    bool mFixedToday = false;
+    int mTasks = 0;
+    QTimer mRebuildTimer;
+};
+} // namespace KMail

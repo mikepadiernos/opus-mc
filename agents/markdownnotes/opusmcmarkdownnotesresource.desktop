@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Opus MC Markdown Notes
+Comment=Notes kept as Markdown files in a folder on this computer
+Type=AkonadiResource
+Exec=akonadi_opusmc_markdown_notes_resource
+Icon=document-edit
+X-Akonadi-MimeTypes=text/markdown
+X-Akonadi-Capabilities=Resource,NoConfig
+X-Akonadi-Identifier=akonadi_opusmc_markdown_notes_resource

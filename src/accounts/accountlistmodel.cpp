@@ -34,6 +34,7 @@ constexpr AreaContent areaContent[] = {
     {AccountListModel::Feature::Tasks, "text/calendar"_L1},
     {AccountListModel::Feature::Tasks, "application/x-vnd.akonadi.calendar.todo"_L1},
     {AccountListModel::Feature::Notes, "text/x-vnd.akonadi.note"_L1},
+    {AccountListModel::Feature::Notes, "text/markdown"_L1},
 };
 } // namespace
 

@@ -1,0 +1,206 @@
+/*
+    SPDX-FileCopyrightText: 2026 Mike Padiernos <mike@padiernos.me>
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#include "../widgets/columnnavigator.h"
+
+#include <QHBoxLayout>
+#include <QLineEdit>
+#include <QListView>
+#include <QSignalSpy>
+#include <QStandardItemModel>
+#include <QStringListModel>
+#include <QTest>
+#include <QTextBrowser>
+#include <QTreeView>
+
+using namespace Qt::Literals::StringLiterals;
+using KMail::ColumnNavigator;
+
+class ColumnNavigatorTest : public QObject
+{
+    Q_OBJECT
+private:
+    QWidget mWindow;
+    QStandardItemModel mFolders;
+    QStringListModel mMessages{{u"First"_s, u"Second"_s, u"Third"_s}};
+    QTreeView *mTree = nullptr;
+    QListView *mList = nullptr;
+    QTextBrowser *mPreview = nullptr;
+    QLineEdit *mSearch = nullptr;
+
+    void press(Qt::Key key)
+    {
+        QTest::keyClick(QApplication::focusWidget(), key);
+    }
+
+private Q_SLOTS:
+    void initTestCase()
+    {
+        auto inbox = new QStandardItem(u"Inbox"_s);
+        inbox->appendRow(new QStandardItem(u"Lists"_s));
+        mFolders.appendRow(inbox);
+        mFolders.appendRow(new QStandardItem(u"Sent"_s));
+
+        auto layout = new QHBoxLayout(&mWindow);
+        mTree = new QTreeView(&mWindow);
+        mTree->setModel(&mFolders);
+        mList = new QListView(&mWindow);
+        mList->setModel(&mMessages);
+        auto messagesColumn = new QWidget(&mWindow);
+        auto messagesLayout = new QVBoxLayout(messagesColumn);
+        mSearch = new QLineEdit(messagesColumn);
+        messagesLayout->addWidget(mSearch);
+        messagesLayout->addWidget(mList);
+        mPreview = new QTextBrowser(&mWindow);
+        mPreview->setPlainText(u"Body"_s);
+        layout->addWidget(mTree);
+        layout->addWidget(messagesColumn);
+        layout->addWidget(mPreview);
+        mWindow.show();
+        QVERIFY(QTest::qWaitForWindowActive(&mWindow));
+    }
+
+    void keysMapToMoves()
+    {
+        using Move = ColumnNavigator::Move;
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_Right, Qt::NoModifier, false), Move::Next);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_Left, Qt::KeypadModifier, false), Move::Previous);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_Left, Qt::AltModifier, false), Move::None);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_Down, Qt::NoModifier, true), Move::None);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_L, Qt::NoModifier, false), Move::None);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_L, Qt::NoModifier, true), Move::Next);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_H, Qt::NoModifier, true), Move::Previous);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_J, Qt::NoModifier, true), Move::Down);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_K, Qt::NoModifier, true), Move::Up);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_J, Qt::ShiftModifier, true), Move::None);
+    }
+
+    void textEntryKeepsItsKeys()
+    {
+        QLineEdit edit;
+        QVERIFY(ColumnNavigator::isTextEntry(&edit));
+        QTextBrowser browser;
+        QVERIFY(!ColumnNavigator::isTextEntry(&browser));
+        QTextEdit editor;
+        QVERIFY(ColumnNavigator::isTextEntry(&editor));
+        QVERIFY(!ColumnNavigator::isTextEntry(mList));
+        QVERIFY(!ColumnNavigator::isTextEntry(nullptr));
+    }
+
+    void arrowsMoveBetweenColumns()
+    {
+        ColumnNavigator navigator;
+        navigator.setColumns({{mTree, {}},
+                              {mList->parentWidget(),
+                               [this]() {
+                                   mList->setFocus();
+                               }},
+                              {mPreview, {}}});
+        QCOMPARE(navigator.columnOf(mSearch), 1);
+        QCOMPARE(navigator.columnOf(&mWindow), -1);
+
+        mTree->setFocus();
+        mTree->setCurrentIndex(mFolders.index(1, 0));
+        mList->setCurrentIndex(mMessages.index(2, 0));
+        // A leaf folder advances to the messages, keeping their selection.
+        press(Qt::Key_Right);
+        QCOMPARE(QApplication::focusWidget(), mList);
+        QCOMPARE(mList->currentIndex().row(), 2);
+        press(Qt::Key_Right);
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+        // Nothing further: Right keeps its meaning in the preview.
+        press(Qt::Key_Right);
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+        press(Qt::Key_Left);
+        QCOMPARE(QApplication::focusWidget(), mList);
+        press(Qt::Key_Left);
+        QCOMPARE(QApplication::focusWidget(), mTree);
+        QCOMPARE(mTree->currentIndex().row(), 1);
+
+        // No feature selector yet: Left in the first column stays.
+        press(Qt::Key_Left);
+        QCOMPARE(QApplication::focusWidget(), mTree);
+        QSignalSpy left(&navigator, &ColumnNavigator::leftFirstColumn);
+        press(Qt::Key_Left);
+        QCOMPARE(left.count(), 1);
+    }
+
+    void treeEntriesOpenBeforeMoving()
+    {
+        ColumnNavigator navigator;
+        navigator.setColumns({{mTree, {}}, {mList, {}}});
+        mTree->collapseAll();
+        mTree->setFocus();
+        const QModelIndex inbox = mFolders.index(0, 0);
+        mTree->setCurrentIndex(inbox);
+        press(Qt::Key_Right);
+        QCOMPARE(QApplication::focusWidget(), mTree);
+        QVERIFY(mTree->isExpanded(inbox));
+        press(Qt::Key_Right);
+        QCOMPARE(mTree->currentIndex(), mFolders.index(0, 0, inbox));
+        // A leaf advances.
+        press(Qt::Key_Right);
+        QCOMPARE(QApplication::focusWidget(), mList);
+        // Back, then Left climbs and closes before leaving the column.
+        press(Qt::Key_Left);
+        QCOMPARE(QApplication::focusWidget(), mTree);
+        press(Qt::Key_Left);
+        QCOMPARE(mTree->currentIndex(), inbox);
+        press(Qt::Key_Left);
+        QVERIFY(!mTree->isExpanded(inbox));
+        QCOMPARE(QApplication::focusWidget(), mTree);
+    }
+
+    void hiddenColumnsAreSkipped()
+    {
+        ColumnNavigator navigator;
+        navigator.setColumns({{mTree, {}}, {mList->parentWidget(), {}}, {mPreview, {}}});
+        mList->parentWidget()->hide();
+        mTree->setFocus();
+        mTree->setCurrentIndex(mFolders.index(1, 0));
+        press(Qt::Key_Right);
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+        press(Qt::Key_Left);
+        QCOMPARE(QApplication::focusWidget(), mTree);
+        mList->parentWidget()->show();
+    }
+
+    void letterKeysOnlyWhenTurnedOn()
+    {
+        ColumnNavigator navigator;
+        navigator.setColumns({{mTree, {}}, {mList->parentWidget(), [this]() {
+                                                mList->setFocus();
+                                            }}});
+        mTree->setFocus();
+        mTree->setCurrentIndex(mFolders.index(1, 0));
+        press(Qt::Key_L);
+        QCOMPARE(QApplication::focusWidget(), mTree);
+
+        ColumnNavigator::setLetterKeys(true);
+        press(Qt::Key_L);
+        QCOMPARE(QApplication::focusWidget(), mList);
+        mList->setCurrentIndex(mMessages.index(0, 0));
+        press(Qt::Key_J);
+        QCOMPARE(mList->currentIndex().row(), 1);
+        press(Qt::Key_K);
+        QCOMPARE(mList->currentIndex().row(), 0);
+        press(Qt::Key_H);
+        QCOMPARE(QApplication::focusWidget(), mTree);
+
+        // Typing in a text field is never navigation.
+        mSearch->setFocus();
+        press(Qt::Key_H);
+        press(Qt::Key_L);
+        QCOMPARE(mSearch->text(), u"hl"_s);
+        QCOMPARE(QApplication::focusWidget(), mSearch);
+        press(Qt::Key_Left);
+        QCOMPARE(QApplication::focusWidget(), mSearch);
+        ColumnNavigator::setLetterKeys(false);
+    }
+};
+
+QTEST_MAIN(ColumnNavigatorTest)
+
+#include "columnnavigatortest.moc"

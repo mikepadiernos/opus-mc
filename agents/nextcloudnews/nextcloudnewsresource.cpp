@@ -123,9 +123,15 @@ void NextcloudNewsResource::configureAccount(const QString &server, const QStrin
     general.writeEntry("ServerUrl", server);
     general.writeEntry("UserName", user);
     config()->sync();
+    mClient.reset();
+    if (appPassword.isEmpty()) {
+        // Only the address or user changed: the stored app password stays.
+        Q_EMIT status(Idle, QString());
+        synchronize();
+        return;
+    }
     mPassword = appPassword;
     mPasswordLoaded = true;
-    mClient.reset();
     auto job = new QKeychain::WritePasswordJob(QString(keychainService), this);
     job->setKey(identifier());
     job->setTextData(appPassword);
