@@ -322,12 +322,12 @@ any of them a shortcut in **Settings > Configure Keyboard Shortcuts…**.
 The folder list, the message list, and the preview are columns. **Right** moves
 to the next column and **Left** back, once the selected entry has nothing to
 open or close in place: a folder or thread with children still opens first and
-closes last. Each column keeps its selection and scroll position. News (feeds,
-articles, and the reader) and Contacts (address books, contacts, and the
-viewer) work the same way. With **Go > Vim-Style Navigation Keys** on, **h**,
-**j**, **k**, and **l** act as Left, Down, Up, and Right in these columns; while
-a list has focus they replace single-key shortcuts such as **J**. Search fields
-and other text keep every key.
+closes last. Each column keeps its selection and scroll position. Calendar
+(calendars, agenda, and details), News (feeds, articles, and the reader), and
+Contacts (address books, contacts, and the viewer) work the same way. With
+**Go > Vim-Style Navigation Keys** on, **h**, **j**, **k**, and **l** act as
+Left, Down, Up, and Right in these columns; while a list has focus they replace
+single-key shortcuts such as **J**. Search fields and other text keep every key.
 
 In an account's Trash or Junk folder, **Folder > Move All Messages to Trash**
 becomes **Empty Trash** or **Empty Junk**: after asking, it deletes the folder's
@@ -441,6 +441,8 @@ reads the local copy, so it works offline, and it never changes an event.
   listed under Today.
 - **Details:** the right column shows the chosen event's title, time, place,
   calendar, and description, as plain text.
+
+Left and Right move between the columns, as in Mail.
 
 Add a calendar account in **Application > Accounts…**. Turn Calendar off in
 **Settings → Misc → Features** to hide it. See the

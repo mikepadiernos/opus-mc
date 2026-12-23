@@ -197,8 +197,7 @@ authoritative for fork issue status.
   `agendamodeltest` covers grouping, recurrences, all-day and ongoing events,
   the range, and changes.
 - **Remaining work:** Day, week, and month grids; the M00 accordion for
-  sources; column navigation once #294 lands; editing, invitations, and
-  reminders.
+  sources; editing, invitations, and reminders.
 - **Verify:** In a Plasma session with a local calendar and a DAV account,
   choose **Calendar** and confirm both calendars are listed and checked,
   unchecking one hides its events and survives a restart, a daily event
