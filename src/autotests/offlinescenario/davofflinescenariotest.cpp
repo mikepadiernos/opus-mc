@@ -27,6 +27,7 @@
  */
 
 #include "../../accounts/changejournal.h"
+#include "../../accounts/conflictreport.h"
 
 #include <Akonadi/AgentInstance>
 #include <Akonadi/AgentInstanceCreateJob>
@@ -269,6 +270,14 @@ private:
         return {};
     }
 
+    bool hasConflictReport() const
+    {
+        const auto conflicts = KMail::ConflictReport::unseen(KMail::ConflictReport::read(KMail::ConflictReport::path()), mInstance.identifier(), {});
+        return std::any_of(conflicts.cbegin(), conflicts.cend(), [this](const KMail::ConflictReport::Conflict &conflict) {
+            return conflict.kept && conflict.title == localEdit();
+        });
+    }
+
     bool serverHas(const QUrl &collection, const QString &text)
     {
         const QByteArray needle = text.toUtf8();
@@ -431,6 +440,8 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(itemContaining(serverEdit()).isValid(), timeoutMs);
         QTRY_VERIFY_WITH_TIMEOUT(itemContaining(localEdit()).isValid(), timeoutMs);
         QVERIFY(itemContaining(serverEdit()).id() != itemContaining(localEdit()).id());
+        // The Accounts window reports it for the account (#255).
+        QTRY_VERIFY_WITH_TIMEOUT(hasConflictReport(), 30000);
         const QString journal = KMail::ChangeJournal::path(mInstance.identifier());
         QTRY_COMPARE_WITH_TIMEOUT(KMail::ChangeJournal::pendingChanges(journal), std::optional<qint64>(0), timeoutMs);
     }

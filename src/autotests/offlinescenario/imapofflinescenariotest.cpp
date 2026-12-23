@@ -15,7 +15,13 @@
  * new one, checks that the server has seen neither change, brings the resource
  * back online, and checks that both reached the server, reading the server
  * directly over IMAP.
+ *
+ * It then checks conflicts (#255): a flag set offline and another set on the
+ * server meanwhile both survive, and a message flagged offline but deleted on
+ * the server meanwhile is removed here too, without leaving the change waiting.
  */
+
+#include "../../accounts/changejournal.h"
 
 #include <Akonadi/AgentInstance>
 #include <Akonadi/AgentInstanceCreateJob>
@@ -36,6 +42,8 @@
 #include <QRegularExpression>
 #include <QTcpSocket>
 #include <QTest>
+
+#include <algorithm>
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -80,17 +88,39 @@ public:
         return response.contains(QByteArray(tag + " OK"));
     }
 
-    /** Returns the server's flags of the message whose subject contains @p subject, or nothing when there is none. */
-    std::optional<QByteArray> flagsOf(const QString &subject)
+    /** Returns the sequence number of the message whose subject contains @p subject, or an empty string. */
+    QString find(const QString &subject)
     {
         command(u"NOOP"_s);
         const QByteArray found = command(u"SEARCH SUBJECT \"%1\""_s.arg(subject));
         const QRegularExpression numbers(u"^\\* SEARCH ([0-9 ]+)"_s, QRegularExpression::MultilineOption);
         const auto match = numbers.match(QString::fromUtf8(found));
         if (!match.hasMatch() || match.captured(1).trimmed().isEmpty()) {
+            return {};
+        }
+        return match.captured(1).trimmed().split(u' ').constFirst();
+    }
+
+    /** Sets @p flags on the message whose subject contains @p subject, as another client would. */
+    bool addFlags(const QString &subject, const QString &flags)
+    {
+        const QString number = find(subject);
+        return !number.isEmpty() && command(u"STORE %1 +FLAGS (%2)"_s.arg(number, flags)).contains(" OK");
+    }
+
+    /** Deletes the message whose subject contains @p subject, as another client would. */
+    bool remove(const QString &subject)
+    {
+        return addFlags(subject, u"\\Deleted"_s) && command(u"EXPUNGE"_s).contains(" OK");
+    }
+
+    /** Returns the server's flags of the message whose subject contains @p subject, or nothing when there is none. */
+    std::optional<QByteArray> flagsOf(const QString &subject)
+    {
+        const QString first = find(subject);
+        if (first.isEmpty()) {
             return std::nullopt;
         }
-        const QString first = match.captured(1).trimmed().split(u' ').constFirst();
         const QByteArray fetched = command(u"FETCH %1 (FLAGS)"_s.arg(first));
         const qsizetype start = fetched.indexOf("FLAGS (");
         return start < 0 ? QByteArray() : fetched.mid(start + 7, fetched.indexOf(')', start) - start - 7);
@@ -197,6 +227,17 @@ private:
         return {};
     }
 
+    bool hasFlags(const QString &subject, const QList<QByteArray> &flags)
+    {
+        const Akonadi::Item item = itemWithSubject(subject);
+        if (!item.isValid()) {
+            return false;
+        }
+        return std::all_of(flags.cbegin(), flags.cend(), [&item](const QByteArray &flag) {
+            return item.hasFlag(flag);
+        });
+    }
+
 private Q_SLOTS:
     void initTestCase()
     {
@@ -271,6 +312,46 @@ private Q_SLOTS:
         goOnline();
         QTRY_VERIFY_WITH_TIMEOUT(mServer.flagsOf(synced).value_or(QByteArray()).contains("\\Flagged"), timeoutMs);
         QTRY_VERIFY_WITH_TIMEOUT(mServer.flagsOf(created).has_value(), timeoutMs);
+    }
+
+    void conflictingChangesOnReconnect()
+    {
+        const QString both = u"Flagged on both sides "_s + mStamp;
+        const QString gone = u"Deleted on the server "_s + mStamp;
+        QVERIFY(mServer.append(testMessage(both)));
+        QVERIFY(mServer.append(testMessage(gone)));
+        mInstance.synchronize();
+        QTRY_VERIFY_WITH_TIMEOUT(itemWithSubject(both).isValid(), timeoutMs);
+        QTRY_VERIFY_WITH_TIMEOUT(itemWithSubject(gone).isValid(), timeoutMs);
+
+        mInstance.setIsOnline(false);
+        QTRY_VERIFY_WITH_TIMEOUT(!Akonadi::AgentManager::self()->instance(mInstance.identifier()).isOnline(), 30000);
+        for (const QString &subject : {both, gone}) {
+            Akonadi::Item item = itemWithSubject(subject);
+            QVERIFY(item.isValid());
+            item.setFlag(QByteArrayLiteral("\\FLAGGED"));
+            auto modify = new Akonadi::ItemModifyJob(item, this);
+            modify->setIgnorePayload(true);
+            AKVERIFYEXEC(modify);
+        }
+        // Meanwhile another client answers the first message and deletes the second.
+        QVERIFY(mServer.addFlags(both, u"\\Answered"_s));
+        QVERIFY(mServer.remove(gone));
+
+        // The IMAP resource sends flag changes as additions and removals, so both flags survive.
+        goOnline();
+        QTRY_VERIFY_WITH_TIMEOUT(mServer.flagsOf(both).value_or(QByteArray()).contains("\\Flagged"), timeoutMs);
+        QVERIFY(mServer.flagsOf(both).value_or(QByteArray()).contains("\\Answered"));
+        mInstance.synchronize();
+        QTRY_VERIFY_WITH_TIMEOUT(hasFlags(both, {QByteArrayLiteral("\\FLAGGED"), QByteArrayLiteral("\\ANSWERED")}), timeoutMs);
+
+        // The deletion wins: the message goes here too, and nothing is left waiting.
+        QTRY_VERIFY_WITH_TIMEOUT(!itemWithSubject(gone).isValid(), timeoutMs);
+        QVERIFY(!mServer.flagsOf(gone).has_value());
+        QVERIFY(Akonadi::AgentManager::self()->instance(mInstance.identifier()).status() != Akonadi::AgentInstance::Broken);
+        QTRY_COMPARE_WITH_TIMEOUT(KMail::ChangeJournal::pendingChanges(KMail::ChangeJournal::path(mInstance.identifier())),
+                                  std::optional<qint64>(0),
+                                  timeoutMs);
     }
 };
 
