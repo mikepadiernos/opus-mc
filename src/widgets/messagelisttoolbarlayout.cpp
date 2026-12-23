@@ -43,11 +43,29 @@ QString tokenFor(const MessageListToolBarLayout::Item &item)
 }
 } // namespace
 
-MessageListToolBarLayout::MessageListToolBarLayout()
+MessageListToolBarLayout::MessageListToolBarLayout(Kind kind)
+    : m_kind(kind)
+    // The search field is shown as it always was; the status filters toolbar is opt-in.
+    , m_visible(kind == Kind::Search)
 {
-    for (const QString &name : defaultActionNames()) {
+    for (const QString &name : defaultActionNames(kind)) {
         m_items.append({ItemKind::Action, name});
     }
+}
+
+QString MessageListToolBarLayout::searchFieldActionName()
+{
+    return u"messagelist_search_field"_s;
+}
+
+MessageListToolBarLayout::Kind MessageListToolBarLayout::kind() const
+{
+    return m_kind;
+}
+
+QList<QString> MessageListToolBarLayout::defaultActionNames(Kind kind)
+{
+    return kind == Kind::Search ? QList<QString>{searchFieldActionName()} : defaultActionNames();
 }
 
 QList<QString> MessageListToolBarLayout::defaultActionNames()
@@ -166,14 +184,14 @@ void MessageListToolBarLayout::setLocked(bool locked)
 
 void MessageListToolBarLayout::restoreDefault()
 {
-    *this = MessageListToolBarLayout();
+    *this = MessageListToolBarLayout(m_kind);
 }
 
 void MessageListToolBarLayout::load(const KConfigGroup &group)
 {
     restoreDefault();
 
-    m_visible = group.readEntry(visibleKey, false);
+    m_visible = group.readEntry(visibleKey, m_visible);
     m_placement = group.readEntry(placementKey, QString()) == belowValue ? Placement::Below : Placement::Above;
     m_iconSize = group.readEntry(iconSizeKey, defaultIconSize);
     if (!iconSizes().contains(m_iconSize)) {

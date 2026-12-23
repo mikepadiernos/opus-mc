@@ -39,6 +39,7 @@ private Q_SLOTS:
     void removeAndMoveBounds();
     void iconSizeRejectsUnknownValues();
     void restoreDefaultResetsTheToolBar();
+    void searchToolBarHasItsOwnDefaults();
 };
 
 void MessageListToolBarLayoutTest::defaults()
@@ -255,6 +256,41 @@ void MessageListToolBarLayoutTest::restoreDefaultResetsTheToolBar()
     QVERIFY(!layout.showLabels());
     QVERIFY(layout.locked());
     QVERIFY(layout.items() == defaults.items());
+}
+
+void MessageListToolBarLayoutTest::searchToolBarHasItsOwnDefaults()
+{
+    MessageListToolBarLayout layout(MessageListToolBarLayout::Kind::Search);
+    QCOMPARE(layout.kind(), MessageListToolBarLayout::Kind::Search);
+    // Shown above the list with the search field, as the search row always was.
+    QVERIFY(layout.visible());
+    QCOMPARE(layout.placement(), Placement::Above);
+    QCOMPARE(layout.items().size(), 1);
+    QCOMPARE(layout.items().constFirst().actionName, MessageListToolBarLayout::searchFieldActionName());
+    QVERIFY(!MessageListToolBarLayout::defaultActionNames().contains(MessageListToolBarLayout::searchFieldActionName()));
+
+    // Missing keys keep the search defaults; restoring keeps the kind.
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    KConfig config(dir.filePath(u"search.rc"_s), KConfig::SimpleConfig);
+    KConfigGroup group(&config, u"SearchToolBar"_s);
+    MessageListToolBarLayout loaded(MessageListToolBarLayout::Kind::Search);
+    loaded.load(group);
+    QVERIFY(loaded.visible());
+    QVERIFY(loaded.items() == layout.items());
+    loaded.setVisible(false);
+    loaded.setPlacement(Placement::Below);
+    loaded.removeItem(0);
+    loaded.save(group);
+    MessageListToolBarLayout again(MessageListToolBarLayout::Kind::Search);
+    again.load(group);
+    QVERIFY(!again.visible());
+    QCOMPARE(again.placement(), Placement::Below);
+    QVERIFY(again.items().isEmpty());
+    again.restoreDefault();
+    QCOMPARE(again.kind(), MessageListToolBarLayout::Kind::Search);
+    QVERIFY(again.visible());
+    QVERIFY(again.items() == layout.items());
 }
 
 QTEST_MAIN(MessageListToolBarLayoutTest)

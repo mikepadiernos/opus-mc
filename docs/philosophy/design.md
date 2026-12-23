@@ -885,15 +885,18 @@ Item, Watched, Ignored, Has Attachment, Has Invitation, Spam, and Ham follow the
 field. The toggles are plain buttons rather than toolbar actions, so they cannot
 be moved, removed, or reordered.
 
-**Current state:** the status toggles are actions in **View > Status Filters**,
-and the Status filters toolbar can be turned on above or below the message list
-([#237](https://github.com/mikepadiernos/opus-mc/issues/237)). Each action
-clicks messagelib's own hidden button, so filtering is unchanged. The
-quick-search row keeps the search field, its clear button, and the search
-command line button; Lock search and the saved filters are actions in that menu
-that drive the field's own, now hidden, buttons. The toolbar's editor adds any
-registered action, separators, and spacers, and removes and reorders them; the
-Search toolbar and moving the field are not built yet.
+**Current state:** the Search toolbar is shown above the message list and holds
+the current tab's search row, moved there from messagelib's tab; the Status
+filters toolbar can be turned on above or below the list
+([#237](https://github.com/mikepadiernos/opus-mc/issues/237)). The status
+toggles, Lock search, and the saved filters are actions in **View > Search and
+Filters** that drive messagelib's own, now hidden, buttons, so searching and
+filtering are unchanged. Each toolbar's editor adds any registered action,
+including the search field, separators, and spacers, and removes and reorders
+them. Filter tabs (All, Unread, Flagged, and With Attachments) can be turned
+on below or above the list and replace the Status filters toolbar while on.
+Toolbars in other columns, the Classic placement, and saved-filter tabs are not
+built yet.
 
 The row splits into two toolbars. Each is an ordinary
 [column toolbar](#toolbars-and-customization-proposed), edited and moved like

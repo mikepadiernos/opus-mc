@@ -1779,8 +1779,8 @@ are planning estimates, not commitments:
           toolbar holds Unread, Replied, Forwarded, Important, Action Item,
           Watched, Ignored, Has Attachment, Has Invitation, Spam, and Ham. The
           row comes from messagelib, where the toggles are fixed, private
-          buttons. The status filters are actions, and the Status filters
-          toolbar and its editor exist ([#237]); the Search toolbar remains.
+          buttons. The status filters are actions, and the Search and Status
+          filters toolbars and their editor exist ([#237]).
       - [ ] Propose an upstream messagelib change that exposes the status
             filters as checkable actions and lets the host take the search field
             out of the row and hide the built-in buttons. Use a small pinned
@@ -1788,13 +1788,19 @@ are planning estimates, not commitments:
             filters ([#237]): each action clicks messagelib's own button by
             its status id, so the list filters as before, and the row's
             buttons are hidden; a test runs against messagelib's real search
-            row. Moving the search field may still need it.
+            row. Not needed for the search field either: messagelib reaches its
+            row through a pointer, so the row moves into the Search toolbar
+            and back unchanged.
       - [ ] Show the Search toolbar above the message list by default, movable
-            to any column like the other column toolbars (item 19).
+            to any column like the other column toolbars (item 19). Built
+            ([#237]) above or below the message list:
+            `KMail::SearchFieldAction` shows the current tab's search row in
+            the first visible toolbar holding it, and returns it to its tab
+            when hidden or removed. Other columns remain.
       - [ ] Register Lock search, saved filters, and each status toggle as
             actions shared with menus, shortcuts, and the command palette.
             Built ([#237]): the eleven status toggles, **Lock Search**, and
-            **Saved Filters** are actions in **View > Status Filters**; the
+            **Saved Filters** are actions in **View > Search and Filters**; the
             field's own lock and saved-filters buttons are taken out of it and
             still work through them. Command palette entries remain.
       - [ ] Add the Status filters toolbar, off by default. When turned on, it
@@ -1805,16 +1811,19 @@ are planning estimates, not commitments:
       - [ ] Add, remove, and reorder its buttons, separators, and spacers in the
             toolbar editor, including Clear filters, Sort, Show Related, and
             Select Similar. Built ([#237]): **Configure Toolbar…** in its
-            context menu and **View > Status Filters > Configure Status Filters
-            Toolbar…** open `KMail::MessageListToolBarEditor`, which offers the
-            status filters, then every named action. Clear filters, Sort, Show
+            context menu and **View > Search and Filters > Configure Status
+            Filters Toolbar…** open `KMail::MessageListToolBarEditor`, which
+            offers the search field and the status filters, then every named
+            action. Clear filters, Sort, Show
             Related, and Select Similar are not actions yet.
       - [ ] Use symbolic icons with their own icon-size setting, separate from
             the sidebar, and optional labels beside the icons.
       - [ ] Restore Default without clearing the current search: the Search
             toolbar returns above the list with its three items, and the Status
             filters toolbar to its eleven toggles, turned off. Save both in the
-            app-owned profile.
+            app-owned profile. Built ([#237]): each toolbar's Restore Default
+            keeps it shown; the Search toolbar's three items are its search
+            row, with the clear and search command line buttons in the field.
       - [ ] Test that moving, hiding, or editing never changes the active search
             or filters, and that the search field keeps its own typing and
             Escape.
@@ -1845,15 +1854,18 @@ are planning estimates, not commitments:
           filter tabs (All, Unread, Flagged, With attachments, and saved
           filters) below or above the message list, off by default. Builds on
           item 13's status-filter actions and M01's filters.
-      - [ ] A View setting to turn the strip on or off without losing the active
+      - [x] A View setting to turn the strip on or off without losing the active
             filter. Turning it on hides the status-filter toolbar and removes
             that toolbar's setting; turning it off restores the toolbar as it
-            was.
-      - [ ] Tabs with icons and labels, and a setting to hide labels so tabs
-            show icons only. Labels stay as tooltips and accessible names.
-      - [ ] **All** first and fixed; selecting a tab applies its filter to the
+            was. Built ([#237]): **View > Search and Filters > Show Filter
+            Tabs**, kept in `[FilterTabs]`.
+      - [x] Tabs with icons and labels, and a setting to hide labels so tabs
+            show icons only. Labels stay as tooltips and accessible names
+            ([#237]).
+      - [x] **All** first and fixed; selecting a tab applies its filter to the
             current folder without moving mail, changing flags, or running
-            rules.
+            rules. `KMail::FilterTabBar` sets the status filters through their
+            actions and follows them ([#237]).
       - [ ] **Save as Tab** from the current search, backed by messagelib's
             saved filters. Tabs can be renamed, recolored, reordered, and
             closed, with Restore Default.

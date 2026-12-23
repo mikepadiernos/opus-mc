@@ -4,14 +4,18 @@
 */
 
 #include "../widgets/searchfieldactions.h"
+#include "../widgets/searchfieldaction.h"
 
 #include <MessageList/QuickSearchLine>
 
 #include <QAction>
 #include <QLineEdit>
 #include <QMenu>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTest>
+#include <QToolBar>
+#include <QVBoxLayout>
 
 using namespace Qt::Literals::StringLiterals;
 using KMail::SearchFieldActions;
@@ -142,6 +146,40 @@ private Q_SLOTS:
         QVERIFY(!actions.lockSearch()->isChecked());
         actions.setSearchRow(nullptr);
         QVERIFY(!actions.lockSearch()->isEnabled());
+    }
+    void workFromTheSearchToolBar()
+    {
+        // messagelib's real row, moved from its tab into a toolbar, keeps working.
+        QWidget window;
+        auto layout = new QVBoxLayout(&window);
+        auto toolBar = new QToolBar(&window);
+        layout->addWidget(toolBar);
+        auto tab = new QWidget(&window);
+        auto tabLayout = new QVBoxLayout(tab);
+        auto row = new QuickSearchLine(tab);
+        tabLayout->addWidget(row);
+        layout->addWidget(tab);
+        KMail::SearchFieldAction field;
+        toolBar->addAction(&field);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+        field.setSearchRow(row);
+        QTRY_COMPARE(row->parentWidget()->objectName(), u"searchFieldHost"_s);
+        SearchFieldActions actions(nullptr);
+        actions.setSearchRow(row);
+        actions.lockSearch()->trigger();
+        QVERIFY(actions.lockSearch()->isChecked());
+        auto edit = row->findChild<QLineEdit *>(u"quicksearch"_s);
+        edit->setEnabled(true);
+        QSignalSpy edited(row, &QuickSearchLine::searchEditTextEdited);
+        QTest::keyClicks(edit, u"invoice"_s);
+        QVERIFY(!edited.isEmpty());
+        QCOMPARE(edited.constLast().at(0).toString(), u"invoice"_s);
+        Q_EMIT actions.savedFilters()->menu()->aboutToShow();
+        QVERIFY(!actions.savedFilters()->menu()->actions().isEmpty());
+        toolBar->hide();
+        QTRY_COMPARE(row->parentWidget(), tab);
     }
 };
 

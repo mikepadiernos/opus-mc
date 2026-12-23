@@ -46,7 +46,8 @@ MessageListToolBarEditor::MessageListToolBarEditor(const MessageListToolBarLayou
     , mDown(new QPushButton(QIcon::fromTheme(u"go-down-symbolic"_s), i18nc("@action:button", "Move &Down"), this))
 {
     setObjectName(u"messageListToolBarEditor"_s);
-    setWindowTitle(i18nc("@title:window", "Configure Status Filters Toolbar"));
+    const bool search = layout.kind() == MessageListToolBarLayout::Kind::Search;
+    setWindowTitle(search ? i18nc("@title:window", "Configure Search Toolbar") : i18nc("@title:window", "Configure Status Filters Toolbar"));
 
     auto layoutBox = new QVBoxLayout(this);
     auto grid = new QGridLayout;
@@ -92,7 +93,8 @@ MessageListToolBarEditor::MessageListToolBarEditor(const MessageListToolBarLayou
     side->addStretch();
     auto restore = new QPushButton(QIcon::fromTheme(u"edit-reset-symbolic"_s), i18nc("@action:button", "Restore &Default"), this);
     restore->setObjectName(u"restoreDefault"_s);
-    restore->setToolTip(i18nc("@info:tooltip", "Put back the status filters in their usual order"));
+    restore->setToolTip(search ? i18nc("@info:tooltip", "Put back the search field alone")
+                               : i18nc("@info:tooltip", "Put back the status filters in their usual order"));
     side->addWidget(restore);
     grid->addLayout(side, 1, 3, 2, 1);
 
@@ -252,7 +254,7 @@ void MessageListToolBarEditor::restoreDefaultItems()
     while (!mLayout.items().isEmpty()) {
         mLayout.removeItem(0);
     }
-    const MessageListToolBarLayout defaults;
+    const MessageListToolBarLayout defaults(mLayout.kind());
     for (const MessageListToolBarLayout::Item &item : defaults.items()) {
         mLayout.insertItem(static_cast<int>(mLayout.items().size()), item);
     }

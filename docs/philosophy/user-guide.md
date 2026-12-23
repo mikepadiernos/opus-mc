@@ -204,21 +204,36 @@ starts or calls. Its behavior has not been verified in a live session.
   name is **Last Search**. Choosing an existing search folder updates it as a
   persistent search. See the
   [search dialog](../../src/searchdialog/searchwindowdialog.cpp).
-- The quick-search row above the message list holds the search field, its clear
-  button, and **Show or Hide search command line**. **Lock Search**, which keeps
-  the search when you change folders (also Alt+Shift+Q in the field), and
+- The **Search** toolbar above the message list holds the search field, with its
+  clear button and **Show or Hide search command line**; the field searches the
+  current folder, or the current tab's when tabs are on, as before. Right-click
+  the toolbar to move it below the list, change its icon size, show labels, edit
+  its items, restore its default, or hide it; **View > Search and Filters > Show
+  Search Toolbar** shows it again. Hiding it hides the field; removing the field
+  from every toolbar puts it back above the list. The field can also be added to
+  another toolbar, such as the Status Filters toolbar. **Lock Search**, which
+  keeps the search when you change folders (also Alt+Shift+Q in the field), and
   **Saved Filters**, which applies, saves, or configures saved searches, are in
-  **View > Status Filters**. The status filters, **Unread** through **Ham**, are
-  there too, and from there in a **Status Filters** toolbar, which is off by
-  default: **View > Status Filters > Show Status Filters Toolbar** turns it on
-  above the message list. Right-click it to move it below the list, change its
-  icon size, show labels, restore its default, or hide it. Its layout is kept;
-  moving or hiding it does not change the active filters. **Configure Toolbar…**
-  in that menu, or **View > Status Filters > Configure Status Filters Toolbar…**
-  while it is hidden, edits its buttons: add any action, a separator, or a
-  spacer before the selected item, remove items, move them up or down, or choose
-  **Restore Default** for the eleven filters. See the
+  **View > Search and Filters**. The status filters, **Unread** through **Ham**,
+  are there too, and from there in a **Status Filters** toolbar, which is off by
+  default: **Show Status Filters Toolbar** in that menu turns it on, between the
+  Search toolbar and the list. Its menu offers the same choices. Moving,
+  editing, or hiding either toolbar does not change the active search or
+  filters. **Configure Toolbar…** in a toolbar's menu, or **Configure Search
+  Toolbar…** and **Configure Status Filters Toolbar…** in **View > Search and
+  Filters** while it is hidden, edits its items: add any action, a separator, or
+  a spacer before the selected item, remove items, move them up or down, or
+  choose **Restore Default**.
+  See the [search field](../../src/widgets/searchfieldaction.cpp) and the
   [status filters](../../src/widgets/statusfilteractions.cpp).
+- **View > Search and Filters > Show Filter Tabs** adds tabs below the message
+  list: **All**, **Unread**, **Flagged**, and **With Attachments**. Choosing a
+  tab sets the status filters to its own, so it only narrows the folder shown;
+  it never moves mail or changes flags, and the tab follows when you set filters
+  another way. While the tabs are on, they replace the Status Filters toolbar,
+  which comes back as it was when you turn them off. Right-click the tabs to
+  move them above the list, hide their labels to show icons only, or hide them;
+  hiding keeps the active filter.
 - Remote search is disabled in this dialog.
 - The dialog warns when no folders are selected, when no condition is defined,
   when the selected folders are empty or not indexed, and when a **Contains**

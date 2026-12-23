@@ -22,12 +22,20 @@ namespace KMail
  * it builds, so a missing name simply shows nothing. Keeping the model free of
  * widgets lets it be tested without a display.
  *
- * Defaults: hidden, above the list, the inherited status toggles in their
- * usual order, 16 px icons, labels off, and locked against editing.
+ * Each toolbar is of a kind with its own defaults (#237). Status filters:
+ * hidden, above the list, the inherited status toggles in their usual order.
+ * Search: shown, above the list, with the search field. Both have 16 px icons,
+ * labels off, and are locked against editing.
  */
 class MessageListToolBarLayout
 {
 public:
+    /** Which toolbar this is, which decides its defaults. */
+    enum class Kind {
+        StatusFilters,
+        Search,
+    };
+
     enum class Placement {
         Above,
         Below,
@@ -49,7 +57,12 @@ public:
 
     static constexpr int defaultIconSize = 16;
 
-    MessageListToolBarLayout();
+    explicit MessageListToolBarLayout(Kind kind = Kind::StatusFilters);
+
+    /** The object name of the action that stands for the message list's search field. */
+    [[nodiscard]] static QString searchFieldActionName();
+
+    [[nodiscard]] Kind kind() const;
 
     /**
      * Returns the object names of the status filters the Status filters
@@ -57,6 +70,8 @@ public:
      * order. Lock search and the saved filters are in neither default toolbar.
      */
     [[nodiscard]] static QList<QString> defaultActionNames();
+    /** Returns the object names a toolbar of @p kind shows by default. */
+    [[nodiscard]] static QList<QString> defaultActionNames(Kind kind);
 
     /** Returns the icon sizes the editor offers, in ascending order. */
     [[nodiscard]] static QList<int> iconSizes();
@@ -97,8 +112,8 @@ public:
     void setLocked(bool locked);
 
     /**
-     * Resets every setting of this toolbar to its default. It does not change
-     * the search field or the status toggles themselves.
+     * Resets every setting of this toolbar to its kind's default. It does not
+     * change the search field or the status toggles themselves.
      */
     void restoreDefault();
 
@@ -116,6 +131,7 @@ public:
 private:
     [[nodiscard]] bool hasAction(const QString &actionName) const;
 
+    Kind m_kind = Kind::StatusFilters;
     bool m_visible = false;
     Placement m_placement = Placement::Above;
     QList<Item> m_items;

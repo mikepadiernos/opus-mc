@@ -21,13 +21,15 @@
 #include "util.h"
 #include "widgets/areashortcuts.h"
 #include "widgets/columnnavigator.h"
+#include "widgets/filtertabbar.h"
 #include "widgets/iconnormalizer.h"
 #include "widgets/maintoolbaractions.h"
 #include "widgets/messagelistselection.h"
+#include "widgets/messagelisttoolbar.h"
 #include "widgets/messagelisttoolbarlayout.h"
+#include "widgets/searchfieldaction.h"
 #include "widgets/searchfieldactions.h"
 #include "widgets/statusfilteractions.h"
-#include "widgets/statusfilterstoolbar.h"
 #include "widgets/vacationscriptindicatorwidget.h"
 #include "widgets/zoomlabelwidget.h"
 #include <MailCommon/FolderSelectionDialog>
@@ -1196,7 +1198,7 @@ void KMMainWidget::createWidgets()
     // Each tab has its own search row; the status filters follow the current one.
     connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::bindStatusFilters);
     if (mStatusFilters) {
-        createStatusFiltersToolBar();
+        createMessageListToolBars();
         bindStatusFilters();
     }
 
@@ -3088,110 +3090,236 @@ void KMMainWidget::applyFolderIconSize()
     }
 }
 
-void KMMainWidget::createStatusFiltersToolBar()
+namespace
 {
-    if (!mMessageListColumn || !mStatusFilters) {
-        return;
-    }
-    delete mStatusFiltersToolBar;
-    KMail::MessageListToolBarLayout layout;
-    layout.load(KConfigGroup(mConfig, u"StatusFiltersToolBar"_s));
-    mStatusFiltersToolBar = new KMail::StatusFiltersToolBar(
-        layout,
-        [this](const QString &name) {
-            return actionCollection()->action(name);
-        },
-        mMessageListColumn);
-    // The editor offers the status filters and the search field's actions first, then every other named action.
-    mStatusFiltersToolBar->setAvailableActions([this]() {
-        QList<QAction *> available = mStatusFilters->actions() + mSearchFieldActions->actions();
-        QList<QAction *> others;
-        const QList<QAction *> all = actionCollection()->actions();
-        for (QAction *action : all) {
-            const QString name = action->objectName();
-            if (available.contains(action) || name.isEmpty() || name.startsWith(u"view_status_filters"_s) || action->text().isEmpty()) {
-                continue;
-            }
-            others.append(action);
-        }
-        std::sort(others.begin(), others.end(), [](const QAction *first, const QAction *second) {
-            return KLocalizedString::removeAcceleratorMarker(first->text()).localeAwareCompare(KLocalizedString::removeAcceleratorMarker(second->text())) < 0;
-        });
-        return available + others;
-    });
-    connect(mStatusFiltersToolBar, &KMail::StatusFiltersToolBar::layoutChanged, this, [this](const KMail::MessageListToolBarLayout &changed) {
-        KConfigGroup group(mConfig, u"StatusFiltersToolBar"_s);
-        changed.save(group);
-        group.sync();
-        placeStatusFiltersToolBar();
-    });
-    placeStatusFiltersToolBar();
+/** The settings group of a message-list toolbar; the names are kept from before the toolbars shared a class. */
+QString messageListToolBarGroup(KMail::MessageListToolBarLayout::Kind kind)
+{
+    return kind == KMail::MessageListToolBarLayout::Kind::Search ? u"SearchToolBar"_s : u"StatusFiltersToolBar"_s;
 }
 
-void KMMainWidget::placeStatusFiltersToolBar()
+/** The View menu action that shows or hides a message-list toolbar. */
+QString messageListToolBarToggle(KMail::MessageListToolBarLayout::Kind kind)
 {
-    if (!mStatusFiltersToolBar || !mMessageListColumn) {
+    return kind == KMail::MessageListToolBarLayout::Kind::Search ? u"view_search_toolbar"_s : u"view_status_filters_toolbar"_s;
+}
+}
+
+void KMMainWidget::createMessageListToolBars()
+{
+    if (!mMessageListColumn || !mStatusFilters || !mSearchField) {
+        return;
+    }
+    delete mSearchToolBar;
+    delete mStatusFiltersToolBar;
+    const auto make = [this](KMail::MessageListToolBarLayout::Kind kind) {
+        KMail::MessageListToolBarLayout layout(kind);
+        layout.load(KConfigGroup(mConfig, messageListToolBarGroup(kind)));
+        auto toolBar = new KMail::MessageListToolBar(
+            layout,
+            [this](const QString &name) {
+                return actionCollection()->action(name);
+            },
+            mMessageListColumn);
+        // The editor offers the search field, the status filters, and the search field's actions first, then every other named action.
+        toolBar->setAvailableActions([this]() {
+            QList<QAction *> available{mSearchField};
+            available += mStatusFilters->actions() + mSearchFieldActions->actions();
+            QList<QAction *> others;
+            const QList<QAction *> all = actionCollection()->actions();
+            for (QAction *action : all) {
+                const QString name = action->objectName();
+                if (available.contains(action) || name.isEmpty() || name.startsWith(u"view_status_filters"_s) || name.startsWith(u"view_search_toolbar"_s)
+                    || action->text().isEmpty()) {
+                    continue;
+                }
+                others.append(action);
+            }
+            std::sort(others.begin(), others.end(), [](const QAction *first, const QAction *second) {
+                return KLocalizedString::removeAcceleratorMarker(first->text()).localeAwareCompare(KLocalizedString::removeAcceleratorMarker(second->text()))
+                    < 0;
+            });
+            return available + others;
+        });
+        connect(toolBar, &KMail::MessageListToolBar::layoutChanged, this, [this, kind](const KMail::MessageListToolBarLayout &changed) {
+            KConfigGroup group(mConfig, messageListToolBarGroup(kind));
+            changed.save(group);
+            group.sync();
+            placeMessageListToolBars();
+        });
+        return toolBar;
+    };
+    mSearchToolBar = make(KMail::MessageListToolBarLayout::Kind::Search);
+    mStatusFiltersToolBar = make(KMail::MessageListToolBarLayout::Kind::StatusFilters);
+    delete mFilterTabs;
+    mFilterTabs = new KMail::FilterTabBar(mStatusFilters, mMessageListColumn);
+    mFilterTabs->load(KConfigGroup(mConfig, u"FilterTabs"_s));
+    connect(mFilterTabs, &KMail::FilterTabBar::settingsChanged, this, [this]() {
+        KConfigGroup group(mConfig, u"FilterTabs"_s);
+        mFilterTabs->save(group);
+        group.sync();
+        placeMessageListToolBars();
+    });
+    placeMessageListToolBars();
+}
+
+void KMMainWidget::placeMessageListToolBars()
+{
+    if (!mMessageListColumn) {
         return;
     }
     auto columnLayout = qobject_cast<QVBoxLayout *>(mMessageListColumn->layout());
-    columnLayout->removeWidget(mStatusFiltersToolBar);
-    const bool below = mStatusFiltersToolBar->toolBarLayout().placement() == KMail::MessageListToolBarLayout::Placement::Below;
-    columnLayout->insertWidget(below ? columnLayout->count() : 0, mStatusFiltersToolBar);
+    const QList<KMail::MessageListToolBar *> toolBars{mSearchToolBar, mStatusFiltersToolBar};
+    // Outermost first: the Search toolbar, the Status filters toolbar, then the filter tabs.
+    QList<std::pair<QWidget *, bool>> strips;
+    for (KMail::MessageListToolBar *toolBar : toolBars) {
+        if (toolBar) {
+            strips.append({toolBar, toolBar->toolBarLayout().placement() == KMail::MessageListToolBarLayout::Placement::Above});
+        }
+    }
+    if (mFilterTabs) {
+        strips.append({mFilterTabs, mFilterTabs->placement() == KMail::FilterTabBar::Placement::Above});
+    }
+    for (const auto &strip : std::as_const(strips)) {
+        columnLayout->removeWidget(strip.first);
+    }
+    // Above the list in that order; below it mirrored, so the tabs and filters stay next to the list.
+    int top = 0;
+    for (const auto &strip : std::as_const(strips)) {
+        if (strip.second) {
+            columnLayout->insertWidget(top++, strip.first);
+        }
+    }
+    for (auto it = strips.crbegin(); it != strips.crend(); ++it) {
+        if (!it->second) {
+            columnLayout->addWidget(it->first);
+        }
+    }
+    // The tabs replace the Status filters toolbar while they are on; its own setting is kept for when they go.
+    const bool tabsOn = mFilterTabs && mFilterTabs->isOn();
+    if (mStatusFiltersToolBar) {
+        mStatusFiltersToolBar->setVisible(mStatusFiltersToolBar->toolBarLayout().visible() && !tabsOn);
+    }
     if (auto toggle = actionCollection()->action(u"view_status_filters_toolbar"_s)) {
+        toggle->setEnabled(!tabsOn);
+    }
+    if (auto toggle = actionCollection()->action(u"view_filter_tabs"_s)) {
         const QSignalBlocker blocker(toggle);
-        toggle->setChecked(mStatusFiltersToolBar->toolBarLayout().visible());
+        toggle->setChecked(tabsOn);
+    }
+    for (KMail::MessageListToolBar *toolBar : toolBars) {
+        if (!toolBar) {
+            continue;
+        }
+        if (auto toggle = actionCollection()->action(messageListToolBarToggle(toolBar->toolBarLayout().kind()))) {
+            const QSignalBlocker blocker(toggle);
+            toggle->setChecked(toolBar->toolBarLayout().visible());
+        }
+    }
+    if (mSearchField) {
+        mSearchField->updatePlacement();
     }
 }
 
 void KMMainWidget::bindStatusFilters()
 {
-    if (!mMessagePane || !mStatusFilters) {
+    if (!mMessagePane || !mStatusFilters || !mSearchField) {
         return;
     }
-    // The filters are the actions now, in the toolbar and the View menu; the rows keep the search field.
-    const QList<MessageList::Core::QuickSearchLine *> rows = mMessagePane->findChildren<MessageList::Core::QuickSearchLine *>();
-    for (MessageList::Core::QuickSearchLine *row : rows) {
-        KMail::StatusFilterActions::setInlineButtonsVisible(row, false);
-        KMail::SearchFieldActions::setInlineButtonsVisible(row, false);
-    }
+    // The current tab's row may be in a toolbar, where it is no longer the tab's child.
     QWidget *tab = mMessagePane->currentWidget();
-    MessageList::Core::QuickSearchLine *row = tab ? tab->findChild<MessageList::Core::QuickSearchLine *>() : nullptr;
+    QWidget *row = KMail::SearchFieldAction::searchRowOf(tab);
+    if (!row && tab) {
+        row = tab->findChild<MessageList::Core::QuickSearchLine *>();
+    }
+    // The filters are the actions now, in the toolbar and the View menu; the rows keep the search field.
+    QList<QWidget *> rows;
+    const QList<MessageList::Core::QuickSearchLine *> found = mMessagePane->findChildren<MessageList::Core::QuickSearchLine *>();
+    for (MessageList::Core::QuickSearchLine *other : found) {
+        rows.append(other);
+    }
+    if (row && !rows.contains(row)) {
+        rows.append(row);
+    }
+    for (QWidget *each : std::as_const(rows)) {
+        KMail::StatusFilterActions::setInlineButtonsVisible(each, false);
+        KMail::SearchFieldActions::setInlineButtonsVisible(each, false);
+    }
     mStatusFilters->setSearchRow(row);
     mSearchFieldActions->setSearchRow(row);
+    mSearchField->setSearchRow(row);
 }
 
 void KMMainWidget::setupActions()
 {
-    // The message list's status filters as actions, and the toolbar that shows them (#237).
+    // The search field, Lock search, the saved filters, and the status filters as actions, and the toolbars that show them (#237).
     mStatusFilters = new KMail::StatusFilterActions(actionCollection(), this);
     mSearchFieldActions = new KMail::SearchFieldActions(actionCollection(), this);
+    mSearchField = new KMail::SearchFieldAction(this);
+    actionCollection()->addAction(mSearchField->objectName(), mSearchField);
     {
-        auto menu = new KActionMenu(QIcon::fromTheme(u"view-filter-symbolic"_s), i18nc("@title:menu", "Status Filters"), this);
+        auto menu = new KActionMenu(QIcon::fromTheme(u"view-filter-symbolic"_s), i18nc("@title:menu", "Search and Filters"), this);
         menu->setPopupMode(QToolButton::InstantPopup);
         actionCollection()->addAction(u"view_status_filters"_s, menu);
-        auto toggle = new KToggleAction(i18nc("@action:inmenu", "Show Status Filters Toolbar"), this);
-        actionCollection()->addAction(u"view_status_filters_toolbar"_s, toggle);
-        connect(toggle, &QAction::toggled, this, [this](bool show) {
-            if (!mStatusFiltersToolBar) {
+        const auto addToolBarEntries = [this, menu](KMail::MessageListToolBarLayout::Kind kind, const QString &showText, const QString &configureText) {
+            auto toggle = new KToggleAction(showText, this);
+            actionCollection()->addAction(messageListToolBarToggle(kind), toggle);
+            connect(toggle, &QAction::toggled, this, [this, kind](bool show) {
+                KMail::MessageListToolBar *toolBar =
+                    kind == KMail::MessageListToolBarLayout::Kind::Search ? mSearchToolBar.data() : mStatusFiltersToolBar.data();
+                if (!toolBar) {
+                    return;
+                }
+                KMail::MessageListToolBarLayout layout = toolBar->toolBarLayout();
+                layout.setVisible(show);
+                toolBar->applyLayout(layout);
+                KConfigGroup group(mConfig, messageListToolBarGroup(kind));
+                layout.save(group);
+                group.sync();
+                // A Search toolbar would show an empty row while the inherited Show Quick Search Bar is off.
+                if (show && kind == KMail::MessageListToolBarLayout::Kind::Search) {
+                    if (auto quickSearch = actionCollection()->action(u"show_quick_search"_s); quickSearch && !quickSearch->isChecked()) {
+                        quickSearch->setChecked(true);
+                    }
+                }
+                placeMessageListToolBars();
+            });
+            menu->addAction(toggle);
+            // Reachable from the menu and by shortcut while the toolbar is hidden.
+            auto configure = new QAction(QIcon::fromTheme(u"configure-toolbars-symbolic"_s), configureText, this);
+            // The status filters' name predates the Search toolbar; kept so saved shortcuts still apply.
+            actionCollection()->addAction(kind == KMail::MessageListToolBarLayout::Kind::Search ? u"view_search_toolbar_configure"_s
+                                                                                                : u"view_status_filters_configure"_s,
+                                          configure);
+            connect(configure, &QAction::triggered, this, [this, kind]() {
+                if (KMail::MessageListToolBar *toolBar =
+                        kind == KMail::MessageListToolBarLayout::Kind::Search ? mSearchToolBar.data() : mStatusFiltersToolBar.data()) {
+                    toolBar->configure();
+                }
+            });
+            menu->addAction(configure);
+            menu->addSeparator();
+        };
+        addToolBarEntries(KMail::MessageListToolBarLayout::Kind::Search,
+                          i18nc("@action:inmenu", "Show Search Toolbar"),
+                          i18nc("@action:inmenu", "Configure Search Toolbar…"));
+        addToolBarEntries(KMail::MessageListToolBarLayout::Kind::StatusFilters,
+                          i18nc("@action:inmenu", "Show Status Filters Toolbar"),
+                          i18nc("@action:inmenu", "Configure Status Filters Toolbar…"));
+        auto tabsToggle = new KToggleAction(QIcon::fromTheme(u"tab-new-background-symbolic"_s), i18nc("@action:inmenu", "Show Filter Tabs"), this);
+        tabsToggle->setToolTip(i18nc("@info:tooltip", "Tabs that set the status filters: All, Unread, Flagged, and With Attachments"));
+        actionCollection()->addAction(u"view_filter_tabs"_s, tabsToggle);
+        connect(tabsToggle, &QAction::toggled, this, [this](bool on) {
+            if (!mFilterTabs) {
                 return;
             }
-            KMail::MessageListToolBarLayout layout = mStatusFiltersToolBar->toolBarLayout();
-            layout.setVisible(show);
-            mStatusFiltersToolBar->applyLayout(layout);
-            KConfigGroup group(mConfig, u"StatusFiltersToolBar"_s);
-            layout.save(group);
+            mFilterTabs->setOn(on);
+            KConfigGroup group(mConfig, u"FilterTabs"_s);
+            mFilterTabs->save(group);
             group.sync();
+            placeMessageListToolBars();
         });
-        menu->addAction(toggle);
-        // Reachable from the menu and by shortcut while the toolbar is hidden.
-        auto configure = new QAction(QIcon::fromTheme(u"configure-toolbars-symbolic"_s), i18nc("@action:inmenu", "Configure Status Filters Toolbar…"), this);
-        actionCollection()->addAction(u"view_status_filters_configure"_s, configure);
-        connect(configure, &QAction::triggered, this, [this]() {
-            if (mStatusFiltersToolBar) {
-                mStatusFiltersToolBar->configure();
-            }
-        });
-        menu->addAction(configure);
+        menu->addAction(tabsToggle);
         menu->addSeparator();
         // Lock search and the saved filters leave the search field for here, and any toolbar they are added to.
         menu->addAction(mSearchFieldActions->lockSearch());
@@ -3202,7 +3330,7 @@ void KMMainWidget::setupActions()
             menu->addAction(filter);
         }
     }
-    createStatusFiltersToolBar();
+    createMessageListToolBars();
     bindStatusFilters();
 
     auto accordionAction = new QAction(i18nc("@action:inmenu", "Accordion Folder List"), this);
