@@ -54,8 +54,8 @@ Where the rule applies:
 - **Main toolbar:** the Opus MC default buttons or the **Classic** button set
   (New Message, Print, Check Mail In, Reply, Forward, Move to Trash, Create
   To-do, and the others it held).
-- **Quick search:** the movable search field and optional toolbar, or the
-  **Classic** row with the field and status buttons together above the list.
+- **Quick search:** the Search and Status filters toolbars, or the **Classic**
+  row with the field and status buttons together above the list.
 - **Thread rows:** Latest message or **Classic** (the thread's first message
   leads), as in [thread presentation](#thread-presentation-proposed).
 - **Message list theme:** the inherited **Classic** theme keeps its name.
@@ -851,51 +851,69 @@ proposed upstream first like the quick-search changes.
 #### Quick search and filter tabs (proposed)
 
 The message list's quick-search row comes from KDE's `messagelib`
-(`MessageList::Core::QuickSearchLine`). Its search field is followed by fixed
-buttons: **Lock search**, the saved-filters menu, and status toggles for Unread,
-Replied, Forwarded, Important, Action Item, Watched, Ignored, Has Attachment,
-Has Invitation, Spam, and Ham. The toggles are plain buttons rather than toolbar
-actions, so they cannot be moved, removed, or reordered today.
+(`MessageList::Core::QuickSearchLine`). Its search field holds its own buttons:
+the saved-filters menu before the text, and after it the clear button, **Show or
+Hide search command line**, and **Lock search**. The command-line button shows
+or hides a row under the field that builds search commands, such as a sender or
+subject term. Status toggles for Unread, Replied, Forwarded, Important, Action
+Item, Watched, Ignored, Has Attachment, Has Invitation, Spam, and Ham follow the
+field. The toggles are plain buttons rather than toolbar actions, so they cannot
+be moved, removed, or reordered.
 
-Search field:
+**Current state:** none of the split below is built yet. Opus MC still shows the
+inherited row, with every status toggle visible, and the toggles have no toolbar
+context menu and cannot be edited or moved. The saved toolbar layout
+([#237](https://github.com/mikepadiernos/opus-mc/issues/237)) exists only as a
+settings model that nothing uses yet.
 
-- The search field is a single movable item. It can sit in any region of the
-  window: above or below the message list, in the header or footer, in a side
-  column, or inside any toolbar. By default it sits above the message list.
-  Placement uses the same drag-to-dock, keyboard placement commands, and lock as
-  the [main toolbar](../development/layout.md#movable-editable-toolbar).
-- Wherever it sits, the field searches the current message list, including the
-  current mail tab when tabs are on. It keeps its own typing, Escape,
-  completion, and clear behavior, and Find still focuses it.
-- A **Classic** placement puts the field and the status buttons back together in
-  one row above the message list, as in the inherited interface.
-- **Restore Default** puts the field back above the message list without
-  clearing the current search.
+The row splits into two toolbars. Each is an ordinary
+[column toolbar](#toolbars-and-customization-proposed), edited and moved like
+any other:
 
-Status-filter toolbar:
+- **Search toolbar:** the search field, its clear button, and the **Show or Hide
+  search command line** button, which shows or hides the search-command row
+  under the field. It is shown by default, above the message list.
+- **Status filters toolbar:** Unread, Replied, Forwarded, Important, Action
+  Item, Watched, Ignored, Has Attachment, Has Invitation, Spam, and Ham, in that
+  order. It is off by default. A View setting turns it on, and it then sits
+  above the message list until moved.
 
-- The icon buttons (Lock search, the saved-filters menu, and the status toggles)
-  form a separate toolbar that is off by default. A View setting turns it on,
-  and it can then be placed in any region of the window, like the search field.
+Search toolbar:
+
+- The search field is a single item. Moved to another toolbar or column, it
+  still searches the current message list, including the current mail tab when
+  tabs are on. It keeps its own typing, Escape, completion, and clear behavior,
+  and Find still focuses it.
+- Lock search and the saved-filters menu are in neither default toolbar. They
+  stay in the menus and can be added to any toolbar from the toolbar editor.
+- **Restore Default** puts the toolbar back above the message list with its
+  three items, without clearing the current search.
+
+Status filters toolbar:
+
 - The setting is not offered while [filter tabs](#filter-tabs) are on, because
   the tabs replace the toolbar. Turning filter tabs on hides the toolbar;
   turning them off restores the toolbar as it was. Switching between them keeps
   the active filter.
 - Make Lock search, the saved-filters menu, and each status toggle a registered,
   checkable action. While the toolbar is off, they stay available from the
-  menus, shortcuts, and the command palette, with the same checked state.
+  menus, shortcuts, and the command bar, with the same checked state.
 - The toolbar editor can add, remove, and reorder these actions, along with
   separators, spacers, and other list actions such as Clear filters, Sort, Show
   Related, and Select Similar.
 - Use symbolic icons, as the sidebars do, with an icon size set separately from
   the main toolbar sidebar, and labels that can be shown beside the icons or
   hidden. Every button keeps a tooltip and an accessible name.
-- **Restore Default** brings back the inherited buttons and order and turns the
-  toolbar off. Moving, editing, or hiding the toolbar never changes the active
-  search or filters.
+- **Restore Default** brings back the eleven toggles in their order and turns
+  the toolbar off. Moving, editing, or hiding the toolbar never changes the
+  active search or filters.
 
-Save the field's placement and the toolbar's state, placement, buttons, and
-labels in the app-owned profile.
+A **Classic** placement puts the field, Lock search, the saved-filters menu, and
+the status buttons back together in one row above the message list, as in the
+inherited interface.
+
+Save both toolbars' state, placement, items, and labels in the app-owned
+profile.
 
 ##### Filter tabs
 
@@ -1390,10 +1408,42 @@ The status bar holds these items, each shown only while it applies:
 
 #### Toolbars and customization (proposed)
 
-- Toolbars can sit in any region, including the top or bottom of a column, and
-  content panes can have toolbars of their own. Items can move between built-in
-  and custom toolbars while keeping the account, folder, message, and pane they
-  act on.
+Every toolbar other than the main toolbar is a column toolbar: it sits at the
+top or bottom of one column, above or below that column's content. The Search
+and Status filters toolbars are column toolbars, and users can create more.
+
+- **Where:** any column of the workspace: the primary column, each folder
+  column, the message list, the reading pane, and the right column, and in other
+  features the columns of their own workspaces, such as the calendar grid or the
+  task list. Toolbars on the same edge of a column stack in a chosen order.
+- **Reading pane:** toolbars above or below the message preview act on the
+  previewed message. The separate reader window keeps its own toolbar and its
+  own settings.
+- **Custom toolbars:** **New Toolbar…** creates a named, empty toolbar in the
+  focused column, edited like a built-in one. Custom toolbars can be renamed,
+  and deleted after a confirmation. Built-in toolbars can be hidden but not
+  deleted.
+- **Contents:** any registered action of the toolbar's workspace, app-wide
+  actions, separators, expanding spacers, and, in Mail, the search field. Each
+  item acts on the account, folder, message, or record of its workspace, so
+  moving it between toolbars or columns keeps what it acts on. An action that is
+  not in the build shows nothing.
+- **Moving:** drag a toolbar to another column or edge in customization mode, or
+  use **Move To** in its context menu, which lists every column and edge so no
+  dragging is needed. Moving never runs a command or changes the search or
+  filters.
+- **Hidden columns:** a toolbar in a column that is hidden, collapsed, or slid
+  off a narrow window is hidden with it and returns with it. Its actions stay in
+  the menus, shortcuts, and command bar. A toolbar whose workspace is turned off
+  keeps its place for when the workspace returns.
+- **Presentation and locking:** each toolbar has its own icon size, labels, and
+  lock, as in the
+  [toolbar contract](../development/layout.md#movable-editable-toolbar).
+- **Saving:** the placement (workspace, column, edge, and order), items,
+  presentation, and lock of every toolbar, custom ones included, are saved in
+  the app-owned profile and survive restarts and toolbar rebuilds. **Restore
+  Default** on one toolbar resets only that toolbar; **Restore Default
+  Toolbars** resets the built-in ones and asks before deleting custom ones.
 - Besides the edge placements in the
   [toolbar contract](../development/layout.md#movable-editable-toolbar), the
   main toolbar has a full-height placement at the left or right window edge,
