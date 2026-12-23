@@ -25,6 +25,7 @@
 #include "widgets/maintoolbaractions.h"
 #include "widgets/messagelistselection.h"
 #include "widgets/messagelisttoolbarlayout.h"
+#include "widgets/searchfieldactions.h"
 #include "widgets/statusfilteractions.h"
 #include "widgets/statusfilterstoolbar.h"
 #include "widgets/vacationscriptindicatorwidget.h"
@@ -3101,9 +3102,9 @@ void KMMainWidget::createStatusFiltersToolBar()
             return actionCollection()->action(name);
         },
         mMessageListColumn);
-    // The editor offers the status filters first, then every other named action.
+    // The editor offers the status filters and the search field's actions first, then every other named action.
     mStatusFiltersToolBar->setAvailableActions([this]() {
-        QList<QAction *> available = mStatusFilters->actions();
+        QList<QAction *> available = mStatusFilters->actions() + mSearchFieldActions->actions();
         QList<QAction *> others;
         const QList<QAction *> all = actionCollection()->actions();
         for (QAction *action : all) {
@@ -3151,15 +3152,19 @@ void KMMainWidget::bindStatusFilters()
     const QList<MessageList::Core::QuickSearchLine *> rows = mMessagePane->findChildren<MessageList::Core::QuickSearchLine *>();
     for (MessageList::Core::QuickSearchLine *row : rows) {
         KMail::StatusFilterActions::setInlineButtonsVisible(row, false);
+        KMail::SearchFieldActions::setInlineButtonsVisible(row, false);
     }
     QWidget *tab = mMessagePane->currentWidget();
-    mStatusFilters->setSearchRow(tab ? tab->findChild<MessageList::Core::QuickSearchLine *>() : nullptr);
+    MessageList::Core::QuickSearchLine *row = tab ? tab->findChild<MessageList::Core::QuickSearchLine *>() : nullptr;
+    mStatusFilters->setSearchRow(row);
+    mSearchFieldActions->setSearchRow(row);
 }
 
 void KMMainWidget::setupActions()
 {
     // The message list's status filters as actions, and the toolbar that shows them (#237).
     mStatusFilters = new KMail::StatusFilterActions(actionCollection(), this);
+    mSearchFieldActions = new KMail::SearchFieldActions(actionCollection(), this);
     {
         auto menu = new KActionMenu(QIcon::fromTheme(u"view-filter-symbolic"_s), i18nc("@title:menu", "Status Filters"), this);
         menu->setPopupMode(QToolButton::InstantPopup);
@@ -3187,6 +3192,10 @@ void KMMainWidget::setupActions()
             }
         });
         menu->addAction(configure);
+        menu->addSeparator();
+        // Lock search and the saved filters leave the search field for here, and any toolbar they are added to.
+        menu->addAction(mSearchFieldActions->lockSearch());
+        menu->addAction(mSearchFieldActions->savedFilters());
         menu->addSeparator();
         const QList<QAction *> filters = mStatusFilters->actions();
         for (QAction *filter : filters) {

@@ -1789,8 +1789,10 @@ are planning estimates, not commitments:
             to any column like the other column toolbars (item 19).
       - [ ] Register Lock search, saved filters, and each status toggle as
             actions shared with menus, shortcuts, and the command palette.
-            The eleven status toggles are actions in **View > Status
-            Filters** ([#237]); Lock search and saved filters remain.
+            Built ([#237]): the eleven status toggles, **Lock Search**, and
+            **Saved Filters** are actions in **View > Status Filters**; the
+            field's own lock and saved-filters buttons are taken out of it and
+            still work through them. Command palette entries remain.
       - [ ] Add the Status filters toolbar, off by default. When turned on, it
             can be placed in any column. Its setting is not offered while filter
             tabs (item 17) are on. Built ([#237]), above or below the message

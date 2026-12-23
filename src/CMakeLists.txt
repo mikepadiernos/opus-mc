@@ -216,6 +216,7 @@ target_sources(
         widgets/columnnavigator.cpp
         widgets/messagelisttoolbareditor.cpp
         widgets/messagelisttoolbarlayout.cpp
+        widgets/searchfieldactions.cpp
         widgets/statusfilteractions.cpp
         widgets/statusfilterstoolbar.cpp
         widgets/statusindicators.cpp
@@ -366,6 +367,7 @@ target_sources(
         widgets/columnnavigator.h
         widgets/messagelisttoolbareditor.h
         widgets/messagelisttoolbarlayout.h
+        widgets/searchfieldactions.h
         widgets/statusfilteractions.h
         widgets/statusfilterstoolbar.h
         widgets/statusindicators.h
