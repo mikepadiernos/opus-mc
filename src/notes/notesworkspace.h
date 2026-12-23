@@ -11,7 +11,9 @@
 #include <QTimer>
 #include <QWidget>
 
+class KDescendantsProxyModel;
 class KMessageWidget;
+class QAbstractItemModel;
 class QButtonGroup;
 class QLabel;
 class QLineEdit;
@@ -20,6 +22,7 @@ class QModelIndex;
 class QPlainTextEdit;
 class QPushButton;
 class QTreeView;
+class QTreeWidget;
 
 namespace Akonadi
 {
@@ -42,6 +45,9 @@ class NotePreview;
  * Everything goes through Akonadi, so it works offline. When another program
  * changed a note while it was typed in here, the folder service keeps this
  * text as a conflict copy beside it, and the editor shows the file's version.
+ *
+ * The tags written in the notes are listed under the folders with their
+ * counts (#327); choosing one lists the notes that carry it from every folder.
  */
 class NotesWorkspace final : public QWidget
 {
@@ -85,11 +91,22 @@ private:
     /** Asks the folder service where the notes are, for the preview's images. */
     void readVaultPath();
     void showError(const QString &message);
+    /** Lists the tags of every note again, keeping the chosen one. */
+    void updateTags();
+    /** Lists the notes of every folder that carry @p tag. */
+    void showTag(const QString &tag);
+    /** Lists the chosen folder's notes again. */
+    void showFolderNotes();
 
     Akonadi::AgentInstance mInstance;
     Akonadi::Monitor *const mMonitor;
     Akonadi::EntityTreeModel *mEntities = nullptr;
     NoteListModel *mNotes = nullptr;
+    /** The chosen folder's notes, and every note, for the note list to show. */
+    QAbstractItemModel *mFolderNotes = nullptr;
+    KDescendantsProxyModel *mAllNotes = nullptr;
+    QTreeWidget *mTagView = nullptr;
+    QTimer mTagTimer;
     QTreeView *const mFolderView;
     QLineEdit *const mSearch;
     QListView *const mNoteView;

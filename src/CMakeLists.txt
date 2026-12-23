@@ -577,6 +577,8 @@ if(OPUS_MC_WITH_NOTES)
             notes/notepreview.h
             notes/notesworkspace.cpp
             notes/notesworkspace.h
+            notes/notetags.cpp
+            notes/notetags.h
     )
     # Defined in agents/markdownnotes, which is configured after src.
     target_link_libraries(kmailprivate PRIVATE opusmcnotecore)
