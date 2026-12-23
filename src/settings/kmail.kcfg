@@ -173,6 +173,15 @@
       <label>Hide the HTML tab for plain-text messages</label>
       <default>true</default>
     </entry>
+    <entry name="MessageListSpacing" type="Enum">
+      <label>Space above and below each row of the message list</label>
+      <choices>
+        <choice name="Classic"/>
+        <choice name="Default"/>
+        <choice name="Comfort"/>
+      </choices>
+      <default>Default</default>
+    </entry>
     <entry name="ShowLines" type="Bool">
       <label>Draw the lines, dividers, and borders that separate and frame areas, such as the calendar grid</label>
       <default>true</default>

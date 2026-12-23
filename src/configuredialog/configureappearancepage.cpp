@@ -64,6 +64,7 @@ using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include <KLazyLocalizedString>
 #include <QButtonGroup>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QFontDatabase>
 #include <QFormLayout>
 #include <QGroupBox>
@@ -736,6 +737,19 @@ AppearancePageHeadersTab::AppearancePageHeadersTab(QWidget *parent)
 
     connect(mDisplayMessageToolTips, &QCheckBox::checkStateChanged, this, &ConfigModuleTab::slotEmitChanged);
 
+    // Space around each message row (#223); the order follows MessageListSpacing::Choice.
+    mRowSpacing = new QComboBox(this);
+    mRowSpacing->setObjectName(u"messageListRowSpacing"_s);
+    mRowSpacing->addItem(i18nc("@item:inlistbox message list row spacing", "Classic"));
+    mRowSpacing->addItem(i18nc("@item:inlistbox message list row spacing", "Default"));
+    mRowSpacing->addItem(i18nc("@item:inlistbox message list row spacing", "Comfort"));
+    mRowSpacing->setItemData(0, i18nc("@info:tooltip", "Rows as close together as in KMail"), Qt::ToolTipRole);
+    mRowSpacing->setItemData(1, i18nc("@info:tooltip", "2 pixels more above and below each message"), Qt::ToolTipRole);
+    mRowSpacing->setItemData(2, i18nc("@info:tooltip", "4 pixels more above and below each message"), Qt::ToolTipRole);
+    mRowSpacing->setToolTip(i18nc("@info:tooltip", "Space above and below each message in the list"));
+    formLayout->addRow(i18nc("@label:listbox", "Row spacing:"), mRowSpacing);
+    connect(mRowSpacing, &QComboBox::activated, this, &ConfigModuleTab::slotEmitChanged);
+
     // "Aggregation"
     using MessageList::Utils::AggregationComboBox;
     mAggregationComboBox = new AggregationComboBox(this);
@@ -879,6 +893,7 @@ void AppearancePageHeadersTab::doLoadOther()
 {
     // "General Options":
     loadWidget(mDisplayMessageToolTips, MessageList::MessageListSettings::self()->messageToolTipEnabledItem());
+    mRowSpacing->setCurrentIndex(KMailSettings::self()->messageListSpacing());
 
     // "Aggregation":
     slotSelectDefaultAggregation();
@@ -893,6 +908,7 @@ void AppearancePageHeadersTab::doLoadOther()
 void AppearancePageHeadersTab::doLoadFromGlobalSettings()
 {
     loadWidget(mDisplayMessageToolTips, MessageList::MessageListSettings::self()->messageToolTipEnabledItem());
+    mRowSpacing->setCurrentIndex(KMailSettings::self()->messageListSpacing());
     // "Aggregation":
     slotSelectDefaultAggregation();
 
@@ -924,6 +940,7 @@ void AppearancePageHeadersTab::setDateDisplay(int num, const QString &format)
 void AppearancePageHeadersTab::save()
 {
     saveCheckBox(mDisplayMessageToolTips, MessageList::MessageListSettings::self()->messageToolTipEnabledItem());
+    KMailSettings::self()->setMessageListSpacing(mRowSpacing->currentIndex());
 
     if (KMKernel::self()) {
         KMKernel::self()->savePaneSelection();

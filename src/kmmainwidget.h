@@ -310,6 +310,8 @@ private:
      * filter tabs are on, the Status filters toolbar is hidden.
      */
     KMAIL_NO_EXPORT void placeMessageListToolBars();
+    /** Applies the message list's row spacing (#223) to every tab's list. */
+    KMAIL_NO_EXPORT void applyMessageListSpacing();
     /** Hides the search rows' own buttons, and follows the current tab's row and search field. */
     KMAIL_NO_EXPORT void bindStatusFilters();
     KMAIL_NO_EXPORT void newFromTemplate(const Akonadi::Item &);
