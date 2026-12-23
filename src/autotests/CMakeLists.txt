@@ -375,6 +375,21 @@ add_test(NAME columnnavigatortest COMMAND columnnavigatortest)
 ecm_mark_as_test(columnnavigatortest)
 
 add_executable(
+    statusindicatorstest
+    statusindicatorstest.cpp
+    ../widgets/statusindicators.cpp
+    ../widgets/statusindicators.h
+)
+target_link_libraries(
+    statusindicatorstest
+    Qt::Test
+    Qt::Widgets
+    KF6::I18n
+)
+add_test(NAME statusindicatorstest COMMAND statusindicatorstest)
+ecm_mark_as_test(statusindicatorstest)
+
+add_executable(
     operationlogtest
     operationlogtest.cpp
     ../operations/operationlog.cpp
@@ -672,6 +687,70 @@ if(OPUS_MC_WITH_CALENDAR)
     )
     add_test(NAME agendamodeltest COMMAND agendamodeltest)
     ecm_mark_as_test(agendamodeltest)
+
+    add_executable(
+        eventeditdialogtest
+        eventeditdialogtest.cpp
+        ../calendar/eventeditdialog.cpp
+        ../calendar/eventeditdialog.h
+        ../calendar/eventreminders.cpp
+        ../calendar/eventreminders.h
+    )
+    target_link_libraries(
+        eventeditdialogtest
+        Qt::Test
+        Qt::Widgets
+        KF6::I18n
+        KF6::CalendarCore
+        KPim6::AkonadiCore
+    )
+    add_test(NAME eventeditdialogtest COMMAND eventeditdialogtest)
+    ecm_mark_as_test(eventeditdialogtest)
+
+    add_executable(
+        monthmodeltest
+        monthmodeltest.cpp
+        ../calendar/monthmodel.cpp
+        ../calendar/monthmodel.h
+    )
+    target_link_libraries(
+        monthmodeltest
+        Qt::Test
+        Qt::Gui
+        KF6::I18n
+        KF6::CalendarCore
+    )
+    add_test(NAME monthmodeltest COMMAND monthmodeltest)
+    ecm_mark_as_test(monthmodeltest)
+
+    add_executable(
+        recurrenceedittest
+        recurrenceedittest.cpp
+        ../calendar/recurrenceedit.cpp
+        ../calendar/recurrenceedit.h
+    )
+    target_link_libraries(
+        recurrenceedittest
+        Qt::Test
+        KF6::CalendarCore
+    )
+    add_test(NAME recurrenceedittest COMMAND recurrenceedittest)
+    ecm_mark_as_test(recurrenceedittest)
+
+    add_executable(
+        eventreminderstest
+        eventreminderstest.cpp
+        ../calendar/eventreminders.cpp
+        ../calendar/eventreminders.h
+    )
+    target_link_libraries(
+        eventreminderstest
+        Qt::Test
+        KF6::I18n
+        KF6::CalendarCore
+    )
+    add_test(NAME eventreminderstest COMMAND eventreminderstest)
+    ecm_mark_as_test(eventreminderstest)
 endif()
 
 if(OPUS_MC_WITH_TASKS)
@@ -700,6 +779,8 @@ if(OPUS_MC_WITH_NOTES)
         notelistmodeltest.cpp
         ../notes/notelistmodel.cpp
         ../notes/notelistmodel.h
+        ../notes/notetags.cpp
+        ../notes/notetags.h
     )
     target_link_libraries(
         notelistmodeltest
@@ -711,6 +792,50 @@ if(OPUS_MC_WITH_NOTES)
     )
     add_test(NAME notelistmodeltest COMMAND notelistmodeltest)
     ecm_mark_as_test(notelistmodeltest)
+
+    add_executable(
+        notepreviewtest
+        notepreviewtest.cpp
+        ../notes/notelinks.cpp
+        ../notes/notelinks.h
+        ../notes/notepreview.cpp
+        ../notes/notepreview.h
+    )
+    target_link_libraries(
+        notepreviewtest
+        Qt::Test
+        Qt::Widgets
+    )
+    add_test(NAME notepreviewtest COMMAND notepreviewtest)
+    ecm_mark_as_test(notepreviewtest)
+
+    add_executable(
+        notetagstest
+        notetagstest.cpp
+        ../notes/notetags.cpp
+        ../notes/notetags.h
+    )
+    target_link_libraries(
+        notetagstest
+        Qt::Test
+        Qt::Core
+    )
+    add_test(NAME notetagstest COMMAND notetagstest)
+    ecm_mark_as_test(notetagstest)
+
+    add_executable(
+        notelinkstest
+        notelinkstest.cpp
+        ../notes/notelinks.cpp
+        ../notes/notelinks.h
+    )
+    target_link_libraries(
+        notelinkstest
+        Qt::Test
+        Qt::Core
+    )
+    add_test(NAME notelinkstest COMMAND notelinkstest)
+    ecm_mark_as_test(notelinkstest)
 endif()
 
 if(OPUS_MC_WITH_NEWS)
@@ -800,6 +925,20 @@ if(OPUS_MC_WITH_NEWS)
     )
     add_test(NAME opmltest COMMAND opmltest)
     ecm_mark_as_test(opmltest)
+
+    add_executable(
+        newsnavigationtest
+        newsnavigationtest.cpp
+        ../news/newsnavigation.cpp
+        ../news/newsnavigation.h
+    )
+    target_link_libraries(
+        newsnavigationtest
+        Qt::Test
+        Qt::Gui
+    )
+    add_test(NAME newsnavigationtest COMMAND newsnavigationtest)
+    ecm_mark_as_test(newsnavigationtest)
 endif()
 
 add_executable(

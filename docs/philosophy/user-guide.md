@@ -323,9 +323,9 @@ The folder list, the message list, and the preview are columns. **Right** moves
 to the next column and **Left** back, once the selected entry has nothing to
 open or close in place: a folder or thread with children still opens first and
 closes last. Each column keeps its selection and scroll position. Calendar
-(calendars, agenda, and details), Tasks (lists, tasks, and details), Notes
-(folders, notes, and the editor), News (feeds, articles, and the reader), and
-Contacts (address books, contacts, and the viewer) work the same way. With
+(calendars, agenda or month, and details), Tasks (lists, tasks, and details),
+Notes (folders, notes, and the editor), News (feeds, articles, and the reader),
+and Contacts (address books, contacts, and the viewer) work the same way. With
 **Go > Vim-Style Navigation Keys** on, **h**, **j**, **k**, and **l** act as
 Left, Down, Up, and Right in these columns; while a list has focus they replace
 single-key shortcuts such as **J**. Search fields and other text keep every key.
@@ -369,10 +369,13 @@ The main toolbar's default buttons are the hamburger menu, **Mail**,
 **Tasks**, and **Notes** are available.
 **Contacts** replaces the mail view with the address book: address books on the
 left, a searchable list of contacts and groups, and the selected entry on the
-right. **Mail** returns to your mail as you left it. The address book here is
-read-only; **Address Book** in the menus still opens the separate address book
-application for editing. While Contacts is shown, mail keyboard shortcuts do
-nothing, so they cannot act on mail you cannot see. **Sync** checks mail in
+right. **Mail** returns to your mail as you left it. **New Contact…** and **New
+Group…** add an entry to the chosen address book, and **Edit…** (or a
+double-click) and **Delete…** change the chosen one; changes are saved on this
+computer at once and sent when the account is online again. **Address Book** in
+the menus still opens the separate address book application. While Contacts
+is shown, mail keyboard shortcuts do nothing, so they cannot act on mail you
+cannot see. **Sync** checks mail in
 every account. The **Application** menu holds **Accounts…**, **Network**,
 **Activities**, **Folder History…**, and, while debug logging is on, **Logs…**.
 **Accounts…** opens the Accounts window: every account, the areas it serves,
@@ -390,12 +393,12 @@ wizard or adds another kind of account. The window stays open beside the main
 window and follows changes as they happen.
 **Activities** opens Mail Operations: syncing, sending, and filtering jobs,
 newest first, with their account, progress, and outcome. A failed job keeps its
-error until you choose **Dismiss**; **Retry** syncs the account or sends the
-outbox again, **Sign In…** opens the account's settings, and **Review Rule…**
-opens the filter log. **Clear Finished** removes the jobs that are done, and
-**Details…** opens the progress view, where running jobs can be canceled. The
-menu entry says how many jobs run or failed. This is unrelated to Plasma
-Activities. The inherited buttons, such as New
+error until you choose **Dismiss**, also after a restart; **Retry** syncs the
+account or sends the outbox again, **Sign In…** opens the account's settings,
+and **Review Rule…** opens the filter log. **Clear Finished** removes the jobs
+that are done, and **Details…** opens the progress view, where running jobs can
+be canceled. The menu entry says how many jobs run or failed. This is unrelated
+to Plasma Activities. The inherited buttons, such as New
 Message, Reply, and Forward, are no longer on the toolbar by default; add them
 back with **Settings > Configure Toolbars…**. See
 the [toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
@@ -426,21 +429,65 @@ search text, and unsaved changes, and right-clicking a page does not open
 it. See the
 [page list](../../src/configuredialog/settingspagelist.cpp).
 
+### Status bar
+
+The right side of the status bar shows these items only while they apply:
+
+- **Offline** while the app is set to work offline. Everything stays readable,
+  and changes are kept on this computer; click it to go online. **No network**
+  shows instead while the computer has no connection.
+- **N changes to sync** while changes made on this computer, such as edited
+  events, tasks, contacts, or mail flags, wait to be sent to their accounts.
+  They are sent in order when the accounts are online; click it to open
+  **Accounts**, which lists them per account.
+- **N messages to send** while mail waits in the outbox; click it to open the
+  outbox.
+- **N failed**, or **N running** while background jobs run; click it to open
+  Mail Operations, as **Application > Activities** does.
+
+See the [status bar items](../../src/widgets/statusindicators.cpp).
+
 ## Calendar
 
 **Calendar** shows the calendars Akonadi keeps on this computer, from every
 source, such as local calendar files and CalDAV accounts like Nextcloud. It
-reads the local copy, so it works offline, and it never changes an event.
+works from the local copy, so events can be read, added, changed, and deleted
+offline; the changes are sent when the account is online again.
 
 - **Calendars:** the left column lists them by source. Uncheck one to hide its
   events; the choice is kept.
-- **Agenda:** the middle column lists the next 60 days from today, grouped as
-  **Today**, **Tomorrow**, **This Week**, and **Later**, each with how many
-  events it has. Recurring events appear once per occurrence, all-day events
-  come first in a day, and an event that began earlier but goes on today is
-  listed under Today.
+- **Views:** **Agenda**, **Month**, and **Week** above the middle column
+  switch between the views; the last one used is kept.
+- **Agenda:** lists the next 60 days from today, grouped as **Today**,
+  **Tomorrow**, **This Week**, and **Later**, each with how many events it
+  has. Recurring events appear once per occurrence, all-day events come first
+  in a day, and an event that began earlier but goes on today is listed under
+  Today.
+- **Month:** shows a month as six weeks, starting on the first day of the
+  week your language uses. Each day lists its events, all-day ones first and
+  then by time, with "+N more" when they do not fit; an event that lasts
+  several days appears on each of them. **Previous Month**, **Today**, and
+  **Next Month** move between months, as do Page Up and Page Down. The right
+  column lists the chosen day's events.
+- **Week:** shows the chosen day's week as a row of seven tall days, with the
+  same lists, buttons, and keys as the month view, moving a week at a time.
 - **Details:** the right column shows the chosen event's title, time, place,
   calendar, and description, as plain text.
+- **Changing events:** **New Event…** below the view opens a dialog for the
+  title, all-day, start and end, place, reminder, description, and calendar; it
+  starts at the next whole hour today, or at 09:00 on another day. In the agenda
+  that day is the chosen event's later day; in the month view it is the chosen
+  day, and Enter or a double-click on a day starts there too. **Edit…** (or a
+  double-click) and **Delete…** act on the chosen event. For a repeating event
+  they ask whether to change or delete **This Occurrence** or **All
+  Occurrences**: a changed occurrence is kept on its own and the rest of the
+  series stays as it was, and a deleted one leaves that date out of the series.
+- **Reminders:** **Reminder** in the dialog sets when you are reminded: at
+  the start, or minutes, hours, or days before; for an all-day event, at
+  09:00 on the day or days before. The reminder is kept with the event, so
+  KDE's reminders show it even while the app is closed or offline, and the
+  details say when it is. Reminders set elsewhere that the dialog cannot show
+  are kept unless you choose another.
 
 Left and Right move between the columns, as in Mail.
 
@@ -477,13 +524,28 @@ Markdown editors can open them. **Folder…** chooses another folder, such as
 one a sync program keeps up to date.
 
 - **Folders:** the left column shows the folder and its subfolders.
+- **Tags:** below the folders, **Tags** lists the tags written in the notes,
+  such as `#idea`, nested ones such as `#project/opus` under `project`, and
+  those in a `tags:` line at the top of a note, each with how many notes carry
+  it. Choosing a tag lists those notes from every folder; choosing a folder
+  lists its notes again. **New Note** while a tag is chosen adds the tag to
+  the note. Headings, code, and numbers such as `#1984` are not tags.
 - **Notes:** the middle column lists the chosen folder's notes, newest first,
   titled by their first heading. Type in **Search notes…** to find words in
   titles and text. **New Note** starts one in the chosen folder.
 - **Editor:** the right column shows the note's Markdown text. It saves by
   itself a moment after you stop typing, when you choose another note, and
   when the window closes; the line below it says whether it is saved.
-  **Delete…** moves the note's file to the trash after asking.
+  **Source**, **Preview**, and **Split** above it show the Markdown text, the
+  formatted note, or both side by side, and the choice is kept. The preview
+  shows images that are files in the notes folder and loads nothing from the
+  internet; a link opens in your browser only when you click it. **Delete…**
+  moves the note's file to the trash after asking.
+- **Links:** write `[[Plan]]`, `[[Plan|label]]`, or `[[Plan#Heading]]` to link
+  to the note whose file name or title is Plan, in any folder. In the preview,
+  clicking the link opens it; a link to a note that does not exist yet offers
+  to create it. `![[image.png]]` shows the image. **Linked from** below the
+  note lists the notes that link to it; choose one to open it.
 
 A note changed by another program while you typed is not overwritten: your
 text is kept as a conflict copy beside it, and the editor shows the other
@@ -529,6 +591,13 @@ account changes the address or user; leave the password empty to keep it (see
 - **Keeping articles:** after each update, read articles the feed no longer
   lists are removed beyond the newest 200 of the feed. Unread and starred
   articles are always kept.
+- **Keyboard:** while News has focus, **N** and **P** choose the next and
+  previous article, **+** and **-** the next and previous unread one, and **F**
+  and **D** the next and previous feed. **S** stars, **U** keeps unread, **O**
+  opens in the browser, **Shift+A** marks the list read, and **F5** updates
+  the feeds. **Space** in the article list or reader scrolls the article a
+  page and, at its end, goes to the next unread article. **More > Configure
+  Shortcuts…** changes them.
 
 Turn News off in **Settings → Misc → Features** to hide it; its feeds and
 articles are kept. See the [News workspace](../../src/news/newsworkspace.cpp).

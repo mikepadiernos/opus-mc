@@ -36,6 +36,15 @@ navigation and an accordion component that every feature reuses, and an Accounts
 window separate from Settings; domain workflows remain in their feature
 milestones.
 
+Every toolbar area now has a first working slice, built offline first: each
+reads and changes the local copy Akonadi keeps and sends changes when an
+account is online again. Mail is the inherited client; **Calendar** has an
+agenda and an event dialog, **Contacts** a read-only address book, **News** a
+local RSS and Atom reader with optional Nextcloud News sync, **Tasks** task
+lists with editing, and **Notes** a folder of Markdown files. The
+[user guide](docs/philosophy/user-guide.md) describes them, and
+[TODO](docs/TODO.md) lists what still needs a check in a live Plasma session.
+
 Opus MC also continues the work of
 [Plasma Impresario](https://github.com/mikepadiernos/plasma-impresario), a
 related mail client that is now archived. The
