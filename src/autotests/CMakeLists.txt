@@ -492,6 +492,24 @@ add_test(NAME nextcloudsignintest COMMAND nextcloudsignintest)
 ecm_mark_as_test(nextcloudsignintest)
 
 add_executable(
+    nextcloudaccountdialogtest
+    nextcloudaccountdialogtest.cpp
+    ../accounts/nextcloudaccountdialog.cpp
+    ../accounts/nextcloudaccountdialog.h
+    ../accounts/nextcloudsignin.cpp
+    ../accounts/nextcloudsignin.h
+)
+target_link_libraries(
+    nextcloudaccountdialogtest
+    Qt::Test
+    Qt::Widgets
+    Qt::Network
+    KF6::I18n
+)
+add_test(NAME nextcloudaccountdialogtest COMMAND nextcloudaccountdialogtest)
+ecm_mark_as_test(nextcloudaccountdialogtest)
+
+add_executable(
     conflictreporttest
     conflictreporttest.cpp
     ../accounts/conflictreport.cpp
