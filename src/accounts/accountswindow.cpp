@@ -29,6 +29,7 @@
 
 #include <KConfig>
 #include <KConfigGroup>
+#include <KGuiItem>
 #include <KLocalizedString>
 #include <KMessageBox>
 #include <KMessageWidget>
@@ -49,6 +50,7 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QMenu>
+#include <QNetworkAccessManager>
 #include <QSortFilterProxyModel>
 #include <QTimer>
 #include <QTreeView>
@@ -97,6 +99,21 @@ bool nextcloudNewsInstalled()
 #else
     return false;
 #endif
+}
+
+/** Returns the Nextcloud sign-in of a News or DAV account, from its settings, or an invalid one. */
+NextcloudSignIn::SignIn nextcloudSignIn(const Akonadi::AgentInstance &instance)
+{
+    const QString type = instance.type().identifier();
+    if (type != nextcloudNewsResourceType && type != davResourceType) {
+        return {};
+    }
+    const KConfig settings(Akonadi::ServerManager::addNamespace(instance.identifier()) + u"rc"_s, KConfig::SimpleConfig);
+    const KConfigGroup general(&settings, u"General"_s);
+    if (type == nextcloudNewsResourceType) {
+        return {QUrl(general.readEntry("ServerUrl", QString())), general.readEntry("UserName", QString()), {}};
+    }
+    return NextcloudSignIn::davSignIn(general.readEntry("remoteUrls", QStringList()), general.readEntry("defaultUsername", QString()));
 }
 
 #if OPUS_MC_WITH_NEWS
@@ -797,17 +814,119 @@ void AccountsWindow::removeCurrentAccount()
     if (!AccountListModel::availableActions(record).testFlag(AccountListModel::Action::Remove)) {
         return;
     }
-    if (KMessageBox::warningContinueCancel(this,
-                                           AccountListModel::removalQuestion(record),
-                                           i18nc("@title:window", "Remove Account"),
-                                           KStandardGuiItem::remove(),
-                                           KStandardGuiItem::cancel(),
-                                           QString(),
-                                           KMessageBox::Dangerous)
-        != KMessageBox::Continue) {
+    const Akonadi::AgentInstance instance = Akonadi::AgentManager::self()->instance(record.identifier);
+    const NextcloudSignIn::SignIn signIn = nextcloudSignIn(instance);
+    if (!signIn.isValid()) {
+        if (KMessageBox::warningContinueCancel(this,
+                                               AccountListModel::removalQuestion(record),
+                                               i18nc("@title:window", "Remove Account"),
+                                               KStandardGuiItem::remove(),
+                                               KStandardGuiItem::cancel(),
+                                               QString(),
+                                               KMessageBox::Dangerous)
+            != KMessageBox::Continue) {
+            return;
+        }
+        Akonadi::AgentManager::self()->removeInstance(instance);
         return;
     }
-    Akonadi::AgentManager::self()->removeInstance(Akonadi::AgentManager::self()->instance(record.identifier));
+
+    // Another account, such as News beside calendars and contacts, may use the same app password.
+    bool shared = false;
+    const Akonadi::AgentInstance::List instances = Akonadi::AgentManager::self()->instances();
+    for (const Akonadi::AgentInstance &other : instances) {
+        if (other.identifier() != instance.identifier() && nextcloudSignIn(other).sameAs(signIn)) {
+            shared = true;
+            break;
+        }
+    }
+    if (shared) {
+        if (KMessageBox::warningContinueCancel(
+                this,
+                AccountListModel::removalQuestion(record) + u"\n\n"_s
+                    + i18nc("@info %1 is the server", "Its sign-in to %1 stays, as another account still uses it.", signIn.server.host()),
+                i18nc("@title:window", "Remove Account"),
+                KStandardGuiItem::remove(),
+                KStandardGuiItem::cancel(),
+                QString(),
+                KMessageBox::Dangerous)
+            == KMessageBox::Continue) {
+            removeNextcloudAccount(instance, signIn, true, false);
+        }
+        return;
+    }
+    const int choice = KMessageBox::warningTwoActionsCancel(
+        this,
+        AccountListModel::removalQuestion(record) + u"\n\n"_s
+            + i18nc("@info %1 is the server",
+                    "Opus MC can also revoke its access on %1, so its app password stops working there. This needs a connection; you can also "
+                    "revoke it later in Nextcloud under Personal settings, Security.",
+                    signIn.server.host()),
+        i18nc("@title:window", "Remove Account"),
+        KGuiItem(i18nc("@action:button", "Remove and Revoke Access"), u"list-remove-symbolic"_s),
+        KGuiItem(i18nc("@action:button", "Remove Only"), u"list-remove-symbolic"_s),
+        KStandardGuiItem::cancel(),
+        QString(),
+        KMessageBox::Dangerous);
+    if (choice == KMessageBox::Cancel) {
+        return;
+    }
+    removeNextcloudAccount(instance, signIn, false, choice == KMessageBox::PrimaryAction);
+}
+
+void AccountsWindow::removeNextcloudAccount(const Akonadi::AgentInstance &instance, const NextcloudSignIn::SignIn &signIn, bool shared, bool revoke)
+{
+    // Where the account keeps its app password: the DAV resource's keys, or the News resource's own entry.
+    const bool news = instance.type().identifier() == nextcloudNewsResourceType;
+    const QString service = news ? u"opus-mc-nextcloud-news"_s : u"Passwords"_s;
+    QStringList keys = news ? QStringList{instance.identifier()} : signIn.davPasswordKeys;
+    if (shared && !news) {
+        // Another DAV account for the same sign-in reads the same keys.
+        keys.clear();
+    }
+    const QString host = signIn.server.host();
+    const auto forget = [this, service, keys]() {
+        for (const QString &key : keys) {
+            auto job = new QKeychain::DeletePasswordJob(service, this);
+            job->setKey(key);
+            job->start();
+        }
+    };
+    if (!revoke || keys.isEmpty()) {
+        Akonadi::AgentManager::self()->removeInstance(instance);
+        forget();
+        return;
+    }
+    // The password is read before the account goes, then revoked; the account is removed either way.
+    auto read = new QKeychain::ReadPasswordJob(service, this);
+    read->setKey(keys.constFirst());
+    connect(read, &QKeychain::Job::finished, this, [this, read, instance, signIn, host, forget]() {
+        const QString password = read->error() == QKeychain::NoError ? read->textData() : QString();
+        Akonadi::AgentManager::self()->removeInstance(instance);
+        const auto report = [this, host](const QString &error) {
+            KMessageBox::information(this,
+                                     i18nc("@info %1 is the server, %2 the reason",
+                                           "The account was removed, but its access on %1 could not be revoked: %2\nRevoke it in Nextcloud under "
+                                           "Personal settings, Security.",
+                                           host,
+                                           error),
+                                     i18nc("@title:window", "Access Not Revoked"));
+        };
+        if (password.isEmpty()) {
+            forget();
+            report(i18nc("@info", "Its app password was not found in the system keychain."));
+            return;
+        }
+        auto network = new QNetworkAccessManager(this);
+        NextcloudSignIn::revokeAppPassword(network, {signIn.server, signIn.user, password}, this, [network, forget, report](const QString &error) {
+            network->deleteLater();
+            forget();
+            if (!error.isEmpty()) {
+                report(error);
+            }
+        });
+    });
+    read->start();
 }
 
 void AccountsWindow::updatePendingChanges()

@@ -28,6 +28,7 @@ class FeatureRegistry;
 namespace NextcloudSignIn
 {
 struct Credentials;
+struct SignIn;
 }
 
 /**
@@ -71,6 +72,13 @@ private:
     void openSettings(const Akonadi::AgentInstance &instance);
     void addOtherAccount();
     void removeCurrentAccount();
+    /**
+     * Removes @p instance, a Nextcloud account that signs in as @p signIn, and
+     * deletes the app password it kept in the keychain unless @p shared, when
+     * another account still uses it. With @p revoke, first revokes the app
+     * password on the server, so it stops working everywhere.
+     */
+    void removeNextcloudAccount(const Akonadi::AgentInstance &instance, const NextcloudSignIn::SignIn &signIn, bool shared, bool revoke);
     /**
      * Signs in to a Nextcloud server once, then sets up each service the user
      * chose (#374): one DAV account for Calendar, Tasks, and Contacts, and a
