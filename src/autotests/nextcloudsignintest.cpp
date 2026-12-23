@@ -187,6 +187,62 @@ private Q_SLOTS:
         QTRY_VERIFY(error != u"unset"_s);
         QVERIFY(error.contains(u"did not accept"_s));
     }
+    void readsTheSignInOfADavAccount()
+    {
+        const QString dav = u"https://cloud.example.org/nc/remote.php/dav"_s;
+        NextcloudSignIn::SignIn signIn = NextcloudSignIn::davSignIn({u"mike|CalDav|"_s + dav, u"mike|CardDav|"_s + dav + u'/'}, QString());
+        QVERIFY(signIn.isValid());
+        QCOMPARE(signIn.server, QUrl(u"https://cloud.example.org/nc"_s));
+        QCOMPARE(signIn.user, u"mike"_s);
+        QCOMPARE(signIn.davPasswordKeys, (QStringList{dav + u",CalDav,mike"_s, dav + u"/,CardDav,mike"_s}));
+        // As the Accounts window sets it up.
+        const QUrl server(u"https://cloud.example.org/nc/"_s);
+        QVERIFY(NextcloudSignIn::davSignIn(NextcloudSignIn::davRemoteUrls(server, u"mike"_s, true, true), QString()).sameAs({server, u"mike"_s, {}}));
+        QCOMPARE(NextcloudSignIn::davSignIn({u"$default$|CalDav|"_s + dav}, u"anna"_s).user, u"anna"_s);
+
+        // Not a Nextcloud sign-in: another DAV server, two users, or no address.
+        QVERIFY(!NextcloudSignIn::davSignIn({u"mike|CalDav|https://dav.example.org/caldav"_s}, QString()).isValid());
+        QVERIFY(!NextcloudSignIn::davSignIn({u"mike|CalDav|"_s + dav, u"anna|CardDav|"_s + dav}, QString()).isValid());
+        QVERIFY(!NextcloudSignIn::davSignIn({}, QString()).isValid());
+        QVERIFY(!NextcloudSignIn::davSignIn({u"broken"_s}, QString()).isValid());
+        QVERIFY(!signIn.sameAs({QUrl(u"https://cloud.example.org/nc"_s), u"anna"_s, {}}));
+    }
+
+    void revokesTheAppPassword()
+    {
+        TestFeedServer server;
+        server.responses.insert(u"DELETE /ocs/v2.php/core/apppassword"_s, {200, "{\"ocs\":{\"data\":[]}}", {}});
+        QNetworkAccessManager network;
+        const NextcloudSignIn::Credentials credentials{server.url(QString()), u"mike"_s, u"secret"_s};
+        QString error = u"unset"_s;
+        NextcloudSignIn::revokeAppPassword(&network, credentials, this, [&](const QString &message) {
+            error = message;
+        });
+        QTRY_VERIFY(error != u"unset"_s);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        const auto &request = server.requests.constLast();
+        QCOMPARE(request.value("method"), QByteArray("DELETE"));
+        QCOMPARE(request.value("authorization"), QByteArray("Basic ") + QByteArray("mike:secret").toBase64());
+        QCOMPARE(request.value("ocs-apirequest"), QByteArray("true"));
+
+        // Already revoked, or another failure, says why.
+        server.responses.insert(u"DELETE /ocs/v2.php/core/apppassword"_s, {401, "{}", {}});
+        error = u"unset"_s;
+        NextcloudSignIn::revokeAppPassword(&network, credentials, this, [&](const QString &message) {
+            error = message;
+        });
+        QTRY_VERIFY(error != u"unset"_s);
+        QVERIFY(error.contains(u"did not accept"_s));
+
+        // Never over plain http to another computer.
+        const int requests = server.requests.size();
+        error = u"unset"_s;
+        NextcloudSignIn::revokeAppPassword(&network, {QUrl(u"http://cloud.example.org"_s), u"mike"_s, u"secret"_s}, this, [&](const QString &message) {
+            error = message;
+        });
+        QVERIFY(error.contains(u"https"_s));
+        QCOMPARE(server.requests.size(), requests);
+    }
 };
 
 QTEST_GUILESS_MAIN(NextcloudSignInTest)

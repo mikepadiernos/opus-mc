@@ -70,8 +70,12 @@ system keychain under the keys KDE's DAV resource reads (`url,CalDav,user` and
 `url,CardDav,user`), creates one DAV resource, and sets its name, user, and
 `/remote.php/dav` addresses over D-Bus, keeping every event offline. For News it
 creates the News resource, or hands the new app password to the one that
-already syncs the same server and user. Removal with revoke, KDE Online
-Accounts, and the second address remain.
+already syncs the same server and user. Removing an account keeps the sign-in
+while another account for the same server and user uses it; removing the last
+one offers to revoke the app password on the server, and deletes the keychain
+entries the window wrote. Revoking needs a connection; when it fails, the
+account is still removed and the message says how to revoke it in Nextcloud.
+KDE Online Accounts and the second address remain.
 
 1. **Add an account** in the M00 Global Accounts window: enter the server
    address, then sign in through Nextcloud

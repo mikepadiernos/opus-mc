@@ -111,6 +111,41 @@ QString davPasswordKey(const QString &url, const QString &protocol, const QStrin
     return url + u',' + protocol + u',' + user;
 }
 
+bool SignIn::sameAs(const SignIn &other) const
+{
+    return isValid() && user == other.user && server.adjusted(QUrl::StripTrailingSlash) == other.server.adjusted(QUrl::StripTrailingSlash);
+}
+
+SignIn davSignIn(const QStringList &remoteUrls, const QString &defaultUser)
+{
+    constexpr auto davPath = "/remote.php/dav"_L1;
+    SignIn result;
+    for (const QString &entry : remoteUrls) {
+        const QStringList parts = entry.split(u'|');
+        if (parts.size() != 3) {
+            return {};
+        }
+        const QString user = parts.at(0) == "$default$"_L1 ? defaultUser : parts.at(0);
+        QUrl url(parts.at(2));
+        QString path = url.path();
+        while (path.endsWith(u'/')) {
+            path.chop(1);
+        }
+        if (user.isEmpty() || !url.isValid() || !path.endsWith(davPath)) {
+            return {};
+        }
+        url.setPath(path.chopped(davPath.size()));
+        if (result.davPasswordKeys.isEmpty()) {
+            result.server = url;
+            result.user = user;
+        } else if (!result.sameAs({url, user, {}})) {
+            return {};
+        }
+        result.davPasswordKeys.append(davPasswordKey(parts.at(2), parts.at(1), parts.at(0)));
+    }
+    return result;
+}
+
 bool isSecure(const QUrl &server)
 {
     if (!server.isValid() || server.host().isEmpty()) {
@@ -336,6 +371,19 @@ void checkServer(QNetworkAccessManager *network,
             }
             done(QString(), *info);
         });
+    });
+}
+
+void revokeAppPassword(QNetworkAccessManager *network, const Credentials &credentials, QObject *context, std::function<void(const QString &error)> done)
+{
+    if (!isSecure(credentials.server)) {
+        done(i18nc("@info", "Nextcloud accounts need an https address, so the app password is never sent unencrypted."));
+        return;
+    }
+    QNetworkReply *reply = network->deleteResource(authorized(withPath(credentials.server, u"/ocs/v2.php/core/apppassword"_s), credentials));
+    QObject::connect(reply, &QNetworkReply::finished, context, [reply, done]() {
+        reply->deleteLater();
+        done(reply->error() == QNetworkReply::NoError ? QString() : networkError(reply));
     });
 }
 }
