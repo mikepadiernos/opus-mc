@@ -97,7 +97,8 @@ authoritative for fork issue status.
   blocking; the address book view compiles but has not been run against a real
   Akonadi store. **New Contact…**, **New Group…**, **Edit…**, and **Delete…**
   use KDE's contact editors and save through Akonadi (#312), following the
-  address book's rights.
+  address book's rights. **Write Email…** and the context menu's copy actions
+  (#345) use `KMail::ContactHandoffs`, covered by `contacthandoffstest`.
 - **Remaining work:** Run it in a Plasma session with real address books, then
   the M00 accordion presentation.
 - **Prerequisites:** A disposable profile with local vCard and, if available,
@@ -108,7 +109,9 @@ authoritative for fork issue status.
   shown, **Address Book** still opening the separate application, keyboard focus
   on switching, and an empty or missing address book. Add, edit, and delete a
   contact in a CardDAV address book, also offline, and confirm the changes
-  reach the server after reconnecting.
+  reach the server after reconnecting. Choose **Write Email…** for a contact
+  and a group and confirm the composer is addressed to them; copy an address
+  and a phone number from the context menu and paste them.
 
 ### Finish feature flags
 

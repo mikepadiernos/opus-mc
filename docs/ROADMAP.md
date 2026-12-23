@@ -1082,7 +1082,9 @@ are planning estimates, not commitments:
   3. [ ] **Mail handoffs** (P2, S): preserve recipient completion and offer
          authorized compose/copy actions without requiring the address book to
          send mail.
-     - [ ] Compose to a contact, and copy an address or phone number.
+     - [x] Compose to a contact, and copy an address or phone number
+           ([#345]): **Write Email…** for a contact or group, and copying
+           from the contact list's context menu.
      - [ ] Make `--addressbook` open this app's Contacts feature.
   4. [ ] **Contact discovery** (P2, M): browse, search, and view contacts.
          Search covers names, nicknames, organizations, email addresses, and
@@ -2283,6 +2285,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#325]: https://github.com/mikepadiernos/opus-mc/issues/325
 [#327]: https://github.com/mikepadiernos/opus-mc/issues/327
 [#329]: https://github.com/mikepadiernos/opus-mc/issues/329
+[#345]: https://github.com/mikepadiernos/opus-mc/issues/345
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#318]: https://github.com/mikepadiernos/opus-mc/issues/318
