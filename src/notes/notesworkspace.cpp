@@ -7,6 +7,7 @@
 #include "features/featureregistry.h"
 #include "notefiles.h"
 #include "notelistmodel.h"
+#include "notepreview.h"
 #include "widgets/columnnavigator.h"
 
 #include <Akonadi/AgentInstanceCreateJob>
@@ -23,11 +24,14 @@
 #include <Akonadi/SelectionProxyModel>
 #include <Akonadi/ServerManager>
 
+#include <KConfigGroup>
 #include <KLocalizedString>
 #include <KMessageBox>
 #include <KMessageWidget>
+#include <KSharedConfig>
 #include <KStandardGuiItem>
 
+#include <QButtonGroup>
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
@@ -43,6 +47,7 @@
 #include <QPushButton>
 #include <QSplitter>
 #include <QTextCursor>
+#include <QToolButton>
 #include <QTreeView>
 #include <QVBoxLayout>
 
@@ -73,6 +78,8 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     , mSearch(new QLineEdit(this))
     , mNoteView(new QListView(this))
     , mEditor(new QPlainTextEdit(this))
+    , mPreview(new NotePreview(this))
+    , mModes(new QButtonGroup(this))
     , mStatus(new QLabel(this))
     , mNewButton(new QPushButton(QIcon::fromTheme(u"document-new-symbolic"_s), i18nc("@action:button", "New Note"), this))
     , mDeleteButton(new QPushButton(QIcon::fromTheme(u"edit-delete-symbolic"_s), i18nc("@action:button", "Delete…"), this))
@@ -134,6 +141,13 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
         setStatus(i18nc("@info:status", "Not saved yet"));
         mSaveTimer.start();
     });
+    // The preview follows typing a moment later.
+    mPreview->setObjectName(u"notePreview"_s);
+    mPreview->setAccessibleName(i18nc("@info:whatsthis", "Formatted note"));
+    mPreviewTimer.setSingleShot(true);
+    mPreviewTimer.setInterval(300);
+    connect(&mPreviewTimer, &QTimer::timeout, this, &NotesWorkspace::updatePreview);
+    connect(mEditor, &QPlainTextEdit::textChanged, &mPreviewTimer, qOverload<>(&QTimer::start));
 
     mNewButton->setObjectName(u"noteNew"_s);
     mDeleteButton->setObjectName(u"noteDelete"_s);
@@ -161,7 +175,34 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     auto editorColumn = new QWidget(this);
     auto editorLayout = new QVBoxLayout(editorColumn);
     editorLayout->setContentsMargins({});
-    editorLayout->addWidget(mEditor, 1);
+    auto modeRow = new QHBoxLayout;
+    const auto addMode = [this, modeRow](Mode mode, const QString &text, const QString &icon) {
+        auto button = new QToolButton(this);
+        button->setText(text);
+        button->setIcon(QIcon::fromTheme(icon));
+        button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        button->setCheckable(true);
+        button->setAutoRaise(true);
+        mModes->addButton(button, static_cast<int>(mode));
+        modeRow->addWidget(button);
+    };
+    addMode(Mode::Source, i18nc("@option:radio note view", "Source"), u"text-x-generic-symbolic"_s);
+    addMode(Mode::Preview, i18nc("@option:radio note view", "Preview"), u"document-preview-symbolic"_s);
+    addMode(Mode::Split, i18nc("@option:radio note view, source and preview side by side", "Split"), u"view-split-left-right-symbolic"_s);
+    modeRow->addStretch(1);
+    editorLayout->addLayout(modeRow);
+    auto editorSplitter = new QSplitter(Qt::Horizontal, editorColumn);
+    editorSplitter->setObjectName(u"noteEditorSplitter"_s);
+    editorSplitter->addWidget(mEditor);
+    editorSplitter->addWidget(mPreview);
+    editorLayout->addWidget(editorSplitter, 1);
+    connect(mModes, &QButtonGroup::idClicked, this, [this](int id) {
+        setMode(static_cast<Mode>(id));
+        KConfigGroup group(KSharedConfig::openConfig(), u"Notes"_s);
+        group.writeEntry("Mode", id);
+        group.sync();
+    });
+    setMode(static_cast<Mode>(std::clamp(KSharedConfig::openConfig()->group(u"Notes"_s).readEntry("Mode", 0), 0, 2)));
     auto editorRow = new QHBoxLayout;
     editorRow->addWidget(mStatus, 1);
     editorRow->addWidget(mDeleteButton);
@@ -247,6 +288,7 @@ void NotesWorkspace::ensureResourceInstance()
     for (const Akonadi::AgentInstance &instance : instances) {
         if (instance.type().identifier() == resourceType) {
             mInstance = instance;
+            readVaultPath();
             return;
         }
     }
@@ -263,8 +305,48 @@ void NotesWorkspace::ensureResourceInstance()
         mInstance = job->instance();
         mInstance.setName(i18nc("@item account name", "Notes"));
         mInstance.synchronize();
+        readVaultPath();
     });
     job->start();
+}
+
+void NotesWorkspace::readVaultPath()
+{
+    if (!mInstance.isValid()) {
+        return;
+    }
+    auto call = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(notesCall(mInstance.identifier(), u"vaultPath"_s)), this);
+    connect(call, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *watcher) {
+        watcher->deleteLater();
+        const QDBusPendingReply<QString> reply = *watcher;
+        if (!reply.isError()) {
+            mVaultPath = reply.value();
+            updatePreview();
+        }
+    });
+}
+
+void NotesWorkspace::setMode(Mode mode)
+{
+    if (QAbstractButton *button = mModes->button(static_cast<int>(mode))) {
+        button->setChecked(true);
+    }
+    mEditor->setVisible(mode != Mode::Preview);
+    mPreview->setVisible(mode != Mode::Source);
+    updatePreview();
+}
+
+void NotesWorkspace::updatePreview()
+{
+    if (mPreview->isHidden()) {
+        return;
+    }
+    // Images are looked up next to the note, inside the notes folder.
+    QString folder = mVaultPath;
+    if (!folder.isEmpty() && mCurrent.isValid() && mCurrent.remoteId().contains(u'/')) {
+        folder += u'/' + mCurrent.remoteId().section(u'/', 0, -2);
+    }
+    mPreview->setNote(mEditor->toPlainText(), folder);
 }
 
 void NotesWorkspace::chooseFolder()
@@ -287,6 +369,7 @@ void NotesWorkspace::chooseFolder()
         QDBusMessage message = notesCall(identifier, u"setVaultPath"_s);
         message << chosen;
         QDBusConnection::sessionBus().asyncCall(message);
+        mVaultPath = chosen;
     });
 }
 
