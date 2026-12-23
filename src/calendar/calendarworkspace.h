@@ -14,6 +14,7 @@
 
 class KMessageWidget;
 class QLabel;
+class QMenu;
 class QListWidget;
 class QPushButton;
 class QModelIndex;
@@ -61,7 +62,17 @@ public:
         Month,
         /** A week of days in a row (#337). */
         Week,
+        /** The working days of a week (#372). */
+        WorkWeek,
+        /** A chosen number of days or weeks (#372). */
+        Custom,
     };
+
+    /**
+     * Returns the first day of the week for the setting @p setting: 1 for
+     * Monday through 7 for Sunday, or 0 for the locale's.
+     */
+    [[nodiscard]] static Qt::DayOfWeek firstDayOfWeek(int setting);
 
     /**
      * Returns the details of an occurrence of @p incidence from @p start to
@@ -75,6 +86,12 @@ protected:
 
 private:
     void setView(View view);
+    /** Fills the view options menu: the first day of the week and the custom view's length. */
+    void fillViewOptions(QMenu *menu);
+    /** Applies the first day of the week setting @p setting (0 for the locale's) to every view, and keeps it. */
+    void setFirstDayOfWeekSetting(int setting);
+    /** Sets the custom view to @p count days, or weeks when @p weeks, and keeps it. */
+    void setCustomLength(int count, bool weeks);
     void showOccurrence(const QModelIndex &index);
     void showDetails(const KCalendarCore::Incidence::Ptr &incidence, const QDateTime &start, const QDateTime &end, bool allDay);
     /** Shows the month, or in the week view the week, of @p day. */
@@ -121,6 +138,11 @@ private:
     QToolButton *const mAgendaButton;
     QToolButton *const mMonthButton;
     QToolButton *mWeekButton = nullptr;
+    QToolButton *mWorkWeekButton = nullptr;
+    QToolButton *mCustomButton = nullptr;
+    /** Whether the custom view counts weeks rather than days. */
+    bool mCustomWeeks = false;
+    int mFirstDaySetting = 0;
     QToolButton *mPreviousButton = nullptr;
     QToolButton *mNextButton = nullptr;
     QLabel *const mDayLabel;
