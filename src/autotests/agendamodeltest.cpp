@@ -45,7 +45,7 @@ private:
 
     QDateTime at(int days, int hour) const
     {
-        return QDateTime(mToday.addDays(days), QTime(hour, 0), QTimeZone::LocalTime);
+        return QDateTime(mToday.addDays(days), QTime(hour, 0), QTimeZone::systemTimeZone());
     }
 
     static QStringList titles(const QStandardItemModel &model, int group)

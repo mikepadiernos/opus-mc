@@ -26,6 +26,7 @@
 #include <QStackedWidget>
 #include <QTextBrowser>
 #include <QTextDocumentFragment>
+#include <QTimeZone>
 #include <QTreeView>
 #include <QVBoxLayout>
 
@@ -39,7 +40,8 @@ constexpr auto configGroupName = "CalendarWorkspace"_L1;
 
 QString dateTimeText(const QDateTime &time, bool allDay)
 {
-    return allDay ? QLocale().toString(time.date(), QLocale::LongFormat) : QLocale().toString(time.toLocalTime(), QLocale::LongFormat);
+    return allDay ? QLocale().toString(time.date(), QLocale::LongFormat)
+                  : QLocale().toString(time.toTimeZone(QTimeZone::systemTimeZone()), QLocale::LongFormat);
 }
 }
 
