@@ -492,7 +492,11 @@ one a sync program keeps up to date.
 - **Editor:** the right column shows the note's Markdown text. It saves by
   itself a moment after you stop typing, when you choose another note, and
   when the window closes; the line below it says whether it is saved.
-  **Delete…** moves the note's file to the trash after asking.
+  **Source**, **Preview**, and **Split** above it show the Markdown text, the
+  formatted note, or both side by side, and the choice is kept. The preview
+  shows images that are files in the notes folder and loads nothing from the
+  internet; a link opens in your browser only when you click it. **Delete…**
+  moves the note's file to the trash after asking.
 
 A note changed by another program while you typed is not overwritten: your
 text is kept as a conflict copy beside it, and the editor shows the other

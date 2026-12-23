@@ -1365,8 +1365,8 @@ are planning estimates, not commitments:
   3. [ ] **Note capture and Markdown editing** (P1, M; [#29]): create, edit, and
          delete notes with source, preview, and split modes. The Notes
          workspace ([#307]) creates, edits (Markdown source, saved by itself),
-         searches, and deletes notes in the folder; preview and split modes
-         remain.
+         searches, and deletes notes in the folder, with source, preview, and
+         split modes ([#314]).
      - [ ] CommonMark with Obsidian-style `[[wiki links]]`, `[[note#heading]]`,
            and `![[embeds]]`.
      - [ ] Images and attachments as vault files, following the remote-content
@@ -2262,6 +2262,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#307]: https://github.com/mikepadiernos/opus-mc/issues/307
 [#309]: https://github.com/mikepadiernos/opus-mc/issues/309
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
+[#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45

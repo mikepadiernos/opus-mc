@@ -242,7 +242,9 @@ authoritative for fork issue status.
   (#307) turns on the Notes area: `KMail::NotesWorkspace` starts the resource
   on first use, lists folders and notes (`KMail::NoteListModel`, covered by
   `notelistmodeltest`), and edits a note's Markdown source with saves a second
-  after typing stops; **Folder…** sets the folder over D-Bus.
+  after typing stops; **Folder…** sets the folder over D-Bus. Source, Preview,
+  and Split modes (#314) render with Qt's Markdown support; `notepreviewtest`
+  checks that images load only from the notes folder.
 - **Verify:** In a Plasma session, choose **Notes**, add a note, type, and
   confirm the file appears in the documents folder's Notes with the text. Edit
   a note in another editor while the app runs and confirm the change appears;
