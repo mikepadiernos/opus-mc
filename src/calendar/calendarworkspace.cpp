@@ -35,6 +35,7 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QLocale>
+#include <QMenu>
 #include <QPointer>
 #include <QPushButton>
 #include <QSignalBlocker>
@@ -58,6 +59,10 @@ namespace
 {
 constexpr auto configGroupName = "CalendarWorkspace"_L1;
 constexpr auto viewKey = "View";
+// 0 follows the locale; 1 to 7 are Monday to Sunday.
+constexpr auto firstDayKey = "FirstDayOfWeek";
+constexpr auto customLengthKey = "CustomLength";
+constexpr auto customUnitKey = "CustomUnit";
 
 enum DayListRole {
     IncidenceRole = Qt::UserRole + 1,
@@ -204,7 +209,15 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     mWeekButton->setObjectName(u"viewWeek"_s);
     mWeekButton->setIcon(QIcon::fromTheme(u"view-calendar-week"_s));
     mWeekButton->setText(i18nc("@action:button calendar view", "Week"));
-    for (QToolButton *button : {mAgendaButton, mMonthButton, mWeekButton}) {
+    mWorkWeekButton = new QToolButton(this);
+    mWorkWeekButton->setObjectName(u"viewWorkWeek"_s);
+    mWorkWeekButton->setIcon(QIcon::fromTheme(u"view-calendar-workweek"_s));
+    mWorkWeekButton->setText(i18nc("@action:button calendar view", "Work Week"));
+    mWorkWeekButton->setToolTip(i18nc("@info:tooltip", "The working days of the week, from your region's settings"));
+    mCustomButton = new QToolButton(this);
+    mCustomButton->setObjectName(u"viewCustom"_s);
+    mCustomButton->setIcon(QIcon::fromTheme(u"view-calendar-upcoming-days"_s));
+    for (QToolButton *button : {mAgendaButton, mMonthButton, mWeekButton, mWorkWeekButton, mCustomButton}) {
         button->setCheckable(true);
         button->setAutoExclusive(true);
         button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -217,6 +230,12 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     });
     connect(mWeekButton, &QToolButton::clicked, this, [this]() {
         setView(View::Week);
+    });
+    connect(mWorkWeekButton, &QToolButton::clicked, this, [this]() {
+        setView(View::WorkWeek);
+    });
+    connect(mCustomButton, &QToolButton::clicked, this, [this]() {
+        setView(View::Custom);
     });
 
     mEmptyLabel->setObjectName(u"agendaEmpty"_s);
@@ -276,7 +295,21 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     viewRow->addWidget(mAgendaButton);
     viewRow->addWidget(mMonthButton);
     viewRow->addWidget(mWeekButton);
+    viewRow->addWidget(mWorkWeekButton);
+    viewRow->addWidget(mCustomButton);
     viewRow->addStretch(1);
+    auto optionsButton = new QToolButton(this);
+    optionsButton->setObjectName(u"viewOptions"_s);
+    optionsButton->setIcon(QIcon::fromTheme(u"configure-symbolic"_s));
+    optionsButton->setToolTip(i18nc("@info:tooltip", "First day of the week and the custom view's length"));
+    optionsButton->setAccessibleName(i18nc("@action:button", "View Options"));
+    optionsButton->setPopupMode(QToolButton::InstantPopup);
+    auto optionsMenu = new QMenu(optionsButton);
+    connect(optionsMenu, &QMenu::aboutToShow, this, [this, optionsMenu]() {
+        fillViewOptions(optionsMenu);
+    });
+    optionsButton->setMenu(optionsMenu);
+    viewRow->addWidget(optionsButton);
     auto agendaColumn = new QWidget(this);
     auto agendaLayout = new QVBoxLayout(agendaColumn);
     agendaLayout->setContentsMargins({});
@@ -348,9 +381,17 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     connect(mCalendar.data(), &Akonadi::ETMCalendar::collectionsAdded, this, &CalendarWorkspace::updateEmptyState);
     updateEmptyState();
 
+    const KConfigGroup settings = KSharedConfig::openConfig()->group(configGroupName);
+    const bool customWeeks = settings.readEntry(customUnitKey, QString()) == "weeks"_L1;
+    setCustomLength(settings.readEntry(customLengthKey, customWeeks ? mMonth->customWeeks() : mMonth->customDays()), customWeeks);
+    setFirstDayOfWeekSetting(settings.readEntry(firstDayKey, 0));
     showMonth(QDate::currentDate());
-    const QString view = KSharedConfig::openConfig()->group(configGroupName).readEntry(viewKey, u"agenda"_s);
-    setView(view == "month"_L1 ? View::Month : view == "week"_L1 ? View::Week : View::Agenda);
+    const QString view = settings.readEntry(viewKey, u"agenda"_s);
+    setView(view == "month"_L1          ? View::Month
+                : view == "week"_L1     ? View::Week
+                : view == "workweek"_L1 ? View::WorkWeek
+                : view == "custom"_L1   ? View::Custom
+                                        : View::Agenda);
 }
 
 CalendarWorkspace::~CalendarWorkspace() = default;
@@ -384,23 +425,58 @@ void CalendarWorkspace::setView(View view)
     mAgendaButton->setChecked(view == View::Agenda);
     mMonthButton->setChecked(view == View::Month);
     mWeekButton->setChecked(view == View::Week);
+    mWorkWeekButton->setChecked(view == View::WorkWeek);
+    mCustomButton->setChecked(view == View::Custom);
     mViewStack->setCurrentWidget(grid ? mMonthPage : static_cast<QWidget *>(mAgendaStack));
     mDayLabel->setVisible(grid);
     mDayList->setVisible(grid);
-    const bool week = view == View::Week;
-    mPreviousButton->setText(week ? i18nc("@action:button", "Previous Week") : i18nc("@action:button", "Previous Month"));
-    mNextButton->setText(week ? i18nc("@action:button", "Next Week") : i18nc("@action:button", "Next Month"));
+    const bool week = view == View::Week || view == View::WorkWeek;
+    if (view == View::Month) {
+        mPreviousButton->setText(i18nc("@action:button", "Previous Month"));
+        mNextButton->setText(i18nc("@action:button", "Next Month"));
+    } else if (week) {
+        mPreviousButton->setText(i18nc("@action:button", "Previous Week"));
+        mNextButton->setText(i18nc("@action:button", "Next Week"));
+    } else {
+        mPreviousButton->setText(i18nc("@action:button the custom calendar view's span", "Previous Period"));
+        mNextButton->setText(i18nc("@action:button the custom calendar view's span", "Next Period"));
+    }
     mPreviousButton->setToolTip(mPreviousButton->text());
     mNextButton->setToolTip(mNextButton->text());
     if (grid) {
-        mMonth->setSpan(week ? MonthModel::Span::Week : MonthModel::Span::Month);
+        MonthModel::Span span = MonthModel::Span::Month;
+        if (view == View::Week) {
+            span = MonthModel::Span::Week;
+        } else if (view == View::WorkWeek) {
+            span = MonthModel::Span::WorkWeek;
+        } else if (view == View::Custom) {
+            span = mCustomWeeks ? MonthModel::Span::Weeks : MonthModel::Span::Days;
+        }
+        mMonth->setSpan(span);
         showMonth(mChosenDay);
         showDayOccurrence(mDayList->currentRow());
     } else {
         showOccurrence(mAgendaView->currentIndex());
     }
     KConfigGroup group = KSharedConfig::openConfig()->group(configGroupName);
-    group.writeEntry(viewKey, week ? u"week"_s : view == View::Month ? u"month"_s : u"agenda"_s);
+    const char *name = "agenda";
+    switch (view) {
+    case View::Agenda:
+        break;
+    case View::Month:
+        name = "month";
+        break;
+    case View::Week:
+        name = "week";
+        break;
+    case View::WorkWeek:
+        name = "workweek";
+        break;
+    case View::Custom:
+        name = "custom";
+        break;
+    }
+    group.writeEntry(viewKey, QString::fromLatin1(name));
 }
 
 void CalendarWorkspace::showMonth(QDate day)
@@ -408,7 +484,7 @@ void CalendarWorkspace::showMonth(QDate day)
     mChosenDay = day;
     // Rebuilding the grid chooses mChosenDay again; see the modelReset connection.
     mMonth->setMonth(day);
-    if (mMonth->span() == MonthModel::Span::Week) {
+    if (mMonth->span() != MonthModel::Span::Month) {
         mMonthLabel->setText(i18nc("@title the first and last day of a week",
                                    "%1 – %2",
                                    QLocale().toString(mMonth->firstDay(), QLocale::ShortFormat),
@@ -420,7 +496,94 @@ void CalendarWorkspace::showMonth(QDate day)
 
 void CalendarWorkspace::stepPeriod(int direction)
 {
-    showMonth(mView == View::Week ? mChosenDay.addDays(7 * direction) : mChosenDay.addMonths(direction));
+    switch (mMonth->span()) {
+    case MonthModel::Span::Month:
+        showMonth(mChosenDay.addMonths(direction));
+        return;
+    case MonthModel::Span::Week:
+    case MonthModel::Span::WorkWeek:
+        showMonth(mChosenDay.addDays(7 * direction));
+        return;
+    case MonthModel::Span::Days:
+        showMonth(mChosenDay.addDays(mMonth->customDays() * direction));
+        return;
+    case MonthModel::Span::Weeks:
+        showMonth(mChosenDay.addDays(7 * mMonth->customWeeks() * direction));
+        return;
+    }
+}
+
+Qt::DayOfWeek CalendarWorkspace::firstDayOfWeek(int setting)
+{
+    return setting >= Qt::Monday && setting <= Qt::Sunday ? static_cast<Qt::DayOfWeek>(setting) : QLocale().firstDayOfWeek();
+}
+
+void CalendarWorkspace::setFirstDayOfWeekSetting(int setting)
+{
+    mFirstDaySetting = setting >= Qt::Monday && setting <= Qt::Sunday ? setting : 0;
+    const Qt::DayOfWeek day = firstDayOfWeek(mFirstDaySetting);
+    mMonth->setFirstDayOfWeek(day);
+    mAgenda->setFirstDayOfWeek(day);
+    KConfigGroup group = KSharedConfig::openConfig()->group(configGroupName);
+    group.writeEntry(firstDayKey, mFirstDaySetting);
+    if (mMonth->span() != MonthModel::Span::Month) {
+        showMonth(mChosenDay);
+    }
+}
+
+void CalendarWorkspace::setCustomLength(int count, bool weeks)
+{
+    mCustomWeeks = weeks;
+    if (weeks) {
+        mMonth->setCustomWeeks(count);
+    } else {
+        mMonth->setCustomDays(count);
+    }
+    const int length = weeks ? mMonth->customWeeks() : mMonth->customDays();
+    mCustomButton->setText(weeks ? i18ncp("@action:button calendar view", "%1 Week", "%1 Weeks", length)
+                                 : i18ncp("@action:button calendar view", "%1 Day", "%1 Days", length));
+    KConfigGroup group = KSharedConfig::openConfig()->group(configGroupName);
+    group.writeEntry(customLengthKey, length);
+    group.writeEntry(customUnitKey, weeks ? u"weeks"_s : u"days"_s);
+    if (mView == View::Custom) {
+        setView(View::Custom);
+    }
+}
+
+void CalendarWorkspace::fillViewOptions(QMenu *menu)
+{
+    menu->clear();
+    QMenu *firstDay = menu->addMenu(i18nc("@title:menu", "First Day of the Week"));
+    auto addFirstDay = [this, firstDay](const QString &text, int setting) {
+        QAction *action = firstDay->addAction(text, this, [this, setting]() {
+            setFirstDayOfWeekSetting(setting);
+        });
+        action->setCheckable(true);
+        action->setChecked(mFirstDaySetting == setting);
+    };
+    addFirstDay(i18nc("@action:inmenu first day of the week, %1 is a weekday", "System Default (%1)", QLocale().dayName(QLocale().firstDayOfWeek())), 0);
+    firstDay->addSeparator();
+    for (int day = Qt::Monday; day <= Qt::Sunday; ++day) {
+        addFirstDay(QLocale().dayName(day), day);
+    }
+    QMenu *custom = menu->addMenu(i18nc("@title:menu", "Custom View"));
+    for (int days = MonthModel::minimumDays; days <= MonthModel::maximumDays; ++days) {
+        QAction *action = custom->addAction(i18ncp("@action:inmenu custom calendar view", "%1 Day", "%1 Days", days), this, [this, days]() {
+            setCustomLength(days, false);
+            setView(View::Custom);
+        });
+        action->setCheckable(true);
+        action->setChecked(!mCustomWeeks && mMonth->customDays() == days);
+    }
+    custom->addSeparator();
+    for (int weeks = MonthModel::minimumWeeks; weeks <= MonthModel::maximumWeeks; ++weeks) {
+        QAction *action = custom->addAction(i18ncp("@action:inmenu custom calendar view", "%1 Week", "%1 Weeks", weeks), this, [this, weeks]() {
+            setCustomLength(weeks, true);
+            setView(View::Custom);
+        });
+        action->setCheckable(true);
+        action->setChecked(mCustomWeeks && mMonth->customWeeks() == weeks);
+    }
 }
 
 void CalendarWorkspace::showDay(QDate day)

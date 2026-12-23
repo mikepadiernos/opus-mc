@@ -990,10 +990,14 @@ are planning estimates, not commitments:
      - [ ] Day, work week, year, and custom views ([#372]): one day hour by
            hour, the working days only (Monday to Friday by default, from the
            locale), twelve months that mark days with events, and a chosen 2 to
-           14 days or 2 to 6 weeks.
+           14 days or 2 to 6 weeks. Work week and custom views are built, as
+           spans of `MonthModel`; day and year views remain.
      - [ ] A first-day-of-the-week setting ([#372]): the locale by default, or
            Sunday, Monday, or any other day, followed by every week-based view,
-           the agenda, date pickers, and the Tasks date groups.
+           the agenda, date pickers, and the Tasks date groups. Built for the
+           month, week, work week, and custom views and the agenda's This
+           Week, kept in `[CalendarWorkspace] FirstDayOfWeek`; date pickers
+           and the Tasks date groups remain.
   4. [ ] **Add to Calendar from a message** (P2, S): carried from Plasma
          Impresario; verify the inherited plugin, and open this app's Calendar
          workspace rather than KOrganizer.

@@ -85,19 +85,77 @@ MonthModel::Span MonthModel::span() const
     return mSpan;
 }
 
-int MonthModel::weekCount() const
+bool MonthModel::showsWeeks() const
 {
-    return mSpan == Span::Week ? 1 : weeks;
+    return mSpan == Span::Month || mSpan == Span::Weeks;
 }
 
 QDate MonthModel::firstDay() const
 {
-    return mStart;
+    return mDates.isEmpty() ? QDate() : mDates.constFirst();
 }
 
 QDate MonthModel::lastDay() const
 {
-    return mStart.addDays(weekCount() * 7 - 1);
+    return mDates.isEmpty() ? QDate() : mDates.constLast();
+}
+
+void MonthModel::setFirstDayOfWeek(Qt::DayOfWeek day)
+{
+    if (mFirstDayOfWeek == day) {
+        return;
+    }
+    mFirstDayOfWeek = day;
+    rebuild();
+}
+
+Qt::DayOfWeek MonthModel::firstDayOfWeek() const
+{
+    return mFirstDayOfWeek;
+}
+
+void MonthModel::setWorkDays(const QList<Qt::DayOfWeek> &days)
+{
+    if (days.isEmpty() || days == mWorkDays) {
+        return;
+    }
+    mWorkDays = days;
+    rebuild();
+}
+
+QList<Qt::DayOfWeek> MonthModel::workDays() const
+{
+    return mWorkDays;
+}
+
+void MonthModel::setCustomDays(int days)
+{
+    days = std::clamp(days, minimumDays, maximumDays);
+    if (mCustomDays == days) {
+        return;
+    }
+    mCustomDays = days;
+    rebuild();
+}
+
+int MonthModel::customDays() const
+{
+    return mCustomDays;
+}
+
+void MonthModel::setCustomWeeks(int weeks)
+{
+    weeks = std::clamp(weeks, minimumWeeks, maximumWeeks);
+    if (mCustomWeeks == weeks) {
+        return;
+    }
+    mCustomWeeks = weeks;
+    rebuild();
+}
+
+int MonthModel::customWeeks() const
+{
+    return mCustomWeeks;
 }
 
 void MonthModel::setToday(QDate today)
@@ -110,7 +168,41 @@ void MonthModel::rebuild()
 {
     mRebuildTimer.stop();
     beginResetModel();
-    mStart = mSpan == Span::Week ? weekStart(mDay, QLocale().firstDayOfWeek()) : gridStart(mMonth, QLocale().firstDayOfWeek());
+    mDates.clear();
+    switch (mSpan) {
+    case Span::Month:
+        mStart = gridStart(mMonth, mFirstDayOfWeek);
+        mColumns = 7;
+        for (int i = 0; i < weeks * 7; ++i) {
+            mDates.append(mStart.addDays(i));
+        }
+        break;
+    case Span::Weeks:
+        mStart = weekStart(mDay, mFirstDayOfWeek);
+        mColumns = 7;
+        for (int i = 0; i < mCustomWeeks * 7; ++i) {
+            mDates.append(mStart.addDays(i));
+        }
+        break;
+    case Span::Week:
+    case Span::WorkWeek:
+        mStart = weekStart(mDay, mFirstDayOfWeek);
+        for (int i = 0; i < 7; ++i) {
+            const QDate date = mStart.addDays(i);
+            if (mSpan == Span::Week || mWorkDays.contains(static_cast<Qt::DayOfWeek>(date.dayOfWeek()))) {
+                mDates.append(date);
+            }
+        }
+        mColumns = static_cast<int>(mDates.size());
+        break;
+    case Span::Days:
+        mStart = mDay;
+        mColumns = mCustomDays;
+        for (int i = 0; i < mCustomDays; ++i) {
+            mDates.append(mStart.addDays(i));
+        }
+        break;
+    }
     mEntries.clear();
     if (mCalendar) {
         const QDate last = lastDay();
@@ -165,16 +257,16 @@ void MonthModel::rebuild()
 
 QDate MonthModel::dateAt(const QModelIndex &index) const
 {
-    return mStart.addDays(index.row() * 7 + index.column());
+    return mDates.value(index.row() * mColumns + index.column());
 }
 
 QModelIndex MonthModel::indexOf(QDate date) const
 {
-    const qint64 offset = mStart.daysTo(date);
-    if (offset < 0 || offset >= weekCount() * 7) {
+    const qsizetype offset = mDates.indexOf(date);
+    if (offset < 0 || mColumns <= 0) {
         return {};
     }
-    return index(int(offset / 7), int(offset % 7));
+    return index(int(offset / mColumns), int(offset % mColumns));
 }
 
 KCalendarCore::Incidence::List MonthModel::eventsOn(QDate date) const
@@ -199,12 +291,12 @@ QList<MonthModel::Occurrence> MonthModel::occurrencesOn(QDate date) const
 
 int MonthModel::rowCount(const QModelIndex &parent) const
 {
-    return parent.isValid() ? 0 : weekCount();
+    return parent.isValid() || mColumns <= 0 ? 0 : int(mDates.size() / mColumns);
 }
 
 int MonthModel::columnCount(const QModelIndex &parent) const
 {
-    return parent.isValid() ? 0 : 7;
+    return parent.isValid() ? 0 : mColumns;
 }
 
 QVariant MonthModel::data(const QModelIndex &index, int role) const
@@ -228,8 +320,8 @@ QVariant MonthModel::data(const QModelIndex &index, int role) const
     case DateRole:
         return date;
     case InMonthRole:
-        // A week shows every day as its own.
-        return mSpan == Span::Week || (date.month() == mMonth.month() && date.year() == mMonth.year());
+        // Only the month grid has days of other months to dim.
+        return mSpan != Span::Month || (date.month() == mMonth.month() && date.year() == mMonth.year());
     case IsTodayRole:
         return date == mToday;
     case EventLinesRole: {
@@ -247,11 +339,15 @@ QVariant MonthModel::data(const QModelIndex &index, int role) const
 
 QVariant MonthModel::headerData(int section, Qt::Orientation orientation, int role) const
 {
-    if (orientation != Qt::Horizontal || role != Qt::DisplayRole || section < 0 || section >= 7) {
+    if (orientation != Qt::Horizontal || role != Qt::DisplayRole || section < 0 || section >= mColumns || mDates.isEmpty()) {
         return {};
     }
-    const int day = (QLocale().firstDayOfWeek() - 1 + section) % 7 + 1;
-    return QLocale().dayName(day, QLocale::ShortFormat);
+    const QDate date = mDates.at(section);
+    if (showsWeeks()) {
+        return QLocale().dayName(date.dayOfWeek(), QLocale::ShortFormat);
+    }
+    // A row of days names each with its date, as it may not be a whole week.
+    return i18nc("@title:column weekday and day of the month", "%1 %2", QLocale().dayName(date.dayOfWeek(), QLocale::ShortFormat), date.day());
 }
 
 void MonthModel::calendarIncidenceAdded(const KCalendarCore::Incidence::Ptr &incidence)

@@ -8,6 +8,7 @@
 #include <KCalendarCore/Calendar>
 
 #include <QDate>
+#include <QLocale>
 #include <QStandardItemModel>
 #include <QTimer>
 
@@ -62,9 +63,15 @@ public:
     void setToday(QDate today);
     [[nodiscard]] QDate today() const;
     void setDays(int days);
+    /** Ends This Week the day before @p day instead of the locale's first day of the week. */
+    void setFirstDayOfWeek(Qt::DayOfWeek day);
+    [[nodiscard]] Qt::DayOfWeek firstDayOfWeek() const;
 
-    /** Returns the group of an occurrence on @p date when the agenda starts on @p today. */
-    [[nodiscard]] static Group groupOf(QDate date, QDate today);
+    /**
+     * Returns the group of an occurrence on @p date when the agenda starts on
+     * @p today and weeks start on @p firstDayOfWeek, by default the locale's.
+     */
+    [[nodiscard]] static Group groupOf(QDate date, QDate today, Qt::DayOfWeek firstDayOfWeek = QLocale().firstDayOfWeek());
     [[nodiscard]] static QString groupName(Group group);
 
     /** Builds the agenda again from the calendar. */
@@ -84,6 +91,7 @@ private:
     QDate mToday;
     bool mFixedToday = false;
     int mDays = defaultDays;
+    Qt::DayOfWeek mFirstDayOfWeek = QLocale().firstDayOfWeek();
     int mOccurrences = 0;
     QTimer mRebuildTimer;
     QTimer mMidnightTimer;
