@@ -6,6 +6,7 @@
 #pragma once
 
 #include "feedparser.h"
+#include "feedstore.h"
 
 #include <Akonadi/Item>
 
@@ -15,6 +16,13 @@ namespace OpusMC::Feeds
 {
 /** MIME type of article items in Akonadi. */
 inline constexpr QLatin1StringView articleMimeType("application/x-vnd.opus-mc.feed-article");
+
+/** Akonadi flags for read articles, and for new articles a feed's filters marked read. */
+inline constexpr QByteArrayView readFlag{"\\SEEN"};
+inline constexpr QByteArrayView filteredFlag{"$FILTERED"};
+
+/** Whether @p article's title, text, or address contains one of @p filters, ignoring case. */
+[[nodiscard]] bool matchesFilters(const Article &article, const QStringList &filters);
 
 /** Encodes @p article as the item payload (compact JSON with stable key order). */
 [[nodiscard]] QByteArray encodeArticle(const Article &article);
@@ -35,6 +43,14 @@ inline constexpr QLatin1StringView articleMimeType("application/x-vnd.opus-mc.fe
  *         article with a given identity counts.
  */
 [[nodiscard]] Akonadi::Item::List articleChanges(const Akonadi::Item::List &existing, const Feed &feed);
+
+/**
+ * As above, applying a feed's @p settings at @p now: a new article that
+ * matches a filter arrives read and flagged as filtered, one older than
+ * markReadAfterDays arrives read, and a changed article becomes unread again
+ * when updatedBecomesUnread is set.
+ */
+[[nodiscard]] Akonadi::Item::List articleChanges(const Akonadi::Item::List &existing, const Feed &feed, const FeedSettings &settings, const QDateTime &now);
 
 /** Read articles each feed keeps unless KeepReadArticles says otherwise. */
 inline constexpr int defaultKeepReadArticles = 200;
