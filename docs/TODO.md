@@ -174,10 +174,11 @@ authoritative for fork issue status.
   from `KMail::MessageListToolBarLayout`, saved in `[StatusFiltersToolBar]`.
   `statusfilteractionstest` runs against messagelib's real search row, so a
   rename there fails CI; it and `statusfilterstoolbartest` pass with
-  messagelib 24.12 and 26.12.
+  messagelib 24.12 and 26.12. `KMail::MessageListToolBarEditor` edits its
+  buttons; `messagelisttoolbareditortest` covers adding, removing, moving, and
+  Restore Default.
 - **Remaining work:** The Search toolbar and moving the search field; Lock
-  search and saved filters as actions; the toolbar editor (add, remove, and
-  reorder); other columns; filter tabs.
+  search and saved filters as actions; other columns; filter tabs.
 - **Verify:** In a Plasma session, confirm the quick-search row shows only the
   search field and its buttons, and **View > Status Filters > Unread** filters
   the list. Turn on **Show Status Filters Toolbar**, filter with its buttons,
@@ -185,7 +186,10 @@ authoritative for fork issue status.
   to see the toolbar's buttons turn off. Move the toolbar below the list, show
   labels, set 22 px, restart, and confirm each is kept and the filters stayed
   as they were. Toggle **Settings > Show Quick Search** off and on and confirm
-  the row's own buttons stay hidden.
+  the row's own buttons stay hidden. Open **Configure Toolbar…**, add **Check
+  Mail** and a spacer, move Unread to the end, accept, restart, and confirm the
+  toolbar kept them; with the toolbar hidden, open the editor from **View >
+  Status Filters**.
 
 ### Verify column navigation
 

@@ -25,6 +25,8 @@ class StatusFiltersToolBar : public QToolBar
 public:
     /** Returns the action with an object name, or nullptr. */
     using ActionLookup = std::function<QAction *(const QString &name)>;
+    /** Returns the actions that can be added to the toolbar, in the order to offer them. */
+    using ActionList = std::function<QList<QAction *>()>;
 
     StatusFiltersToolBar(const MessageListToolBarLayout &layout, ActionLookup lookup, QWidget *parent = nullptr);
     ~StatusFiltersToolBar() override;
@@ -35,6 +37,15 @@ public:
 
     /** Builds the context menu's entries into @p menu; the toolbar's own context menu uses it. */
     void fillMenu(QMenu *menu);
+
+    /** Sets what the editor offers to add; without it, only the actions already on the toolbar are known. */
+    void setAvailableActions(ActionList available);
+
+    /**
+     * Opens the editor for the toolbar's buttons, also while the toolbar is
+     * hidden. Accepting it applies the new buttons; canceling changes nothing.
+     */
+    void configure();
 
 Q_SIGNALS:
     /** The layout changed from the toolbar; save it and place the toolbar again. */
@@ -49,5 +60,6 @@ private:
 
     MessageListToolBarLayout mLayout;
     const ActionLookup mLookup;
+    ActionList mAvailable;
 };
 } // namespace KMail

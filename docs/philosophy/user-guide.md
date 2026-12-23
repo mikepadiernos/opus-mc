@@ -210,7 +210,11 @@ starts or calls. Its behavior has not been verified in a live session.
   off by default: **View > Status Filters > Show Status Filters Toolbar** turns
   it on above the message list. Right-click it to move it below the list,
   change its icon size, show labels, restore its default, or hide it. Its
-  layout is kept; moving or hiding it does not change the active filters. See
+  layout is kept; moving or hiding it does not change the active filters.
+  **Configure Toolbar…** in that menu, or **View > Status Filters > Configure
+  Status Filters Toolbar…** while it is hidden, edits its buttons: add any
+  action, a separator, or a spacer before the selected item, remove items, move
+  them up or down, or choose **Restore Default** for the eleven filters. See
   the [status filters](../../src/widgets/statusfilteractions.cpp).
 - Remote search is disabled in this dialog.
 - The dialog warns when no folders are selected, when no condition is defined,

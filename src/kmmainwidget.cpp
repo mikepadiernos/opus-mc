@@ -148,6 +148,7 @@
 
 #include <KConfig>
 #include <KConfigGroup>
+#include <KLocalizedString>
 #include <KNotification>
 #include <KRecentFilesMenu>
 #include <KSelectAction>
@@ -196,6 +197,7 @@
 #endif
 
 using namespace std::chrono_literals;
+#include <algorithm>
 #include <chrono>
 
 using namespace KMime;
@@ -3099,6 +3101,23 @@ void KMMainWidget::createStatusFiltersToolBar()
             return actionCollection()->action(name);
         },
         mMessageListColumn);
+    // The editor offers the status filters first, then every other named action.
+    mStatusFiltersToolBar->setAvailableActions([this]() {
+        QList<QAction *> available = mStatusFilters->actions();
+        QList<QAction *> others;
+        const QList<QAction *> all = actionCollection()->actions();
+        for (QAction *action : all) {
+            const QString name = action->objectName();
+            if (available.contains(action) || name.isEmpty() || name.startsWith(u"view_status_filters"_s) || action->text().isEmpty()) {
+                continue;
+            }
+            others.append(action);
+        }
+        std::sort(others.begin(), others.end(), [](const QAction *first, const QAction *second) {
+            return KLocalizedString::removeAcceleratorMarker(first->text()).localeAwareCompare(KLocalizedString::removeAcceleratorMarker(second->text())) < 0;
+        });
+        return available + others;
+    });
     connect(mStatusFiltersToolBar, &KMail::StatusFiltersToolBar::layoutChanged, this, [this](const KMail::MessageListToolBarLayout &changed) {
         KConfigGroup group(mConfig, u"StatusFiltersToolBar"_s);
         changed.save(group);
@@ -3159,6 +3178,15 @@ void KMMainWidget::setupActions()
             group.sync();
         });
         menu->addAction(toggle);
+        // Reachable from the menu and by shortcut while the toolbar is hidden.
+        auto configure = new QAction(QIcon::fromTheme(u"configure-toolbars-symbolic"_s), i18nc("@action:inmenu", "Configure Status Filters Toolbar…"), this);
+        actionCollection()->addAction(u"view_status_filters_configure"_s, configure);
+        connect(configure, &QAction::triggered, this, [this]() {
+            if (mStatusFiltersToolBar) {
+                mStatusFiltersToolBar->configure();
+            }
+        });
+        menu->addAction(configure);
         menu->addSeparator();
         const QList<QAction *> filters = mStatusFilters->actions();
         for (QAction *filter : filters) {

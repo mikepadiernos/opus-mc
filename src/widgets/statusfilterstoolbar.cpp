@@ -4,12 +4,14 @@
 */
 
 #include "statusfilterstoolbar.h"
+#include "messagelisttoolbareditor.h"
 
 #include <KLocalizedString>
 
 #include <QActionGroup>
 #include <QContextMenuEvent>
 #include <QMenu>
+#include <QPointer>
 #include <QSizePolicy>
 
 #include <utility>
@@ -120,6 +122,7 @@ void StatusFiltersToolBar::fillMenu(QMenu *menu)
         });
     });
     menu->addSeparator();
+    menu->addAction(QIcon::fromTheme(u"configure-toolbars-symbolic"_s), i18nc("@action:inmenu", "Configure Toolbar…"), this, &StatusFiltersToolBar::configure);
     menu->addAction(QIcon::fromTheme(u"edit-reset-symbolic"_s), i18nc("@action:inmenu", "Restore Default"), this, [this]() {
         // Back to its default buttons and place, still shown since it is being used.
         change([](MessageListToolBarLayout &layout) {
@@ -132,6 +135,50 @@ void StatusFiltersToolBar::fillMenu(QMenu *menu)
             layout.setVisible(false);
         });
     });
+}
+
+void StatusFiltersToolBar::setAvailableActions(ActionList available)
+{
+    mAvailable = std::move(available);
+}
+
+void StatusFiltersToolBar::configure()
+{
+    QList<QAction *> available = mAvailable ? mAvailable() : QList<QAction *>();
+    if (!mAvailable && mLookup) {
+        for (const MessageListToolBarLayout::Item &item : mLayout.items()) {
+            if (QAction *action = item.kind == MessageListToolBarLayout::ItemKind::Action ? mLookup(item.actionName) : nullptr) {
+                available.append(action);
+            }
+        }
+    }
+    // One editor at a time; asking again brings it forward.
+    const QList<MessageListToolBarEditor *> editors = findChildren<MessageListToolBarEditor *>(QString(), Qt::FindDirectChildrenOnly);
+    for (MessageListToolBarEditor *open : editors) {
+        if (open->isVisible()) {
+            open->raise();
+            open->activateWindow();
+            return;
+        }
+    }
+    QPointer<MessageListToolBarEditor> editor = new MessageListToolBarEditor(mLayout, available, this);
+    editor->setAttribute(Qt::WA_DeleteOnClose);
+    connect(editor, &QDialog::accepted, this, [this, editor]() {
+        if (!editor) {
+            return;
+        }
+        const MessageListToolBarLayout edited = editor->toolBarLayout();
+        change([&edited](MessageListToolBarLayout &layout) {
+            // Only the buttons were edited; the toolbar may have moved or changed size meanwhile.
+            while (!layout.items().isEmpty()) {
+                layout.removeItem(0);
+            }
+            for (const MessageListToolBarLayout::Item &item : edited.items()) {
+                layout.insertItem(static_cast<int>(layout.items().size()), item);
+            }
+        });
+    });
+    editor->open();
 }
 
 void StatusFiltersToolBar::contextMenuEvent(QContextMenuEvent *event)

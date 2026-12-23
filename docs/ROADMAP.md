@@ -1775,9 +1775,8 @@ are planning estimates, not commitments:
           toolbar holds Unread, Replied, Forwarded, Important, Action Item,
           Watched, Ignored, Has Attachment, Has Invitation, Spam, and Ham. The
           row comes from messagelib, where the toggles are fixed, private
-          buttons. The status filters are actions and the Status filters
-          toolbar exists ([#237]); the Search toolbar and the toolbar editor
-          remain.
+          buttons. The status filters are actions, and the Status filters
+          toolbar and its editor exist ([#237]); the Search toolbar remains.
       - [ ] Propose an upstream messagelib change that exposes the status
             filters as checkable actions and lets the host take the search field
             out of the row and hide the built-in buttons. Use a small pinned
@@ -1799,7 +1798,11 @@ are planning estimates, not commitments:
             context menu; other columns and the filter-tabs rule remain.
       - [ ] Add, remove, and reorder its buttons, separators, and spacers in the
             toolbar editor, including Clear filters, Sort, Show Related, and
-            Select Similar.
+            Select Similar. Built ([#237]): **Configure Toolbar…** in its
+            context menu and **View > Status Filters > Configure Status Filters
+            Toolbar…** open `KMail::MessageListToolBarEditor`, which offers the
+            status filters, then every named action. Clear filters, Sort, Show
+            Related, and Select Similar are not actions yet.
       - [ ] Use symbolic icons with their own icon-size setting, separate from
             the sidebar, and optional labels beside the icons.
       - [ ] Restore Default without clearing the current search: the Search
