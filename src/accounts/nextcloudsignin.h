@@ -83,6 +83,36 @@ struct Offer {
 /** Returns the keychain key under which the DAV resource looks for the password of @p user at @p url for @p protocol ("CalDav" or "CardDav"). */
 [[nodiscard]] QString davPasswordKey(const QString &url, const QString &protocol, const QString &user);
 
+/** A Nextcloud sign-in an account uses: the server and the user, without the password. */
+struct SignIn {
+    QUrl server;
+    QString user;
+    /** The DAV resource's "url,protocol,user" keychain keys, for a DAV account. */
+    QStringList davPasswordKeys;
+
+    [[nodiscard]] bool isValid() const
+    {
+        return server.isValid() && !user.isEmpty();
+    }
+    /** Returns whether @p other signs in as the same user on the same server, ignoring a trailing slash. */
+    [[nodiscard]] bool sameAs(const SignIn &other) const;
+};
+
+/**
+ * Returns the Nextcloud sign-in of a DAV account from its remote URL entries
+ * ("user|protocol|url"), or an invalid one unless every entry is a Nextcloud
+ * DAV address (ending in /remote.php/dav) for the same user and server. A
+ * "$default$" user is @p defaultUser.
+ */
+[[nodiscard]] SignIn davSignIn(const QStringList &remoteUrls, const QString &defaultUser);
+
+/**
+ * Revokes @p credentials' app password on its server, so it no longer works
+ * anywhere. Calls @p done with an empty message on success, or the reason it
+ * failed, such as being offline.
+ */
+void revokeAppPassword(QNetworkAccessManager *network, const Credentials &credentials, QObject *context, std::function<void(const QString &error)> done);
+
 /** Returns whether @p server is https, or http on this computer, so a password may be sent to it. */
 [[nodiscard]] bool isSecure(const QUrl &server);
 
