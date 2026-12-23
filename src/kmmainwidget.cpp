@@ -140,6 +140,7 @@
 #include <KStandardShortcut>
 #include <KWindowSystem>
 
+#include <KConfig>
 #include <KConfigGroup>
 #include <KNotification>
 #include <KRecentFilesMenu>
@@ -4388,8 +4389,14 @@ void KMMainWidget::updateFolderRoleActions()
         if (const Akonadi::Collection trash = CommonKernel->trashCollectionFromResource(account); trash.isValid()) {
             configured.insert(Role::Trash, trash.id());
         }
-        if (const FolderArchiveAccountInfo *archive = KMKernel::self()->folderArchiveManager()->infoFromInstanceName(account.resource()); archive) {
-            configured.insert(Role::Archive, archive->archiveTopLevel());
+        // The archive settings, as the folder archive manager reads them.
+        const KConfig archiveConfig(FolderArchive::FolderArchiveUtil::configFileName());
+        const QString archiveGroup = FolderArchive::FolderArchiveUtil::groupConfigPattern() + account.resource();
+        if (archiveConfig.hasGroup(archiveGroup)) {
+            const FolderArchiveAccountInfo archive(archiveConfig.group(archiveGroup));
+            if (archive.enabled()) {
+                configured.insert(Role::Archive, archive.archiveTopLevel());
+            }
         }
     }
 
