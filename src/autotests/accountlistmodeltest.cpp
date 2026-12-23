@@ -153,25 +153,39 @@ private Q_SLOTS:
     {
         using Action = AccountListModel::Action;
         AccountRecord record = account(u"a"_s, u"A"_s, {u"message/rfc822"_s});
-        QCOMPARE(AccountListModel::availableActions(record), Action::Sync | Action::ToggleOnline | Action::Configure);
+        QCOMPARE(AccountListModel::availableActions(record), Action::Sync | Action::ToggleOnline | Action::Configure | Action::Remove);
         QCOMPARE(AccountListModel::toggleOnlineText(record), u"Work Offline"_s);
 
         // Offline: no sync, but it can go online again.
         record.online = false;
-        QCOMPARE(AccountListModel::availableActions(record), Action::ToggleOnline | Action::Configure);
+        QCOMPARE(AccountListModel::availableActions(record), Action::ToggleOnline | Action::Configure | Action::Remove);
         QCOMPARE(AccountListModel::toggleOnlineText(record), u"Work Online"_s);
 
         // A problem leaves every action available, so it can be retried or fixed.
         record.online = true;
         record.status = AccountRecord::Status::NeedsAttention;
-        QCOMPARE(AccountListModel::availableActions(record), Action::Sync | Action::ToggleOnline | Action::Configure);
+        QCOMPARE(AccountListModel::availableActions(record), Action::Sync | Action::ToggleOnline | Action::Configure | Action::Remove);
 
-        // Not set up yet: only its settings.
+        // Not set up yet: its settings, or removing it.
         record.status = AccountRecord::Status::NotSetUp;
-        QCOMPARE(AccountListModel::availableActions(record), AccountListModel::Actions(Action::Configure));
+        QCOMPARE(AccountListModel::availableActions(record), Action::Configure | Action::Remove);
 
         record.configurable = false;
+        QCOMPARE(AccountListModel::availableActions(record), AccountListModel::Actions(Action::Remove));
+
+        // An account the app needs, such as Local Folders, cannot be removed.
+        record.essential = true;
         QCOMPARE(AccountListModel::availableActions(record), AccountListModel::Actions());
+    }
+
+    void removalQuestionNamesTheAccountAndWhatIsLost()
+    {
+        const AccountRecord record = account(u"dav"_s, u"Radicale"_s, {u"text/calendar"_s, u"text/directory"_s});
+        const QString question = AccountListModel::removalQuestion(record);
+        QVERIFY(question.contains(u"Radicale"_s));
+        QVERIFY(question.contains(u"Calendar, Contacts, Tasks"_s));
+        QVERIFY(question.contains(u"not been sent"_s));
+        QVERIFY(question.contains(u"Nothing on the server"_s));
     }
 
     void accountColorsShowAsTheNameIcon()

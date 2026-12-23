@@ -317,8 +317,13 @@ are planning estimates, not commitments:
            disabled features or requesting new scopes on inspection. Sync Now,
            Work Offline/Online, and Settings… per account are done;
            authorization state and reauthentication remain.
-     - [ ] Preserve drafts and navigation while the window is open.
-     - [ ] Let each account have a color, also set from its accordion header,
+     - [x] Add accounts (the mail account wizard, or any resource that serves
+           an area) and remove them after a confirmation that says what is
+           lost; Local Folders and Local Feeds cannot be removed.
+     - [x] Preserve drafts and navigation while the window is open: it is not
+           modal, and opening or using it changes no view or draft in the main
+           window.
+     - [x] Let each account have a color, also set from its accordion header,
            that M07's accordion appearance uses. Done for the accordion
            header (**Account Color** in its context menu) and the Accounts
            window (**Color**). With the system's high-contrast preference
