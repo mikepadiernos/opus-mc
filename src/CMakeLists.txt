@@ -195,11 +195,13 @@ target_sources(
         widgets/messageformattabbar.cpp
         widgets/accentfoldericon.cpp
         widgets/folderaccordion.cpp
+        widgets/folderroles.cpp
         widgets/folderaccordionheader.cpp
         widgets/maintoolbaractions.cpp
         widgets/featureworkspacestack.cpp
         features/featureregistry.cpp
         accounts/accountcolors.cpp
+        accounts/changejournal.cpp
         accounts/accountlistmodel.cpp
         temporaryattachmentcleanup.cpp
         accounts/accountswindow.cpp
@@ -344,12 +346,14 @@ target_sources(
         widgets/messageformattabbar.h
         widgets/accentfoldericon.h
         widgets/folderaccordion.h
+        widgets/folderroles.h
         widgets/folderaccordionheader_p.h
         widgets/folderaccordionmodel_p.h
         widgets/maintoolbaractions.h
         widgets/featureworkspacestack.h
         features/featureregistry.h
         accounts/accountcolors.h
+        accounts/changejournal.h
         accounts/accountlistmodel.h
         temporaryattachmentcleanup.h
         accounts/accountswindow.h

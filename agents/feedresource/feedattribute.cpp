@@ -14,11 +14,17 @@ namespace OpusMC::Feeds
 {
 FeedAttribute::FeedAttribute() = default;
 
-FeedAttribute::FeedAttribute(const QUrl &address, const FeedStatus &status, const QString &user)
+FeedAttribute::FeedAttribute(const QUrl &address, const FeedStatus &status, const QString &user, const FeedSettings &settings)
     : mAddress(address)
     , mStatus(status)
     , mUser(user)
+    , mSettings(settings)
 {
+}
+
+FeedSettings FeedAttribute::settings() const
+{
+    return mSettings;
 }
 
 QUrl FeedAttribute::address() const
@@ -43,7 +49,7 @@ QByteArray FeedAttribute::type() const
 
 Akonadi::Attribute *FeedAttribute::clone() const
 {
-    return new FeedAttribute(mAddress, mStatus, mUser);
+    return new FeedAttribute(mAddress, mStatus, mUser, mSettings);
 }
 
 QByteArray FeedAttribute::serialized() const
@@ -54,6 +60,7 @@ QByteArray FeedAttribute::serialized() const
         {u"errorCount"_s, mStatus.errorCount},
         {u"lastError"_s, mStatus.lastError},
         {u"user"_s, mUser},
+        {u"settings"_s, mSettings.toJson()},
     };
     return QJsonDocument(object).toJson(QJsonDocument::Compact);
 }
@@ -67,5 +74,6 @@ void FeedAttribute::deserialize(const QByteArray &data)
     mStatus.errorCount = object.value("errorCount"_L1).toInt();
     mStatus.lastError = object.value("lastError"_L1).toString();
     mUser = object.value("user"_L1).toString();
+    mSettings = FeedSettings::fromJson(object.value("settings"_L1).toObject());
 }
 }

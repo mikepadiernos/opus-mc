@@ -52,6 +52,8 @@ public:
         FeedTitleRole,
         ReadRole,
         StarredRole,
+        /** Whether a feed filter marked the article read when it arrived. */
+        FilteredRole,
     };
     Q_ENUM(Role)
 
@@ -114,6 +116,7 @@ public:
 
     [[nodiscard]] static bool isRead(const Akonadi::Item &item);
     [[nodiscard]] static bool isStarred(const Akonadi::Item &item);
+    [[nodiscard]] static bool isFiltered(const Akonadi::Item &item);
 
     [[nodiscard]] QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
 

@@ -313,6 +313,22 @@ add_test(NAME featureregistrytest COMMAND featureregistrytest)
 ecm_mark_as_test(featureregistrytest)
 
 add_executable(
+    folderrolestest
+    folderrolestest.cpp
+    ../widgets/folderroles.cpp
+    ../widgets/folderroles.h
+)
+target_link_libraries(
+    folderrolestest
+    Qt::Test
+    Qt::Gui
+    KF6::I18n
+    KPim6::AkonadiCore
+)
+add_test(NAME folderrolestest COMMAND folderrolestest)
+ecm_mark_as_test(folderrolestest)
+
+add_executable(
     temporaryattachmentcleanuptest
     temporaryattachmentcleanuptest.cpp
     ../temporaryattachmentcleanup.cpp
@@ -343,6 +359,20 @@ target_link_libraries(
 )
 add_test(NAME accountlistmodeltest COMMAND accountlistmodeltest)
 ecm_mark_as_test(accountlistmodeltest)
+
+add_executable(
+    changejournaltest
+    changejournaltest.cpp
+    ../accounts/changejournal.cpp
+    ../accounts/changejournal.h
+)
+target_link_libraries(
+    changejournaltest
+    Qt::Test
+    KPim6::AkonadiCore
+)
+add_test(NAME changejournaltest COMMAND changejournaltest)
+ecm_mark_as_test(changejournaltest)
 
 add_executable(
     accountcolorstest

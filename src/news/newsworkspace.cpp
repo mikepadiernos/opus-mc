@@ -40,6 +40,7 @@
 #include <KStandardGuiItem>
 
 #include <QActionGroup>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QDialogButtonBox>
@@ -54,8 +55,10 @@
 #include <QListView>
 #include <QListWidget>
 #include <QMenu>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSaveFile>
+#include <QSpinBox>
 #include <QSplitter>
 #include <QTimer>
 #include <QToolButton>
@@ -749,11 +752,87 @@ void NewsWorkspace::setFeedUser(const Akonadi::Collection &collection, const QSt
         return;
     }
     Akonadi::Collection changed(collection.id());
-    changed.addAttribute(new FeedAttribute(attribute->address(), attribute->status(), user));
+    changed.addAttribute(new FeedAttribute(attribute->address(), attribute->status(), user, attribute->settings()));
     auto job = new Akonadi::CollectionModifyJob(changed, this);
     connect(job, &KJob::result, this, [this, job]() {
         if (job->error()) {
             showError(i18nc("@info %1 is the error message", "Cannot save the feed's user name: %1", job->errorString()));
+        }
+    });
+}
+
+void NewsWorkspace::editFeedSettings(const Akonadi::Collection &collection)
+{
+    const auto *attribute = collection.attribute<FeedAttribute>();
+    if (!attribute) {
+        return;
+    }
+    const OpusMC::Feeds::FeedSettings current = attribute->settings();
+
+    QDialog dialog(this);
+    dialog.setWindowTitle(i18nc("@title:window %1 is a feed name", "Settings for %1", collection.displayName()));
+    auto layout = new QVBoxLayout(&dialog);
+    auto updates = new QCheckBox(i18nc("@option:check", "&Update this feed"), &dialog);
+    updates->setObjectName(u"feedUpdates"_s);
+    updates->setChecked(current.updates);
+    updates->setToolTip(i18nc("@info:tooltip", "When off, the feed keeps its articles but is not downloaded"));
+    layout->addWidget(updates);
+    auto unreadAgain = new QCheckBox(i18nc("@option:check", "Mark changed articles &unread again"), &dialog);
+    unreadAgain->setObjectName(u"feedUpdatedUnread"_s);
+    unreadAgain->setChecked(current.updatedBecomesUnread);
+    layout->addWidget(unreadAgain);
+    auto ageRow = new QHBoxLayout;
+    auto age = new QSpinBox(&dialog);
+    age->setObjectName(u"feedMarkReadAfterDays"_s);
+    age->setRange(0, 3650);
+    age->setValue(current.markReadAfterDays);
+    age->setSpecialValueText(i18nc("@item:inrange no age limit", "Never"));
+    age->setSuffix(i18nc("@item:inrange spin box suffix", " days"));
+    auto ageLabel = new QLabel(i18nc("@label:spinbox", "Mark new articles read when older than:"), &dialog);
+    ageLabel->setBuddy(age);
+    ageRow->addWidget(ageLabel);
+    ageRow->addWidget(age);
+    ageRow->addStretch(1);
+    layout->addLayout(ageRow);
+    auto filtersLabel = new QLabel(
+        i18nc("@label:textbox", "&Filters, one per line. New articles whose title, text, or address contains one arrive read and are shown as filtered:"),
+        &dialog);
+    filtersLabel->setWordWrap(true);
+    auto filters = new QPlainTextEdit(current.filters.join(u'\n'), &dialog);
+    filters->setObjectName(u"feedFilters"_s);
+    filtersLabel->setBuddy(filters);
+    layout->addWidget(filtersLabel);
+    layout->addWidget(filters, 1);
+    auto note = new QLabel(i18nc("@info", "Changes apply to the next updates; articles already here keep their state."), &dialog);
+    note->setWordWrap(true);
+    layout->addWidget(note);
+    auto buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    OpusMC::Feeds::FeedSettings chosen;
+    chosen.updates = updates->isChecked();
+    chosen.updatedBecomesUnread = unreadAgain->isChecked();
+    chosen.markReadAfterDays = age->value();
+    const QStringList lines = filters->toPlainText().split(u'\n');
+    for (const QString &line : lines) {
+        if (const QString word = line.trimmed(); !word.isEmpty() && !chosen.filters.contains(word)) {
+            chosen.filters.append(word);
+        }
+    }
+    if (chosen == current) {
+        return;
+    }
+    Akonadi::Collection changed(collection.id());
+    changed.addAttribute(new FeedAttribute(attribute->address(), attribute->status(), attribute->user(), chosen));
+    auto job = new Akonadi::CollectionModifyJob(changed, this);
+    connect(job, &KJob::result, this, [this, job]() {
+        if (job->error()) {
+            showError(i18nc("@info %1 is the error message", "Cannot save the feed's settings: %1", job->errorString()));
         }
     });
 }
@@ -907,6 +986,9 @@ void NewsWorkspace::showFeedMenu(const QPoint &position)
         // Server accounts such as Nextcloud News fetch feeds themselves.
         menu.addAction(QIcon::fromTheme(u"lock-symbolic"_s), i18nc("@action:inmenu", "Credentials…"), this, [this, collection]() {
             editCredentials(collection);
+        });
+        menu.addAction(QIcon::fromTheme(u"configure-symbolic"_s), i18nc("@action:inmenu", "Feed Settings…"), this, [this, collection]() {
+            editFeedSettings(collection);
         });
     }
     if (NewsSources::canRename(collection)) {

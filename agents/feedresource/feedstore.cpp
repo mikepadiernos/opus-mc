@@ -31,6 +31,7 @@ QJsonObject toJson(const Subscription &subscription)
         {u"title"_s, subscription.title},
         {u"folder"_s, subscription.folder},
         {u"user"_s, subscription.user},
+        {u"settings"_s, subscription.settings.toJson()},
         {u"lastUpdate"_s, status.lastUpdate.isValid() ? status.lastUpdate.toString(Qt::ISODate) : QString()},
         {u"errorCount"_s, status.errorCount},
         {u"lastError"_s, status.lastError},
@@ -46,6 +47,7 @@ Subscription fromJson(const QJsonObject &object)
     subscription.title = object.value("title"_L1).toString();
     subscription.folder = object.value("folder"_L1).toString();
     subscription.user = object.value("user"_L1).toString();
+    subscription.settings = FeedSettings::fromJson(object.value("settings"_L1).toObject());
     FeedStatus &status = subscription.status;
     status.lastUpdate = QDateTime::fromString(object.value("lastUpdate"_L1).toString(), Qt::ISODate);
     status.errorCount = object.value("errorCount"_L1).toInt();
@@ -171,7 +173,7 @@ bool FeedStore::addSubscription(const QUrl &address, const QString &title, const
     if (!address.isValid() || !supportedScheme || find(address) || (!folder.isEmpty() && !mFolders.contains(folder))) {
         return false;
     }
-    mSubscriptions.append(Subscription{address, title, folder, {}, {}});
+    mSubscriptions.append(Subscription{address, title, folder, {}, {}, {}});
     return true;
 }
 
@@ -200,6 +202,49 @@ bool FeedStore::removeSubscription(const QUrl &address)
     return mSubscriptions.removeIf([&address](const Subscription &subscription) {
         return subscription.address == address;
     }) > 0;
+}
+
+QJsonObject FeedSettings::toJson() const
+{
+    QJsonObject object;
+    if (!updates) {
+        object.insert(u"updates"_s, false);
+    }
+    if (updatedBecomesUnread) {
+        object.insert(u"updatedBecomesUnread"_s, true);
+    }
+    if (markReadAfterDays > 0) {
+        object.insert(u"markReadAfterDays"_s, markReadAfterDays);
+    }
+    if (!filters.isEmpty()) {
+        object.insert(u"filters"_s, QJsonArray::fromStringList(filters));
+    }
+    return object;
+}
+
+FeedSettings FeedSettings::fromJson(const QJsonObject &object)
+{
+    FeedSettings settings;
+    settings.updates = object.value("updates"_L1).toBool(true);
+    settings.updatedBecomesUnread = object.value("updatedBecomesUnread"_L1).toBool(false);
+    settings.markReadAfterDays = qMax(0, object.value("markReadAfterDays"_L1).toInt());
+    const QJsonArray filters = object.value("filters"_L1).toArray();
+    for (const QJsonValue &filter : filters) {
+        if (const QString word = filter.toString().trimmed(); !word.isEmpty()) {
+            settings.filters.append(word);
+        }
+    }
+    return settings;
+}
+
+bool FeedStore::setSettings(const QUrl &address, const FeedSettings &settings)
+{
+    Subscription *subscription = findMutable(address);
+    if (!subscription) {
+        return false;
+    }
+    subscription->settings = settings;
+    return true;
 }
 
 bool FeedStore::setUser(const QUrl &address, const QString &user)

@@ -192,8 +192,32 @@ void AccountListModel::setAccountColor(const QString &identifier, const QColor &
     }
 }
 
+void AccountListModel::setPendingChanges(const QString &identifier, qint64 count)
+{
+    if (mPendingChanges.value(identifier) == count) {
+        return;
+    }
+    if (count > 0) {
+        mPendingChanges.insert(identifier, count);
+    } else {
+        mPendingChanges.remove(identifier);
+    }
+    if (const int row = rowOf(identifier); row >= 0) {
+        Q_EMIT dataChanged(index(row, StateColumn), index(row, StateColumn));
+    }
+}
+
+QString AccountListModel::pendingChangesText(qint64 count)
+{
+    if (count <= 0) {
+        return {};
+    }
+    return i18ncp("@item account state", "1 change waiting", "%1 changes waiting", count);
+}
+
 void AccountListModel::removeAccount(const QString &identifier)
 {
+    mPendingChanges.remove(identifier);
     mOfflineLimits.remove(identifier);
     mColors.remove(identifier);
     const int row = rowOf(identifier);
@@ -268,6 +292,10 @@ QVariant AccountListModel::data(const QModelIndex &index, int role) const
     if (role == AccountColorRole) {
         return color;
     }
+    const qint64 pending = mPendingChanges.value(record.identifier);
+    if (role == PendingChangesRole) {
+        return pending;
+    }
     const QList<Feature> areas = areasFor(record.mimeTypes);
     if (role == AreasRole) {
         QVariantList values;
@@ -305,7 +333,11 @@ QVariant AccountListModel::data(const QModelIndex &index, int role) const
     case StateColumn:
         switch (role) {
         case Qt::DisplayRole:
-            return stateText(record);
+            return pending > 0 ? i18nc("@item account state, then how many changes wait, such as: Offline · 3 changes waiting",
+                                       "%1 · %2",
+                                       stateText(record),
+                                       pendingChangesText(pending))
+                               : stateText(record);
         case Qt::DecorationRole:
             return limit.isEmpty() ? QVariant() : QVariant(QIcon::fromTheme(u"data-information"_s));
         case Qt::ToolTipRole: {
@@ -315,6 +347,12 @@ QVariant AccountListModel::data(const QModelIndex &index, int role) const
             }
             if (!limit.isEmpty()) {
                 lines.append(limit);
+            }
+            if (pending > 0) {
+                lines.append(i18ncp("@info:tooltip",
+                                    "One change made on this computer waits to be sent; it is kept and sent when the account is online.",
+                                    "%1 changes made on this computer wait to be sent; they are kept and sent in order when the account is online.",
+                                    pending));
             }
             return lines.isEmpty() ? QVariant() : QVariant(lines.join(u'\n'));
         }

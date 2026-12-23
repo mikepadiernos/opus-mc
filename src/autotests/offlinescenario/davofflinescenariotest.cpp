@@ -22,6 +22,8 @@
  * three changes reached the server, reading the server directly over HTTP.
  */
 
+#include "../../accounts/changejournal.h"
+
 #include <Akonadi/AgentInstance>
 #include <Akonadi/AgentInstanceCreateJob>
 #include <Akonadi/AgentManager>
@@ -364,6 +366,10 @@ private Q_SLOTS:
         AKVERIFYEXEC(remove);
         QVERIFY(!itemContaining(syncedContact()).isValid());
 
+        // The changes wait in the resource's journal, as the Accounts window shows (#255).
+        const QString journal = KMail::ChangeJournal::path(mInstance.identifier());
+        QTRY_VERIFY_WITH_TIMEOUT(KMail::ChangeJournal::pendingChanges(journal).value_or(0) >= 3, 30000);
+
         // The server has seen none of it.
         QTest::qWait(3000);
         QVERIFY(serverHas(mCalendar, syncedEvent()));
@@ -376,6 +382,7 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(serverHas(mCalendar, changedEvent()), timeoutMs);
         QTRY_VERIFY_WITH_TIMEOUT(serverHas(mAddressBook, createdContact()), timeoutMs);
         QTRY_VERIFY_WITH_TIMEOUT(!serverHas(mAddressBook, syncedContact()), timeoutMs);
+        QTRY_COMPARE_WITH_TIMEOUT(KMail::ChangeJournal::pendingChanges(journal), std::optional<qint64>(0), timeoutMs);
         QVERIFY(!serverHas(mCalendar, syncedEvent()));
     }
 };

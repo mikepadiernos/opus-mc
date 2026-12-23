@@ -123,7 +123,7 @@ Akonadi::Collection FeedResource::feedCollection(const Subscription &subscriptio
     feed.setRights(Akonadi::Collection::CanChangeCollection | Akonadi::Collection::CanDeleteCollection | Akonadi::Collection::CanChangeItem
                    | Akonadi::Collection::CanDeleteItem);
     feed.setCachePolicy(keepForever());
-    feed.addAttribute(new FeedAttribute(subscription.address, subscription.status, subscription.user));
+    feed.addAttribute(new FeedAttribute(subscription.address, subscription.status, subscription.user, subscription.settings));
     return feed;
 }
 
@@ -158,6 +158,11 @@ void FeedResource::retrieveItems(const Akonadi::Collection &collection)
     if (!subscription) {
         // The root and folders hold no articles.
         itemsRetrieved({});
+        return;
+    }
+    if (!subscription->settings.updates) {
+        // Updates are paused for this feed; its articles stay as they are.
+        itemsRetrievedIncremental({}, {});
         return;
     }
     const QByteArray etag = subscription->status.etag;
@@ -253,7 +258,8 @@ void FeedResource::storeArticles(const Akonadi::Collection &collection, const QU
             }
             recordStatus(collection, address, status, name);
         }
-        itemsRetrievedIncremental(articleChanges(job->items(), feed), {});
+        const Subscription *current = mStore.find(address);
+        itemsRetrievedIncremental(articleChanges(job->items(), feed, current ? current->settings : FeedSettings(), QDateTime::currentDateTimeUtc()), {});
         const int keepRead = KConfigGroup(config(), u"General"_s).readEntry("KeepReadArticles", defaultKeepReadArticles);
         if (const Akonadi::Item::List purged = articlesToPurge(job->items(), feed, keepRead); !purged.isEmpty()) {
             auto purge = new Akonadi::ItemDeleteJob(purged, this);
@@ -275,7 +281,8 @@ void FeedResource::recordStatus(const Akonadi::Collection &collection, const QUr
         updated.setName(name);
     }
     const Subscription *subscription = mStore.find(address);
-    updated.addAttribute(new FeedAttribute(address, status, subscription ? subscription->user : QString()));
+    updated.addAttribute(
+        new FeedAttribute(address, status, subscription ? subscription->user : QString(), subscription ? subscription->settings : FeedSettings()));
     new Akonadi::CollectionModifyJob(updated, this);
 }
 
@@ -350,6 +357,7 @@ void FeedResource::collectionAdded(const Akonadi::Collection &collection, const 
             return;
         }
         mStore.setUser(feed->address(), feed->user());
+        mStore.setSettings(feed->address(), feed->settings());
         saveStore();
         Akonadi::Collection added = feedCollection(*mStore.find(feed->address()));
         added.setId(collection.id());
@@ -384,6 +392,10 @@ void FeedResource::collectionChanged(const Akonadi::Collection &collection, cons
         const bool credentialsChanged = feed && feed->user() != subscription->user;
         if (credentialsChanged) {
             mStore.setUser(address, feed->user());
+        }
+        // Feed settings apply from the next update.
+        if (feed && feed->settings() != subscription->settings) {
+            mStore.setSettings(address, feed->settings());
         }
         saveStore();
         changeCommitted(collection);

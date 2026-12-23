@@ -546,15 +546,28 @@ are planning estimates, not commitments:
      - [ ] Give the view toggle a shortcut listed in the shortcut reference.
   7. [ ] **Folder commands** (P2, S;
          [folder roles](philosophy/design.md#folder-roles-and-navigation-proposed)):
-     - [ ] **Go to Folder** over the inherited Jump to Folder, with role entries
-           for the active account.
+     - [x] **Go to Folder** over the inherited Jump to Folder, with role entries
+           for the active account ([#268]): **Go > Go to Folder…** (**J**) and
+           **Inbox**, **Drafts**, **Sent**, **Archive**, **Junk**, and
+           **Trash** for the current folder's account, taken from its
+           identity, trash, and archive settings and the server's special
+           folders, not from names. Missing roles are disabled with a reason,
+           and each entry focuses the message list.
      - [x] **Next Unread Folder** that wraps around and focuses the list. The
            inherited command already wraps (mailcommon's
            `selectNextUnreadFolder`); Next and Previous Unread Folder now also
            move the focus to the message list when they change the folder.
-     - [ ] Rename that keeps the subscription and refuses hierarchy separators;
-           unavailable offline and for Inbox.
-     - [ ] **Empty Trash** and **Empty Junk**, with confirmation.
+     - [x] Rename that keeps the subscription and refuses hierarchy separators;
+           unavailable for Inbox ([#268]). Already inherited: the folder
+           properties refuse `/` and leading or trailing dots and offer no name
+           for Inbox and system folders, and the IMAP resource strips the
+           separator and subscribes to the renamed folder. Offline, the rename
+           is kept and sent on reconnect, as the offline scenario requires,
+           instead of being unavailable.
+     - [x] **Empty Trash** and **Empty Junk**, with confirmation ([#268]): the
+           folder's **Move All Messages to Trash** becomes **Empty Trash** in
+           Trash, as inherited, and **Empty Junk** in the account's Junk folder,
+           which deletes its messages after asking.
   8. [ ] **Mail account setup and state** (P2, M;
          [R19](philosophy/inspirations.md#r19-capability-gated-server-behavior-and-submission),
          [R20](philosophy/inspirations.md#r20-account-setup-verification-and-discovery)):
@@ -1203,6 +1216,10 @@ are planning estimates, not commitments:
          articles older than a threshold as read, and set keyword filters
          (title, body, and address) that mark matches read and show them as
          filtered. Changes apply to new updates and say so.
+     - [x] **Feed Settings…** ([#282]) for Local Feeds: pause updates, mark
+           changed articles unread again, mark new articles older than a number
+           of days read, and filters that mark new matches read and show them
+           in italics as filtered. Choosing a feed's order remains.
   6. [ ] **Offline and retention** (P2, M; partly done): keep articles readable
          offline, show update state and failures, and remove old read articles
          after a retention period while keeping starred and unread ones.
@@ -2194,6 +2211,8 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#263]: https://github.com/mikepadiernos/opus-mc/issues/263
 [#265]: https://github.com/mikepadiernos/opus-mc/issues/265
 [#271]: https://github.com/mikepadiernos/opus-mc/issues/271
+[#282]: https://github.com/mikepadiernos/opus-mc/issues/282
+[#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47
