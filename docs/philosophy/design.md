@@ -893,7 +893,10 @@ toggles, Lock search, and the saved filters are actions in **View > Search and
 Filters** that drive messagelib's own, now hidden, buttons, so searching and
 filtering are unchanged. Each toolbar's editor adds any registered action,
 including the search field, separators, and spacers, and removes and reorders
-them. Toolbars in other columns and the Classic placement are not built yet.
+them. Filter tabs (All, Unread, Flagged, and With Attachments) can be turned
+on below or above the list and replace the Status filters toolbar while on.
+Toolbars in other columns, the Classic placement, and saved-filter tabs are not
+built yet.
 
 The row splits into two toolbars. Each is an ordinary
 [column toolbar](#toolbars-and-customization-proposed), edited and moved like

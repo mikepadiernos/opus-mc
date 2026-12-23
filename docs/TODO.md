@@ -175,6 +175,9 @@ authoritative for fork issue status.
   and the Search toolbar, saved in `[SearchToolBar]`, where
   `KMail::SearchFieldAction` holds the current tab's search row;
   `searchfieldactiontest` covers moving it between tabs and toolbars and back.
+  `KMail::FilterTabBar` shows the filter tabs, saved in `[FilterTabs]`, and
+  sets the status filters through `StatusFilterActions::setCheckedNames`;
+  `filtertabbartest` runs against the real search row.
   `statusfilteractionstest` runs against messagelib's real search row, so a
   rename there fails CI; it and `messagelisttoolbartest` pass with
   messagelib 24.12 and 26.12. `KMail::MessageListToolBarEditor` edits its
@@ -183,8 +186,8 @@ authoritative for fork issue status.
   filters actions that drive the field's own buttons, which are taken out of
   the field; `searchfieldactionstest` runs against the real search row with
   messagelib 24.12 and 26.12.
-- **Remaining work:** Toolbars in other columns; filter tabs; the Classic
-  placement.
+- **Remaining work:** Toolbars in other columns; saved-filter tabs (**Save as
+  Tab**, rename, reorder, close); the Classic placement.
 - **Verify:** In a Plasma session, confirm the Search toolbar sits above the
   message list with the search field, typing filters the list, Escape leaves the
   field, and Alt+Q focuses it. Open a second tab and confirm the field follows
@@ -204,7 +207,12 @@ authoritative for fork issue status.
   lock or saved-filters button, that **Lock Search** keeps a search when
   changing folders and follows Alt+Shift+Q in the field, and that **Saved
   Filters** saves the current search and applies it again. Close a tab and quit
-  while the field is in a toolbar, and confirm nothing crashes.
+  while the field is in a toolbar, and confirm nothing crashes. Turn on **Show
+  Filter Tabs** with the Status Filters toolbar shown: confirm the toolbar goes
+  and **Show Status Filters Toolbar** is disabled; choose **Unread**,
+  **Flagged**, and **All**, and confirm the list filters and the menu's filters
+  follow; turn the tabs off and confirm the toolbar is back and the filter
+  stayed.
 
 ### Verify column navigation
 
