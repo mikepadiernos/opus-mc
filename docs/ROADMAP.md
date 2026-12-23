@@ -993,13 +993,16 @@ are planning estimates, not commitments:
          the target calendar, reminders, and save errors.
      - [x] A keyboard-accessible dialog first ([#309]): **New Event…**,
            **Edit…**, and **Delete…** in the Calendar workspace, saved
-           through Akonadi's `IncidenceChanger`, offline first. Changing a
-           single occurrence of a repeating event remains.
+           through Akonadi's `IncidenceChanger`, offline first. One
+           occurrence of a repeating event can be changed or deleted on its
+           own ([#332]).
      - [ ] Inline creation and editing in the grid.
      - [ ] Reminders, where the backend delivers them.
   7. [ ] **Recurrence, time zones, and conflicts** (P2, L; [#23]): define the
          behavior before implementation.
-     - [ ] Recurrence rules and exceptions.
+     - [ ] Recurrence rules and exceptions. Exceptions for one occurrence
+           and dates left out of a series came with [#332]; editing the
+           rules themselves remains.
      - [ ] Time zones and daylight-saving transitions.
      - [ ] Conflicts, offline changes, and recovery from unavailable services.
            An event changed here and on the server keeps both versions: the
@@ -2266,6 +2269,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#305]: https://github.com/mikepadiernos/opus-mc/issues/305
 [#307]: https://github.com/mikepadiernos/opus-mc/issues/307
 [#309]: https://github.com/mikepadiernos/opus-mc/issues/309
+[#332]: https://github.com/mikepadiernos/opus-mc/issues/332
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#318]: https://github.com/mikepadiernos/opus-mc/issues/318

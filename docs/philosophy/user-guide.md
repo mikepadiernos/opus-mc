@@ -476,8 +476,11 @@ offline; the changes are sent when the account is online again.
   at the next whole hour today, or at 09:00 on another day. In the agenda that
   day is the chosen event's later day; in the month view it is the chosen
   day, and Enter or a double-click on a day starts there too. **Edit…** (or a
-  double-click) and **Delete…** act on the chosen event; for a repeating event
-  they change or delete the whole series, and say so.
+  double-click) and **Delete…** act on the chosen event. For a repeating
+  event they ask whether to change or delete **This Occurrence** or **All
+  Occurrences**: a changed occurrence is kept on its own and the rest of the
+  series stays as it was, and a deleted one leaves that date out of the
+  series.
 
 Left and Right move between the columns, as in Mail.
 
