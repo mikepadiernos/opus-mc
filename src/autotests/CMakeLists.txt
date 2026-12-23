@@ -375,6 +375,21 @@ add_test(NAME columnnavigatortest COMMAND columnnavigatortest)
 ecm_mark_as_test(columnnavigatortest)
 
 add_executable(
+    statusindicatorstest
+    statusindicatorstest.cpp
+    ../widgets/statusindicators.cpp
+    ../widgets/statusindicators.h
+)
+target_link_libraries(
+    statusindicatorstest
+    Qt::Test
+    Qt::Widgets
+    KF6::I18n
+)
+add_test(NAME statusindicatorstest COMMAND statusindicatorstest)
+ecm_mark_as_test(statusindicatorstest)
+
+add_executable(
     operationlogtest
     operationlogtest.cpp
     ../operations/operationlog.cpp

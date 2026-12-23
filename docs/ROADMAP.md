@@ -527,8 +527,9 @@ are planning estimates, not commitments:
      - [x] Keep unresolved failures across view changes; distinguish
            cancellation from rollback ([#291]): failures stay until dismissed,
            and Canceled says work already done is kept.
-     - [ ] Provide the entry points used by the M07 status bar and Application
-           menu.
+     - [x] Provide the entry points used by the M07 status bar and Application
+           menu: **Activities** ([#291]) and the status bar's operations
+           item ([#320]).
   5. [ ] **Durable send and outbox recovery** (P1, L; [#15], [#87],
          [R15](philosophy/inspirations.md#r15-inspectable-mail-operations-and-delivery-recovery)):
          preserve drafts and attachments, and expose queued, sent, and failed
@@ -1665,9 +1666,11 @@ are planning estimates, not commitments:
   9. [ ] **Status bar** (P2, M;
          [status bar](philosophy/design.md#status-bar-proposed)): show each item
          only while it applies.
-     - [ ] Connection state and background-account alerts.
+     - [ ] Connection state and background-account alerts. **Offline** and
+           **No network**, and the count of changes waiting to sync, are in
+           the status bar ([#320]); background-account alerts remain.
      - [ ] Operations, Outbox, and Sign In buttons backed by the M01 operations
-           center.
+           center. Operations and Outbox are in ([#320]); Sign In remains.
      - [ ] Per-account sync progress and last successful sync.
      - [ ] Pending keys of a multi-key sequence.
   10. [ ] **Vim-style key hints and remapping** (P2, M): M00's column navigation
@@ -2266,6 +2269,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#318]: https://github.com/mikepadiernos/opus-mc/issues/318
+[#320]: https://github.com/mikepadiernos/opus-mc/issues/320
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
