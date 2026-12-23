@@ -418,6 +418,31 @@ nothing adds placeholder sections for features that are not available.
 - The status line names accounts that are offline or unavailable, and their
   cached messages stay listed.
 
+#### Local sources (proposed)
+
+Every feature has a default local source that needs no account and stays on this
+computer, as Mail has **Local Folders** and News has **Local Feeds**:
+
+| Feature  | Local source       | Stored as                          |
+| -------- | ------------------ | ---------------------------------- |
+| Mail     | Local Folders      | Maildir, as inherited              |
+| Calendar | Local Calendar     | An iCalendar file in the profile   |
+| Tasks    | Local Tasks        | An iCalendar file in the profile   |
+| Contacts | Local Address Book | A vCard folder in the profile      |
+| Notes    | Local Notes        | Markdown files, Notes in Documents |
+| News     | Local Feeds        | Opus MC's feed resource            |
+
+- A local source is created the first time its feature opens, never for a
+  feature that is turned off. If the profile already has a local resource of
+  that kind, it is adopted and renamed rather than duplicated.
+- It is listed first among the feature's sources and is used when no other
+  source is chosen, so new items always have somewhere to go.
+- Like Local Folders and Local Feeds, it cannot be removed in the Accounts
+  window. It can be renamed, given a color, or hidden from the feature's
+  navigation.
+- Local Notes is the notes resource's default folder. Pointing the vault at
+  opus-fm's vault or another folder keeps the name.
+
 #### Keyboard feature selection
 
 The primary column is the active feature's navigation pane, such as account and
