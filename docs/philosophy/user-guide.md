@@ -27,6 +27,11 @@ server settings, OAuth steps, or presets. They cannot be verified from source,
 so use your provider's documentation and the wizard's own help. See the
 [launcher](../../src/util.cpp).
 
+On the first start, the app offers to import from another mail program it
+finds, or starts the mail account wizard, and then opens the Accounts window,
+where calendar, contact, and feed accounts can be added too. **Accounts…** on
+the **Settings > Misc > Features** page opens the same window.
+
 ### Identities
 
 The **Identities** tab lists identities. Its buttons and right-click menu offer:

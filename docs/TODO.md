@@ -170,9 +170,11 @@ authoritative for fork issue status.
   many changes made on this computer wait to be sent, read from the resource's
   change journal without waking it, and how many conflicts the conflict guard
   agent recorded for it; a message above the list names the items, and
-  **Dismiss** hides them until the next conflict (#255).
-- **Remaining work:** Authorization state and reauthentication; opening it
-  from feature setup and first-run setup; and KDE Online Accounts linking.
+  **Dismiss** hides them until the next conflict (#255). **Accounts…** on the
+  **Settings > Misc > Features** page opens it too, and on the first start it
+  opens after the mail account wizard or import is offered.
+- **Remaining work:** Authorization state and reauthentication, and KDE Online
+  Accounts linking.
 - **Verify:** In a Plasma session with an IMAP account, a DAV account, and the
   local feeds, open **Application > Accounts…** and confirm each account shows
   its areas (DAV as Calendar, Contacts, Tasks). Confirm the DAV account reports
