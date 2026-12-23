@@ -3,7 +3,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
-#include "../widgets/statusfilterstoolbar.h"
+#include "../widgets/messagelisttoolbar.h"
 #include "../widgets/messagelisttoolbareditor.h"
 
 #include <QAction>
@@ -13,17 +13,17 @@
 #include <QTest>
 
 using namespace Qt::Literals::StringLiterals;
+using KMail::MessageListToolBar;
 using KMail::MessageListToolBarLayout;
-using KMail::StatusFiltersToolBar;
 
-class StatusFiltersToolBarTest : public QObject
+class MessageListToolBarTest : public QObject
 {
     Q_OBJECT
 
     QHash<QString, QAction *> mActions;
     int mTriggered = 0;
 
-    StatusFiltersToolBar::ActionLookup lookup()
+    MessageListToolBar::ActionLookup lookup()
     {
         return [this](const QString &name) {
             return mActions.value(name);
@@ -57,7 +57,7 @@ private Q_SLOTS:
 
     void offByDefault()
     {
-        StatusFiltersToolBar toolBar(MessageListToolBarLayout(), lookup());
+        MessageListToolBar toolBar(MessageListToolBarLayout(), lookup());
         QVERIFY(toolBar.isHidden());
         QCOMPARE(toolBar.actions().size(), 11);
         QCOMPARE(toolBar.actions().constFirst(), mActions.value(u"messagelist_status_unread"_s));
@@ -71,7 +71,7 @@ private Q_SLOTS:
         layout.setVisible(true);
         layout.insertItem(1, {MessageListToolBarLayout::ItemKind::Separator, {}});
         layout.insertItem(99, {MessageListToolBarLayout::ItemKind::Action, u"not_an_action"_s});
-        StatusFiltersToolBar toolBar(layout, lookup());
+        MessageListToolBar toolBar(layout, lookup());
         QVERIFY(!toolBar.isHidden());
         // 11 actions and the separator; a name without an action shows nothing.
         QCOMPARE(toolBar.actions().size(), 12);
@@ -82,8 +82,8 @@ private Q_SLOTS:
     {
         MessageListToolBarLayout layout;
         layout.setVisible(true);
-        StatusFiltersToolBar toolBar(layout, lookup());
-        QSignalSpy changed(&toolBar, &StatusFiltersToolBar::layoutChanged);
+        MessageListToolBar toolBar(layout, lookup());
+        QSignalSpy changed(&toolBar, &MessageListToolBar::layoutChanged);
         const int triggered = mTriggered;
         mActions.value(u"messagelist_status_unread"_s)->setChecked(true);
 
@@ -117,7 +117,7 @@ private Q_SLOTS:
     {
         MessageListToolBarLayout layout;
         layout.setPlacement(MessageListToolBarLayout::Placement::Below);
-        StatusFiltersToolBar toolBar(layout, lookup());
+        MessageListToolBar toolBar(layout, lookup());
         // Any named action can be added, as with the main window's action collection.
         auto extra = new QAction(u"Mark All as Read"_s, &toolBar);
         extra->setObjectName(u"mark_all_as_read"_s);
@@ -125,7 +125,7 @@ private Q_SLOTS:
         toolBar.setAvailableActions([this, extra]() {
             return QList<QAction *>{mActions.value(u"messagelist_status_unread"_s), extra};
         });
-        QSignalSpy changed(&toolBar, &StatusFiltersToolBar::layoutChanged);
+        QSignalSpy changed(&toolBar, &MessageListToolBar::layoutChanged);
 
         // From the menu, also while the toolbar is hidden.
         QVERIFY(toolBar.isHidden());
@@ -151,8 +151,35 @@ private Q_SLOTS:
         QVERIFY(toolBar.isHidden());
         mActions.remove(extra->objectName());
     }
+    void searchToolBarIsShownWithItsOwnNames()
+    {
+        auto field = new QAction(u"Search Field"_s, this);
+        field->setObjectName(MessageListToolBarLayout::searchFieldActionName());
+        mActions.insert(field->objectName(), field);
+        MessageListToolBar toolBar(MessageListToolBarLayout(MessageListToolBarLayout::Kind::Search), lookup());
+        QCOMPARE(toolBar.objectName(), u"searchToolBar"_s);
+        QCOMPARE(toolBar.windowTitle(), u"Search"_s);
+        QVERIFY(!toolBar.isHidden());
+        QCOMPARE(toolBar.actions(), QList<QAction *>{field});
+
+        QMenu menu;
+        toolBar.fillMenu(&menu);
+        QVERIFY(menuAction(menu, u"Hide Search Toolbar"_s));
+        QVERIFY(!menuAction(menu, u"Hide Status Filters Toolbar"_s));
+        // Its editor restores the search field, not the status filters.
+        toolBar.configure();
+        auto editor = toolBar.findChild<KMail::MessageListToolBarEditor *>();
+        QVERIFY(editor);
+        QCOMPARE(editor->windowTitle(), u"Configure Search Toolbar"_s);
+        editor->restoreDefaultItems();
+        QCOMPARE(editor->toolBarLayout().items(), MessageListToolBarLayout(MessageListToolBarLayout::Kind::Search).items());
+        editor->reject();
+        menuAction(menu, u"Hide Search Toolbar"_s)->trigger();
+        QVERIFY(toolBar.isHidden());
+        mActions.remove(field->objectName());
+    }
 };
 
-QTEST_MAIN(StatusFiltersToolBarTest)
+QTEST_MAIN(MessageListToolBarTest)
 
-#include "statusfilterstoolbartest.moc"
+#include "messagelisttoolbartest.moc"

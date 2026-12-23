@@ -3,7 +3,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
-#include "statusfilterstoolbar.h"
+#include "messagelisttoolbar.h"
 #include "messagelisttoolbareditor.h"
 
 #include <KLocalizedString>
@@ -20,12 +20,13 @@ using namespace Qt::Literals::StringLiterals;
 
 namespace KMail
 {
-StatusFiltersToolBar::StatusFiltersToolBar(const MessageListToolBarLayout &layout, ActionLookup lookup, QWidget *parent)
+MessageListToolBar::MessageListToolBar(const MessageListToolBarLayout &layout, ActionLookup lookup, QWidget *parent)
     : QToolBar(parent)
     , mLookup(std::move(lookup))
 {
-    setObjectName(u"statusFiltersToolBar"_s);
-    setWindowTitle(i18nc("@title:window toolbar name", "Status Filters"));
+    const bool search = layout.kind() == MessageListToolBarLayout::Kind::Search;
+    setObjectName(search ? u"searchToolBar"_s : u"statusFiltersToolBar"_s);
+    setWindowTitle(search ? i18nc("@title:window toolbar name", "Search") : i18nc("@title:window toolbar name", "Status Filters"));
     setAccessibleName(windowTitle());
     setMovable(false);
     setFloatable(false);
@@ -33,20 +34,20 @@ StatusFiltersToolBar::StatusFiltersToolBar(const MessageListToolBarLayout &layou
     applyLayout(layout);
 }
 
-StatusFiltersToolBar::~StatusFiltersToolBar() = default;
+MessageListToolBar::~MessageListToolBar() = default;
 
-const MessageListToolBarLayout &StatusFiltersToolBar::toolBarLayout() const
+const MessageListToolBarLayout &MessageListToolBar::toolBarLayout() const
 {
     return mLayout;
 }
 
-void StatusFiltersToolBar::applyLayout(const MessageListToolBarLayout &layout)
+void MessageListToolBar::applyLayout(const MessageListToolBarLayout &layout)
 {
     mLayout = layout;
     rebuild();
 }
 
-void StatusFiltersToolBar::rebuild()
+void MessageListToolBar::rebuild()
 {
     clear();
     for (const MessageListToolBarLayout::Item &item : mLayout.items()) {
@@ -73,14 +74,14 @@ void StatusFiltersToolBar::rebuild()
     setVisible(mLayout.visible());
 }
 
-void StatusFiltersToolBar::change(const std::function<void(MessageListToolBarLayout &)> &edit)
+void MessageListToolBar::change(const std::function<void(MessageListToolBarLayout &)> &edit)
 {
     edit(mLayout);
     rebuild();
     Q_EMIT layoutChanged(mLayout);
 }
 
-void StatusFiltersToolBar::fillMenu(QMenu *menu)
+void MessageListToolBar::fillMenu(QMenu *menu)
 {
     using Placement = MessageListToolBarLayout::Placement;
     auto placement = new QActionGroup(menu);
@@ -122,7 +123,7 @@ void StatusFiltersToolBar::fillMenu(QMenu *menu)
         });
     });
     menu->addSeparator();
-    menu->addAction(QIcon::fromTheme(u"configure-toolbars-symbolic"_s), i18nc("@action:inmenu", "Configure Toolbar…"), this, &StatusFiltersToolBar::configure);
+    menu->addAction(QIcon::fromTheme(u"configure-toolbars-symbolic"_s), i18nc("@action:inmenu", "Configure Toolbar…"), this, &MessageListToolBar::configure);
     menu->addAction(QIcon::fromTheme(u"edit-reset-symbolic"_s), i18nc("@action:inmenu", "Restore Default"), this, [this]() {
         // Back to its default buttons and place, still shown since it is being used.
         change([](MessageListToolBarLayout &layout) {
@@ -130,19 +131,21 @@ void StatusFiltersToolBar::fillMenu(QMenu *menu)
             layout.setVisible(true);
         });
     });
-    menu->addAction(QIcon::fromTheme(u"view-hidden-symbolic"_s), i18nc("@action:inmenu", "Hide Status Filters Toolbar"), this, [this]() {
+    const QString hide = mLayout.kind() == MessageListToolBarLayout::Kind::Search ? i18nc("@action:inmenu", "Hide Search Toolbar")
+                                                                                  : i18nc("@action:inmenu", "Hide Status Filters Toolbar");
+    menu->addAction(QIcon::fromTheme(u"view-hidden-symbolic"_s), hide, this, [this]() {
         change([](MessageListToolBarLayout &layout) {
             layout.setVisible(false);
         });
     });
 }
 
-void StatusFiltersToolBar::setAvailableActions(ActionList available)
+void MessageListToolBar::setAvailableActions(ActionList available)
 {
     mAvailable = std::move(available);
 }
 
-void StatusFiltersToolBar::configure()
+void MessageListToolBar::configure()
 {
     QList<QAction *> available = mAvailable ? mAvailable() : QList<QAction *>();
     if (!mAvailable && mLookup) {
@@ -181,7 +184,7 @@ void StatusFiltersToolBar::configure()
     editor->open();
 }
 
-void StatusFiltersToolBar::contextMenuEvent(QContextMenuEvent *event)
+void MessageListToolBar::contextMenuEvent(QContextMenuEvent *event)
 {
     QMenu menu(this);
     fillMenu(&menu);
@@ -189,4 +192,4 @@ void StatusFiltersToolBar::contextMenuEvent(QContextMenuEvent *event)
 }
 } // namespace KMail
 
-#include "moc_statusfilterstoolbar.cpp"
+#include "moc_messagelisttoolbar.cpp"
