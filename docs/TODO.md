@@ -170,6 +170,24 @@ authoritative for fork issue status.
   "1 failed", **Sign In…** opens the account's settings, and **Retry** after
   fixing it succeeds. Send a message and confirm the send job is listed.
 
+### Verify the Calendar workspace
+
+- **Tracking:** [#299](https://github.com/mikepadiernos/opus-mc/issues/299).
+- **Current implementation:** `KMail::CalendarWorkspace` reads events through
+  Akonadi's `ETMCalendar` with collection filtering; every calendar starts
+  checked and unchecked ones are kept in `[CalendarWorkspace] HiddenCalendars`.
+  `KMail::AgendaModel` expands occurrences for 60 days and groups them;
+  `agendamodeltest` covers grouping, recurrences, all-day and ongoing events,
+  the range, and changes.
+- **Remaining work:** Day, week, and month grids; the M00 accordion for
+  sources; column navigation once #294 lands; editing, invitations, and
+  reminders.
+- **Verify:** In a Plasma session with a local calendar and a DAV account,
+  choose **Calendar** and confirm both calendars are listed and checked,
+  unchecking one hides its events and survives a restart, a daily event
+  appears once per day, and the details show the calendar's name. Go offline
+  and confirm the agenda still shows everything.
+
 ### Verify the Accounts window
 
 - **Tracking:** [#57](https://github.com/mikepadiernos/opus-mc/issues/57).

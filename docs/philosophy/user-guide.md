@@ -352,9 +352,9 @@ Shortcuts…**.
 
 The main toolbar's default buttons are the hamburger menu, **Mail**,
 **Calendar**, **Contacts**, **News**, **Tasks**, **Notes**, **Sync**, and the
-**Application** menu. **Mail**, **Contacts**, and **News** are available; the
-other feature buttons are disabled with a tooltip saying the feature is not
-available yet.
+**Application** menu. **Mail**, **Calendar**, **Contacts**, and **News** are
+available; the other feature buttons are disabled with a tooltip saying the
+feature is not available yet.
 **Contacts** replaces the mail view with the address book: address books on the
 left, a searchable list of contacts and groups, and the selected entry on the
 right. **Mail** returns to your mail as you left it. The address book here is
@@ -413,6 +413,26 @@ icons with names beside them. Changing the list keeps the open page, the
 search text, and unsaved changes, and right-clicking a page does not open
 it. See the
 [page list](../../src/configuredialog/settingspagelist.cpp).
+
+## Calendar
+
+**Calendar** shows the calendars Akonadi keeps on this computer, from every
+source, such as local calendar files and CalDAV accounts like Nextcloud. It
+reads the local copy, so it works offline, and it never changes an event.
+
+- **Calendars:** the left column lists them by source. Uncheck one to hide its
+  events; the choice is kept.
+- **Agenda:** the middle column lists the next 60 days from today, grouped as
+  **Today**, **Tomorrow**, **This Week**, and **Later**, each with how many
+  events it has. Recurring events appear once per occurrence, all-day events
+  come first in a day, and an event that began earlier but goes on today is
+  listed under Today.
+- **Details:** the right column shows the chosen event's title, time, place,
+  calendar, and description, as plain text.
+
+Add a calendar account in **Application > Accounts…**. Turn Calendar off in
+**Settings → Misc → Features** to hide it. See the
+[Calendar workspace](../../src/calendar/calendarworkspace.cpp).
 
 ## News
 

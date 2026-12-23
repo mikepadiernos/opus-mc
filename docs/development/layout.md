@@ -130,8 +130,9 @@ The default button set is implemented in #111, with offscreen tests
   in the main window through `KMail::FeatureWorkspaceStack`, which creates
   `KMail::ContactsWorkspace` on first use and blocks mail shortcuts while Mail
   is hidden ([#127](https://github.com/mikepadiernos/opus-mc/issues/127)).
-  Calendar, News, Tasks, and Notes are disabled, with a tooltip saying the
-  feature is not available yet.
+  Calendar ([#299](https://github.com/mikepadiernos/opus-mc/issues/299)) and
+  News are available too; Tasks and Notes are disabled, with a tooltip saying
+  the feature is not available yet.
 - Sync triggers the existing Check Mail command and names Mail as its scope.
 - The Application menu holds Network (the existing Work Offline / Work Online
   command), Activities (the Mail Operations window: background jobs from the

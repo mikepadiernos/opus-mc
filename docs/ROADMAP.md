@@ -964,7 +964,10 @@ are planning estimates, not commitments:
            own color and a show or hide checkbox.
   3. [ ] **Read-only views** (P1, M; [#7]): navigate with clear ownership and
          configurable event detail; overlapping events stay readable.
-     - [ ] Day, week, month, and agenda views first.
+     - [ ] Day, week, month, and agenda views first. The agenda is in the
+           Calendar workspace ([#299]): calendars with show or hide, the next
+           60 days grouped Today, Tomorrow, This Week, and Later, and the
+           chosen event's details; day, week, and month remain.
      - [ ] Multiweek and year views next.
   4. [ ] **Add to Calendar from a message** (P2, S): carried from Plasma
          Impresario; verify the inherited plugin, and open this app's Calendar
@@ -973,10 +976,11 @@ are planning estimates, not commitments:
          events and task summaries without making calendar availability a
          dependency of mail or task use.
      - [ ] Group the agenda in date accordions (Today, Tomorrow, This week,
-           Later), each with its count and first start time.
+           Later), each with its count and first start time. Groups with
+           counts are in the Calendar workspace ([#299]).
      - [ ] Today's events with **Join** and **Open in Calendar**.
-     - [ ] Say when calendar data is unavailable instead of showing an empty
-           schedule.
+     - [x] Say when calendar data is unavailable instead of showing an empty
+           schedule ([#299]).
      - [ ] A one-line footer form; the day follows the system time zone and
            rolls over at midnight.
   6. [ ] **Event editing** (P2, M): create, update, and delete events, showing
@@ -2227,6 +2231,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#282]: https://github.com/mikepadiernos/opus-mc/issues/282
 [#288]: https://github.com/mikepadiernos/opus-mc/issues/288
 [#291]: https://github.com/mikepadiernos/opus-mc/issues/291
+[#299]: https://github.com/mikepadiernos/opus-mc/issues/299
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
