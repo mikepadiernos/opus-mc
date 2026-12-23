@@ -323,8 +323,9 @@ The folder list, the message list, and the preview are columns. **Right** moves
 to the next column and **Left** back, once the selected entry has nothing to
 open or close in place: a folder or thread with children still opens first and
 closes last. Each column keeps its selection and scroll position. Calendar
-(calendars, agenda, and details), News (feeds, articles, and the reader), and
-Contacts (address books, contacts, and the viewer) work the same way. With
+(calendars, agenda, and details), Tasks (lists, tasks, and details), News
+(feeds, articles, and the reader), and Contacts (address books, contacts, and
+the viewer) work the same way. With
 **Go > Vim-Style Navigation Keys** on, **h**, **j**, **k**, and **l** act as
 Left, Down, Up, and Right in these columns; while a list has focus they replace
 single-key shortcuts such as **J**. Search fields and other text keep every key.
@@ -364,9 +365,9 @@ Shortcuts…**.
 
 The main toolbar's default buttons are the hamburger menu, **Mail**,
 **Calendar**, **Contacts**, **News**, **Tasks**, **Notes**, **Sync**, and the
-**Application** menu. **Mail**, **Calendar**, **Contacts**, and **News** are
-available; the other feature buttons are disabled with a tooltip saying the
-feature is not available yet.
+**Application** menu. **Mail**, **Calendar**, **Contacts**, **News**, and
+**Tasks** are available; **Notes** is disabled with a tooltip saying it is not
+available yet.
 **Contacts** replaces the mail view with the address book: address books on the
 left, a searchable list of contacts and groups, and the selected entry on the
 right. **Mail** returns to your mail as you left it. The address book here is
@@ -447,6 +448,27 @@ Left and Right move between the columns, as in Mail.
 Add a calendar account in **Application > Accounts…**. Turn Calendar off in
 **Settings → Misc → Features** to hide it. See the
 [Calendar workspace](../../src/calendar/calendarworkspace.cpp).
+
+## Tasks
+
+**Tasks** shows the to-do lists Akonadi keeps on this computer, such as local
+calendar files and CalDAV task lists like Nextcloud Tasks. Every change is saved
+on this computer at once and sent when the account is online again, so tasks
+can be added, edited, and completed offline.
+
+- **Lists:** the left column lists them by source. Uncheck one to hide its
+  tasks; the choice is kept.
+- **Tasks:** the middle column groups them as **Overdue**, **Today**,
+  **Upcoming**, **No Due Date**, and **Completed**, which starts closed. A
+  task's check box completes it, or reopens it; a repeating task moves on to
+  its next due date instead. Type in the line above the tasks and press Enter
+  to add one to the chosen list, or to the first list that takes tasks.
+- **Details:** the right column shows the chosen task. **Edit…** (or a
+  double-click) changes its title, due date, priority, and notes, and
+  **Delete…** removes it after asking.
+
+Turn Tasks off in **Settings → Misc → Features** to hide it. See the
+[Tasks workspace](../../src/tasks/tasksworkspace.cpp).
 
 ## News
 

@@ -88,11 +88,11 @@ disabled feature creates no widgets, models, or jobs at startup.
 | Contacts | `OPUS_MC_WITH_CONTACTS_WORKSPACE` | On when available |
 | Calendar | `OPUS_MC_WITH_CALENDAR`           | On when available |
 | News     | `OPUS_MC_WITH_NEWS`               | On when available |
-| Tasks    | Not implemented                   | On when available |
+| Tasks    | `OPUS_MC_WITH_TASKS`              | On when available |
 | Notes    | Not implemented                   | On when available |
 
-Calendar needs KPim6 AkonadiCalendar and News needs KF6 Syndication; without
-them, their switch turns off.
+Calendar and Tasks need KPim6 AkonadiCalendar, and News needs KF6
+Syndication; without them, their switch turns off.
 
 Because choices equal to the default are not stored, an area added in a later
 build, or whose service is installed later, starts on without any setting.
