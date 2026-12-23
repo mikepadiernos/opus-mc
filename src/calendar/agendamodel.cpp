@@ -34,9 +34,15 @@ struct Occurrence {
     QDate day;
 };
 
+/** @p time in the system time zone, which agenda days and times follow. */
+QDateTime local(const QDateTime &time)
+{
+    return time.toTimeZone(QTimeZone::systemTimeZone());
+}
+
 QString timeText(const QDateTime &time)
 {
-    return QLocale().toString(time.toLocalTime().time(), QLocale::ShortFormat);
+    return QLocale().toString(local(time).time(), QLocale::ShortFormat);
 }
 
 QString whenText(const Occurrence &occurrence, AgendaModel::Group group)
@@ -155,8 +161,11 @@ void AgendaModel::rebuild()
     }
 
     // Starts earlier so that events which began before today and go on are found too.
-    const QDateTime rangeStart(mToday.addDays(-earlierDays), QTime(0, 0), QTimeZone::LocalTime);
-    const QDateTime rangeEnd(mToday.addDays(mDays), QTime(0, 0), QTimeZone::LocalTime);
+    // A named zone rather than local time: some systems turn local time into an
+    // odd fixed offset in recurrence calculations, which loses occurrences.
+    const QTimeZone zone = QTimeZone::systemTimeZone();
+    const QDateTime rangeStart(mToday.addDays(-earlierDays), QTime(0, 0), zone);
+    const QDateTime rangeEnd(mToday.addDays(mDays), QTime(0, 0), zone);
     QList<Occurrence> occurrences;
     KCalendarCore::OccurrenceIterator it(*mCalendar, rangeStart, rangeEnd);
     while (it.hasNext()) {
@@ -170,11 +179,11 @@ void AgendaModel::rebuild()
         occurrence.start = it.occurrenceStartDate();
         occurrence.end = it.occurrenceEndDate();
         occurrence.allDay = incidence->allDay();
-        const QDate startDay = occurrence.allDay ? occurrence.start.date() : occurrence.start.toLocalTime().date();
+        const QDate startDay = occurrence.allDay ? occurrence.start.date() : local(occurrence.start).date();
         QDate lastDay = startDay;
         if (occurrence.end.isValid()) {
             // All-day ends are inclusive dates; timed ends are exclusive instants.
-            lastDay = occurrence.allDay ? occurrence.end.date() : occurrence.end.toLocalTime().addSecs(-1).date();
+            lastDay = occurrence.allDay ? occurrence.end.date() : local(occurrence.end).addSecs(-1).date();
         }
         if (lastDay < mToday) {
             continue;
