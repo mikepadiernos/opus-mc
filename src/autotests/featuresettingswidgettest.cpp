@@ -111,6 +111,18 @@ private Q_SLOTS:
         widget.restoreDefaults();
         QCOMPARE(changed.count(), 1);
     }
+
+    void accountsButtonAsksForTheAccountsWindow()
+    {
+        FeatureSettingsWidget widget(FeatureRegistry::allFeatures());
+        QSignalSpy requested(&widget, &FeatureSettingsWidget::accountsRequested);
+        QSignalSpy changed(&widget, &FeatureSettingsWidget::changed);
+        auto accounts = widget.findChild<QPushButton *>(u"accounts"_s);
+        QVERIFY(accounts);
+        accounts->click();
+        QCOMPARE(requested.count(), 1);
+        QCOMPARE(changed.count(), 0);
+    }
 };
 
 QTEST_MAIN(FeatureSettingsWidgetTest)

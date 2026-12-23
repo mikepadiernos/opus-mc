@@ -311,8 +311,10 @@ are planning estimates, not commitments:
            **Application > Accounts…** lists every account with the areas it
            serves and whether it is ready, syncing, offline, or needs
            attention, and marks areas that are off.
-     - [ ] Open it from a global Accounts action (done), from feature setup,
-           and from first-run setup.
+     - [x] Open it from a global Accounts action, from feature setup
+           (**Accounts…** on the Features settings page), and from first-run
+           setup (it opens after the mail account wizard or import is
+           offered).
      - [ ] Add authorization state and recovery actions without activating
            disabled features or requesting new scopes on inspection. Sync Now,
            Work Offline/Online, and Settings… per account are done;
@@ -512,13 +514,16 @@ are planning estimates, not commitments:
          [R15](philosophy/inspirations.md#r15-inspectable-mail-operations-and-delivery-recovery)):
          expose account-scoped jobs with actionable states. This is operation
          history, not a Plasma Activity or workspace selector.
-     - [ ] List sync, download, send, and rule jobs per account, extending
+     - [x] List sync, download, send, and rule jobs per account, extending
            `filter_log_viewer` and `notification_history` rather than replacing
-           them.
-     - [ ] Show progress and partial results.
-     - [ ] Offer Retry, Sign In, and Review Rule actions.
-     - [ ] Keep unresolved failures across view changes; distinguish
-           cancellation from rollback.
+           them: **Application > Activities** opens Mail Operations ([#291]),
+           fed by the progress manager and agent errors from startup.
+     - [ ] Show progress and partial results. Progress and the latest status
+           are shown; partial results remain.
+     - [x] Offer Retry, Sign In, and Review Rule actions ([#291]).
+     - [x] Keep unresolved failures across view changes; distinguish
+           cancellation from rollback ([#291]): failures stay until dismissed,
+           and Canceled says work already done is kept.
      - [ ] Provide the entry points used by the M07 status bar and Application
            menu.
   5. [ ] **Durable send and outbox recovery** (P1, L; [#15], [#87],
@@ -984,6 +989,11 @@ are planning estimates, not commitments:
      - [ ] Recurrence rules and exceptions.
      - [ ] Time zones and daylight-saving transitions.
      - [ ] Conflicts, offline changes, and recovery from unavailable services.
+           An event changed here and on the server keeps both versions: the
+           conflict guard agent stores the local one as a conflict copy next
+           to the server's, which the DAV resource uploads, and says so in a
+           notification ([#281]), and the Accounts window lists it for the
+           account ([#255]).
   8. [ ] **Invitations and responses** (P2, M): handle supported invitations and
          responses through mail; ask before sharing or sending invitations.
   9. [ ] **Calendar preferences** (P3, S): make calendar visibility, week start,
@@ -1211,7 +1221,7 @@ are planning estimates, not commitments:
            feeds already subscribed, names feeds uniquely in their folder, and
            reports what was added, already there, or refused. Deeper OPML
            folders go into their top-level folder, as in Nextcloud News.
-  5. [ ] **Feed settings** (P2, M): per feed, turn updates on or off, choose its
+  5. [x] **Feed settings** (P2, M): per feed, turn updates on or off, choose its
          order, choose whether an updated article becomes unread again, mark
          articles older than a threshold as read, and set keyword filters
          (title, body, and address) that mark matches read and show them as
@@ -1219,7 +1229,10 @@ are planning estimates, not commitments:
      - [x] **Feed Settings…** ([#282]) for Local Feeds: pause updates, mark
            changed articles unread again, mark new articles older than a number
            of days read, and filters that mark new matches read and show them
-           in italics as filtered. Choosing a feed's order remains.
+           in italics as filtered.
+     - [x] **Article order** ([#288]): newest or oldest first per feed,
+           applied at once over the View menu's order, which is then disabled
+           for that feed. A Nextcloud News feed follows the server's order.
   6. [ ] **Offline and retention** (P2, M; partly done): keep articles readable
          offline, show update state and failures, and remove old read articles
          after a retention period while keeping starred and unread ones.
@@ -2212,6 +2225,8 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#265]: https://github.com/mikepadiernos/opus-mc/issues/265
 [#271]: https://github.com/mikepadiernos/opus-mc/issues/271
 [#282]: https://github.com/mikepadiernos/opus-mc/issues/282
+[#288]: https://github.com/mikepadiernos/opus-mc/issues/288
+[#291]: https://github.com/mikepadiernos/opus-mc/issues/291
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
@@ -2250,3 +2265,5 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#127]: https://github.com/mikepadiernos/opus-mc/issues/127
 [#224]: https://github.com/mikepadiernos/opus-mc/issues/224
 [#243]: https://github.com/mikepadiernos/opus-mc/issues/243
+[#255]: https://github.com/mikepadiernos/opus-mc/issues/255
+[#281]: https://github.com/mikepadiernos/opus-mc/issues/281

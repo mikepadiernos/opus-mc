@@ -202,9 +202,13 @@ target_sources(
         features/featureregistry.cpp
         accounts/accountcolors.cpp
         accounts/changejournal.cpp
+        accounts/conflictreport.cpp
         accounts/accountlistmodel.cpp
         temporaryattachmentcleanup.cpp
         accounts/accountswindow.cpp
+        operations/operationlog.cpp
+        operations/operationswindow.cpp
+        operations/operationtracker.cpp
         widgets/sidebarpresentation.cpp
         widgets/areashortcuts.cpp
         widgets/messagelistselection.cpp
@@ -354,9 +358,13 @@ target_sources(
         features/featureregistry.h
         accounts/accountcolors.h
         accounts/changejournal.h
+        accounts/conflictreport.h
         accounts/accountlistmodel.h
         temporaryattachmentcleanup.h
         accounts/accountswindow.h
+        operations/operationlog.h
+        operations/operationswindow.h
+        operations/operationtracker.h
         widgets/sidebarpresentation.h
         widgets/foldericonsize.h
         widgets/kactionmenutransport.h

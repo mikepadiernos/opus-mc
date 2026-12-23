@@ -67,8 +67,11 @@ private:
     void addOtherAccount();
     void removeCurrentAccount();
     void updateAccountColor(const QString &identifier);
-    /** Reads how many changes each account still has to send. */
+    /** Reads how many changes each account still has to send, and the conflicts it had. */
     void updatePendingChanges();
+    void updateConflictMessage();
+    /** Hides the current conflicts of the account the conflict message is about, until new ones come. */
+    void dismissConflicts();
 
     FeatureRegistry *const mFeatures;
     AccountListModel *const mModel;
@@ -77,6 +80,8 @@ private:
     QLabel *const mEmptyLabel;
     KMessageWidget *const mOfflineLimitMessage;
     QAction *const mKeepEverythingAction;
+    KMessageWidget *const mConflictMessage;
+    QAction *const mDismissConflictsAction;
     QAction *const mSyncAction;
     QAction *const mToggleOnlineAction;
     QAction *const mConfigureAction;
@@ -85,5 +90,7 @@ private:
     AccountColors *const mColors;
     /** The account mOfflineLimitMessage is about. */
     QString mOfflineLimitAccount;
+    /** The account mConflictMessage is about. */
+    QString mConflictAccount;
 };
 } // namespace KMail

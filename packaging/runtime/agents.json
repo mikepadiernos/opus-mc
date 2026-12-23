@@ -45,6 +45,10 @@
         "id": "akonadi_opusmc_nextcloud_news_resource",
         "private": true
     },
+    "opusmcconflictguardagent.desktop": {
+        "id": "akonadi_opusmc_conflictguard_agent",
+        "private": true
+    },
     "akonadiindexingagent.desktop": {
         "id": "akonadi_indexing_agent",
         "private": false

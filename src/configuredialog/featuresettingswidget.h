@@ -56,6 +56,9 @@ Q_SIGNALS:
     /** Emitted when the user changes a choice. */
     void changed();
 
+    /** Asks for the Accounts window, where the accounts that serve the areas are set up. */
+    void accountsRequested();
+
 private:
     void updateRestoreDefault();
 

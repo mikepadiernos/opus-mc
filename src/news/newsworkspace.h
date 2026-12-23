@@ -101,6 +101,8 @@ private:
     void fetchRootCollection(const std::function<void()> &then = {});
     void showShortcut(Shortcut shortcut);
     void showCollection(const QModelIndex &index);
+    /** Sorts the list by the shown feed's own order, or else by the View menu's. */
+    void applyOrder();
     void showCurrentArticle();
     void updateArticleActions();
     void setFlag(const Akonadi::Item &item, QByteArrayView flag, bool set);
@@ -154,6 +156,12 @@ private:
     QToolButton *mOpenButton = nullptr;
     QToolButton *mMarkAllReadButton = nullptr;
     QToolButton *mListOptionsButton = nullptr;
+    QAction *mNewestFirstAction = nullptr;
+    QAction *mOldestFirstAction = nullptr;
+    /** The View menu's order, which feeds without their own follow. */
+    bool mDefaultNewestFirst = true;
+    /** The feed whose articles are listed, or -1 for a folder, a source, or a shortcut. */
+    Akonadi::Collection::Id mShownFeed = -1;
 
     Akonadi::AgentInstance mInstance;
     Akonadi::Collection mRoot;

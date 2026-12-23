@@ -361,6 +361,21 @@ add_test(NAME accountlistmodeltest COMMAND accountlistmodeltest)
 ecm_mark_as_test(accountlistmodeltest)
 
 add_executable(
+    operationlogtest
+    operationlogtest.cpp
+    ../operations/operationlog.cpp
+    ../operations/operationlog.h
+)
+target_link_libraries(
+    operationlogtest
+    Qt::Test
+    Qt::Gui
+    KF6::I18n
+)
+add_test(NAME operationlogtest COMMAND operationlogtest)
+ecm_mark_as_test(operationlogtest)
+
+add_executable(
     changejournaltest
     changejournaltest.cpp
     ../accounts/changejournal.cpp
@@ -373,6 +388,16 @@ target_link_libraries(
 )
 add_test(NAME changejournaltest COMMAND changejournaltest)
 ecm_mark_as_test(changejournaltest)
+
+add_executable(
+    conflictreporttest
+    conflictreporttest.cpp
+    ../accounts/conflictreport.cpp
+    ../accounts/conflictreport.h
+)
+target_link_libraries(conflictreporttest Qt::Test)
+add_test(NAME conflictreporttest COMMAND conflictreporttest)
+ecm_mark_as_test(conflictreporttest)
 
 add_executable(
     accountcolorstest
