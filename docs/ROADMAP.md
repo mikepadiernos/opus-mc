@@ -61,8 +61,8 @@ not establish feature verification or release availability.
 | [M04](#m04-news)         | News         | [#5]   | 3/9 (18/20)   |
 | [M05](#m05-notes)        | Notes        | [#27]  | 0/11 (4/10)   |
 | [M06](#m06-tasks)        | Tasks        | [#26]  | 0/9 (5/15)    |
-| [M07](#m07-workspace)    | Workspace    | [#3]   | 0/23 (9/90)   |
-| [M08](#m08-integrations) | Integrations | [#34]  | 0/14 (0/38)   |
+| [M07](#m07-workspace)    | Workspace    | [#3]   | 0/23 (12/90)  |
+| [M08](#m08-integrations) | Integrations | [#34]  | 0/14 (1/38)   |
 | [M09](#m09-refinements)  | Refinements  | [#35]  | 0/11 (0/7)    |
 
 ### Contents
@@ -116,7 +116,7 @@ are planning estimates, not commitments:
 | **P3** | Enhancement: optional view, preference, or later integration. |
 | **S**  | Small: verify, expose, or present inherited behavior.         |
 | **M**  | Medium: one new workflow slice on existing services.          |
-| **L**  | Large: several slices, new models, or backend/upstream work.  |
+| **L**  | Large: several slices, new models, or backend work.           |
 
 #### M00: Global
 
@@ -706,7 +706,8 @@ are planning estimates, not commitments:
           its messages indented beneath a vertical bar.
       - [ ] Verify the inherited `MostRecentMessage` thread leader and the
             folder, size, and most recent date row items.
-      - [ ] Propose messagelib theme and delegate changes upstream: the latest
+      - [ ] Build the theme and delegate changes in the app, wrapping
+            messagelib's delegate as the row spacing does ([#223]): the latest
             message on the collapsed row, a thread message count, a header row,
             and the thread bar.
       - [ ] Collapsed row: latest message, count badge (optionally
@@ -789,7 +790,7 @@ are planning estimates, not commitments:
             bodies.
       - [ ] Send outbox items and user changes ahead of background fetches.
       - [ ] Check whether the Akonadi IMAP cache policy can fetch 30 days of
-            headers first; put any resource change in KDE PIM.
+            headers first; make any resource change in an Opus MC resource.
       - [ ] Offer cache retention and sync schedules only with working, tested
             pruning and backend support.
   23. [ ] **Search and saved views** (P2, L; [#24],
@@ -1400,12 +1401,11 @@ are planning estimates, not commitments:
      - [ ] Choose the vault, or reuse opus-fm's, without moving files, running
            plugins, or changing Obsidian configuration.
      - [x] Read and write the vault through an Akonadi resource for Markdown
-           folders, proposed to KDE PIM first, so notes get the local copy,
+           folders, so notes get the local copy,
            change notifications, offline changes, and search.
            `akonadi_opusmc_markdown_notes_resource` ([#305]) serves a folder
            (by default Notes in the documents folder): subfolders are
            collections and `.md` files notes; deletions go to the trash.
-           Proposing it to KDE PIM remains.
      - [x] Detect changes made by opus-fm or other editors and never overwrite a
            note silently ([#305]): edits on disk are followed, and a note
            changed both here and on disk keeps both, as a conflict copy.
@@ -1781,16 +1781,13 @@ are planning estimates, not commitments:
           row comes from messagelib, where the toggles are fixed, private
           buttons. The status filters are actions, and the Search and Status
           filters toolbars and their editor exist ([#237]).
-      - [ ] Propose an upstream messagelib change that exposes the status
-            filters as checkable actions and lets the host take the search field
-            out of the row and hide the built-in buttons. Use a small pinned
-            patch only if upstream cannot take it. Not needed for the status
-            filters ([#237]): each action clicks messagelib's own button by
-            its status id, so the list filters as before, and the row's
-            buttons are hidden; a test runs against messagelib's real search
-            row. Not needed for the search field either: messagelib reaches its
-            row through a pointer, so the row moves into the Search toolbar
-            and back unchanged.
+      - [ ] Adapt messagelib's search row in the app, with no messagelib change
+            ([#237]). Each status action clicks messagelib's own button by its
+            status id, so the list filters as before, and the row's buttons are
+            hidden; a test runs against messagelib's real search row. The
+            search field needs no change either: messagelib reaches its row
+            through a pointer, so the row moves into the Search toolbar and
+            back unchanged.
       - [ ] Show the Search toolbar above the message list by default, movable
             to any column like the other column toolbars (item 19). Built
             ([#237]) above or below the message list:
@@ -1894,8 +1891,9 @@ are planning estimates, not commitments:
       - [ ] Per-area fonts, spacing, and animation speed. The message list's
             row spacing is built ([#223]): Classic, Default (2 px more above
             and below each row, the default), or Comfort (4 px more), without
-            changing messagelib; horizontal spacing would need a messagelib
-            change.
+            changing messagelib. Horizontal spacing would be built in the app
+            the same way; whether messagelib's delegate allows it is not yet
+            checked.
       - [ ] Settings that explain inheritance.
       - [ ] A setting, on by default, to turn off lines, dividers, and borders
             across the app, such as the calendar grid. Implemented ([#376]);
@@ -2082,13 +2080,11 @@ are planning estimates, not commitments:
            address books, note categories, and news folders and feeds, each
            confirmed and naming who else sees a shared collection.
      - [ ] Notes through a new Akonadi resource for the Nextcloud Notes API,
-           with ETag conflict detection, proposed to KDE PIM first (feeds M05).
+           with ETag conflict detection (feeds M05).
      - [ ] News through a new Akonadi resource for the Nextcloud News API,
-           syncing feeds and read and starred state, proposed to KDE PIM first
-           (feeds M04).
+           syncing feeds and read and starred state (feeds M04).
      - [ ] Deck through a new Akonadi resource for the Deck API: boards as task
-           lists, stacks as Kanban columns, and cards as tasks, proposed to KDE
-           PIM first (feeds M06).
+           lists, stacks as Kanban columns, and cards as tasks (feeds M06).
      - [ ] An optional second address for the same server, such as a home
            network address and a public one, used only after confirming the
            server and user match, without downgrading TLS (P3).
@@ -2225,9 +2221,11 @@ are planning estimates, not commitments:
            future KDE PIM integration checks.
      - [ ] Add repeatable full-client connect/read/triage/reply scenarios with
            synthetic mail, observable delivery, and diagnostic evidence.
-  3. [ ] **Upstream KMail synchronization** (P1, M): define how upstream KMail
-         changes are reviewed and reconciled, and require it before each release
-         or package.
+  3. [ ] **KDE library compatibility** (P1, M): Opus MC no longer tracks
+         upstream KMail. Before each release or package, build and test against
+         the distribution's KDE libraries (messagelib, Akonadi, the PIM
+         libraries, and Frameworks), including the tests that run against
+         library internals, and confirm the fallbacks to inherited behavior.
   4. [ ] **Release readiness** (P1, M; [#37]): document verified limitations and
          require relevant automated and real-Plasma checks before support
          claims; report unavailable tools and untested environments rather than
@@ -2306,9 +2304,12 @@ Decided:
   system, not to this project.
 - **Local-first storage:** Akonadi, with its per-profile database and cache, is
   the only local store for PIM data. Missing backends, such as Nextcloud Notes
-  and News, are built as Akonadi resources and proposed to KDE PIM first.
-- **Upstream first:** message-list presentation changes (thread rows and the
-  quick-search row) are proposed to messagelib before carrying a patch.
+  and News, are built as Opus MC's own Akonadi resources.
+- **Independent from KMail:** Opus MC is a separate application. It does not
+  track upstream KMail or wait on, or propose, changes to messagelib or KDE PIM.
+  It adapts the KDE libraries it links in the app, keeps a fallback to the
+  inherited behavior where it relies on library internals, and tests against
+  the real libraries.
 - **Local sources:** every feature has a default local source that needs no
   account and cannot be removed: Local Folders, Local Calendar, Local Tasks,
   Local Address Book, Local Notes, and Local Feeds. See
@@ -2325,14 +2326,12 @@ Open:
 - Which existing identifiers must remain stable, and which require migration?
 - Which protocols, providers, and optional integrations can be validated without
   reducing the inherited KMail experience?
-- Which changes belong in this fork versus upstream fixes or existing KDE PIM
-  services?
 - What real Plasma sessions, providers, and data migration scenarios are
   required before release claims are made?
 - For each carried Plasma Impresario feature, does inherited KMail already cover
-  it, and does any gap belong in a KDE PIM resource rather than this app? Record
-  the answer in the [carryover](parity/plasma-impresario.md) before opening an
-  implementation issue.
+  it, and does any gap need an Opus MC Akonadi resource rather than app code?
+  Record the answer in the [carryover](parity/plasma-impresario.md) before
+  opening an implementation issue.
 
 ### Related documentation
 
