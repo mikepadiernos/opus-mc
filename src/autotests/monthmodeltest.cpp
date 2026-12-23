@@ -115,6 +115,42 @@ private Q_SLOTS:
         calendar->deleteEvent(added);
         QTRY_VERIFY(lines(model, QDate(2026, 12, 10)).isEmpty());
     }
+
+    void showsAWeek()
+    {
+        auto calendar = KCalendarCore::MemoryCalendar::Ptr(new KCalendarCore::MemoryCalendar(QTimeZone::systemTimeZone()));
+        calendar->addEvent(event(u"Party"_s, at(QDate(2026, 12, 31), 20), at(QDate(2027, 1, 1), 2)));
+        calendar->addEvent(event(u"Before"_s, at(QDate(2026, 12, 27), 9), at(QDate(2026, 12, 27), 10)));
+
+        MonthModel model(calendar);
+        QAbstractItemModelTester tester(&model, QAbstractItemModelTester::FailureReportingMode::QtTest);
+        model.setToday(QDate(2026, 12, 22));
+        model.setMonth(QDate(2026, 12, 31));
+        model.setSpan(MonthModel::Span::Week);
+        QCOMPARE(model.span(), MonthModel::Span::Week);
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.columnCount(), 7);
+        QCOMPARE(model.firstDay(), QDate(2026, 12, 28));
+        QCOMPARE(model.lastDay(), QDate(2027, 1, 3));
+        QCOMPARE(model.index(0, 0).data(MonthModel::DateRole).toDate(), QDate(2026, 12, 28));
+        // Every day of the week is its own, across the turn of the month.
+        QVERIFY(model.indexOf(QDate(2027, 1, 3)).data(MonthModel::InMonthRole).toBool());
+        QVERIFY(!model.indexOf(QDate(2026, 12, 27)).isValid());
+        QCOMPARE(lines(model, QDate(2026, 12, 31)), QStringList{u"20:00 Party"_s});
+        QCOMPARE(lines(model, QDate(2027, 1, 1)), QStringList{u"Party"_s});
+
+        // A week earlier.
+        model.setMonth(QDate(2026, 12, 24));
+        QCOMPARE(model.firstDay(), QDate(2026, 12, 21));
+        QCOMPARE(lines(model, QDate(2026, 12, 27)), QStringList{u"09:00 Before"_s});
+        QVERIFY(model.indexOf(QDate(2026, 12, 22)).data(MonthModel::IsTodayRole).toBool());
+
+        model.setSpan(MonthModel::Span::Month);
+        QCOMPARE(model.rowCount(), MonthModel::weeks);
+        QCOMPARE(model.firstDay(), QDate(2026, 11, 30));
+        QCOMPARE(MonthModel::weekStart(QDate(2026, 12, 20), Qt::Sunday), QDate(2026, 12, 20));
+        QCOMPARE(MonthModel::weekStart(QDate(2026, 12, 20), Qt::Monday), QDate(2026, 12, 14));
+    }
 };
 
 QTEST_GUILESS_MAIN(MonthModelTest)

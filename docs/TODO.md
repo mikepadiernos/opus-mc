@@ -225,13 +225,15 @@ authoritative for fork issue status.
   it. `KMail::MonthModel` lays out six weeks for the month view (#318), drawn
   by `KMail::MonthDelegate`; the chosen view is kept in
   `[CalendarWorkspace] View`. `monthmodeltest` covers the grid, the first day
-  of the week, recurrences, events across days, and changes.
+  of the week, recurrences, events across days, and changes. The week view
+  (#337) shows `MonthModel`'s one-week span, also in `monthmodeltest`.
   `KMail::RecurrenceEdit` changes one occurrence of a repeating event (#332),
   as an exception or a date left out; `recurrenceedittest` covers it.
   `KMail::EventReminders` reads and sets an event's reminder (#334), covered
   by `eventreminderstest` and `eventeditdialogtest`.
-- **Remaining work:** Day and week grids; the M00 accordion for sources;
-  editing recurrence rules, invitations, and several reminders per event.
+- **Remaining work:** Hour-by-hour day and week grids; the M00 accordion for
+  sources; editing recurrence rules, invitations, and several reminders per
+  event.
 - **Verify:** In a Plasma session with a local calendar and a DAV account,
   choose **Calendar** and confirm both calendars are listed and checked,
   unchecking one hides its events and survives a restart, a daily event
@@ -243,6 +245,8 @@ authoritative for fork issue status.
   on each day, a day with many events shows "+N more", and choosing a day
   lists its events beside the grid. Press Enter on a day and confirm the new
   event starts there at 09:00. Restart and confirm **Month** is still chosen.
+  Choose **Week**, confirm the label names the week's first and last days,
+  **Next Week** and Page Down move a week, and a restart keeps **Week**.
   For a daily event in the DAV calendar, edit one occurrence with **This
   Occurrence**, move it an hour, and confirm only that day moves, here and on
   the server; delete another day's with **This Occurrence** and confirm only

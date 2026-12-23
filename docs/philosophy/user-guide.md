@@ -456,8 +456,8 @@ offline; the changes are sent when the account is online again.
 
 - **Calendars:** the left column lists them by source. Uncheck one to hide its
   events; the choice is kept.
-- **Views:** **Agenda** and **Month** above the middle column switch between
-  the two views; the last one used is kept.
+- **Views:** **Agenda**, **Month**, and **Week** above the middle column
+  switch between the views; the last one used is kept.
 - **Agenda:** lists the next 60 days from today, grouped as **Today**,
   **Tomorrow**, **This Week**, and **Later**, each with how many events it
   has. Recurring events appear once per occurrence, all-day events come first
@@ -469,6 +469,8 @@ offline; the changes are sent when the account is online again.
   several days appears on each of them. **Previous Month**, **Today**, and
   **Next Month** move between months, as do Page Up and Page Down. The right
   column lists the chosen day's events.
+- **Week:** shows the chosen day's week as a row of seven tall days, with the
+  same lists, buttons, and keys as the month view, moving a week at a time.
 - **Details:** the right column shows the chosen event's title, time, place,
   calendar, and description, as plain text.
 - **Changing events:** **New Event…** below the view opens a dialog for the

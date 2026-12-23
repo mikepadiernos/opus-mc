@@ -974,7 +974,8 @@ are planning estimates, not commitments:
            60 days grouped Today, Tomorrow, This Week, and Later, and the
            chosen event's details. The month view ([#318]) shows six weeks
            with each day's events and lists the chosen day's events beside
-           it; day and week remain.
+           it. The week view ([#337]) shows a week as a row of days; an
+           hour-by-hour grid and the day view remain.
      - [ ] Multiweek and year views next.
   4. [ ] **Add to Calendar from a message** (P2, S): carried from Plasma
          Impresario; verify the inherited plugin, and open this app's Calendar
@@ -2291,6 +2292,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#329]: https://github.com/mikepadiernos/opus-mc/issues/329
 [#332]: https://github.com/mikepadiernos/opus-mc/issues/332
 [#334]: https://github.com/mikepadiernos/opus-mc/issues/334
+[#337]: https://github.com/mikepadiernos/opus-mc/issues/337
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#318]: https://github.com/mikepadiernos/opus-mc/issues/318
