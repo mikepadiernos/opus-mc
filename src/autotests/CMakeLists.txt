@@ -685,6 +685,20 @@ if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
     )
     add_test(NAME contacthandoffstest COMMAND contacthandoffstest)
     ecm_mark_as_test(contacthandoffstest)
+
+    add_executable(
+        vcardtransfertest
+        vcardtransfertest.cpp
+        ../contacts/vcardtransfer.cpp
+        ../contacts/vcardtransfer.h
+    )
+    target_link_libraries(
+        vcardtransfertest
+        Qt::Test
+        KF6::Contacts
+    )
+    add_test(NAME vcardtransfertest COMMAND vcardtransfertest)
+    ecm_mark_as_test(vcardtransfertest)
 endif()
 
 if(OPUS_MC_WITH_CALENDAR)
