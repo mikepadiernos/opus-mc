@@ -203,14 +203,19 @@ authoritative for fork issue status.
   resources' change journals (every 5 s), the outbox's Akonadi statistics,
   and `KMail::OperationLog`. `statusindicatorstest` covers when each item
   shows and what it sends.
-- **Remaining work:** Sign In and background-account alerts; per-account sync
-  progress and the last successful sync; pending keys of a multi-key sequence.
+  Accounts that are not set up, or broken while online, show as needing
+  attention (#339).
+- **Remaining work:** Sign In; per-account sync progress and the last
+  successful sync; pending keys of a multi-key sequence.
 - **Verify:** In a Plasma session, choose **Work Offline** and confirm
   **Offline** appears; edit an event in a DAV calendar and confirm "1 change to
   sync" appears and opens Accounts. Write a message, send it, and confirm "1
   message to send" appears and opens the outbox. Click **Offline**, confirm
   the app goes online, the message is sent, and both items disappear. Unplug
-  the network and confirm **No network** appears.
+  the network and confirm **No network** appears. Change an IMAP account's
+  password to a wrong one, sync, and confirm "1 account needs attention"
+  names it and opens Accounts; go offline and confirm it is no longer
+  counted.
 
 ### Verify the Calendar workspace
 
