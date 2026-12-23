@@ -53,8 +53,6 @@ MessageListToolBarLayout::MessageListToolBarLayout()
 QList<QString> MessageListToolBarLayout::defaultActionNames()
 {
     return {
-        u"messagelist_lock_search"_s,
-        u"messagelist_saved_filters"_s,
         u"messagelist_status_unread"_s,
         u"messagelist_status_replied"_s,
         u"messagelist_status_forwarded"_s,
