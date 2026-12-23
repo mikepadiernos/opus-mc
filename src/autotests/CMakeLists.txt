@@ -375,6 +375,16 @@ add_test(NAME changejournaltest COMMAND changejournaltest)
 ecm_mark_as_test(changejournaltest)
 
 add_executable(
+    conflictreporttest
+    conflictreporttest.cpp
+    ../accounts/conflictreport.cpp
+    ../accounts/conflictreport.h
+)
+target_link_libraries(conflictreporttest Qt::Test)
+add_test(NAME conflictreporttest COMMAND conflictreporttest)
+ecm_mark_as_test(conflictreporttest)
+
+add_executable(
     accountcolorstest
     accountcolorstest.cpp
     ../accounts/accountcolors.cpp

@@ -202,6 +202,7 @@ target_sources(
         features/featureregistry.cpp
         accounts/accountcolors.cpp
         accounts/changejournal.cpp
+        accounts/conflictreport.cpp
         accounts/accountlistmodel.cpp
         temporaryattachmentcleanup.cpp
         accounts/accountswindow.cpp
@@ -354,6 +355,7 @@ target_sources(
         features/featureregistry.h
         accounts/accountcolors.h
         accounts/changejournal.h
+        accounts/conflictreport.h
         accounts/accountlistmodel.h
         temporaryattachmentcleanup.h
         accounts/accountswindow.h

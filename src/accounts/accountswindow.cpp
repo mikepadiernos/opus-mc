@@ -8,6 +8,7 @@
 #include "accountcolors.h"
 #include "accountlistmodel.h"
 #include "changejournal.h"
+#include "conflictreport.h"
 #include "features/featureregistry.h"
 
 #include <Akonadi/AgentConfigurationDialog>
@@ -58,6 +59,12 @@ constexpr auto configGroupName = "AccountsWindow"_L1;
 constexpr auto davResourceType = "akonadi_davgroupware_resource"_L1;
 constexpr auto davSettingsInterface = "org.kde.Akonadi.davGroupware.Settings"_L1;
 
+/** The state config key that holds when the conflicts of an account were last dismissed. */
+QString conflictsSeenKey(const QString &identifier)
+{
+    return u"ConflictsSeen "_s + identifier;
+}
+
 /** Calls @p method on the DAV settings of the resource @p identifier without blocking. */
 QDBusPendingCall callDavSettings(const QString &identifier, const QString &method, const QVariantList &arguments = {})
 {
@@ -79,6 +86,8 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     , mEmptyLabel(new QLabel(this))
     , mOfflineLimitMessage(new KMessageWidget(this))
     , mKeepEverythingAction(new QAction(QIcon::fromTheme(u"folder-download-symbolic"_s), i18nc("@action:button", "Keep Everything Offline"), this))
+    , mConflictMessage(new KMessageWidget(this))
+    , mDismissConflictsAction(new QAction(QIcon::fromTheme(u"dialog-ok-symbolic"_s), i18nc("@action:button", "Dismiss"), this))
     , mSyncAction(new QAction(QIcon::fromTheme(u"view-refresh-symbolic"_s), i18nc("@action:button", "Sync Now"), this))
     , mToggleOnlineAction(new QAction(this))
     , mConfigureAction(new QAction(QIcon::fromTheme(u"configure-symbolic"_s), i18nc("@action:button", "Settings…"), this))
@@ -180,6 +189,16 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     connect(mKeepEverythingAction, &QAction::triggered, this, &AccountsWindow::keepEverythingOffline);
     layout->addWidget(mOfflineLimitMessage);
 
+    mConflictMessage->setObjectName(u"conflictMessage"_s);
+    mConflictMessage->setMessageType(KMessageWidget::Warning);
+    mConflictMessage->setCloseButtonVisible(false);
+    mConflictMessage->setWordWrap(true);
+    mConflictMessage->addAction(mDismissConflictsAction);
+    mConflictMessage->hide();
+    mDismissConflictsAction->setToolTip(i18nc("@info:tooltip", "Stop showing these conflicts; the items and their copies stay"));
+    connect(mDismissConflictsAction, &QAction::triggered, this, &AccountsWindow::dismissConflicts);
+    layout->addWidget(mConflictMessage);
+
     mEmptyLabel->setObjectName(u"accountListEmpty"_s);
     mEmptyLabel->setText(i18nc("@info", "No accounts yet."));
     mEmptyLabel->setAlignment(Qt::AlignCenter);
@@ -209,6 +228,8 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
 
     connect(mModel, &QAbstractItemModel::dataChanged, this, &AccountsWindow::updateOfflineLimitMessage);
     connect(mView->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &AccountsWindow::updateOfflineLimitMessage);
+    connect(mModel, &QAbstractItemModel::dataChanged, this, &AccountsWindow::updateConflictMessage);
+    connect(mView->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &AccountsWindow::updateConflictMessage);
     connect(mModel, &QAbstractItemModel::dataChanged, this, &AccountsWindow::updateAccountActions);
     connect(mModel, &QAbstractItemModel::rowsRemoved, this, &AccountsWindow::updateAccountActions);
     connect(mView->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &AccountsWindow::updateAccountActions);
@@ -551,10 +572,65 @@ void AccountsWindow::removeCurrentAccount()
 
 void AccountsWindow::updatePendingChanges()
 {
+    const QList<ConflictReport::Conflict> conflicts = ConflictReport::read(ConflictReport::path());
+    const KConfigGroup group = KSharedConfig::openStateConfig()->group(configGroupName);
     for (int row = 0; row < mModel->rowCount(); ++row) {
         const QString identifier = mModel->accountAt(row).identifier;
         mModel->setPendingChanges(identifier, ChangeJournal::pendingChanges(ChangeJournal::path(identifier)).value_or(0));
+        const QDateTime seen = QDateTime::fromString(group.readEntry(conflictsSeenKey(identifier), QString()), Qt::ISODate);
+        mModel->setConflicts(identifier, ConflictReport::unseen(conflicts, identifier, seen));
     }
+}
+
+void AccountsWindow::updateConflictMessage()
+{
+    // The selected account when it had conflicts, otherwise the first one that had.
+    QString identifier;
+    const QModelIndex current = mView->currentIndex();
+    if (current.isValid() && current.data(AccountListModel::ConflictsRole).toInt() > 0) {
+        identifier = current.data(AccountListModel::IdentifierRole).toString();
+    }
+    for (int row = 0; identifier.isEmpty() && row < mSortedModel->rowCount(); ++row) {
+        const QModelIndex index = mSortedModel->index(row, AccountListModel::NameColumn);
+        if (index.data(AccountListModel::ConflictsRole).toInt() > 0) {
+            identifier = index.data(AccountListModel::IdentifierRole).toString();
+        }
+    }
+    mConflictAccount = identifier;
+    if (identifier.isEmpty()) {
+        mConflictMessage->animatedHide();
+        return;
+    }
+    const QModelIndex row = mModel->index(mModel->rowOf(identifier), AccountListModel::NameColumn);
+    const QString text = i18nc("@info %1 is an account name, %2 a sentence that reports conflicts",
+                               "%1: %2",
+                               row.data(Qt::DisplayRole).toString(),
+                               AccountListModel::conflictsReport(mModel->conflicts(identifier)));
+    if (mConflictMessage->text() != text) {
+        mConflictMessage->setText(text);
+    }
+    if (!mConflictMessage->isVisible()) {
+        mConflictMessage->animatedShow();
+    }
+}
+
+void AccountsWindow::dismissConflicts()
+{
+    const QString identifier = mConflictAccount;
+    const QList<ConflictReport::Conflict> conflicts = mModel->conflicts(identifier);
+    if (identifier.isEmpty() || conflicts.isEmpty()) {
+        return;
+    }
+    QDateTime latest;
+    for (const ConflictReport::Conflict &conflict : conflicts) {
+        if (!latest.isValid() || conflict.time > latest) {
+            latest = conflict.time;
+        }
+    }
+    KConfigGroup group = KSharedConfig::openStateConfig()->group(configGroupName);
+    group.writeEntry(conflictsSeenKey(identifier), latest.toString(Qt::ISODate));
+    group.sync();
+    mModel->setConflicts(identifier, {});
 }
 
 #include "moc_accountswindow.cpp"
