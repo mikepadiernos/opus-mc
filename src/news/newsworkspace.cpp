@@ -73,6 +73,7 @@
 #include <algorithm>
 #include <memory>
 #include <optional>
+#include <utility>
 
 using namespace Qt::Literals::StringLiterals;
 using OpusMC::Feeds::FeedAttribute;
@@ -273,6 +274,16 @@ void NewsWorkspace::setupListOptions(QMenu *menu)
         mArticles->setUnreadOnly(checked);
         save("UnreadOnly", checked);
     });
+
+    QAction *readOnScroll = menu->addAction(i18nc("@action:inmenu", "Mark Read When Scrolled Past"));
+    readOnScroll->setCheckable(true);
+    mMarkReadOnScroll = config.readEntry("MarkReadOnScroll", false);
+    readOnScroll->setChecked(mMarkReadOnScroll);
+    readOnScroll->setToolTip(i18nc("@info:tooltip", "Mark unread articles read as they scroll above the top of the list"));
+    connect(readOnScroll, &QAction::toggled, this, [this, save](bool checked) {
+        mMarkReadOnScroll = checked;
+        save("MarkReadOnScroll", checked);
+    });
 }
 
 void NewsWorkspace::setupWidgets()
@@ -448,6 +459,18 @@ void NewsWorkspace::setupWidgets()
     mArticleList->setWordWrap(mArticles->rowStyle() == NewsArticleFilterModel::RowStyle::Default);
     mArticleList->setFrameShape(QFrame::NoFrame);
     connect(mArticleList->selectionModel(), &QItemSelectionModel::currentChanged, this, &NewsWorkspace::showCurrentArticle);
+    connect(mArticleList->verticalScrollBar(), &QScrollBar::valueChanged, this, &NewsWorkspace::markScrolledPastRead);
+    // Rows that come, go, or change order move under the list; only scrolling marks articles read.
+    const auto takeListTop = [this]() {
+        QTimer::singleShot(0, this, [this]() {
+            const QModelIndex top = mArticleList->indexAt(QPoint(0, 0));
+            mListTop = top.isValid() ? top.row() : -1;
+        });
+    };
+    connect(mArticles, &QAbstractItemModel::modelReset, this, takeListTop);
+    connect(mArticles, &QAbstractItemModel::rowsInserted, this, takeListTop);
+    connect(mArticles, &QAbstractItemModel::rowsRemoved, this, takeListTop);
+    connect(mArticles, &QAbstractItemModel::layoutChanged, this, takeListTop);
     connect(mArticles, &QAbstractItemModel::dataChanged, this, &NewsWorkspace::updateArticleActions);
     connect(mArticles, &QAbstractItemModel::rowsInserted, this, &NewsWorkspace::updateArticleActions);
     connect(mArticles, &QAbstractItemModel::rowsRemoved, this, &NewsWorkspace::updateArticleActions);
@@ -639,6 +662,27 @@ void NewsWorkspace::readOn()
         return;
     }
     stepArticle(1, true);
+}
+
+void NewsWorkspace::markScrolledPastRead()
+{
+    const QModelIndex top = mArticleList->indexAt(QPoint(0, 0));
+    const int row = top.isValid() ? top.row() : -1;
+    const int previous = std::exchange(mListTop, row);
+    if (!mMarkReadOnScroll) {
+        return;
+    }
+    Akonadi::Item::List unread;
+    const QList<int> rows = NewsNavigation::scrolledPast(previous, row);
+    for (const int passed : rows) {
+        const Akonadi::Item item = mArticles->item(mArticles->index(passed, 0));
+        if (item.isValid() && !NewsArticleFilterModel::isRead(item)) {
+            // Listed until another list is chosen, so the rows do not move under the reader.
+            mArticles->keepVisible(item.id());
+            unread.append(item);
+        }
+    }
+    markRead(unread);
 }
 
 void NewsWorkspace::configureShortcuts()
