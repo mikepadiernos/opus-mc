@@ -208,6 +208,7 @@ target_sources(
         accounts/accountswindow.cpp
         widgets/sidebarpresentation.cpp
         widgets/areashortcuts.cpp
+        widgets/columnnavigator.cpp
         widgets/messagelistselection.cpp
         widgets/foldericonsize.cpp
         widgets/iconnormalizer.cpp
@@ -351,6 +352,7 @@ target_sources(
         widgets/folderaccordionheader_p.h
         widgets/folderaccordionmodel_p.h
         widgets/maintoolbaractions.h
+        widgets/columnnavigator.h
         widgets/featureworkspacestack.h
         features/featureregistry.h
         accounts/accountcolors.h
