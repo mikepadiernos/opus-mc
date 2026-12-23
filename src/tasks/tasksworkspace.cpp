@@ -27,6 +27,7 @@
 #include <QSplitter>
 #include <QTextBrowser>
 #include <QTextDocumentFragment>
+#include <QTimeZone>
 #include <QTreeView>
 #include <QVBoxLayout>
 
@@ -307,13 +308,14 @@ QString TasksWorkspace::detailsHtml(const KCalendarCore::Todo::Ptr &todo, const 
     QString html = u"<h3>"_s + (todo->summary().isEmpty() ? i18nc("@item a task without a title", "(No title)") : todo->summary()).toHtmlEscaped() + u"</h3>"_s;
     if (todo->isCompleted()) {
         html += row(i18nc("@label task state", "State:"),
-                    todo->hasCompletedDate() ? i18nc("@info", "Completed on %1", QLocale().toString(todo->completed().toLocalTime(), QLocale::LongFormat))
-                                             : i18nc("@info", "Completed"));
+                    todo->hasCompletedDate()
+                        ? i18nc("@info", "Completed on %1", QLocale().toString(todo->completed().toTimeZone(QTimeZone::systemTimeZone()), QLocale::LongFormat))
+                        : i18nc("@info", "Completed"));
     }
     if (todo->hasDueDate()) {
         html += row(i18nc("@label", "Due:"),
                     todo->allDay() ? QLocale().toString(todo->dtDue().date(), QLocale::LongFormat)
-                                   : QLocale().toString(todo->dtDue().toLocalTime(), QLocale::LongFormat));
+                                   : QLocale().toString(todo->dtDue().toTimeZone(QTimeZone::systemTimeZone()), QLocale::LongFormat));
     }
     if (todo->priority() > 0) {
         const QString priority = todo->priority() <= 3 ? i18nc("@item task priority", "High")

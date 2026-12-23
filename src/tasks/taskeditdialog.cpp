@@ -17,6 +17,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QTextDocumentFragment>
+#include <QTimeZone>
 #include <QVBoxLayout>
 
 using namespace Qt::Literals::StringLiterals;
@@ -43,7 +44,8 @@ TaskEditDialog::TaskEditDialog(const KCalendarCore::Todo::Ptr &todo, QWidget *pa
     mDue->setObjectName(u"taskDue"_s);
     mDue->setCalendarPopup(true);
     mHasDue->setChecked(todo->hasDueDate());
-    mDue->setDate(todo->hasDueDate() ? (todo->allDay() ? todo->dtDue().date() : todo->dtDue().toLocalTime().date()) : QDate::currentDate());
+    mDue->setDate(todo->hasDueDate() ? (todo->allDay() ? todo->dtDue().date() : todo->dtDue().toTimeZone(QTimeZone::systemTimeZone()).date())
+                                     : QDate::currentDate());
     mDue->setEnabled(todo->hasDueDate());
     connect(mHasDue, &QCheckBox::toggled, mDue, &QWidget::setEnabled);
     form->addRow(mHasDue, mDue);

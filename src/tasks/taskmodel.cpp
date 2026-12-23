@@ -9,6 +9,7 @@
 
 #include <QFont>
 #include <QLocale>
+#include <QTimeZone>
 
 #include <algorithm>
 
@@ -21,7 +22,7 @@ namespace
 QDate dueDay(const KCalendarCore::Todo::Ptr &todo)
 {
     const QDateTime due = todo->dtDue();
-    return todo->allDay() ? due.date() : due.toLocalTime().date();
+    return todo->allDay() ? due.date() : due.toTimeZone(QTimeZone::systemTimeZone()).date();
 }
 
 /** Priority 1 is the highest and 9 the lowest; 0 means none and sorts last. */
@@ -33,9 +34,10 @@ int priorityRank(const KCalendarCore::Todo::Ptr &todo)
 QString dueText(const KCalendarCore::Todo::Ptr &todo, TaskModel::Group group)
 {
     if (group == TaskModel::Completed) {
-        return todo->hasCompletedDate()
-            ? i18nc("@item when a task was completed", "Done %1", QLocale().toString(todo->completed().toLocalTime().date(), QLocale::ShortFormat))
-            : i18nc("@item task state", "Done");
+        return todo->hasCompletedDate() ? i18nc("@item when a task was completed",
+                                                "Done %1",
+                                                QLocale().toString(todo->completed().toTimeZone(QTimeZone::systemTimeZone()).date(), QLocale::ShortFormat))
+                                        : i18nc("@item task state", "Done");
     }
     if (!todo->hasDueDate()) {
         return {};
@@ -44,7 +46,10 @@ QString dueText(const KCalendarCore::Todo::Ptr &todo, TaskModel::Group group)
     if (todo->allDay()) {
         return date;
     }
-    return i18nc("@item due date and time", "%1, %2", date, QLocale().toString(todo->dtDue().toLocalTime().time(), QLocale::ShortFormat));
+    return i18nc("@item due date and time",
+                 "%1, %2",
+                 date,
+                 QLocale().toString(todo->dtDue().toTimeZone(QTimeZone::systemTimeZone()).time(), QLocale::ShortFormat));
 }
 }
 
