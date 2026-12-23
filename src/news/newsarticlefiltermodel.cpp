@@ -148,7 +148,7 @@ bool NewsArticleFilterModel::isStarred(const Akonadi::Item &item)
 
 bool NewsArticleFilterModel::isFiltered(const Akonadi::Item &item)
 {
-    return item.hasFlag(OpusMC::Feeds::filteredFlag.toByteArray());
+    return item.hasFlag(OpusMC::Feeds::articleFilteredFlag.toByteArray());
 }
 
 Akonadi::Item NewsArticleFilterModel::item(const QModelIndex &index) const

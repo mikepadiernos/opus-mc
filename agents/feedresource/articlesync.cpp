@@ -101,11 +101,11 @@ Akonadi::Item::List articleChanges(const Akonadi::Item::List &existing, const Fe
             item.setRemoteId(article.id);
             item.setPayload(payload);
             if (matchesFilters(article, settings.filters)) {
-                item.setFlag(readFlag.toByteArray());
-                item.setFlag(filteredFlag.toByteArray());
+                item.setFlag(articleReadFlag.toByteArray());
+                item.setFlag(articleFilteredFlag.toByteArray());
             } else if (const QDateTime date = article.published.isValid() ? article.published : article.updated;
                        oldest.isValid() && date.isValid() && date < oldest) {
-                item.setFlag(readFlag.toByteArray());
+                item.setFlag(articleReadFlag.toByteArray());
             }
             changes.append(item);
         } else if (!it->hasPayload<QByteArray>() || it->payload<QByteArray>() != payload) {
@@ -113,7 +113,7 @@ Akonadi::Item::List articleChanges(const Akonadi::Item::List &existing, const Fe
             Akonadi::Item item = *it;
             item.setPayload(payload);
             if (settings.updatedBecomesUnread) {
-                item.clearFlag(readFlag.toByteArray());
+                item.clearFlag(articleReadFlag.toByteArray());
             }
             changes.append(item);
         }

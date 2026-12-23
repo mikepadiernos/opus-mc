@@ -18,8 +18,8 @@ namespace OpusMC::Feeds
 inline constexpr QLatin1StringView articleMimeType("application/x-vnd.opus-mc.feed-article");
 
 /** Akonadi flags for read articles, and for new articles a feed's filters marked read. */
-inline constexpr QByteArrayView readFlag{"\\SEEN"};
-inline constexpr QByteArrayView filteredFlag{"$FILTERED"};
+inline constexpr QByteArrayView articleReadFlag{"\\SEEN"};
+inline constexpr QByteArrayView articleFilteredFlag{"$FILTERED"};
 
 /** Whether @p article's title, text, or address contains one of @p filters, ignoring case. */
 [[nodiscard]] bool matchesFilters(const Article &article, const QStringList &filters);
