@@ -11,6 +11,7 @@
 #include <Akonadi/Item>
 
 #include <QAbstractItemModelTester>
+#include <QSignalBlocker>
 #include <QStandardItemModel>
 #include <QTest>
 #include <QTimeZone>
@@ -68,6 +69,53 @@ private Q_SLOTS:
         QCOMPARE(titles(model), QStringList{u"Ideas"_s});
         model.setSearchText(u"  "_s);
         QCOMPARE(model.rowCount(), 3);
+    }
+
+    void filtersByTag()
+    {
+        QStandardItemModel source;
+        source.appendRow(note(u"Plan.md"_s, "# Plan\n#project/opus and #home", 10));
+        source.appendRow(note(u"Fm.md"_s, "---\ntags: [project/fm]\n---\n# Files\nA search", 20));
+        source.appendRow(note(u"Untagged.md"_s, "# Untagged\nA search", 30));
+
+        NoteListModel model;
+        model.setSourceModel(&source);
+        QAbstractItemModelTester tester(&model, QAbstractItemModelTester::FailureReportingMode::QtTest);
+        model.setTag(u"project"_s);
+        QCOMPARE(model.tag(), u"project"_s);
+        QCOMPARE(titles(model), (QStringList{u"Files"_s, u"Plan"_s}));
+        model.setTag(u"Project/Opus"_s);
+        QCOMPARE(titles(model), QStringList{u"Plan"_s});
+        // Search narrows the tag's notes.
+        model.setTag(u"project"_s);
+        model.setSearchText(u"search"_s);
+        QCOMPARE(titles(model), QStringList{u"Files"_s});
+        model.setTag(QString());
+        QCOMPARE(titles(model), (QStringList{u"Untagged"_s, u"Files"_s}));
+
+        // The note being edited stays while an edit removes its tag.
+        model.setSearchText(QString());
+        model.setTag(u"home"_s);
+        QCOMPARE(titles(model), QStringList{u"Plan"_s});
+        const QModelIndex plan = model.mapToSource(model.index(0, 0));
+        const auto original = plan.data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
+        model.keepVisible(original.id());
+        Akonadi::Item edited{QString(OpusMC::Notes::noteMimeType)};
+        edited.setId(original.id());
+        edited.setRemoteId(original.remoteId());
+        edited.setModificationTime(original.modificationTime());
+        edited.setPayloadFromData("# Plan\nNo tags now");
+        // Items compare by id, so the old one goes first, unannounced, as the model would replace it.
+        QStandardItem *row = source.itemFromIndex(plan);
+        {
+            const QSignalBlocker blocker(&source);
+            row->setData(QVariant(), Akonadi::EntityTreeModel::ItemRole);
+        }
+        row->setData(QVariant::fromValue(edited), Akonadi::EntityTreeModel::ItemRole);
+        QCOMPARE(titles(model), QStringList{u"Plan"_s});
+        model.setTag(u"project"_s);
+        model.setTag(u"home"_s);
+        QCOMPARE(model.rowCount(), 0);
     }
 };
 
