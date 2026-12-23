@@ -6,6 +6,7 @@
 #include "notesworkspace.h"
 #include "features/featureregistry.h"
 #include "notefiles.h"
+#include "notejournal.h"
 #include "notelinks.h"
 #include "notelistmodel.h"
 #include "notepreview.h"
@@ -43,11 +44,13 @@
 #include <QHBoxLayout>
 #include <QHash>
 #include <QHeaderView>
+#include <QInputDialog>
 #include <QItemSelectionModel>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListView>
 #include <QListWidget>
+#include <QMenu>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSignalBlocker>
@@ -60,6 +63,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <utility>
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -137,6 +141,19 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     mTagView->setObjectName(u"noteTags"_s);
     mTagView->setAccessibleName(i18nc("@info:whatsthis", "Tags"));
     mTagView->setHeaderHidden(true);
+    mTagView->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(mTagView, &QWidget::customContextMenuRequested, this, [this](const QPoint &position) {
+        const QTreeWidgetItem *item = mTagView->itemAt(position);
+        if (!item) {
+            return;
+        }
+        const QString tag = item->data(0, Qt::UserRole).toString();
+        QMenu menu(this);
+        menu.addAction(QIcon::fromTheme(u"edit-rename-symbolic"_s), i18nc("@action:inmenu", "Rename Tag…"), this, [this, tag]() {
+            renameTag(tag);
+        });
+        menu.exec(mTagView->viewport()->mapToGlobal(position));
+    });
     connect(mTagView, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem *current) {
         if (current) {
             showTag(current->data(0, Qt::UserRole).toString());
@@ -209,7 +226,14 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     noteLayout->setContentsMargins({});
     noteLayout->addWidget(mSearch);
     noteLayout->addWidget(mNoteView, 1);
-    noteLayout->addWidget(mNewButton);
+    mTodayButton = new QPushButton(QIcon::fromTheme(u"view-calendar-day-symbolic"_s), i18nc("@action:button today's journal note", "Today"), this);
+    mTodayButton->setObjectName(u"noteToday"_s);
+    mTodayButton->setToolTip(i18nc("@info:tooltip", "Open today's journal note, or start it"));
+    connect(mTodayButton, &QPushButton::clicked, this, &NotesWorkspace::openToday);
+    auto newRow = new QHBoxLayout;
+    newRow->addWidget(mNewButton, 1);
+    newRow->addWidget(mTodayButton);
+    noteLayout->addLayout(newRow);
 
     auto editorColumn = new QWidget(this);
     auto editorLayout = new QVBoxLayout(editorColumn);
@@ -712,6 +736,108 @@ void NotesWorkspace::openLink(const QString &target)
     // Listed in its folder, so it opens once created.
     showFolderNotes();
     createNote(QByteArray("# ") + name.toUtf8() + "\n\n");
+}
+
+void NotesWorkspace::openToday()
+{
+    const QDate today = QDate::currentDate();
+    NoteLinks::Link link;
+    link.target = NoteJournal::name(today);
+    for (int row = 0, rows = mAllNotes->rowCount(); row < rows; ++row) {
+        const auto item = mAllNotes->index(row, 0).data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
+        if (item.isValid() && item.mimeType() == QLatin1StringView(OpusMC::Notes::noteMimeType)
+            && NoteLinks::refersTo(link, item.remoteId(), OpusMC::Notes::titleOf(item.hasPayload() ? item.payloadData() : QByteArray(), item.remoteId()))) {
+            openNote(item.id());
+            return;
+        }
+    }
+    // A new day's note goes into the Journal folder when there is one.
+    const QAbstractItemModel *folders = mFolderView->model();
+    if (folders->rowCount() == 0) {
+        showError(i18nc("@info", "The notes folder is still loading. Try again in a moment."));
+        return;
+    }
+    const QModelIndex root = folders->index(0, 0);
+    QModelIndex target = root;
+    for (int row = 0, rows = folders->rowCount(root); row < rows; ++row) {
+        const QModelIndex folder = folders->index(row, 0, root);
+        if (NoteJournal::isJournalFolder(folder.data(Qt::DisplayRole).toString())) {
+            target = folder;
+            break;
+        }
+    }
+    mFolderView->setCurrentIndex(target);
+    showFolderNotes();
+    createNote(NoteJournal::text(today));
+}
+
+void NotesWorkspace::renameTag(const QString &tag)
+{
+    bool accepted = false;
+    const QString entered = QInputDialog::getText(this,
+                                                  i18nc("@title:window", "Rename Tag"),
+                                                  i18nc("@label:textbox %1 is a tag", "Rename #%1, and the tags below it, to:", tag),
+                                                  QLineEdit::Normal,
+                                                  tag,
+                                                  &accepted);
+    if (!accepted) {
+        return;
+    }
+    const QString newTag = NoteTags::cleaned(entered);
+    if (newTag.isEmpty()) {
+        showError(i18nc("@info %1 is what was typed", "“%1” cannot be a tag: use letters, digits, -, _, and / without spaces.", entered.trimmed()));
+        return;
+    }
+    if (newTag == tag) {
+        return;
+    }
+    if (mDirty) {
+        save();
+    }
+    // The notes that change, shown before anything is written.
+    QList<Akonadi::Item> changed;
+    QStringList titles;
+    for (int row = 0, rows = mAllNotes->rowCount(); row < rows; ++row) {
+        const auto item = mAllNotes->index(row, 0).data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
+        if (!item.isValid() || item.mimeType() != QLatin1StringView(OpusMC::Notes::noteMimeType) || !item.hasPayload()) {
+            continue;
+        }
+        const QString text = QString::fromUtf8(item.payloadData());
+        const QString renamed = NoteTags::renamed(text, tag, newTag);
+        if (renamed == text) {
+            continue;
+        }
+        Akonadi::Item update = item;
+        update.setPayloadFromData(renamed.toUtf8());
+        changed.append(update);
+        titles.append(OpusMC::Notes::titleOf(item.payloadData(), item.remoteId()));
+    }
+    if (changed.isEmpty()) {
+        return;
+    }
+    if (KMessageBox::warningContinueCancelList(
+            this,
+            i18ncp("@info %2 and %3 are tags", "Rename #%2 to #%3 in this note?", "Rename #%2 to #%3 in these %1 notes?", changed.size(), tag, newTag),
+            titles,
+            i18nc("@title:window", "Rename Tag"),
+            KGuiItem(i18nc("@action:button", "Rename"), u"edit-rename-symbolic"_s))
+        != KMessageBox::Continue) {
+        return;
+    }
+    // Keep the renamed tag chosen once the list follows the change.
+    if (mNotes->tag().compare(tag, Qt::CaseInsensitive) == 0) {
+        mNotes->setTag(newTag);
+    }
+    for (const Akonadi::Item &item : std::as_const(changed)) {
+        auto job = new Akonadi::ItemModifyJob(item, this);
+        // The notes folder keeps both versions when a file changed meanwhile.
+        job->disableRevisionCheck();
+        connect(job, &KJob::result, this, [this, job]() {
+            if (job->error()) {
+                showError(i18nc("@info %1 is the error message", "A note could not be changed: %1", job->errorString()));
+            }
+        });
+    }
 }
 
 void NotesWorkspace::showTag(const QString &tag)

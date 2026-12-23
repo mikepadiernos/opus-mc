@@ -5,8 +5,10 @@
 
 #include "tasksworkspace.h"
 #include "calendar/calendarsources.h"
+#include "calendar/eventreminders.h"
 #include "taskeditdialog.h"
 #include "taskmodel.h"
+#include "taskquickentry.h"
 #include "widgets/columnnavigator.h"
 
 #include <Akonadi/EntityTreeModel>
@@ -219,19 +221,28 @@ void TasksWorkspace::updateEntry()
 {
     const Akonadi::Collection target = targetList();
     mEntry->setEnabled(target.isValid());
-    mEntry->setPlaceholderText(target.isValid() ? i18nc("@info:placeholder %1 is a task list", "Add a task to %1…", target.displayName())
-                                                : i18nc("@info:placeholder", "No task list takes new tasks; add a calendar account first"));
+    mEntry->setPlaceholderText(target.isValid()
+                                   ? i18nc("@info:placeholder %1 is a task list", "Add a task to %1, such as “Call Ada tomorrow !1”…", target.displayName())
+                                   : i18nc("@info:placeholder", "No task list takes new tasks; add a calendar account first"));
+    mEntry->setToolTip(
+        i18nc("@info:tooltip", "End with a due date such as today, tomorrow, friday, next week, or a date, and a priority: !1 high, !2 medium, !3 low."));
 }
 
 void TasksWorkspace::addTask()
 {
-    const QString title = mEntry->text().trimmed();
+    // "Call Ada tomorrow !1": a trailing due date and priority are read out of the title (#351).
+    const TaskQuickEntry::Entry entry = TaskQuickEntry::parse(mEntry->text(), QDate::currentDate());
     const Akonadi::Collection target = targetList();
-    if (title.isEmpty() || !target.isValid()) {
+    if (entry.title.isEmpty() || !target.isValid()) {
         return;
     }
     KCalendarCore::Todo::Ptr todo(new KCalendarCore::Todo);
-    todo->setSummary(title);
+    todo->setSummary(entry.title);
+    if (entry.due.isValid()) {
+        todo->setDtDue(entry.due.startOfDay(), true);
+        todo->setAllDay(true);
+    }
+    todo->setPriority(entry.priority);
     todo->setCreated(QDateTime::currentDateTimeUtc());
     mChanger->createIncidence(todo, target, this);
     mEntry->clear();
@@ -322,6 +333,14 @@ QString TasksWorkspace::detailsHtml(const KCalendarCore::Todo::Ptr &todo, const 
             : todo->priority() <= 6                    ? i18nc("@item task priority", "Medium")
                                                        : i18nc("@item task priority", "Low");
         html += row(i18nc("@label", "Priority:"), priority);
+    }
+    if (!todo->categories().isEmpty()) {
+        html += row(i18nc("@label", "Tags:"), todo->categories().join(u", "_s));
+    }
+    if (const std::optional<int> reminder = EventReminders::offsetOf(todo); !reminder) {
+        html += row(i18nc("@label", "Reminder:"), i18nc("@info more than one reminder, or one at a fixed time", "Set"));
+    } else if (*reminder != EventReminders::none) {
+        html += row(i18nc("@label", "Reminder:"), EventReminders::describe(*reminder, true));
     }
     if (todo->recurs()) {
         html += row(i18nc("@label", "Repeats:"), i18nc("@info", "Yes; completing it moves it to the next time"));

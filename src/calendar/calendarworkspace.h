@@ -9,6 +9,7 @@
 #include <Akonadi/ETMCalendar>
 
 #include <QDate>
+#include <QUrl>
 #include <QWidget>
 
 class KMessageWidget;
@@ -129,6 +130,9 @@ private:
     QPushButton *const mNewButton;
     QPushButton *const mEditButton;
     QPushButton *const mDeleteButton;
+    /** Opens the chosen event's online meeting (#357), shown while it has one. */
+    QPushButton *mJoinButton = nullptr;
+    QUrl mMeeting;
     KMessageWidget *const mMessage;
 };
 } // namespace KMail

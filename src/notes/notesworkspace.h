@@ -51,7 +51,8 @@ class NotePreview;
  * The tags written in the notes are listed under the folders with their
  * counts (#327); choosing one lists the notes that carry it from every folder.
  * Links such as [[Plan]] open the note they name, and the notes that link to
- * the open one are listed below it (#329).
+ * the open one are listed below it (#329). Today opens the day's journal
+ * note (#353).
  */
 class NotesWorkspace final : public QWidget
 {
@@ -91,6 +92,8 @@ private:
     bool openNote(Akonadi::Item::Id id);
     /** Opens the note a [[link]] names, or offers to create it. */
     void openLink(const QString &target);
+    /** Opens today's journal note, creating it in the Journal folder or the notes folder. */
+    void openToday();
     void updateBacklinks();
     void deleteNote();
     void showNote(const QModelIndex &index);
@@ -108,6 +111,8 @@ private:
     void showTag(const QString &tag);
     /** Lists the chosen folder's notes again. */
     void showFolderNotes();
+    /** Renames @p tag in every note that carries it, after showing which (#361). */
+    void renameTag(const QString &tag);
 
     Akonadi::AgentInstance mInstance;
     Akonadi::Monitor *const mMonitor;
@@ -130,6 +135,7 @@ private:
     QString mVaultPath;
     QLabel *const mStatus;
     QPushButton *const mNewButton;
+    QPushButton *mTodayButton = nullptr;
     QPushButton *const mDeleteButton;
     QPushButton *const mFolderButton;
     KMessageWidget *const mMessage;

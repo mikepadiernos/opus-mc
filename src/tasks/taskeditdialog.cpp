@@ -4,6 +4,7 @@
 */
 
 #include "taskeditdialog.h"
+#include "../calendar/eventreminders.h"
 
 #include <KLocalizedString>
 
@@ -19,6 +20,8 @@
 #include <QTextDocumentFragment>
 #include <QTimeZone>
 #include <QVBoxLayout>
+
+#include <algorithm>
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -63,6 +66,32 @@ TaskEditDialog::TaskEditDialog(const KCalendarCore::Todo::Ptr &todo, QWidget *pa
     const int priority = todo->priority();
     mPriority->setCurrentIndex(priority == 0 ? 0 : priority <= 3 ? 1 : priority <= 6 ? 2 : 3);
     form->addRow(i18nc("@label:listbox", "&Priority:"), mPriority);
+
+    mTags = new QLineEdit(this);
+    mTags->setObjectName(u"taskTags"_s);
+    mTags->setText(todo->categories().join(u", "_s));
+    mTags->setPlaceholderText(i18nc("@info:placeholder", "home, errands"));
+    mTags->setToolTip(i18nc("@info:tooltip", "Words that group tasks, separated by commas"));
+    form->addRow(i18nc("@label:textbox", "Ta&gs:"), mTags);
+
+    // A reminder on the due date, or days before it, at 09:00.
+    mReminder = new QComboBox(this);
+    mReminder->setObjectName(u"taskReminder"_s);
+    const QList<EventReminders::Choice> choices = EventReminders::choices(true);
+    for (const EventReminders::Choice &choice : choices) {
+        mReminder->addItem(choice.label, choice.offset);
+    }
+    mOriginalReminder = EventReminders::offsetOf(todo);
+    if (!mOriginalReminder) {
+        mReminder->addItem(i18nc("@item reminder", "Keep the current reminders"), EventReminders::none + 1);
+    } else if (mReminder->findData(*mOriginalReminder) < 0) {
+        mReminder->addItem(EventReminders::describe(*mOriginalReminder, true), *mOriginalReminder);
+    }
+    mReminder->setCurrentIndex(std::max(0, mReminder->findData(mOriginalReminder.value_or(EventReminders::none + 1))));
+    mReminder->setEnabled(todo->hasDueDate());
+    mReminder->setToolTip(i18nc("@info:tooltip", "Reminders need a due date"));
+    connect(mHasDue, &QCheckBox::toggled, mReminder, &QWidget::setEnabled);
+    form->addRow(i18nc("@label:listbox", "&Reminder:"), mReminder);
     layout->addLayout(form);
 
     mNotes->setObjectName(u"taskNotes"_s);
@@ -88,6 +117,19 @@ QList<int> TaskEditDialog::priorities()
     return {0, 1, 5, 9};
 }
 
+QStringList TaskEditDialog::tagsFromText(const QString &text)
+{
+    QStringList tags;
+    const QStringList parts = text.split(u',');
+    for (const QString &part : parts) {
+        const QString tag = part.simplified();
+        if (!tag.isEmpty() && !tags.contains(tag, Qt::CaseInsensitive)) {
+            tags.append(tag);
+        }
+    }
+    return tags;
+}
+
 KCalendarCore::Todo::Ptr TaskEditDialog::editedTodo() const
 {
     KCalendarCore::Todo::Ptr edited(mTodo->clone());
@@ -100,6 +142,18 @@ KCalendarCore::Todo::Ptr TaskEditDialog::editedTodo() const
         edited->setDtDue(QDateTime(), true);
     }
     edited->setPriority(mPriority->currentData().toInt());
+    if (const QStringList tags = tagsFromText(mTags->text()); tags != mTodo->categories()) {
+        edited->setCategories(tags);
+    }
+    // Without a due date there is nothing to remind of; otherwise an unchanged reminder is left as it is.
+    if (!mHasDue->isChecked()) {
+        if (mOriginalReminder.value_or(EventReminders::none + 1) != EventReminders::none) {
+            edited->clearAlarms();
+        }
+    } else if (const int reminder = mReminder->currentData().toInt();
+               reminder != EventReminders::none + 1 && (!mOriginalReminder || reminder != *mOriginalReminder)) {
+        EventReminders::setOffset(edited, reminder);
+    }
     const QString notes = mNotes->toPlainText();
     const QString current = mTodo->descriptionIsRich() ? QTextDocumentFragment::fromHtml(mTodo->description()).toPlainText() : mTodo->description();
     if (notes != current) {

@@ -97,7 +97,10 @@ authoritative for fork issue status.
   blocking; the address book view compiles but has not been run against a real
   Akonadi store. **New Contact…**, **New Group…**, **Edit…**, and **Delete…**
   use KDE's contact editors and save through Akonadi (#312), following the
-  address book's rights.
+  address book's rights. **Write Email…** and the context menu's copy actions
+  (#345) use `KMail::ContactHandoffs`, covered by `contacthandoffstest`.
+  vCard import and export (#347) use `KMail::VCardTransfer`, covered by
+  `vcardtransfertest`.
 - **Remaining work:** Run it in a Plasma session with real address books, then
   the M00 accordion presentation.
 - **Prerequisites:** A disposable profile with local vCard and, if available,
@@ -108,7 +111,12 @@ authoritative for fork issue status.
   shown, **Address Book** still opening the separate application, keyboard focus
   on switching, and an empty or missing address book. Add, edit, and delete a
   contact in a CardDAV address book, also offline, and confirm the changes
-  reach the server after reconnecting.
+  reach the server after reconnecting. Choose **Write Email…** for a contact
+  and a group and confirm the composer is addressed to them; copy an address
+  and a phone number from the context menu and paste them. Export an address
+  book with **Export vCard…**, import the file into another one offline, and
+  confirm the count, the contacts, and that they reach the server after
+  reconnecting.
 
 ### Finish feature flags
 
@@ -162,7 +170,9 @@ authoritative for fork issue status.
 - **Current implementation:** `KMail::ColumnNavigator` moves focus between
   columns on Left and Right, after tree entries open or close in place, and
   skips hidden columns. Mail (folders, messages, preview), News, and Contacts
-  use it. **Go > Vim-Style Navigation Keys** adds h, j, k, and l.
+  use it. **Go > Vim-Style Navigation Keys** adds h, j, k, and l. F6 and
+  Shift+F6 cycle the columns, wrapping around, and Escape after the list
+  returns to it (#367).
   `columnnavigatortest` covers it with plain Qt views.
 - **Remaining work:** Nested folder columns, narrow-window sliding, the feature
   selector on Left from the primary column, and attachment columns.
@@ -170,7 +180,10 @@ authoritative for fork issue status.
   list takes focus with its selection; Right again focuses the preview, and
   Left returns. Confirm Right on a collapsed thread opens it first, the quick
   search fields keep Left and Right, and with Vim-style keys on, j and k move
-  in the message list while J no longer opens Go to Folder there.
+  in the message list while J no longer opens Go to Folder there. Press F6
+  from the quick search field and confirm the preview takes focus, and F6
+  again returns to the folders; Shift+F6 goes the other way. Press Escape in
+  the preview and confirm the message list takes focus with its selection.
 
 ### Verify the operations center
 
@@ -203,14 +216,19 @@ authoritative for fork issue status.
   resources' change journals (every 5 s), the outbox's Akonadi statistics,
   and `KMail::OperationLog`. `statusindicatorstest` covers when each item
   shows and what it sends.
-- **Remaining work:** Sign In and background-account alerts; per-account sync
-  progress and the last successful sync; pending keys of a multi-key sequence.
+  Accounts that are not set up, or broken while online, show as needing
+  attention (#339).
+- **Remaining work:** Sign In; per-account sync progress and the last
+  successful sync; pending keys of a multi-key sequence.
 - **Verify:** In a Plasma session, choose **Work Offline** and confirm
   **Offline** appears; edit an event in a DAV calendar and confirm "1 change to
   sync" appears and opens Accounts. Write a message, send it, and confirm "1
   message to send" appears and opens the outbox. Click **Offline**, confirm
   the app goes online, the message is sent, and both items disappear. Unplug
-  the network and confirm **No network** appears.
+  the network and confirm **No network** appears. Change an IMAP account's
+  password to a wrong one, sync, and confirm "1 account needs attention"
+  names it and opens Accounts; go offline and confirm it is no longer
+  counted.
 
 ### Verify the Calendar workspace
 
@@ -227,6 +245,10 @@ authoritative for fork issue status.
   `[CalendarWorkspace] View`. `monthmodeltest` covers the grid, the first day
   of the week, recurrences, events across days, and changes. The week view
   (#337) shows `MonthModel`'s one-week span, also in `monthmodeltest`.
+  **Join** (#357) finds meeting links with `KMail::MeetingLinks`, covered by
+  `meetinglinkstest`.
+  `KMail::SourceLabelModel` marks read-only calendars and task lists and
+  names their accounts (#359), covered by `sourcelabelmodeltest`.
   `KMail::RecurrenceEdit` changes one occurrence of a repeating event (#332),
   as an exception or a date left out; `recurrenceedittest` covers it.
   `KMail::EventReminders` reads and sets an event's reminder (#334), covered
@@ -246,7 +268,11 @@ authoritative for fork issue status.
   lists its events beside the grid. Press Enter on a day and confirm the new
   event starts there at 09:00. Restart and confirm **Month** is still chosen.
   Choose **Week**, confirm the label names the week's first and last days,
-  **Next Week** and Page Down move a week, and a restart keeps **Week**.
+  **Next Week** and Page Down move a week, and a restart keeps **Week**. Add
+  an event whose place is a Nextcloud Talk link and confirm **Join** opens
+  the call; an event with an ordinary web link shows no **Join**.
+  Subscribe to a read-only calendar on the server and confirm it reads
+  "(read-only)" and its tooltip names the account.
   For a daily event in the DAV calendar, edit one occurrence with **This
   Occurrence**, move it an hour, and confirm only that day moves, here and on
   the server; delete another day's with **This Occurrence** and confirm only
@@ -264,14 +290,20 @@ authoritative for fork issue status.
   `KMail::CalendarSources` (kept in `[CalendarWorkspace] HiddenTaskLists`), and
   saves every change with Akonadi's `IncidenceChanger`. `KMail::TaskModel`
   groups the tasks; `taskmodeltest` covers grouping, ordering, completion
-  requests, changes, and the edit dialog.
-- **Remaining work:** The M00 accordion for lists, reminders, tags, quick entry
-  with dates, and message-to-task.
+  requests, changes, and the edit dialog, including tags and reminders (#343),
+  which `KMail::EventReminders` sets from the due date. The entry line reads
+  a trailing due date and priority (#351) with `KMail::TaskQuickEntry`,
+  covered by `taskquickentrytest`.
+- **Remaining work:** The M00 accordion for lists, filtering by tag, and
+  message-to-task.
 - **Verify:** In a Plasma session with a local calendar and a DAV account with
   a task list, add a task from the entry line, complete and reopen it, edit its
   due date and priority, and delete it; confirm each change reaches the server.
   Go offline, add and complete tasks, restart, reconnect, and confirm they are
-  sent in order.
+  sent in order. Give a task due tomorrow the tags `home, errands` and a
+  reminder **On the day at 09:00**; confirm Nextcloud Tasks shows the tags and
+  KDE's reminder appears at 09:00. Type "Call Ada friday !2" and confirm the
+  task is "Call Ada", due on the coming Friday, with medium priority.
 
 ### Verify the Markdown notes resource
 
@@ -293,6 +325,9 @@ authoritative for fork issue status.
   over every note and filters `KMail::NoteListModel` by tag. Links between
   notes (#329) come from `KMail::NoteLinks`, covered by `notelinkstest`; the
   preview turns them into `note:` links, and **Linked from** lists backlinks.
+  **Today** (#353) opens or starts the day's note with `KMail::NoteJournal`,
+  covered by `notejournaltest`. **Rename Tag…** (#361) rewrites tags with
+  `NoteTags::renamed`, covered by `notetagstest`.
 - **Verify:** In a Plasma session, choose **Notes**, add a note, type, and
   confirm the file appears in the documents folder's Notes with the text. Edit
   a note in another editor while the app runs and confirm the change appears;
@@ -305,7 +340,11 @@ authoritative for fork issue status.
   folder lists its notes again. Write `[[Plan]]` in a note, switch to
   Preview, and click it: with a note Plan in another folder, it opens there;
   without one, the app offers to create it. Confirm Plan's **Linked from**
-  lists the first note and opens it.
+  lists the first note and opens it. Choose **Today** twice and confirm the
+  second opens the note the first started, in Journal when that folder
+  exists. Rename `project` to `work` from the Tags list and confirm the
+  preview lists both notes, the files change on disk, and `project/opus`
+  became `work/opus`.
 
 ### Verify the Accounts window
 
@@ -437,7 +476,9 @@ authoritative for fork issue status.
   Keyboard shortcuts step through articles and feeds and act on the article
   (#323); `newsnavigationtest` covers the stepping, and the shortcuts are kept
   in `[News Shortcuts]`.
-- **Remaining work:** Marking read on scrolling past.
+  **Mark Read When Scrolled Past** (#341) is kept as `MarkReadOnScroll` in
+  `[News]`; `newsnavigationtest` covers the rows it marks.
+- **Remaining work:** Full text and newsgroups (M04 items 8 and 9).
 - **Prerequisites:** A disposable profile, and the static feeds in `dev/feeds/`
   served with
   `python3 -m http.server 18090 --bind 127.0.0.1 --directory dev/feeds` (see
@@ -481,7 +522,10 @@ authoritative for fork issue status.
   the user guide; **S** and **U** change the article, and **Space** scrolls a
   long article and then moves to the next unread one. Change **Next Article**
   in **More > Configure Shortcuts…**, restart, and confirm the new key works
-  and **N** in Mail still goes to the next message.
+  and **N** in Mail still goes to the next message. Turn on **Mark Read When
+  Scrolled Past**, scroll a feed's list down, and confirm the articles above
+  the list are read and stay listed; scroll back up and confirm nothing else
+  changes.
 
 ### Implement Activity-linked workspace integration
 

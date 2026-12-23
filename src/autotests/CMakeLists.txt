@@ -671,6 +671,54 @@ target_link_libraries(
     KF6::XmlGui
 )
 
+if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
+    add_executable(
+        contacthandoffstest
+        contacthandoffstest.cpp
+        ../contacts/contacthandoffs.cpp
+        ../contacts/contacthandoffs.h
+    )
+    target_link_libraries(
+        contacthandoffstest
+        Qt::Test
+        KF6::Contacts
+    )
+    add_test(NAME contacthandoffstest COMMAND contacthandoffstest)
+    ecm_mark_as_test(contacthandoffstest)
+
+    add_executable(
+        vcardtransfertest
+        vcardtransfertest.cpp
+        ../contacts/vcardtransfer.cpp
+        ../contacts/vcardtransfer.h
+    )
+    target_link_libraries(
+        vcardtransfertest
+        Qt::Test
+        KF6::Contacts
+    )
+    add_test(NAME vcardtransfertest COMMAND vcardtransfertest)
+    ecm_mark_as_test(vcardtransfertest)
+endif()
+
+if(OPUS_MC_WITH_CALENDAR OR OPUS_MC_WITH_TASKS)
+    add_executable(
+        sourcelabelmodeltest
+        sourcelabelmodeltest.cpp
+        ../calendar/sourcelabelmodel.cpp
+        ../calendar/sourcelabelmodel.h
+    )
+    target_link_libraries(
+        sourcelabelmodeltest
+        Qt::Test
+        Qt::Gui
+        KF6::I18n
+        KPim6::AkonadiCore
+    )
+    add_test(NAME sourcelabelmodeltest COMMAND sourcelabelmodeltest)
+    ecm_mark_as_test(sourcelabelmodeltest)
+endif()
+
 if(OPUS_MC_WITH_CALENDAR)
     add_executable(
         agendamodeltest
@@ -738,6 +786,20 @@ if(OPUS_MC_WITH_CALENDAR)
     ecm_mark_as_test(recurrenceedittest)
 
     add_executable(
+        meetinglinkstest
+        meetinglinkstest.cpp
+        ../calendar/meetinglinks.cpp
+        ../calendar/meetinglinks.h
+    )
+    target_link_libraries(
+        meetinglinkstest
+        Qt::Test
+        Qt::Core
+    )
+    add_test(NAME meetinglinkstest COMMAND meetinglinkstest)
+    ecm_mark_as_test(meetinglinkstest)
+
+    add_executable(
         eventreminderstest
         eventreminderstest.cpp
         ../calendar/eventreminders.cpp
@@ -757,6 +819,8 @@ if(OPUS_MC_WITH_TASKS)
     add_executable(
         taskmodeltest
         taskmodeltest.cpp
+        ../calendar/eventreminders.cpp
+        ../calendar/eventreminders.h
         ../tasks/taskeditdialog.cpp
         ../tasks/taskeditdialog.h
         ../tasks/taskmodel.cpp
@@ -771,6 +835,20 @@ if(OPUS_MC_WITH_TASKS)
     )
     add_test(NAME taskmodeltest COMMAND taskmodeltest)
     ecm_mark_as_test(taskmodeltest)
+
+    add_executable(
+        taskquickentrytest
+        taskquickentrytest.cpp
+        ../tasks/taskquickentry.cpp
+        ../tasks/taskquickentry.h
+    )
+    target_link_libraries(
+        taskquickentrytest
+        Qt::Test
+        Qt::Core
+    )
+    add_test(NAME taskquickentrytest COMMAND taskquickentrytest)
+    ecm_mark_as_test(taskquickentrytest)
 endif()
 
 if(OPUS_MC_WITH_NOTES)
@@ -836,6 +914,21 @@ if(OPUS_MC_WITH_NOTES)
     )
     add_test(NAME notelinkstest COMMAND notelinkstest)
     ecm_mark_as_test(notelinkstest)
+
+    add_executable(
+        notejournaltest
+        notejournaltest.cpp
+        ../notes/notejournal.cpp
+        ../notes/notejournal.h
+    )
+    target_link_libraries(
+        notejournaltest
+        opusmcnotecore
+        Qt::Test
+        KF6::I18n
+    )
+    add_test(NAME notejournaltest COMMAND notejournaltest)
+    ecm_mark_as_test(notejournaltest)
 endif()
 
 if(OPUS_MC_WITH_NEWS)

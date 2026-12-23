@@ -8,6 +8,7 @@
 #include "calendarsources.h"
 #include "eventeditdialog.h"
 #include "eventreminders.h"
+#include "meetinglinks.h"
 #include "monthdelegate.h"
 #include "monthmodel.h"
 #include "recurrenceedit.h"
@@ -26,6 +27,7 @@
 #include <KSharedConfig>
 #include <KStandardGuiItem>
 
+#include <QDesktopServices>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QItemSelectionModel>
@@ -288,6 +290,15 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     detailLayout->addWidget(mDayList, 1);
     detailLayout->addWidget(mDetails, 2);
     auto buttonRow = new QHBoxLayout;
+    mJoinButton = new QPushButton(QIcon::fromTheme(u"call-start-symbolic"_s), i18nc("@action:button join an online meeting", "Join"), this);
+    mJoinButton->setObjectName(u"eventJoin"_s);
+    mJoinButton->hide();
+    connect(mJoinButton, &QPushButton::clicked, this, [this]() {
+        if (mMeeting.isValid()) {
+            QDesktopServices::openUrl(mMeeting);
+        }
+    });
+    buttonRow->addWidget(mJoinButton);
     buttonRow->addWidget(mEditButton);
     buttonRow->addWidget(mDeleteButton);
     buttonRow->addStretch(1);
@@ -526,6 +537,10 @@ void CalendarWorkspace::showDetails(const KCalendarCore::Incidence::Ptr &inciden
 {
     mEditButton->setEnabled(incidence != nullptr);
     mDeleteButton->setEnabled(incidence != nullptr);
+    // The place first, then the event's own link, then its description.
+    mMeeting = incidence ? MeetingLinks::find({incidence->location(), incidence->url().toString(), incidence->description()}) : QUrl();
+    mJoinButton->setVisible(mMeeting.isValid());
+    mJoinButton->setToolTip(mMeeting.toDisplayString());
     if (!incidence) {
         mDetails->clear();
         return;
