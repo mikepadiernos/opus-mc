@@ -13,6 +13,9 @@
 #include "operations/operationlog.h"
 #include "operations/operationswindow.h"
 #include "operations/operationtracker.h"
+#if OPUS_MC_WITH_CALENDAR
+#include "calendar/calendarworkspace.h"
+#endif
 #if OPUS_MC_WITH_CONTACTS_WORKSPACE
 #include "contacts/contactsworkspace.h"
 #endif
@@ -124,6 +127,11 @@ KMMainWin::KMMainWin(QWidget *)
     mWorkspaceStack = new KMail::FeatureWorkspaceStack(mainWidget);
     mWorkspaceStack->setObjectName(u"featureWorkspaceStack"_s);
     mWorkspaceStack->setWorkspace(KMail::MainToolBarActions::Feature::Mail, mKMMainWidget);
+#if OPUS_MC_WITH_CALENDAR
+    mWorkspaceStack->setWorkspaceFactory(KMail::MainToolBarActions::Feature::Calendar, [](QWidget *parent) {
+        return new KMail::CalendarWorkspace(parent);
+    });
+#endif
 #if OPUS_MC_WITH_CONTACTS_WORKSPACE
     mWorkspaceStack->setWorkspaceFactory(KMail::MainToolBarActions::Feature::Contacts, [](QWidget *parent) {
         return new KMail::ContactsWorkspace(parent);
@@ -373,6 +381,11 @@ void KMMainWin::setupMainToolBarActions()
             }
             return;
         }
+#if OPUS_MC_WITH_CALENDAR
+        if (auto calendar = qobject_cast<KMail::CalendarWorkspace *>(workspace)) {
+            calendar->focusPrimaryColumn();
+        }
+#endif
 #if OPUS_MC_WITH_CONTACTS_WORKSPACE
         if (auto contacts = qobject_cast<KMail::ContactsWorkspace *>(workspace)) {
             contacts->focusPrimaryColumn();

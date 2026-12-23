@@ -43,6 +43,9 @@ QString displayName(FeatureRegistry::Feature feature)
 QList<FeatureRegistry::Feature> FeatureRegistry::compiledFeatures()
 {
     QList<Feature> features{Feature::Mail};
+#if OPUS_MC_WITH_CALENDAR
+    features.append(Feature::Calendar);
+#endif
 #if OPUS_MC_WITH_CONTACTS_WORKSPACE
     features.append(Feature::Contacts);
 #endif

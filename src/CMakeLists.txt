@@ -532,6 +532,17 @@ if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
             contacts/contactsworkspace.h
     )
 endif()
+if(OPUS_MC_WITH_CALENDAR)
+    target_sources(
+        kmailprivate
+        PRIVATE
+            calendar/agendamodel.cpp
+            calendar/agendamodel.h
+            calendar/calendarworkspace.cpp
+            calendar/calendarworkspace.h
+    )
+    target_link_libraries(kmailprivate PRIVATE KPim6::AkonadiCalendar)
+endif()
 if(OPUS_MC_WITH_NEWS)
     target_sources(
         kmailprivate

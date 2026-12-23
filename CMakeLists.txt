@@ -11,6 +11,7 @@ option(OPUS_MC_ENABLE_CROSS_PLATFORM_SUPPORT "Allow building on platforms outsid
 # Feature areas compiled into the application. A compiled-out feature cannot be
 # turned on at runtime; see docs/development/feature-services.md.
 option(OPUS_MC_WITH_CONTACTS_WORKSPACE "Build the Contacts workspace shown in the main window" ON)
+option(OPUS_MC_WITH_CALENDAR "Build the Calendar workspace shown in the main window" ON)
 if(NOT OPUS_MC_ENABLE_CROSS_PLATFORM_SUPPORT)
     if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
         message(FATAL_ERROR "opus-mc supports Linux targets only by default.")
@@ -288,6 +289,14 @@ find_package(KF6StatusNotifierItem ${KF_MIN_VERSION} CONFIG REQUIRED)
 
 find_package(KPim6Akonadi ${AKONADI_VERSION} CONFIG REQUIRED)
 find_package(KPim6AkonadiContactWidgets ${AKONADI_CONTACT_VERSION} CONFIG REQUIRED)
+# The Calendar workspace reads calendars through Akonadi's calendar library.
+if(OPUS_MC_WITH_CALENDAR)
+    find_package(KPim6AkonadiCalendar ${AKONADI_VERSION} CONFIG)
+    if(NOT KPim6AkonadiCalendar_FOUND)
+        message(STATUS "Akonadi Calendar not found: building without the Calendar workspace.")
+        set(OPUS_MC_WITH_CALENDAR OFF)
+    endif()
+endif()
 find_package(KPim6AkonadiMime ${AKONADI_MIMELIB_VERSION} CONFIG REQUIRED)
 find_package(KPim6IdentityManagementCore ${IDENTITYMANAGEMENT_LIB_VERSION} CONFIG REQUIRED)
 find_package(KPim6LdapWidgets ${KLDAP_LIB_VERSION} CONFIG REQUIRED)
