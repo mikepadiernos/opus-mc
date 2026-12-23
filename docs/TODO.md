@@ -182,14 +182,18 @@ authoritative for fork issue status.
   from startup, so jobs that ran before the window opened are listed. Retry,
   Sign In…, Review Rule…, Dismiss, Clear Finished, and Details… act on them.
   `operationlogtest` covers the list, failures, and the available actions.
-- **Remaining work:** Persisting unresolved failures across restarts;
-  per-account progress below the job level; and the outbox states of M01
-  item 5.
+  Failed jobs are saved to `opus-mc/operation-failures.json` in the data
+  directory and listed again at startup until dismissed (#325).
+- **Remaining work:** Per-account progress below the job level; and the outbox
+  states of M01 item 5.
 - **Verify:** In a Plasma session, sync an IMAP account and confirm the job
   shows progress and then Done. Change its password to a wrong one, sync again,
   and confirm the job fails with the server's message, **Activities** reads
   "1 failed", **Sign In…** opens the account's settings, and **Retry** after
   fixing it succeeds. Send a message and confirm the send job is listed.
+  Leave a failure undismissed, restart, and confirm it is listed with its
+  error and **Activities** still counts it; dismiss it, restart, and confirm
+  it is gone.
 
 ### Verify the status bar items
 

@@ -112,6 +112,17 @@ public:
     /** Removes the finished and canceled jobs; running and failed ones stay. */
     void clearFinished();
 
+    /** Returns the failed jobs as JSON, to list them again after a restart (#325). */
+    [[nodiscard]] QByteArray saveFailures() const;
+    /**
+     * Lists the failed jobs in @p json, as saveFailures() wrote them, after
+     * the current jobs, and returns how many were added. Data that cannot be
+     * read adds nothing.
+     */
+    int restoreFailures(const QByteArray &json);
+    /** Returns where the failed jobs are kept between runs. */
+    [[nodiscard]] static QString failuresPath();
+
     [[nodiscard]] const Operation &operationAt(int row) const;
     [[nodiscard]] int runningCount() const;
     [[nodiscard]] int failedCount() const;
