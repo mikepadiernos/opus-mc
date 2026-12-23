@@ -312,6 +312,10 @@ to set it up. **Go > Next Unread Folder** and **Previous Unread Folder** wrap
 around the folder list. Each of these moves the focus to the message list. Give
 any of them a shortcut in **Settings > Configure Keyboard Shortcuts…**.
 
+In an account's Trash or Junk folder, **Folder > Move All Messages to Trash**
+becomes **Empty Trash** or **Empty Junk**: after asking, it deletes the folder's
+messages instead of moving them.
+
 ### Showing and hiding main window areas
 
 The **View** menu shows or hides the **Menubar**, the **Main Toolbar** (the

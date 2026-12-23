@@ -147,7 +147,9 @@ authoritative for fork issue status.
   the focus stays where it was. In an IMAP account, confirm **Go > Inbox**,
   **Sent** (from the identity), and **Trash** open that account's folders, that
   **Junk** and **Archive** are disabled with a reason until configured, and
-  that switching to Local Folders retargets them.
+  that switching to Local Folders retargets them. In Local Folders' spam folder,
+  confirm the folder menu offers **Empty Junk**, asks first, and deletes the
+  messages rather than moving them to Trash.
 
 ### Verify the Accounts window
 

@@ -557,9 +557,17 @@ are planning estimates, not commitments:
            inherited command already wraps (mailcommon's
            `selectNextUnreadFolder`); Next and Previous Unread Folder now also
            move the focus to the message list when they change the folder.
-     - [ ] Rename that keeps the subscription and refuses hierarchy separators;
-           unavailable offline and for Inbox.
-     - [ ] **Empty Trash** and **Empty Junk**, with confirmation.
+     - [x] Rename that keeps the subscription and refuses hierarchy separators;
+           unavailable for Inbox ([#268]). Already inherited: the folder
+           properties refuse `/` and leading or trailing dots and offer no name
+           for Inbox and system folders, and the IMAP resource strips the
+           separator and subscribes to the renamed folder. Offline, the rename
+           is kept and sent on reconnect, as the offline scenario requires,
+           instead of being unavailable.
+     - [x] **Empty Trash** and **Empty Junk**, with confirmation ([#268]): the
+           folder's **Move All Messages to Trash** becomes **Empty Trash** in
+           Trash, as inherited, and **Empty Junk** in the account's Junk folder,
+           which deletes its messages after asking.
   8. [ ] **Mail account setup and state** (P2, M;
          [R19](philosophy/inspirations.md#r19-capability-gated-server-behavior-and-submission),
          [R20](philosophy/inspirations.md#r20-account-setup-verification-and-discovery)):
