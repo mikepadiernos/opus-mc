@@ -226,6 +226,14 @@ starts or calls. Its behavior has not been verified in a live session.
   choose **Restore Default**.
   See the [search field](../../src/widgets/searchfieldaction.cpp) and the
   [status filters](../../src/widgets/statusfilteractions.cpp).
+- **View > Search and Filters > Show Filter Tabs** adds tabs below the message
+  list: **All**, **Unread**, **Flagged**, and **With Attachments**. Choosing a
+  tab sets the status filters to its own, so it only narrows the folder shown;
+  it never moves mail or changes flags, and the tab follows when you set filters
+  another way. While the tabs are on, they replace the Status Filters toolbar,
+  which comes back as it was when you turn them off. Right-click the tabs to
+  move them above the list, hide their labels to show icons only, or hide them;
+  hiding keeps the active filter.
 - Remote search is disabled in this dialog.
 - The dialog warns when no folders are selected, when no condition is defined,
   when the selected folders are empty or not indexed, and when a **Contains**

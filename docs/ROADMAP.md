@@ -1854,15 +1854,18 @@ are planning estimates, not commitments:
           filter tabs (All, Unread, Flagged, With attachments, and saved
           filters) below or above the message list, off by default. Builds on
           item 13's status-filter actions and M01's filters.
-      - [ ] A View setting to turn the strip on or off without losing the active
+      - [x] A View setting to turn the strip on or off without losing the active
             filter. Turning it on hides the status-filter toolbar and removes
             that toolbar's setting; turning it off restores the toolbar as it
-            was.
-      - [ ] Tabs with icons and labels, and a setting to hide labels so tabs
-            show icons only. Labels stay as tooltips and accessible names.
-      - [ ] **All** first and fixed; selecting a tab applies its filter to the
+            was. Built ([#237]): **View > Search and Filters > Show Filter
+            Tabs**, kept in `[FilterTabs]`.
+      - [x] Tabs with icons and labels, and a setting to hide labels so tabs
+            show icons only. Labels stay as tooltips and accessible names
+            ([#237]).
+      - [x] **All** first and fixed; selecting a tab applies its filter to the
             current folder without moving mail, changing flags, or running
-            rules.
+            rules. `KMail::FilterTabBar` sets the status filters through their
+            actions and follows them ([#237]).
       - [ ] **Save as Tab** from the current search, backed by messagelib's
             saved filters. Tabs can be renamed, recolored, reordered, and
             closed, with Restore Default.

@@ -21,6 +21,7 @@
 #include "util.h"
 #include "widgets/areashortcuts.h"
 #include "widgets/columnnavigator.h"
+#include "widgets/filtertabbar.h"
 #include "widgets/iconnormalizer.h"
 #include "widgets/maintoolbaractions.h"
 #include "widgets/messagelistselection.h"
@@ -3150,6 +3151,15 @@ void KMMainWidget::createMessageListToolBars()
     };
     mSearchToolBar = make(KMail::MessageListToolBarLayout::Kind::Search);
     mStatusFiltersToolBar = make(KMail::MessageListToolBarLayout::Kind::StatusFilters);
+    delete mFilterTabs;
+    mFilterTabs = new KMail::FilterTabBar(mStatusFilters, mMessageListColumn);
+    mFilterTabs->load(KConfigGroup(mConfig, u"FilterTabs"_s));
+    connect(mFilterTabs, &KMail::FilterTabBar::settingsChanged, this, [this]() {
+        KConfigGroup group(mConfig, u"FilterTabs"_s);
+        mFilterTabs->save(group);
+        group.sync();
+        placeMessageListToolBars();
+    });
     placeMessageListToolBars();
 }
 
@@ -3160,22 +3170,42 @@ void KMMainWidget::placeMessageListToolBars()
     }
     auto columnLayout = qobject_cast<QVBoxLayout *>(mMessageListColumn->layout());
     const QList<KMail::MessageListToolBar *> toolBars{mSearchToolBar, mStatusFiltersToolBar};
+    // Outermost first: the Search toolbar, the Status filters toolbar, then the filter tabs.
+    QList<std::pair<QWidget *, bool>> strips;
     for (KMail::MessageListToolBar *toolBar : toolBars) {
         if (toolBar) {
-            columnLayout->removeWidget(toolBar);
+            strips.append({toolBar, toolBar->toolBarLayout().placement() == KMail::MessageListToolBarLayout::Placement::Above});
         }
     }
-    // Above the list: Search, then Status filters. Below it, mirrored, so the filters stay next to the list.
+    if (mFilterTabs) {
+        strips.append({mFilterTabs, mFilterTabs->placement() == KMail::FilterTabBar::Placement::Above});
+    }
+    for (const auto &strip : std::as_const(strips)) {
+        columnLayout->removeWidget(strip.first);
+    }
+    // Above the list in that order; below it mirrored, so the tabs and filters stay next to the list.
     int top = 0;
-    for (KMail::MessageListToolBar *toolBar : toolBars) {
-        if (toolBar && toolBar->toolBarLayout().placement() == KMail::MessageListToolBarLayout::Placement::Above) {
-            columnLayout->insertWidget(top++, toolBar);
+    for (const auto &strip : std::as_const(strips)) {
+        if (strip.second) {
+            columnLayout->insertWidget(top++, strip.first);
         }
     }
-    for (auto it = toolBars.crbegin(); it != toolBars.crend(); ++it) {
-        if (*it && (*it)->toolBarLayout().placement() == KMail::MessageListToolBarLayout::Placement::Below) {
-            columnLayout->addWidget(*it);
+    for (auto it = strips.crbegin(); it != strips.crend(); ++it) {
+        if (!it->second) {
+            columnLayout->addWidget(it->first);
         }
+    }
+    // The tabs replace the Status filters toolbar while they are on; its own setting is kept for when they go.
+    const bool tabsOn = mFilterTabs && mFilterTabs->isOn();
+    if (mStatusFiltersToolBar) {
+        mStatusFiltersToolBar->setVisible(mStatusFiltersToolBar->toolBarLayout().visible() && !tabsOn);
+    }
+    if (auto toggle = actionCollection()->action(u"view_status_filters_toolbar"_s)) {
+        toggle->setEnabled(!tabsOn);
+    }
+    if (auto toggle = actionCollection()->action(u"view_filter_tabs"_s)) {
+        const QSignalBlocker blocker(toggle);
+        toggle->setChecked(tabsOn);
     }
     for (KMail::MessageListToolBar *toolBar : toolBars) {
         if (!toolBar) {
@@ -3276,6 +3306,21 @@ void KMMainWidget::setupActions()
         addToolBarEntries(KMail::MessageListToolBarLayout::Kind::StatusFilters,
                           i18nc("@action:inmenu", "Show Status Filters Toolbar"),
                           i18nc("@action:inmenu", "Configure Status Filters Toolbar…"));
+        auto tabsToggle = new KToggleAction(QIcon::fromTheme(u"tab-new-background-symbolic"_s), i18nc("@action:inmenu", "Show Filter Tabs"), this);
+        tabsToggle->setToolTip(i18nc("@info:tooltip", "Tabs that set the status filters: All, Unread, Flagged, and With Attachments"));
+        actionCollection()->addAction(u"view_filter_tabs"_s, tabsToggle);
+        connect(tabsToggle, &QAction::toggled, this, [this](bool on) {
+            if (!mFilterTabs) {
+                return;
+            }
+            mFilterTabs->setOn(on);
+            KConfigGroup group(mConfig, u"FilterTabs"_s);
+            mFilterTabs->save(group);
+            group.sync();
+            placeMessageListToolBars();
+        });
+        menu->addAction(tabsToggle);
+        menu->addSeparator();
         // Lock search and the saved filters leave the search field for here, and any toolbar they are added to.
         menu->addAction(mSearchFieldActions->lockSearch());
         menu->addAction(mSearchFieldActions->savedFilters());
