@@ -1109,7 +1109,9 @@ are planning estimates, not commitments:
          messages or events when available and authorized.
   9. [ ] **Import, export, and organization** (P3, L; [#22]): make every
          transfer explicit and recoverable.
-     - [ ] vCard import and export.
+     - [x] vCard import and export ([#347]): **Import vCard…** into the
+           chosen address book and **Export vCard…** of the listed contacts,
+           as vCard 3.0.
      - [ ] Moves between address books.
      - [ ] Duplicate detection and resolution.
      - [ ] Explicit, non-destructive import of existing KAddressBook sources
@@ -2286,6 +2288,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#327]: https://github.com/mikepadiernos/opus-mc/issues/327
 [#329]: https://github.com/mikepadiernos/opus-mc/issues/329
 [#345]: https://github.com/mikepadiernos/opus-mc/issues/345
+[#347]: https://github.com/mikepadiernos/opus-mc/issues/347
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#318]: https://github.com/mikepadiernos/opus-mc/issues/318
