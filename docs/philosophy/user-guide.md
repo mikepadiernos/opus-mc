@@ -503,6 +503,11 @@ one a sync program keeps up to date.
   shows images that are files in the notes folder and loads nothing from the
   internet; a link opens in your browser only when you click it. **Delete…**
   moves the note's file to the trash after asking.
+- **Links:** write `[[Plan]]`, `[[Plan|label]]`, or `[[Plan#Heading]]` to link
+  to the note whose file name or title is Plan, in any folder. In the preview,
+  clicking the link opens it; a link to a note that does not exist yet offers
+  to create it. `![[image.png]]` shows the image. **Linked from** below the
+  note lists the notes that link to it; choose one to open it.
 
 A note changed by another program while you typed is not overwritten: your
 text is kept as a conflict copy beside it, and the editor shows the other

@@ -246,7 +246,9 @@ authoritative for fork issue status.
   and Split modes (#314) render with Qt's Markdown support; `notepreviewtest`
   checks that images load only from the notes folder. Tags (#327) come from
   `KMail::NoteTags`, covered by `notetagstest`; the **Tags** list counts them
-  over every note and filters `KMail::NoteListModel` by tag.
+  over every note and filters `KMail::NoteListModel` by tag. Links between
+  notes (#329) come from `KMail::NoteLinks`, covered by `notelinkstest`; the
+  preview turns them into `note:` links, and **Linked from** lists backlinks.
 - **Verify:** In a Plasma session, choose **Notes**, add a note, type, and
   confirm the file appears in the documents folder's Notes with the text. Edit
   a note in another editor while the app runs and confirm the change appears;
@@ -256,7 +258,10 @@ authoritative for fork issue status.
   confirm **Tags** lists `idea (1)` and `project (1)` > `opus (1)`, choosing
   `project` lists the second note, **New Note** then adds `#project` to the
   new note, removing a tag while typing keeps the note open, and choosing a
-  folder lists its notes again.
+  folder lists its notes again. Write `[[Plan]]` in a note, switch to
+  Preview, and click it: with a note Plan in another folder, it opens there;
+  without one, the app offers to create it. Confirm Plan's **Linked from**
+  lists the first note and opens it.
 
 ### Verify the Accounts window
 

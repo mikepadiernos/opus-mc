@@ -1368,7 +1368,9 @@ are planning estimates, not commitments:
          searches, and deletes notes in the folder, with source, preview, and
          split modes ([#314]).
      - [ ] CommonMark with Obsidian-style `[[wiki links]]`, `[[note#heading]]`,
-           and `![[embeds]]`.
+           and `![[embeds]]`. Links open their note and embedded images show
+           in the preview ([#329]); jumping to the heading and embedding a
+           note's text remain.
      - [ ] Images and attachments as vault files, following the remote-content
            setting.
   4. [ ] **Save as Note from a message** (P2, S): carried from Plasma
@@ -1389,7 +1391,9 @@ are planning estimates, not commitments:
   6. [ ] **Backlinks and relationship view** (P2, M; [#30]): a backlinks panel
          with incoming and outgoing links and unresolved links that can create
          notes, link updates on rename, and an optional graph matching
-         opus-fm's.
+         opus-fm's. **Linked from** lists incoming links, and an unresolved
+         link offers to create its note ([#329]); outgoing links, updates on
+         rename, and the graph remain.
   7. [ ] **Storage and sync state** (P2, M; [#32]): identify local or synced
          storage, surface sync and conflict state, and recover without losing
          edits.
@@ -2265,6 +2269,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#307]: https://github.com/mikepadiernos/opus-mc/issues/307
 [#309]: https://github.com/mikepadiernos/opus-mc/issues/309
 [#327]: https://github.com/mikepadiernos/opus-mc/issues/327
+[#329]: https://github.com/mikepadiernos/opus-mc/issues/329
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268
