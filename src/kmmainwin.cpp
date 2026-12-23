@@ -155,7 +155,12 @@ KMMainWin::KMMainWin(QWidget *)
 #endif
 #if OPUS_MC_WITH_CONTACTS_WORKSPACE
     mWorkspaceStack->setWorkspaceFactory(KMail::MainToolBarActions::Feature::Contacts, [](QWidget *parent) {
-        return new KMail::ContactsWorkspace(parent);
+        auto contacts = new KMail::ContactsWorkspace(parent);
+        // Write Email… opens the composer; the message waits in the outbox while offline (#345).
+        QObject::connect(contacts, &KMail::ContactsWorkspace::composeRequested, contacts, [](const QStringList &recipients) {
+            KMKernel::self()->openComposer(recipients.join(u", "_s), QString(), QString(), QString(), QString(), false);
+        });
+        return contacts;
     });
 #endif
 #if OPUS_MC_WITH_TASKS

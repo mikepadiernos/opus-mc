@@ -372,7 +372,12 @@ left, a searchable list of contacts and groups, and the selected entry on the
 right. **Mail** returns to your mail as you left it. **New Contact…** and **New
 Group…** add an entry to the chosen address book, and **Edit…** (or a
 double-click) and **Delete…** change the chosen one; changes are saved on this
-computer at once and sent when the account is online again. **Address Book** in
+computer at once and sent when the account is online again. **Write Email…**
+opens a message to the chosen contact, or to everyone in the chosen group, and
+right-clicking a contact also copies its email address or phone number.
+**More > Import vCard…** adds the contacts of a `.vcf` file to the chosen
+address book, and **Export vCard…** saves the listed contacts to one.
+**Address Book** in
 the menus still opens the separate address book application. While Contacts
 is shown, mail keyboard shortcuts do nothing, so they cannot act on mail you
 cannot see. **Sync** checks mail in
