@@ -203,8 +203,28 @@ add_test(NAME statusfilteractionstest COMMAND statusfilteractionstest)
 ecm_mark_as_test(statusfilteractionstest)
 
 add_executable(
+    messagelisttoolbareditortest
+    messagelisttoolbareditortest.cpp
+    ../widgets/messagelisttoolbareditor.cpp
+    ../widgets/messagelisttoolbareditor.h
+    ../widgets/messagelisttoolbarlayout.cpp
+    ../widgets/messagelisttoolbarlayout.h
+)
+target_link_libraries(
+    messagelisttoolbareditortest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+)
+add_test(NAME messagelisttoolbareditortest COMMAND messagelisttoolbareditortest)
+ecm_mark_as_test(messagelisttoolbareditortest)
+
+add_executable(
     statusfilterstoolbartest
     statusfilterstoolbartest.cpp
+    ../widgets/messagelisttoolbareditor.cpp
+    ../widgets/messagelisttoolbareditor.h
     ../widgets/messagelisttoolbarlayout.cpp
     ../widgets/messagelisttoolbarlayout.h
     ../widgets/statusfilterstoolbar.cpp
