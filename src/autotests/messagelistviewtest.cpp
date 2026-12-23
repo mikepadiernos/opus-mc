@@ -1,0 +1,242 @@
+/*
+    SPDX-FileCopyrightText: 2026 Mike Padiernos <mike@padiernos.me>
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#include "../widgets/classicmessagelist.h"
+
+#include <Akonadi/MessageStatus>
+#include <KMime/Message>
+#include <MessageList/Pane>
+
+#include <QApplication>
+#include <QItemSelectionModel>
+#include <QSignalSpy>
+#include <QStandardItemModel>
+#include <QStandardPaths>
+#include <QTest>
+
+#include <functional>
+#include <memory>
+
+using namespace Qt::Literals::StringLiterals;
+using KMail::MessageListView;
+
+namespace
+{
+/** One message list implementation on an empty folder model, as the contract tests use it. */
+struct Fixture {
+    QStandardItemModel folders;
+    QItemSelectionModel folderSelection{&folders};
+    std::unique_ptr<QWidget> widget;
+    std::unique_ptr<MessageListView> list;
+};
+
+using Factory = std::function<void(Fixture &)>;
+
+void classic(Fixture &fixture)
+{
+    auto pane = new MessageList::Pane(false, &fixture.folders, &fixture.folderSelection);
+    fixture.widget.reset(pane);
+    fixture.list = std::make_unique<KMail::ClassicMessageList>(pane);
+}
+}
+
+Q_DECLARE_METATYPE(Factory)
+
+/**
+ * The contract every message list implementation meets (#401). Each test runs
+ * once per implementation; the Opus MC list joins as a second row.
+ */
+class MessageListViewTest : public QObject
+{
+    Q_OBJECT
+
+private:
+    static void implementations()
+    {
+        QTest::addColumn<Factory>("factory");
+        QTest::newRow("classic") << Factory(classic);
+    }
+
+private Q_SLOTS:
+    void initTestCase()
+    {
+        QStandardPaths::setTestModeEnabled(true);
+    }
+
+    void showsAWidget_data()
+    {
+        implementations();
+    }
+    void showsAWidget()
+    {
+        QFETCH(Factory, factory);
+        Fixture fixture;
+        factory(fixture);
+        QCOMPARE(fixture.list->widget(), fixture.widget.get());
+    }
+
+    void emptyListHasNothingSelected_data()
+    {
+        implementations();
+    }
+    void emptyListHasNothingSelected()
+    {
+        QFETCH(Factory, factory);
+        Fixture fixture;
+        factory(fixture);
+        MessageListView &list = *fixture.list;
+
+        QVERIFY(!list.currentFolder().isValid());
+        QVERIFY(!list.currentItem().isValid());
+        QVERIFY(!list.currentMessage());
+        QVERIFY(list.selectedItems().isEmpty());
+        QVERIFY(list.currentThreadItems().isEmpty());
+        const auto stats = list.selectionStats();
+        QVERIFY(!stats || (stats->selected.isEmpty() && stats->selectedVisible.isEmpty()));
+        QVERIFY(!list.searchHasFocus());
+    }
+
+    void emptyListHasNoMessageSets_data()
+    {
+        implementations();
+    }
+    void emptyListHasNoMessageSets()
+    {
+        QFETCH(Factory, factory);
+        Fixture fixture;
+        factory(fixture);
+        MessageListView &list = *fixture.list;
+
+        QCOMPARE(list.selectionAsMessageSet(), MessageListView::noMessageSet);
+        QCOMPARE(list.currentThreadAsMessageSet(), MessageListView::noMessageSet);
+        QVERIFY(list.itemsOf(MessageListView::noMessageSet).isEmpty());
+        // Marking or deleting no set is allowed and does nothing.
+        list.markAboutToBeRemoved(MessageListView::noMessageSet, true);
+        list.deleteMessageSet(MessageListView::noMessageSet);
+    }
+
+    void emptyListHasNowhereToGo_data()
+    {
+        implementations();
+    }
+    void emptyListHasNowhereToGo()
+    {
+        QFETCH(Factory, factory);
+        Fixture fixture;
+        factory(fixture);
+        MessageListView &list = *fixture.list;
+        using Messages = MessageListView::Messages;
+        using Existing = MessageListView::ExistingSelection;
+
+        for (const Messages messages : {Messages::Any, Messages::UnreadOnly}) {
+            QVERIFY(!list.selectNext(messages, Existing::Clear, true, false));
+            QVERIFY(!list.selectPrevious(messages, Existing::GrowOrShrink, true, true));
+            QVERIFY(!list.focusNext(messages, false, false));
+            QVERIFY(!list.focusPrevious(messages, false, true));
+            QVERIFY(!list.selectFirst(messages, true));
+            QVERIFY(!list.selectLast(messages, true));
+        }
+        // These have nothing to act on and must not fail.
+        list.selectFocused(true);
+        list.selectAll();
+        list.setCurrentThreadExpanded(true);
+        list.setAllThreadsExpanded(false);
+        list.focusView();
+        list.saveCurrentSelection();
+        list.reloadGlobalConfiguration();
+        QVERIFY(list.selectedItems().isEmpty());
+    }
+};
+
+/**
+ * The Classic list passes the inherited list's signals on unchanged, and
+ * survives the list being destroyed first.
+ */
+class ClassicMessageListTest : public QObject
+{
+    Q_OBJECT
+
+private Q_SLOTS:
+    void initTestCase()
+    {
+        QStandardPaths::setTestModeEnabled(true);
+        qRegisterMetaType<Akonadi::MessageStatus>();
+    }
+
+    void passesSignalsOn()
+    {
+        Fixture fixture;
+        classic(fixture);
+        auto pane = static_cast<KMail::ClassicMessageList *>(fixture.list.get())->pane();
+        MessageListView &list = *fixture.list;
+        Akonadi::Item item(42);
+
+        QSignalSpy selected(&list, &MessageListView::messageSelected);
+        QSignalSpy activated(&list, &MessageListView::messageActivated);
+        QSignalSpy selection(&list, &MessageListView::selectionChanged);
+        QSignalSpy expanded(&list, &MessageListView::messageExpanded);
+        QSignalSpy collapsed(&list, &MessageListView::messageCollapsed);
+        QSignalSpy status(&list, &MessageListView::messageStatusChangeRequest);
+        QSignalSpy statusMessage(&list, &MessageListView::statusMessage);
+        QSignalSpy folder(&list, &MessageListView::currentFolderChanged);
+        QSignalSpy focusLeft(&list, &MessageListView::focusLeft);
+
+        Q_EMIT pane->messageSelected(item);
+        Q_EMIT pane->messageActivated(item);
+        Q_EMIT pane->selectionChanged();
+        Q_EMIT pane->messageExpanded(item);
+        Q_EMIT pane->messageCollapsed(item);
+        Q_EMIT pane->messageStatusChangeRequest(item, Akonadi::MessageStatus::statusRead(), Akonadi::MessageStatus::statusUnread());
+        Q_EMIT pane->statusMessage(u"Loading"_s);
+        Q_EMIT pane->currentTabChanged();
+        Q_EMIT pane->forceLostFocus();
+
+        QCOMPARE(selected.count(), 1);
+        QCOMPARE(selected.first().first().value<Akonadi::Item>().id(), 42);
+        QCOMPARE(activated.count(), 1);
+        QCOMPARE(selection.count(), 1);
+        QCOMPARE(expanded.count(), 1);
+        QCOMPARE(collapsed.count(), 1);
+        QCOMPARE(status.count(), 1);
+        QVERIFY(status.first().at(1).value<Akonadi::MessageStatus>().isRead());
+        QCOMPARE(statusMessage.first().first().toString(), u"Loading"_s);
+        QCOMPARE(folder.count(), 1);
+        QCOMPARE(focusLeft.count(), 1);
+    }
+
+    void outlivesItsPane()
+    {
+        Fixture fixture;
+        classic(fixture);
+        fixture.widget.reset();
+        MessageListView &list = *fixture.list;
+
+        QVERIFY(!list.widget());
+        QVERIFY(!list.itemSelectionModel());
+        QVERIFY(!list.currentItem().isValid());
+        QCOMPARE(list.selectionAsMessageSet(), MessageListView::noMessageSet);
+        QVERIFY(!list.selectNext(MessageListView::Messages::Any, MessageListView::ExistingSelection::Clear, true, true));
+        QVERIFY(!list.isThreaded());
+        list.setCurrentFolder(Akonadi::Collection(), QModelIndex(), MessageListView::PreSelection::LastSelected);
+        list.focusSearch(u"text"_s);
+    }
+};
+
+int main(int argc, char *argv[])
+{
+    QApplication app(argc, argv);
+    int status = 0;
+    {
+        MessageListViewTest contract;
+        status |= QTest::qExec(&contract, argc, argv);
+    }
+    {
+        ClassicMessageListTest classicTest;
+        status |= QTest::qExec(&classicTest, argc, argv);
+    }
+    return status;
+}
+
+#include "messagelistviewtest.moc"
