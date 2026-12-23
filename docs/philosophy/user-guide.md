@@ -300,6 +300,18 @@ easier to read; **None**, the default, follows the theme. With high contrast
 turned on in System Settings, the color shows as a stripe at the header's edge.
 See the [folder accordion implementation](../../src/widgets/folderaccordion.cpp).
 
+### Going to folders
+
+**Go > Go to Folder…** (**J**) searches all folders and opens one. Below it,
+**Inbox**, **Drafts**, **Sent**, **Archive**, **Junk**, and **Trash** open that
+folder of the current folder's account. The folders come from the account's
+settings: the identity's drafts and sent-mail folders, the account's trash, its
+archive settings, and folders the server marks, never from folder names alone.
+An entry the account has no folder for is disabled, and its tooltip says where
+to set it up. **Go > Next Unread Folder** and **Previous Unread Folder** wrap
+around the folder list. Each of these moves the focus to the message list. Give
+any of them a shortcut in **Settings > Configure Keyboard Shortcuts…**.
+
 ### Showing and hiding main window areas
 
 The **View** menu shows or hides the **Menubar**, the **Main Toolbar** (the

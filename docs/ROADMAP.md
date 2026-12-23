@@ -546,8 +546,13 @@ are planning estimates, not commitments:
      - [ ] Give the view toggle a shortcut listed in the shortcut reference.
   7. [ ] **Folder commands** (P2, S;
          [folder roles](philosophy/design.md#folder-roles-and-navigation-proposed)):
-     - [ ] **Go to Folder** over the inherited Jump to Folder, with role entries
-           for the active account.
+     - [x] **Go to Folder** over the inherited Jump to Folder, with role entries
+           for the active account ([#268]): **Go > Go to Folder…** (**J**) and
+           **Inbox**, **Drafts**, **Sent**, **Archive**, **Junk**, and
+           **Trash** for the current folder's account, taken from its
+           identity, trash, and archive settings and the server's special
+           folders, not from names. Missing roles are disabled with a reason,
+           and each entry focuses the message list.
      - [x] **Next Unread Folder** that wraps around and focuses the list. The
            inherited command already wraps (mailcommon's
            `selectNextUnreadFolder`); Next and Previous Unread Folder now also
@@ -2194,6 +2199,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#263]: https://github.com/mikepadiernos/opus-mc/issues/263
 [#265]: https://github.com/mikepadiernos/opus-mc/issues/265
 [#271]: https://github.com/mikepadiernos/opus-mc/issues/271
+[#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47
