@@ -5,6 +5,7 @@
 
 #include "calendarworkspace.h"
 #include "agendamodel.h"
+#include "widgets/columnnavigator.h"
 
 #include <Akonadi/CalendarUtils>
 #include <Akonadi/ETMCalendar>
@@ -110,6 +111,17 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     auto layout = new QVBoxLayout(this);
     layout->setContentsMargins({});
     layout->addWidget(splitter);
+
+    // Calendars > agenda > details, for Left and Right (roadmap M00 item 7).
+    auto navigator = new ColumnNavigator(this);
+    navigator->setColumns({
+        {mCalendarView, {}},
+        {mAgendaStack,
+         [this]() {
+             mAgendaStack->currentWidget()->setFocus(Qt::OtherFocusReason);
+         }},
+        {mDetails, {}},
+    });
 
     // Calendars arrive as the local copy loads; until then the agenda may be empty.
     connect(mCalendar.data(), &Akonadi::ETMCalendar::collectionsAdded, this, &CalendarWorkspace::updateEmptyState);
