@@ -1665,11 +1665,16 @@ are planning estimates, not commitments:
            position.
   6. [ ] **Region focus and shortcuts** (P2, S;
          [region focus](philosophy/design.md#region-focus-and-shortcuts-proposed)):
-     - [ ] F6 and Shift+F6 in screen order, mirrored for right-to-left layouts.
-     - [ ] Escape from the preview or a panel returns to the list.
+     - [x] F6 and Shift+F6 in screen order, mirrored for right-to-left layouts
+           ([#367]): the shared column navigation cycles the columns of Mail
+           and every area, wrapping around, in their reading order.
+     - [x] Escape from the preview or a panel returns to the list ([#367]):
+           in a column after the list, outside text fields; in the folder
+           list and message list, Escape still aborts the current operation.
      - [ ] Find goes to the search field, or the reader's find bar from the
            preview.
-     - [ ] A searchable Keyboard Shortcuts window.
+     - [x] A searchable Keyboard Shortcuts window: inherited, **Settings >
+           Configure Keyboard Shortcuts…** has a search field ([#367]).
      - [ ] Remember folder expansion per account.
   7. [ ] **Accordion appearance and account colors** (P2, M;
          [accordion appearance](philosophy/design.md#accordion-appearance-and-account-colors-proposed)):
@@ -2331,6 +2336,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#347]: https://github.com/mikepadiernos/opus-mc/issues/347
 [#351]: https://github.com/mikepadiernos/opus-mc/issues/351
 [#357]: https://github.com/mikepadiernos/opus-mc/issues/357
+[#367]: https://github.com/mikepadiernos/opus-mc/issues/367
 [#359]: https://github.com/mikepadiernos/opus-mc/issues/359
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314

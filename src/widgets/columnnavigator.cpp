@@ -157,6 +157,23 @@ void ColumnNavigator::forward(QWidget *target, int key)
     mForwarding = false;
 }
 
+void ColumnNavigator::setListColumn(int column)
+{
+    mListColumn = column;
+}
+
+bool ColumnNavigator::cycleColumn(int from, int step)
+{
+    const int count = int(mColumns.size());
+    for (int offset = 1; offset < count; ++offset) {
+        const int index = ((from + step * offset) % count + count) % count;
+        if (focusColumn(index, step) && columnOf(QApplication::focusWidget()) == index) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool ColumnNavigator::eventFilter(QObject *watched, QEvent *event)
 {
     if (mForwarding || (event->type() != QEvent::KeyPress && event->type() != QEvent::ShortcutOverride) || mColumns.isEmpty()) {
@@ -167,6 +184,33 @@ bool ColumnNavigator::eventFilter(QObject *watched, QEvent *event)
         return false;
     }
     auto keyEvent = static_cast<QKeyEvent *>(event);
+    // Escape in the preview or another column after the list returns to the list; text keeps it.
+    if (keyEvent->key() == Qt::Key_Escape && (keyEvent->modifiers() & ~Qt::KeypadModifier) == Qt::NoModifier) {
+        const int column = columnOf(target);
+        if (mListColumn < 0 || column <= mListColumn || isTextEntry(target)) {
+            return false;
+        }
+        if (event->type() == QEvent::ShortcutOverride) {
+            event->accept();
+            return true;
+        }
+        focusColumn(mListColumn, -1);
+        return true;
+    }
+    // F6 and Shift+F6 cycle the regions from anywhere inside them; they type nothing.
+    if (keyEvent->key() == Qt::Key_F6) {
+        const Qt::KeyboardModifiers modifiers = keyEvent->modifiers() & ~Qt::KeypadModifier;
+        const int column = columnOf(target);
+        if (column < 0 || (modifiers != Qt::NoModifier && modifiers != Qt::ShiftModifier)) {
+            return false;
+        }
+        if (event->type() == QEvent::ShortcutOverride) {
+            event->accept();
+            return true;
+        }
+        cycleColumn(column, modifiers == Qt::ShiftModifier ? -1 : 1);
+        return true;
+    }
     const Move move = moveFor(keyEvent->key(), keyEvent->modifiers(), sLetterKeys);
     if (move == Move::None) {
         return false;
