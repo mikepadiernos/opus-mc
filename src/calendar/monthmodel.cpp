@@ -54,8 +54,14 @@ QDate MonthModel::gridStart(QDate day, Qt::DayOfWeek firstDayOfWeek)
     return first.addDays(-back);
 }
 
+QDate MonthModel::weekStart(QDate day, Qt::DayOfWeek firstDayOfWeek)
+{
+    return day.addDays(-((day.dayOfWeek() - firstDayOfWeek + 7) % 7));
+}
+
 void MonthModel::setMonth(QDate day)
 {
+    mDay = day;
     mMonth = QDate(day.year(), day.month(), 1);
     rebuild();
 }
@@ -63,6 +69,35 @@ void MonthModel::setMonth(QDate day)
 QDate MonthModel::month() const
 {
     return mMonth;
+}
+
+void MonthModel::setSpan(Span span)
+{
+    if (mSpan == span) {
+        return;
+    }
+    mSpan = span;
+    rebuild();
+}
+
+MonthModel::Span MonthModel::span() const
+{
+    return mSpan;
+}
+
+int MonthModel::weekCount() const
+{
+    return mSpan == Span::Week ? 1 : weeks;
+}
+
+QDate MonthModel::firstDay() const
+{
+    return mStart;
+}
+
+QDate MonthModel::lastDay() const
+{
+    return mStart.addDays(weekCount() * 7 - 1);
 }
 
 void MonthModel::setToday(QDate today)
@@ -75,10 +110,10 @@ void MonthModel::rebuild()
 {
     mRebuildTimer.stop();
     beginResetModel();
-    mStart = gridStart(mMonth, QLocale().firstDayOfWeek());
+    mStart = mSpan == Span::Week ? weekStart(mDay, QLocale().firstDayOfWeek()) : gridStart(mMonth, QLocale().firstDayOfWeek());
     mEntries.clear();
     if (mCalendar) {
-        const QDate last = mStart.addDays(weeks * 7 - 1);
+        const QDate last = lastDay();
         const QTimeZone zone = QTimeZone::systemTimeZone();
         // Starts a month earlier so that long events which began before the grid are found too.
         KCalendarCore::OccurrenceIterator it(*mCalendar, QDateTime(mStart.addDays(-31), QTime(0, 0), zone), QDateTime(last.addDays(1), QTime(0, 0), zone));
@@ -136,7 +171,7 @@ QDate MonthModel::dateAt(const QModelIndex &index) const
 QModelIndex MonthModel::indexOf(QDate date) const
 {
     const qint64 offset = mStart.daysTo(date);
-    if (offset < 0 || offset >= weeks * 7) {
+    if (offset < 0 || offset >= weekCount() * 7) {
         return {};
     }
     return index(int(offset / 7), int(offset % 7));
@@ -164,7 +199,7 @@ QList<MonthModel::Occurrence> MonthModel::occurrencesOn(QDate date) const
 
 int MonthModel::rowCount(const QModelIndex &parent) const
 {
-    return parent.isValid() ? 0 : weeks;
+    return parent.isValid() ? 0 : weekCount();
 }
 
 int MonthModel::columnCount(const QModelIndex &parent) const
@@ -193,7 +228,8 @@ QVariant MonthModel::data(const QModelIndex &index, int role) const
     case DateRole:
         return date;
     case InMonthRole:
-        return date.month() == mMonth.month() && date.year() == mMonth.year();
+        // A week shows every day as its own.
+        return mSpan == Span::Week || (date.month() == mMonth.month() && date.year() == mMonth.year());
     case IsTodayRole:
         return date == mToday;
     case EventLinesRole: {
