@@ -113,6 +113,7 @@ private: // data
     QButtonGroup *mFavoriteFoldersViewGroup = nullptr;
     QCheckBox *mFolderQuickSearchCB = nullptr;
     QCheckBox *mHideHtmlTabCB = nullptr;
+    QCheckBox *mShowLinesCB = nullptr;
     KMail::SidebarSettingsWidget *mSidebarSettings = nullptr;
     KMail::SidebarSettingsWidget *mSettingsPageListSettings = nullptr;
     KMail::AreaVisibilitySettingsWidget *mAreaVisibility = nullptr;
