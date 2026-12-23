@@ -30,10 +30,17 @@ struct FeedStatus {
     bool operator==(const FeedStatus &) const = default;
 };
 
+/** How a feed lists its articles; the default follows the News View menu. */
+enum class FeedOrder {
+    Default,
+    NewestFirst,
+    OldestFirst,
+};
+
 /** One subscribed feed. */
 /**
  * Per-feed choices (roadmap M04 item 5). They apply to the next updates; articles
- * already stored keep their state.
+ * already stored keep their state. The order applies at once.
  */
 struct FeedSettings {
     /** Whether the feed is downloaded; a paused feed keeps its articles. */
@@ -44,6 +51,7 @@ struct FeedSettings {
     int markReadAfterDays = 0;
     /** Words that mark a new article read and filtered when its title, text, or address contains one, ignoring case. */
     QStringList filters;
+    FeedOrder order = FeedOrder::Default;
 
     bool operator==(const FeedSettings &) const = default;
 
