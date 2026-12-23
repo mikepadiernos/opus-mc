@@ -5,9 +5,14 @@
 
 #pragma once
 
+#include <Akonadi/Collection>
+#include <Akonadi/Item>
+
 #include <QWidget>
 
+class KMessageWidget;
 class QLineEdit;
+class QPushButton;
 class QModelIndex;
 class QStackedWidget;
 class QTreeView;
@@ -29,9 +34,11 @@ namespace KMail
  *
  * It lists the address books in the active profile's Akonadi store, the
  * contacts and contact groups of the selected address book with a search
- * field, and the selected entry in a read-only viewer. It reads the same data
- * as the separate address book application that the Address Book action
- * opens, and it never changes a contact.
+ * field, and the selected entry in a viewer. New Contact, New Group, Edit, and
+ * Delete use KDE's contact editors and save through Akonadi, so changes apply
+ * offline and are sent when the account is online again (#312). It reads the
+ * same data as the separate address book application that the Address Book
+ * action opens.
  */
 class ContactsWorkspace final : public QWidget
 {
@@ -46,6 +53,15 @@ public:
 
 private:
     void showEntry(const QModelIndex &index);
+    /** The address book new entries go to: the chosen one when it takes them, else the first that does. */
+    [[nodiscard]] Akonadi::Collection targetAddressBook() const;
+    [[nodiscard]] Akonadi::Item currentEntry() const;
+    void updateActions();
+    void newContact();
+    void newGroup();
+    void editEntry();
+    void deleteEntry();
+    void showError(const QString &message);
 
     Akonadi::Monitor *const mMonitor;
     Akonadi::EntityTreeView *const mAddressBookView;
@@ -55,5 +71,10 @@ private:
     Akonadi::ContactViewer *const mContactViewer;
     Akonadi::ContactGroupViewer *const mGroupViewer;
     Akonadi::ContactsFilterProxyModel *mFilterModel = nullptr;
+    QPushButton *mNewContactButton = nullptr;
+    QPushButton *mNewGroupButton = nullptr;
+    QPushButton *mEditButton = nullptr;
+    QPushButton *mDeleteButton = nullptr;
+    KMessageWidget *mMessage = nullptr;
 };
 } // namespace KMail
