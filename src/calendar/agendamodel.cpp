@@ -111,7 +111,21 @@ void AgendaModel::setDays(int days)
     rebuild();
 }
 
-AgendaModel::Group AgendaModel::groupOf(QDate date, QDate today)
+void AgendaModel::setFirstDayOfWeek(Qt::DayOfWeek day)
+{
+    if (mFirstDayOfWeek == day) {
+        return;
+    }
+    mFirstDayOfWeek = day;
+    rebuild();
+}
+
+Qt::DayOfWeek AgendaModel::firstDayOfWeek() const
+{
+    return mFirstDayOfWeek;
+}
+
+AgendaModel::Group AgendaModel::groupOf(QDate date, QDate today, Qt::DayOfWeek firstDayOfWeek)
 {
     if (date <= today) {
         return Today;
@@ -119,8 +133,8 @@ AgendaModel::Group AgendaModel::groupOf(QDate date, QDate today)
     if (date == today.addDays(1)) {
         return Tomorrow;
     }
-    // The week ends the day before the locale's first day of the week.
-    const int firstDay = QLocale().firstDayOfWeek();
+    // The week ends the day before its first day.
+    const int firstDay = firstDayOfWeek;
     int daysToWeekEnd = (firstDay - today.dayOfWeek() + 7) % 7;
     if (daysToWeekEnd == 0) {
         daysToWeekEnd = 7;
@@ -207,7 +221,7 @@ void AgendaModel::rebuild()
     QStandardItem *groupItem = nullptr;
     int currentGroup = -1;
     for (const Occurrence &occurrence : std::as_const(occurrences)) {
-        const Group group = groupOf(occurrence.day, mToday);
+        const Group group = groupOf(occurrence.day, mToday, mFirstDayOfWeek);
         if (group != currentGroup) {
             currentGroup = group;
             groupItem = new QStandardItem(groupName(group));
