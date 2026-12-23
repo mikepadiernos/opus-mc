@@ -694,8 +694,10 @@ are planning estimates, not commitments:
           [message list](philosophy/design.md#message-list-opus-mc-and-classic-proposed)):
           two interchangeable message lists, one shown at a time. The Opus MC
           list is the default, built on messagelib's public
-          `MessageList::MessageModel`; the inherited list is **Classic**. Items
-          16 and 17 are drawn by the Opus MC list.
+          `MessageList::MessageModel`; the inherited list is **Classic**. The
+          first area to follow the
+          [Opus MC and Classic versions](philosophy/design.md#opus-mc-and-classic-versions)
+          model ([#402]). Items 16 and 17 are drawn by the Opus MC list.
       - [ ] Move the main window's message-list calls behind one interface, with
             the Classic list as its first implementation and no visible change.
       - [ ] The Opus MC list: threading, sorting, date groups, selection,
@@ -2317,6 +2319,14 @@ Decided:
 - **Classic naming:** KMail-like presentations are named Classic in the
   interface, never "KMail", and stay available and reversible. See
   [Classic naming](philosophy/design.md#classic-naming).
+- **Opus MC and Classic versions:** where Opus MC offers its own version of a
+  KMail view or function, the Opus MC version is the default and the original
+  stays as the Classic version ([#402]). Both implement one interface over the
+  same data, switching keeps the user's context, the original moves behind the
+  interface first, and the Opus MC version is the default in a release only
+  after it matches the Classic version's commands, performance, and
+  accessibility. The message list ([#401]) is the first. See
+  [Opus MC and Classic versions](philosophy/design.md#opus-mc-and-classic-versions).
 - **Accordion style:** Cards is the default and Flat follows the shared design
   system. Making Cards the suite default is a change to the shared design
   system, not to this project.
@@ -2501,3 +2511,4 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#374]: https://github.com/mikepadiernos/opus-mc/issues/374
 [#376]: https://github.com/mikepadiernos/opus-mc/issues/376
 [#401]: https://github.com/mikepadiernos/opus-mc/issues/401
+[#402]: https://github.com/mikepadiernos/opus-mc/issues/402
