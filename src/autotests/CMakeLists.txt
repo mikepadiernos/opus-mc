@@ -671,6 +671,22 @@ target_link_libraries(
     KF6::XmlGui
 )
 
+if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
+    add_executable(
+        contacthandoffstest
+        contacthandoffstest.cpp
+        ../contacts/contacthandoffs.cpp
+        ../contacts/contacthandoffs.h
+    )
+    target_link_libraries(
+        contacthandoffstest
+        Qt::Test
+        KF6::Contacts
+    )
+    add_test(NAME contacthandoffstest COMMAND contacthandoffstest)
+    ecm_mark_as_test(contacthandoffstest)
+endif()
+
 if(OPUS_MC_WITH_CALENDAR)
     add_executable(
         agendamodeltest
