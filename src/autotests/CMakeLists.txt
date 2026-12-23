@@ -642,6 +642,24 @@ target_link_libraries(
     KF6::XmlGui
 )
 
+if(OPUS_MC_WITH_CALENDAR)
+    add_executable(
+        agendamodeltest
+        agendamodeltest.cpp
+        ../calendar/agendamodel.cpp
+        ../calendar/agendamodel.h
+    )
+    target_link_libraries(
+        agendamodeltest
+        Qt::Test
+        Qt::Gui
+        KF6::I18n
+        KF6::CalendarCore
+    )
+    add_test(NAME agendamodeltest COMMAND agendamodeltest)
+    ecm_mark_as_test(agendamodeltest)
+endif()
+
 if(OPUS_MC_WITH_NEWS)
     foreach(_test newsarticlebrowsertest newsarticlefiltermodeltest newssubscribedialogtest)
         add_executable(
