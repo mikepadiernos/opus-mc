@@ -526,7 +526,8 @@ are planning estimates, not commitments:
      - [x] Offer Retry, Sign In, and Review Rule actions ([#291]).
      - [x] Keep unresolved failures across view changes; distinguish
            cancellation from rollback ([#291]): failures stay until dismissed,
-           and Canceled says work already done is kept.
+           also across restarts ([#325]), and Canceled says work already done
+           is kept.
      - [ ] Provide the entry points used by the M07 status bar and Application
            menu.
   5. [ ] **Durable send and outbox recovery** (P1, L; [#15], [#87],
@@ -2261,6 +2262,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#305]: https://github.com/mikepadiernos/opus-mc/issues/305
 [#307]: https://github.com/mikepadiernos/opus-mc/issues/307
 [#309]: https://github.com/mikepadiernos/opus-mc/issues/309
+[#325]: https://github.com/mikepadiernos/opus-mc/issues/325
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268
