@@ -197,8 +197,11 @@ authoritative for fork issue status.
   `agendamodeltest` covers grouping, recurrences, all-day and ongoing events,
   the range, and changes. `KMail::EventEditDialog` creates and edits events,
   saved with Akonadi's `IncidenceChanger` (#309); `eventeditdialogtest` covers
-  it.
-- **Remaining work:** Day, week, and month grids; the M00 accordion for
+  it. `KMail::MonthModel` lays out six weeks for the month view (#318), drawn
+  by `KMail::MonthDelegate`; the chosen view is kept in
+  `[CalendarWorkspace] View`. `monthmodeltest` covers the grid, the first day
+  of the week, recurrences, events across days, and changes.
+- **Remaining work:** Day and week grids; the M00 accordion for
   sources; single occurrences of repeating events, invitations, and reminders.
 - **Verify:** In a Plasma session with a local calendar and a DAV account,
   choose **Calendar** and confirm both calendars are listed and checked,
@@ -206,7 +209,11 @@ authoritative for fork issue status.
   appears once per day, and the details show the calendar's name. Add, edit,
   and delete an event in the DAV calendar and confirm each change reaches the
   server. Go offline, add an event, restart, reconnect, and confirm it is
-  sent; confirm the agenda still shows everything offline.
+  sent; confirm the agenda still shows everything offline. Choose **Month**,
+  confirm the grid starts on your first day of the week, a daily event shows
+  on each day, a day with many events shows "+N more", and choosing a day
+  lists its events beside the grid. Press Enter on a day and confirm the new
+  event starts there at 09:00. Restart and confirm **Month** is still chosen.
 
 ### Verify the Tasks workspace
 
