@@ -163,6 +163,40 @@ authoritative for fork issue status.
   confirm the folder menu offers **Empty Junk**, asks first, and deletes the
   messages rather than moving them to Trash.
 
+### Verify the status filters
+
+- **Tracking:** [#237](https://github.com/mikepadiernos/opus-mc/issues/237).
+- **Current implementation:** `KMail::StatusFilterActions` makes Unread
+  through Ham checkable actions that click messagelib's own status buttons in
+  the current tab's quick-search row, found by object name and status id, and
+  follow them both ways; the row's buttons are hidden and stay hidden when
+  messagelib shows the row again. `KMail::StatusFiltersToolBar` shows them
+  from `KMail::MessageListToolBarLayout`, saved in `[StatusFiltersToolBar]`.
+  `statusfilteractionstest` runs against messagelib's real search row, so a
+  rename there fails CI; it and `statusfilterstoolbartest` pass with
+  messagelib 24.12 and 26.12. `KMail::MessageListToolBarEditor` edits its
+  buttons; `messagelisttoolbareditortest` covers adding, removing, moving, and
+  Restore Default. `KMail::SearchFieldActions` makes Lock search and the saved
+  filters actions that drive the field's own buttons, which are taken out of
+  the field; `searchfieldactionstest` runs against the real search row with
+  messagelib 24.12 and 26.12.
+- **Remaining work:** The Search toolbar and moving the search field; other
+  columns; filter tabs.
+- **Verify:** In a Plasma session, confirm the quick-search row shows only the
+  search field and its buttons, and **View > Status Filters > Unread** filters
+  the list. Turn on **Show Status Filters Toolbar**, filter with its buttons,
+  open a second tab and confirm its filters are its own, and clear the search
+  to see the toolbar's buttons turn off. Move the toolbar below the list, show
+  labels, set 22 px, restart, and confirm each is kept and the filters stayed
+  as they were. Toggle **Settings > Show Quick Search** off and on and confirm
+  the row's own buttons stay hidden. Open **Configure Toolbar…**, add **Check
+  Mail** and a spacer, move Unread to the end, accept, restart, and confirm the
+  toolbar kept them; with the toolbar hidden, open the editor from **View >
+  Status Filters**. Confirm the search field shows no lock or saved-filters
+  button, that **View > Status Filters > Lock Search** keeps a search when
+  changing folders and follows Alt+Shift+Q in the field, and that **Saved
+  Filters** saves the current search and applies it again.
+
 ### Verify column navigation
 
 - **Tracking:** [#294](https://github.com/mikepadiernos/opus-mc/issues/294),
@@ -345,6 +379,37 @@ authoritative for fork issue status.
   exists. Rename `project` to `work` from the Tags list and confirm the
   preview lists both notes, the files change on disk, and `project/opus`
   became `work/opus`.
+
+### Verify the Nextcloud sign-in
+
+- **Tracking:** [#374](https://github.com/mikepadiernos/opus-mc/issues/374).
+- **Current implementation:** `KMail::NextcloudSignIn::LoginFlow` starts Login
+  Flow v2, reports the page to open, and polls every two seconds for up to 20
+  minutes; `checkServer` reads the capabilities (version, DAV, Notes, Deck) and
+  probes the News API. `nextcloudsignintest` covers the flow, the check, and
+  refusals against an in-process server. **Add Account > Nextcloud Account…**
+  in the Accounts window opens `KMail::NextcloudAccountDialog`, which lists the
+  services; `nextcloudaccountdialogtest` covers it. The window then stores the
+  app password in the system keychain under the DAV resource's keys, creates and
+  configures one DAV resource over D-Bus, and creates a News resource or hands
+  the password to the one for the same server and user. The packaged runtime
+  allows the DAV resource. On 2026-12-23 a read-only check against Nextcloud
+  34.0.7 found the `dav`, `notes`, and `deck` capabilities the parser reads, the
+  News API answering, and `/remote.php/dav` resolving the user's principal, as
+  the DAV resource expects. **Remove…** on the last account that uses a
+  sign-in offers **Remove and Revoke Access**, which revokes the app password
+  with `DELETE /ocs/v2.php/core/apppassword`; either way the window deletes the
+  keychain entries it wrote, unless another account still reads them.
+- **Remaining work:** KDE Online Accounts entries, and a Deck and a Notes
+  resource.
+- **Verify:** In a Plasma session, sign in to a real server in the browser,
+  confirm the app password appears under Personal settings › Security as
+  "Opus MC", and the service list matches the server's apps. Add the account
+  and confirm one "Nextcloud (user on host)" account syncs calendars, task
+  lists, and address books with no password prompt, and that an existing News
+  account for the same user is reused, not duplicated. Remove the News account
+  and confirm the calendar account keeps working; then remove that one with
+  **Remove and Revoke Access** and confirm "Opus MC" is gone from Security.
 
 ### Verify the Accounts window
 
@@ -550,16 +615,14 @@ authoritative for fork issue status.
   7 and the [Nextcloud plan](integrations/nextcloud.md) describe the proposed
   integration.
 - **Remaining work:** News sync is implemented in Opus MC's own resource
-  (#189) and is set up with **Add Account > Nextcloud News Account…** in the
-  Accounts window (#297); it still needs its opt-in live check against a real
-  server and a Plasma session check of the dialog. Calendar, tasks, and contacts
-  are planned through the Akonadi DAV resource; notes need a new Akonadi
-  resource. Akonadi remains the only local store.
-- **Prerequisites:** The DAV resource is excluded from the desktop-session
-  runtime (see [caveats](CAVEATS.md#side-by-side-installation)); enable and
-  verify it first. The local services in
+  (#189). **Add Account > Nextcloud Account…** in the Accounts window (#374)
+  sets up News and a DAV account for calendars, tasks, and contacts; both need
+  a Plasma session check. Notes need a new Akonadi resource. Akonadi remains the
+  only local store.
+- **Prerequisites:** The local services in
   [#43](https://github.com/mikepadiernos/opus-mc/issues/43) and the M00 Accounts
-  window.
+  window. The desktop-session runtime now allows the DAV resource; verify it
+  there (see [caveats](CAVEATS.md#side-by-side-installation)).
 - **Resume:** Open an issue, then add a disposable Nextcloud test server with
   Calendar, Contacts, Tasks, Notes, and News to the
   [local services](testing/local-services.md), using synthetic accounts and

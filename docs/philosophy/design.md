@@ -885,11 +885,15 @@ Item, Watched, Ignored, Has Attachment, Has Invitation, Spam, and Ham follow the
 field. The toggles are plain buttons rather than toolbar actions, so they cannot
 be moved, removed, or reordered.
 
-**Current state:** none of the split below is built yet. Opus MC still shows the
-inherited row, with every status toggle visible, and the toggles have no toolbar
-context menu and cannot be edited or moved. The saved toolbar layout
-([#237](https://github.com/mikepadiernos/opus-mc/issues/237)) exists only as a
-settings model that nothing uses yet.
+**Current state:** the status toggles are actions in **View > Status Filters**,
+and the Status filters toolbar can be turned on above or below the message list
+([#237](https://github.com/mikepadiernos/opus-mc/issues/237)). Each action
+clicks messagelib's own hidden button, so filtering is unchanged. The
+quick-search row keeps the search field, its clear button, and the search
+command line button; Lock search and the saved filters are actions in that menu
+that drive the field's own, now hidden, buttons. The toolbar's editor adds any
+registered action, separators, and spacers, and removes and reorders them; the
+Search toolbar and moving the field are not built yet.
 
 The row splits into two toolbars. Each is an ordinary
 [column toolbar](#toolbars-and-customization-proposed), edited and moved like
