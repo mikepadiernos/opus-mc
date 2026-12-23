@@ -997,7 +997,10 @@ are planning estimates, not commitments:
            occurrence of a repeating event can be changed or deleted on its
            own ([#332]).
      - [ ] Inline creation and editing in the grid.
-     - [ ] Reminders, where the backend delivers them.
+     - [ ] Reminders, where the backend delivers them. One reminder per
+           event, before the start or on an all-day event's day, is set in
+           the dialog and shown by KDE's reminder service ([#334]); several
+           reminders and their kinds remain.
   7. [ ] **Recurrence, time zones, and conflicts** (P2, L; [#23]): define the
          behavior before implementation.
      - [ ] Recurrence rules and exceptions. Exceptions for one occurrence
@@ -2270,6 +2273,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#307]: https://github.com/mikepadiernos/opus-mc/issues/307
 [#309]: https://github.com/mikepadiernos/opus-mc/issues/309
 [#332]: https://github.com/mikepadiernos/opus-mc/issues/332
+[#334]: https://github.com/mikepadiernos/opus-mc/issues/334
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#318]: https://github.com/mikepadiernos/opus-mc/issues/318
