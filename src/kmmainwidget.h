@@ -70,6 +70,9 @@ namespace KMail
 {
 class AccountColors;
 class ColumnNavigator;
+class SearchFieldActions;
+class StatusFilterActions;
+class StatusFiltersToolBar;
 class FolderAccordion;
 class SearchWindowDialog;
 class VacationScriptIndicatorWidget;
@@ -297,6 +300,12 @@ private:
     KMAIL_NO_EXPORT void createWidgets();
     KMAIL_NO_EXPORT void deleteWidgets();
     KMAIL_NO_EXPORT void layoutSplitters();
+    /** Creates the Status filters toolbar in the message-list column, from its saved layout (#237). */
+    KMAIL_NO_EXPORT void createStatusFiltersToolBar();
+    /** Puts the Status filters toolbar above or below the message list. */
+    KMAIL_NO_EXPORT void placeStatusFiltersToolBar();
+    /** Hides the search rows' own status buttons and follows the current tab's. */
+    KMAIL_NO_EXPORT void bindStatusFilters();
     KMAIL_NO_EXPORT void newFromTemplate(const Akonadi::Item &);
     KMAIL_NO_EXPORT void moveSelectedMessagesToFolder(const Akonadi::Collection &dest);
     KMAIL_NO_EXPORT void copySelectedMessagesToFolder(const Akonadi::Collection &dest);
@@ -655,6 +664,11 @@ private:
     KMail::MessageActions *mMsgActions = nullptr;
     Akonadi::StandardMailActionManager *mAkonadiStandardActionManager = nullptr;
     CollectionPane *mMessagePane = nullptr;
+    /** The message list with the toolbars above and below it (#237). */
+    QPointer<QWidget> mMessageListColumn;
+    QPointer<KMail::StatusFiltersToolBar> mStatusFiltersToolBar;
+    KMail::StatusFilterActions *mStatusFilters = nullptr;
+    KMail::SearchFieldActions *mSearchFieldActions = nullptr;
     QSharedPointer<MailCommon::FolderSettings> mCurrentFolderSettings;
 
     MailCommon::FolderTreeWidget *mFolderTreeWidget = nullptr;

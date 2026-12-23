@@ -1311,9 +1311,9 @@ are planning estimates, not commitments:
            and then by changes, usable offline, with changes made offline sent
            in order when back online. The app password is in the system
            keychain.
-     - [x] Account setup in the Accounts window ([#57], [#297]): **Add
-           Account > Nextcloud News Account…** and **Settings…** ask for the
-           server, user, and app password; Login Flow v2 remains.
+     - [x] Account setup in the Accounts window ([#57], [#297], [#374]):
+           **Add Account > Nextcloud Account…** signs in with Login Flow v2,
+           and **Settings…** asks for the server, user, and app password.
      - [ ] Move or copy local feeds to a Nextcloud News account, and back (P3).
   8. [ ] **Full text** (P3, M): per feed, fetch the linked page and show its
          main content instead of the feed summary, with remote content still
@@ -1775,22 +1775,36 @@ are planning estimates, not commitments:
           toolbar holds Unread, Replied, Forwarded, Important, Action Item,
           Watched, Ignored, Has Attachment, Has Invitation, Spam, and Ham. The
           row comes from messagelib, where the toggles are fixed, private
-          buttons. Not built yet: the inherited row, with every toggle, is
-          still shown and cannot be edited or moved.
+          buttons. The status filters are actions, and the Status filters
+          toolbar and its editor exist ([#237]); the Search toolbar remains.
       - [ ] Propose an upstream messagelib change that exposes the status
             filters as checkable actions and lets the host take the search field
             out of the row and hide the built-in buttons. Use a small pinned
-            patch only if upstream cannot take it.
+            patch only if upstream cannot take it. Not needed for the status
+            filters ([#237]): each action clicks messagelib's own button by
+            its status id, so the list filters as before, and the row's
+            buttons are hidden; a test runs against messagelib's real search
+            row. Moving the search field may still need it.
       - [ ] Show the Search toolbar above the message list by default, movable
             to any column like the other column toolbars (item 19).
       - [ ] Register Lock search, saved filters, and each status toggle as
             actions shared with menus, shortcuts, and the command palette.
+            Built ([#237]): the eleven status toggles, **Lock Search**, and
+            **Saved Filters** are actions in **View > Status Filters**; the
+            field's own lock and saved-filters buttons are taken out of it and
+            still work through them. Command palette entries remain.
       - [ ] Add the Status filters toolbar, off by default. When turned on, it
             can be placed in any column. Its setting is not offered while filter
-            tabs (item 17) are on.
+            tabs (item 17) are on. Built ([#237]), above or below the message
+            list, with icon size, labels, Restore Default, and Hide in its
+            context menu; other columns and the filter-tabs rule remain.
       - [ ] Add, remove, and reorder its buttons, separators, and spacers in the
             toolbar editor, including Clear filters, Sort, Show Related, and
-            Select Similar.
+            Select Similar. Built ([#237]): **Configure Toolbar…** in its
+            context menu and **View > Status Filters > Configure Status Filters
+            Toolbar…** open `KMail::MessageListToolBarEditor`, which offers the
+            status filters, then every named action. Clear filters, Sort, Show
+            Related, and Select Similar are not actions yet.
       - [ ] Use symbolic icons with their own icon-size setting, separate from
             the sidebar, and optional labels beside the icons.
       - [ ] Restore Default without clearing the current search: the Search
@@ -2008,11 +2022,22 @@ are planning estimates, not commitments:
            app password in the KDE wallet, KDE Online Accounts entries after
            opt-in, a capability and app-version check, every available service
            selected for the user to confirm, and removal that offers to revoke
-           the app password.
-     - [ ] Adopt an existing Nextcloud News account ([#297]) into the Nextcloud
-           account for the same server and user, keeping its local copy.
+           the app password. Built ([#374]): **Add Account > Nextcloud
+           Account…** signs in with Login Flow v2, checks the capabilities and
+           probes News, and lists Calendar and Tasks, Contacts, News, Notes,
+           and Deck, the ones it can sync selected. The app password goes to
+           the system keychain. Removing the last account of a sign-in offers
+           to revoke its app password. KDE Online Accounts remain.
+     - [x] Adopt an existing Nextcloud News account ([#297]) into the Nextcloud
+           account for the same server and user, keeping its local copy: the
+           account with the same `ServerUrl` and `UserName` takes the new app
+           password instead of a second account being created ([#374]).
      - [ ] Calendars and task lists through the Akonadi DAV resource's Nextcloud
-           profile, shown in the M02 and M06 workspaces with their source.
+           profile, shown in the M02 and M06 workspaces with their source. The
+           account is created ([#374]): one DAV resource named "Nextcloud (user
+           on host)" with the CalDAV and CardDAV addresses under
+           `/remote.php/dav`, keeping every event offline. The packaged runtime
+           now allows the DAV resource; a Plasma session check remains.
      - [ ] Address books through the same resource, feeding M03, recipient
            completion, and the message Contacts panel.
      - [ ] Mail support: Nextcloud contacts for completion, CalDAV scheduling

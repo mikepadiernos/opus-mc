@@ -182,6 +182,82 @@ add_test(NAME messagelisttoolbarlayouttest COMMAND messagelisttoolbarlayouttest)
 ecm_mark_as_test(messagelisttoolbarlayouttest)
 
 add_executable(
+    statusfilteractionstest
+    statusfilteractionstest.cpp
+    ../widgets/messagelisttoolbarlayout.cpp
+    ../widgets/messagelisttoolbarlayout.h
+    ../widgets/statusfilteractions.cpp
+    ../widgets/statusfilteractions.h
+)
+target_link_libraries(
+    statusfilteractionstest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::XmlGui
+    KPim6::AkonadiMime
+    KPim6::MessageList
+)
+add_test(NAME statusfilteractionstest COMMAND statusfilteractionstest)
+ecm_mark_as_test(statusfilteractionstest)
+
+add_executable(
+    searchfieldactionstest
+    searchfieldactionstest.cpp
+    ../widgets/searchfieldactions.cpp
+    ../widgets/searchfieldactions.h
+)
+target_link_libraries(
+    searchfieldactionstest
+    Qt::Test
+    Qt::Widgets
+    KF6::I18n
+    KF6::XmlGui
+    KPim6::MessageList
+)
+add_test(NAME searchfieldactionstest COMMAND searchfieldactionstest)
+ecm_mark_as_test(searchfieldactionstest)
+
+add_executable(
+    messagelisttoolbareditortest
+    messagelisttoolbareditortest.cpp
+    ../widgets/messagelisttoolbareditor.cpp
+    ../widgets/messagelisttoolbareditor.h
+    ../widgets/messagelisttoolbarlayout.cpp
+    ../widgets/messagelisttoolbarlayout.h
+)
+target_link_libraries(
+    messagelisttoolbareditortest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+)
+add_test(NAME messagelisttoolbareditortest COMMAND messagelisttoolbareditortest)
+ecm_mark_as_test(messagelisttoolbareditortest)
+
+add_executable(
+    statusfilterstoolbartest
+    statusfilterstoolbartest.cpp
+    ../widgets/messagelisttoolbareditor.cpp
+    ../widgets/messagelisttoolbareditor.h
+    ../widgets/messagelisttoolbarlayout.cpp
+    ../widgets/messagelisttoolbarlayout.h
+    ../widgets/statusfilterstoolbar.cpp
+    ../widgets/statusfilterstoolbar.h
+)
+target_link_libraries(
+    statusfilterstoolbartest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+)
+add_test(NAME statusfilterstoolbartest COMMAND statusfilterstoolbartest)
+ecm_mark_as_test(statusfilterstoolbartest)
+
+add_executable(
     areavisibilitytest
     areavisibilitytest.cpp
     ../configuredialog/areavisibilitysettingswidget.cpp
@@ -436,6 +512,39 @@ target_link_libraries(
 )
 add_test(NAME changejournaltest COMMAND changejournaltest)
 ecm_mark_as_test(changejournaltest)
+
+add_executable(
+    nextcloudsignintest
+    nextcloudsignintest.cpp
+    ../accounts/nextcloudsignin.cpp
+    ../accounts/nextcloudsignin.h
+)
+target_link_libraries(
+    nextcloudsignintest
+    Qt::Test
+    Qt::Network
+    KF6::I18n
+)
+add_test(NAME nextcloudsignintest COMMAND nextcloudsignintest)
+ecm_mark_as_test(nextcloudsignintest)
+
+add_executable(
+    nextcloudaccountdialogtest
+    nextcloudaccountdialogtest.cpp
+    ../accounts/nextcloudaccountdialog.cpp
+    ../accounts/nextcloudaccountdialog.h
+    ../accounts/nextcloudsignin.cpp
+    ../accounts/nextcloudsignin.h
+)
+target_link_libraries(
+    nextcloudaccountdialogtest
+    Qt::Test
+    Qt::Widgets
+    Qt::Network
+    KF6::I18n
+)
+add_test(NAME nextcloudaccountdialogtest COMMAND nextcloudaccountdialogtest)
+ecm_mark_as_test(nextcloudaccountdialogtest)
 
 add_executable(
     conflictreporttest

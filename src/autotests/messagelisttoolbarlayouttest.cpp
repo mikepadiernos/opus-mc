@@ -61,7 +61,7 @@ void MessageListToolBarLayoutTest::defaults()
 void MessageListToolBarLayoutTest::defaultActionNamesAreUnique()
 {
     const auto names = MessageListToolBarLayout::defaultActionNames();
-    QCOMPARE(names.size(), qsizetype(13));
+    QCOMPARE(names.size(), qsizetype(11));
     QCOMPARE(QSet<QString>(names.cbegin(), names.cend()).size(), names.size());
 }
 

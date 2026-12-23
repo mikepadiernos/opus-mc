@@ -202,6 +202,8 @@ target_sources(
         features/featureregistry.cpp
         accounts/accountcolors.cpp
         accounts/changejournal.cpp
+        accounts/nextcloudaccountdialog.cpp
+        accounts/nextcloudsignin.cpp
         accounts/conflictreport.cpp
         accounts/accountlistmodel.cpp
         temporaryattachmentcleanup.cpp
@@ -212,6 +214,11 @@ target_sources(
         widgets/sidebarpresentation.cpp
         widgets/areashortcuts.cpp
         widgets/columnnavigator.cpp
+        widgets/messagelisttoolbareditor.cpp
+        widgets/messagelisttoolbarlayout.cpp
+        widgets/searchfieldactions.cpp
+        widgets/statusfilteractions.cpp
+        widgets/statusfilterstoolbar.cpp
         widgets/statusindicators.cpp
         widgets/messagelistselection.cpp
         widgets/foldericonsize.cpp
@@ -358,11 +365,18 @@ target_sources(
         widgets/folderaccordionmodel_p.h
         widgets/maintoolbaractions.h
         widgets/columnnavigator.h
+        widgets/messagelisttoolbareditor.h
+        widgets/messagelisttoolbarlayout.h
+        widgets/searchfieldactions.h
+        widgets/statusfilteractions.h
+        widgets/statusfilterstoolbar.h
         widgets/statusindicators.h
         widgets/featureworkspacestack.h
         features/featureregistry.h
         accounts/accountcolors.h
         accounts/changejournal.h
+        accounts/nextcloudaccountdialog.h
+        accounts/nextcloudsignin.h
         accounts/conflictreport.h
         accounts/accountlistmodel.h
         temporaryattachmentcleanup.h
@@ -653,6 +667,7 @@ generate_export_header(kmailprivate BASE_NAME kmail)
 target_link_libraries(
     kmailprivate
     PRIVATE
+        Qt::Network
         KF6::KCMUtils
         KF6::I18n
         KF6::WidgetsAddons
