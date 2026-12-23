@@ -61,7 +61,7 @@ not establish feature verification or release availability.
 | [M04](#m04-news)         | News         | [#5]   | 2/9 (13/16)  |
 | [M05](#m05-notes)        | Notes        | [#27]  | 0/11 (0/9)   |
 | [M06](#m06-tasks)        | Tasks        | [#26]  | 0/9 (0/11)   |
-| [M07](#m07-workspace)    | Workspace    | [#3]   | 0/23 (5/86)  |
+| [M07](#m07-workspace)    | Workspace    | [#3]   | 0/23 (9/89)  |
 | [M08](#m08-integrations) | Integrations | [#34]  | 0/14 (0/36)  |
 | [M09](#m09-refinements)  | Refinements  | [#35]  | 0/11 (0/7)   |
 
@@ -1838,6 +1838,9 @@ are planning estimates, not commitments:
       - [ ] Account and folder colors, never as the only identifier.
       - [ ] Per-area fonts, spacing, and animation speed.
       - [ ] Settings that explain inheritance.
+      - [ ] A setting, on by default, to turn off lines, dividers, and borders
+            across the app, such as the calendar grid. Implemented ([#376]);
+            not yet checked with Breeze in a real Plasma session.
   19. [ ] **Toolbars and customization mode** (P3, L;
           [toolbars](philosophy/design.md#toolbars-and-customization-proposed)):
       - [ ] Toolbars on content panes and in any region.
@@ -2382,3 +2385,4 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#243]: https://github.com/mikepadiernos/opus-mc/issues/243
 [#255]: https://github.com/mikepadiernos/opus-mc/issues/255
 [#281]: https://github.com/mikepadiernos/opus-mc/issues/281
+[#376]: https://github.com/mikepadiernos/opus-mc/issues/376
