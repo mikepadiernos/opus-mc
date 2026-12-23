@@ -33,7 +33,7 @@ private:
         KCalendarCore::Todo::Ptr todo(new KCalendarCore::Todo);
         todo->setSummary(summary);
         if (due.isValid()) {
-            todo->setDtDue(QDateTime(due, QTime()), true);
+            todo->setDtDue(due.startOfDay(), true);
             todo->setAllDay(true);
         }
         todo->setPriority(priority);

@@ -92,7 +92,7 @@ KCalendarCore::Todo::Ptr TaskEditDialog::editedTodo() const
     edited->setSummary(mTitle->text().trimmed());
     if (mHasDue->isChecked()) {
         // A due date without a time, like a deadline day.
-        edited->setDtDue(QDateTime(mDue->date(), QTime()), true);
+        edited->setDtDue(mDue->date().startOfDay(), true);
         edited->setAllDay(true);
     } else {
         edited->setDtDue(QDateTime(), true);
