@@ -508,7 +508,8 @@ void AccountsWindow::addOtherAccount()
                                  u"application/x-vnd.akonadi.calendar.todo"_s,
                                  u"text/directory"_s,
                                  u"application/x-vnd.opus-mc.feed-article"_s,
-                                 u"text/x-vnd.akonadi.note"_s}) {
+                                 u"text/x-vnd.akonadi.note"_s,
+                                 u"text/markdown"_s}) {
         dialog->agentFilterProxyModel()->addMimeTypeFilter(mimeType);
     }
     if (dialog->exec() != QDialog::Accepted || !dialog) {
