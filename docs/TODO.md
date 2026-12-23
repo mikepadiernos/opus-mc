@@ -151,6 +151,25 @@ authoritative for fork issue status.
   confirm the folder menu offers **Empty Junk**, asks first, and deletes the
   messages rather than moving them to Trash.
 
+### Verify the operations center
+
+- **Tracking:** [#291](https://github.com/mikepadiernos/opus-mc/issues/291),
+  part of [#15](https://github.com/mikepadiernos/opus-mc/issues/15).
+- **Current implementation:** **Application > Activities** opens
+  `KMail::OperationsWindow`. `KMail::OperationTracker` records the progress
+  manager's top-level jobs and Akonadi agent errors into `KMail::OperationLog`
+  from startup, so jobs that ran before the window opened are listed. Retry,
+  Sign In…, Review Rule…, Dismiss, Clear Finished, and Details… act on them.
+  `operationlogtest` covers the list, failures, and the available actions.
+- **Remaining work:** The M07 status bar button; persisting unresolved
+  failures across restarts; per-account progress below the job level; and the
+  outbox states of M01 item 5.
+- **Verify:** In a Plasma session, sync an IMAP account and confirm the job
+  shows progress and then Done. Change its password to a wrong one, sync again,
+  and confirm the job fails with the server's message, **Activities** reads
+  "1 failed", **Sign In…** opens the account's settings, and **Retry** after
+  fixing it succeeds. Send a message and confirm the send job is listed.
+
 ### Verify the Accounts window
 
 - **Tracking:** [#57](https://github.com/mikepadiernos/opus-mc/issues/57).

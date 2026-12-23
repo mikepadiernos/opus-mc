@@ -375,7 +375,15 @@ its changes wait on this computer, **Settings…** (or a double-click) opens its
 settings, **Color** sets its account color, and **Remove…** removes it after
 asking; the server is not changed. **Add Account** starts the mail account
 wizard or adds another kind of account. The window stays open beside the main
-window and follows changes as they happen. The inherited buttons, such as New
+window and follows changes as they happen.
+**Activities** opens Mail Operations: syncing, sending, and filtering jobs,
+newest first, with their account, progress, and outcome. A failed job keeps its
+error until you choose **Dismiss**; **Retry** syncs the account or sends the
+outbox again, **Sign In…** opens the account's settings, and **Review Rule…**
+opens the filter log. **Clear Finished** removes the jobs that are done, and
+**Details…** opens the progress view, where running jobs can be canceled. The
+menu entry says how many jobs run or failed. This is unrelated to Plasma
+Activities. The inherited buttons, such as New
 Message, Reply, and Forward, are no longer on the toolbar by default; add them
 back with **Settings > Configure Toolbars…**. See
 the [toolbar actions](../../src/widgets/maintoolbaractions.cpp) and

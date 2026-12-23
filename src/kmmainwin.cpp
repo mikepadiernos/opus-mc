@@ -10,6 +10,9 @@
 #include "config-kmail.h"
 
 #include "accounts/accountswindow.h"
+#include "operations/operationlog.h"
+#include "operations/operationswindow.h"
+#include "operations/operationtracker.h"
 #if OPUS_MC_WITH_CONTACTS_WORKSPACE
 #include "contacts/contactsworkspace.h"
 #endif
@@ -383,9 +386,13 @@ void KMMainWin::setupMainToolBarActions()
         Q_UNUSED(workspace)
     });
     connect(mMainToolBarActions, &KMail::MainToolBarActions::accountsRequested, this, &KMMainWin::showAccountsWindow);
-    connect(mMainToolBarActions, &KMail::MainToolBarActions::activitiesRequested, this, []() {
-        KPIM::ProgressManager::emitShowProgressDialog();
+    // The operations center records jobs from the start, whether or not it is open.
+    mOperationLog = new KMail::OperationLog(this);
+    new KMail::OperationTracker(mOperationLog, mOperationLog);
+    connect(mOperationLog, &KMail::OperationLog::countsChanged, this, [this]() {
+        mMainToolBarActions->setFailedOperationCount(mOperationLog->failedCount());
     });
+    connect(mMainToolBarActions, &KMail::MainToolBarActions::activitiesRequested, this, &KMMainWin::showOperationsWindow);
 
     // Count top-level operations for the Activities entry; children belong to
     // an operation already counted.
@@ -403,6 +410,23 @@ void KMMainWin::setupMainToolBarActions()
             mMainToolBarActions->setActiveOperationCount(mActiveOperationCount);
         }
     });
+}
+
+void KMMainWin::showOperationsWindow()
+{
+    // One window, raised again when asked for a second time; closing deletes it.
+    if (!mOperationsWindow) {
+        mOperationsWindow = new KMail::OperationsWindow(mOperationLog, this);
+        mOperationsWindow->setAttribute(Qt::WA_DeleteOnClose);
+        connect(mOperationsWindow, &KMail::OperationsWindow::filterLogRequested, this, [this]() {
+            if (QAction *filterLog = actionCollection()->action(QLatin1StringView(KMail::MainToolBarActions::filterLogActionName))) {
+                filterLog->trigger();
+            }
+        });
+    }
+    mOperationsWindow->show();
+    mOperationsWindow->raise();
+    mOperationsWindow->activateWindow();
 }
 
 void KMMainWin::showAccountsWindow()
