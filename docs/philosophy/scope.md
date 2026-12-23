@@ -230,6 +230,11 @@ changes, and replays them when it is online again. Resources declare that they
 need the network, so they go offline and catch up on their own; features never
 work around them with a second queue or cache.
 
+Where a resource settles a conflict by dropping the local change, as KDE's DAV
+groupware resource does for calendars and contacts, Opus MC adds what is
+missing beside it rather than a queue of its own: the conflict guard agent
+keeps the local version as a copy next to the server's (#281).
+
 ## Related decisions
 
 [Inspirations](inspirations.md) | [Interface design](design.md) |

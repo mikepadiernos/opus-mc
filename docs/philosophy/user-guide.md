@@ -27,6 +27,11 @@ server settings, OAuth steps, or presets. They cannot be verified from source,
 so use your provider's documentation and the wizard's own help. See the
 [launcher](../../src/util.cpp).
 
+On the first start, the app offers to import from another mail program it
+finds, or starts the mail account wizard, and then opens the Accounts window,
+where calendar, contact, and feed accounts can be added too. **Accounts…** on
+the **Settings > Misc > Features** page opens the same window.
+
 ### Identities
 
 The **Identities** tab lists identities. Its buttons and right-click menu offer:
@@ -360,7 +365,8 @@ every account. The **Application** menu holds **Accounts…**, **Network**,
 **Activities**, **Folder History…**, and, while debug logging is on, **Logs…**.
 **Accounts…** opens the Accounts window: every account, the areas it serves,
 such as Mail or Calendar, and whether it is ready, syncing, offline, or needs
-attention, with how many changes made on this computer still wait to be sent.
+attention, with how many changes made on this computer still wait to be sent
+and how many conflicts it had.
 Areas that are off are marked, and their accounts stay listed. A calendar
 account that keeps only recent events says so, with **Keep Everything Offline**
 to download the whole calendar. For the selected account, **Sync Now** syncs it
@@ -369,7 +375,15 @@ its changes wait on this computer, **Settings…** (or a double-click) opens its
 settings, **Color** sets its account color, and **Remove…** removes it after
 asking; the server is not changed. **Add Account** starts the mail account
 wizard or adds another kind of account. The window stays open beside the main
-window and follows changes as they happen. The inherited buttons, such as New
+window and follows changes as they happen.
+**Activities** opens Mail Operations: syncing, sending, and filtering jobs,
+newest first, with their account, progress, and outcome. A failed job keeps its
+error until you choose **Dismiss**; **Retry** syncs the account or sends the
+outbox again, **Sign In…** opens the account's settings, and **Review Rule…**
+opens the filter log. **Clear Finished** removes the jobs that are done, and
+**Details…** opens the progress view, where running jobs can be canceled. The
+menu entry says how many jobs run or failed. This is unrelated to Plasma
+Activities. The inherited buttons, such as New
 Message, Reply, and Forward, are no longer on the toolbar by default; add them
 back with **Settings > Configure Toolbars…**. See
 the [toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
@@ -423,7 +437,9 @@ account can be another source; adding one from the app is planned (see
   **Feed Settings…** pauses a feed's updates, marks changed articles unread
   again, marks new articles older than a number of days read, and sets filter
   words: new articles that contain one arrive read and are shown in italics as
-  filtered. These apply to the next updates.
+  filtered. These apply to the next updates. Its **Article order** lists the
+  feed newest or oldest first whatever the View menu says; a Nextcloud News
+  feed follows the order set on the server.
   **Mark All Read** above the article list marks the list read.
 - **View:** **View** above the article list chooses **Default Rows**, with a
   short preview, or **Compact Rows**, **Newest First** or **Oldest First**, and
@@ -436,6 +452,19 @@ account can be another source; adding one from the app is planned (see
 
 Turn News off in **Settings → Misc → Features** to hide it; its feeds and
 articles are kept. See the [News workspace](../../src/news/newsworkspace.cpp).
+
+## Sync conflicts
+
+When an event, task, or contact is changed on this computer while offline and
+also changed elsewhere before the change is sent, the server keeps its version.
+Your version is not lost: it is saved next to the server's as a separate item
+with "(conflict copy)" after its title, it is uploaded like any new item, and a
+**Sync conflict** notification names it. **Application > Accounts…** also lists
+it for the account until you choose **Dismiss**. Compare the two, keep what you
+need, and delete the other. This covers calendar and contact accounts that use
+CalDAV and CardDAV, such as Nextcloud. Turn the notification off or on in
+**Settings > Configure Notifications…** under Opus MC Conflict Guard. See the
+[conflict guard](../../agents/conflictguard/conflictguardagent.h).
 
 ## Troubleshooting
 

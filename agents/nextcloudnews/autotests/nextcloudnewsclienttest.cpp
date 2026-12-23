@@ -28,7 +28,7 @@ const QByteArray feedsJson =
     "KDE\",\"link\":\"https://planet.kde.org/\",\"folderId\":3,\"unreadCount\":2,"
     "\"pinned\":true,\"updateErrorCount\":0,\"lastUpdateError\":null,\"added\":1,\"ordering\":0,\"faviconLink\":null},"
     "{\"id\":6,\"url\":\"https://broken.example/feed\",\"title\":\"Broken\",\"link\":null,\"folderId\":null,\"unreadCount\":0,\"pinned\":false,"
-    "\"updateErrorCount\":3,\"lastUpdateError\":\"404\"}],\"starredCount\":7,\"newestItemId\":991}";
+    "\"updateErrorCount\":3,\"lastUpdateError\":\"404\",\"ordering\":1}],\"starredCount\":7,\"newestItemId\":991}";
 const QByteArray itemsJson =
     "{\"items\":[{\"id\":990,\"guid\":\"tag:1\",\"guidHash\":\"h1\",\"url\":\"https://planet.kde.org/"
     "1\",\"title\":\"One\",\"author\":\"Ada\",\"pubDate\":1764579600,"
@@ -206,7 +206,9 @@ private Q_SLOTS:
         QCOMPARE(kde.folderId, 3);
         QCOMPARE(kde.unreadCount, 2);
         QVERIFY(kde.pinned);
+        QCOMPARE(kde.ordering, 0);
         const Feed &broken = feeds->feeds.at(1);
+        QCOMPARE(broken.ordering, 1);
         QCOMPARE(broken.folderId, 0);
         QVERIFY(broken.link.isEmpty());
         QCOMPARE(broken.updateErrorCount, 3);

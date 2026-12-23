@@ -134,8 +134,9 @@ The default button set is implemented in #111, with offscreen tests
   feature is not available yet.
 - Sync triggers the existing Check Mail command and names Mail as its scope.
 - The Application menu holds Network (the existing Work Offline / Work Online
-  command), Activities (background operations from the progress manager, with a
-  text status), Folder History (the existing folder switcher, where Enter now
+  command), Activities (the Mail Operations window: background jobs from the
+  progress manager and agent errors, with a text status that counts running or
+  failed jobs), Folder History (the existing folder switcher, where Enter now
   opens the chosen folder), and Logs (the filter log, shown only while debug
   logging is on).
 - The inherited buttons (New Message, Print, Check Mail In, Reply, Forward, Move
