@@ -51,6 +51,39 @@ private Q_SLOTS:
         QVERIFY(!NextcloudSignIn::parseCapabilities("<html>not nextcloud</html>", bare));
     }
 
+    void offersTheServersServices()
+    {
+        NextcloudSignIn::ServerInfo info;
+        QVERIFY(NextcloudSignIn::parseCapabilities(capabilities, info));
+        const QList<NextcloudSignIn::Offer> offers = NextcloudSignIn::offers(info);
+        QCOMPARE(offers.size(), 5);
+        QCOMPARE(offers.at(0).service, NextcloudSignIn::Service::CalendarAndTasks);
+        QVERIFY(offers.at(0).supported);
+        QVERIFY(offers.at(1).supported);
+        // No News app on this server.
+        QCOMPARE(offers.at(2).service, NextcloudSignIn::Service::News);
+        QVERIFY(!offers.at(2).onServer);
+        QVERIFY(!offers.at(2).supported);
+        QCOMPARE(offers.at(2).note, u"Not installed on the server"_s);
+        // Notes and Deck are there, but not synced by Opus MC yet.
+        QVERIFY(offers.at(3).onServer);
+        QVERIFY(!offers.at(3).supported);
+        QCOMPARE(offers.at(4).note, u"Not supported by Opus MC yet"_s);
+        info.newsVersion = u"25.3.0"_s;
+        QVERIFY(NextcloudSignIn::offers(info).at(2).supported);
+    }
+
+    void namesTheDavSettings()
+    {
+        const QUrl server(u"https://cloud.example.org/nextcloud"_s);
+        QCOMPARE(NextcloudSignIn::davUrl(server), u"https://cloud.example.org/nextcloud/remote.php/dav"_s);
+        QCOMPARE(NextcloudSignIn::davRemoteUrls(server, u"mike"_s, true, true),
+                 (QStringList{u"mike|CalDav|https://cloud.example.org/nextcloud/remote.php/dav"_s,
+                              u"mike|CardDav|https://cloud.example.org/nextcloud/remote.php/dav"_s}));
+        QCOMPARE(NextcloudSignIn::davRemoteUrls(server, u"mike"_s, false, true).size(), 1);
+        QCOMPARE(NextcloudSignIn::davPasswordKey(u"https://c/remote.php/dav"_s, u"CalDav"_s, u"mike"_s), u"https://c/remote.php/dav,CalDav,mike"_s);
+    }
+
     void signsInThroughTheBrowser()
     {
         TestFeedServer server;

@@ -73,6 +73,44 @@ QString networkError(QNetworkReply *reply)
 }
 }
 
+QList<Offer> offers(const ServerInfo &info)
+{
+    const QString notInstalled = i18nc("@info a Nextcloud app", "Not installed on the server");
+    const QString later = i18nc("@info a Nextcloud app Opus MC cannot sync yet", "Not supported by Opus MC yet");
+    const auto offer = [&](Service service, const QString &name, bool onServer, bool supported) {
+        return Offer{service, name, onServer, onServer && supported, !onServer ? notInstalled : supported ? QString() : later};
+    };
+    return {
+        offer(Service::CalendarAndTasks, i18nc("@item Nextcloud service", "Calendar and Tasks"), info.dav, true),
+        offer(Service::Contacts, i18nc("@item Nextcloud service", "Contacts"), info.dav, true),
+        offer(Service::News, i18nc("@item Nextcloud service", "News"), !info.newsVersion.isEmpty(), true),
+        offer(Service::Notes, i18nc("@item Nextcloud service", "Notes"), !info.notesVersion.isEmpty(), false),
+        offer(Service::Deck, i18nc("@item Nextcloud service", "Deck"), !info.deckVersion.isEmpty(), false),
+    };
+}
+
+QString davUrl(const QUrl &server)
+{
+    return withPath(server, u"/remote.php/dav"_s).toString();
+}
+
+QStringList davRemoteUrls(const QUrl &server, const QString &user, bool calendar, bool contacts)
+{
+    QStringList urls;
+    if (calendar) {
+        urls.append(user + u"|CalDav|"_s + davUrl(server));
+    }
+    if (contacts) {
+        urls.append(user + u"|CardDav|"_s + davUrl(server));
+    }
+    return urls;
+}
+
+QString davPasswordKey(const QString &url, const QString &protocol, const QString &user)
+{
+    return url + u',' + protocol + u',' + user;
+}
+
 bool isSecure(const QUrl &server)
 {
     if (!server.isValid() || server.host().isEmpty()) {

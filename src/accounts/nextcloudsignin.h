@@ -45,6 +45,44 @@ struct ServerInfo {
     QString deckVersion;
 };
 
+/** A service of a Nextcloud account that Opus MC can set up. */
+enum class Service {
+    /** Calendars and task lists, through CalDAV. */
+    CalendarAndTasks,
+    /** Address books, through CardDAV. */
+    Contacts,
+    News,
+    Notes,
+    Deck,
+};
+
+/** How a server's service is offered when the account is added. */
+struct Offer {
+    Service service;
+    QString name;
+    /** The server has it. */
+    bool onServer = false;
+    /** Opus MC can sync it now; the others are listed for what is coming. */
+    bool supported = false;
+    /** Why it cannot be chosen, when it cannot. */
+    QString note;
+};
+
+/** Returns every service with whether @p info's server has it and whether Opus MC can use it yet. */
+[[nodiscard]] QList<Offer> offers(const ServerInfo &info);
+
+/** Returns the CalDAV and CardDAV address of @p server, as KDE's DAV resource's Nextcloud profile has it. */
+[[nodiscard]] QString davUrl(const QUrl &server);
+
+/**
+ * Returns the DAV resource's remote URL entries for @p user on @p server:
+ * "user|CalDav|url" and "user|CardDav|url", for the services chosen.
+ */
+[[nodiscard]] QStringList davRemoteUrls(const QUrl &server, const QString &user, bool calendar, bool contacts);
+
+/** Returns the keychain key under which the DAV resource looks for the password of @p user at @p url for @p protocol ("CalDav" or "CardDav"). */
+[[nodiscard]] QString davPasswordKey(const QString &url, const QString &protocol, const QString &user);
+
 /** Returns whether @p server is https, or http on this computer, so a password may be sent to it. */
 [[nodiscard]] bool isSecure(const QUrl &server);
 
