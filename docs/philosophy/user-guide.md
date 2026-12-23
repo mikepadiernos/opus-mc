@@ -463,7 +463,9 @@ works from the local copy, so events can be read, added, changed, and deleted
 offline; the changes are sent when the account is online again.
 
 - **Calendars:** the left column lists them by source. Uncheck one to hide its
-  events; the choice is kept.
+  events; the choice is kept. A calendar you can only read, such as a
+  subscribed holiday calendar, reads "(read-only)", and its tooltip names its
+  account.
 - **Views:** **Agenda**, **Month**, and **Week** above the middle column
   switch between the views; the last one used is kept.
 - **Agenda:** lists the next 60 days from today, grouped as **Today**,

@@ -972,6 +972,9 @@ are planning estimates, not commitments:
      - [ ] Use the M00 accordion component: Today, Upcoming, and Invitations as
            pinned views, sources as sections, and calendars as rows with their
            own color and a show or hide checkbox.
+     - [x] Ownership and permissions ([#359]): calendars and task lists are
+           listed under their accounts, read-only ones say so, and each one's
+           tooltip names its account.
   3. [ ] **Read-only views** (P1, M; [#7]): navigate with clear ownership and
          configurable event detail; overlapping events stay readable.
      - [ ] Day, week, month, and agenda views first. The agenda is in the
@@ -2320,6 +2323,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#347]: https://github.com/mikepadiernos/opus-mc/issues/347
 [#351]: https://github.com/mikepadiernos/opus-mc/issues/351
 [#357]: https://github.com/mikepadiernos/opus-mc/issues/357
+[#359]: https://github.com/mikepadiernos/opus-mc/issues/359
 [#312]: https://github.com/mikepadiernos/opus-mc/issues/312
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#318]: https://github.com/mikepadiernos/opus-mc/issues/318
