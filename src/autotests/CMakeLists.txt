@@ -246,6 +246,20 @@ add_test(NAME searchfieldactionstest COMMAND searchfieldactionstest)
 ecm_mark_as_test(searchfieldactionstest)
 
 add_executable(
+    messagelistspacingtest
+    messagelistspacingtest.cpp
+    ../widgets/messagelistspacing.cpp
+    ../widgets/messagelistspacing.h
+)
+target_link_libraries(
+    messagelistspacingtest
+    Qt::Test
+    Qt::Widgets
+)
+add_test(NAME messagelistspacingtest COMMAND messagelistspacingtest)
+ecm_mark_as_test(messagelistspacingtest)
+
+add_executable(
     messagelisttoolbareditortest
     messagelisttoolbareditortest.cpp
     ../widgets/messagelisttoolbareditor.cpp

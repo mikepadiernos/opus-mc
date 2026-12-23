@@ -489,6 +489,14 @@ outlines, menus, and tooltips keep their borders. It works with any widget style
 and stays applied when the Plasma style changes. See the
 [line style](../../src/widgets/linevisibilitystyle.cpp).
 
+**Appearance > Message List > Row spacing** sets the space above and below each
+message in the list: **Classic** as in KMail, **Default** with 2 pixels more,
+and **Comfort** with 4 pixels more. **Default** is chosen until you change it,
+and **OK** or **Apply** updates every open list. The space is added inside each
+row: its color and selection fill it, and clicking anywhere in a row, including
+its star and thread toggle, works as before. Only vertical space is added. See
+the [row spacing](../../src/widgets/messagelistspacing.cpp).
+
 The Settings window's page list shows small symbolic icons with each page's
 name beside its icon by default. Right-click the list, or use **Appearance >
 Layout > Settings Sidebar**, to choose 16, 22, or 32 px icons, hide the names
