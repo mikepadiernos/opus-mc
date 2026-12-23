@@ -160,6 +160,61 @@ private Q_SLOTS:
         other.state = Operation::State::Finished;
         QCOMPARE(OperationLog::availableActions(other, true), OperationLog::Actions());
     }
+
+    void failuresSurviveARestart()
+    {
+        OperationLog log;
+        log.started(u"sync-1"_s, u"Syncing Work"_s, u"akonadi_imap_resource_0"_s, Operation::Kind::Sync, at(0));
+        log.failed(u"akonadi_imap_resource_0"_s, u"Work"_s, u"Login failed"_s, at(5));
+        log.started(u"send"_s, u"Sending"_s, u"akonadi_maildispatcher_agent"_s, Operation::Kind::Send, at(10));
+        log.failed(u"akonadi_maildispatcher_agent"_s, u"Outbox"_s, u"Connection refused"_s, at(12));
+        log.started(u"sync-2"_s, u"Syncing Home"_s, u"akonadi_imap_resource_1"_s, Operation::Kind::Sync, at(20));
+        log.finished(u"sync-2"_s, at(25));
+        log.started(u"sync-3"_s, u"Syncing Feeds"_s, u"akonadi_feed_resource_0"_s, Operation::Kind::Sync, at(30));
+        const QByteArray saved = log.saveFailures();
+
+        // Only the failures are kept, in the same order and with their details.
+        OperationLog restarted;
+        QAbstractItemModelTester tester(&restarted, QAbstractItemModelTester::FailureReportingMode::QtTest);
+        restarted.started(u"sync-4"_s, u"Syncing Home"_s, u"akonadi_imap_resource_1"_s, Operation::Kind::Sync, at(100));
+        QSignalSpy counts(&restarted, &OperationLog::countsChanged);
+        QCOMPARE(restarted.restoreFailures(saved), 2);
+        QCOMPARE(counts.count(), 1);
+        QCOMPARE(restarted.rowCount(), 3);
+        QCOMPARE(restarted.failedCount(), 2);
+        QCOMPARE(restarted.runningCount(), 1);
+        QCOMPARE(restarted.operationAt(0).key, u"sync-4"_s);
+        const Operation &send = restarted.operationAt(1);
+        QCOMPARE(send.kind, Operation::Kind::Send);
+        QCOMPARE(send.state, Operation::State::Failed);
+        QCOMPARE(send.account, u"akonadi_maildispatcher_agent"_s);
+        QCOMPARE(send.status, u"Connection refused"_s);
+        QCOMPARE(send.started, at(10));
+        QCOMPARE(send.ended, at(12));
+        const Operation &sync = restarted.operationAt(2);
+        QCOMPARE(sync.title, u"Syncing Work"_s);
+        QCOMPARE(sync.kind, Operation::Kind::Sync);
+        QVERIFY(OperationLog::availableActions(sync, true).testFlag(OperationLog::Action::Retry));
+        QVERIFY(OperationLog::availableActions(sync, true).testFlag(OperationLog::Action::SignIn));
+
+        // Dismissed failures are not saved again.
+        restarted.dismiss(2);
+        OperationLog again;
+        QCOMPARE(again.restoreFailures(restarted.saveFailures()), 1);
+        QCOMPARE(again.operationAt(0).status, u"Connection refused"_s);
+    }
+
+    void unreadableFailuresAreIgnored()
+    {
+        OperationLog log;
+        QSignalSpy counts(&log, &OperationLog::countsChanged);
+        QCOMPARE(log.restoreFailures(QByteArray()), 0);
+        QCOMPARE(log.restoreFailures("not json"), 0);
+        QCOMPARE(log.restoreFailures("{\"failures\": [{}, 3]}"), 0);
+        QCOMPARE(log.rowCount(), 0);
+        QCOMPARE(counts.count(), 0);
+        QCOMPARE(OperationLog().restoreFailures(OperationLog().saveFailures()), 0);
+    }
 };
 
 QTEST_GUILESS_MAIN(OperationLogTest)

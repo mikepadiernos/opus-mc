@@ -23,6 +23,15 @@ public:
 
     /** Shows only notes whose title or text contains @p text, ignoring case. */
     void setSearchText(const QString &text);
+    /** Shows only notes that carry @p tag or a tag nested below it (#327); an empty tag shows every note. */
+    void setTag(const QString &tag);
+    [[nodiscard]] QString tag() const;
+    /**
+     * Keeps the note with item id @p id listed while it is edited, even when
+     * an edit removes what the search or tag matched. Choosing another search
+     * or tag ends it.
+     */
+    void keepVisible(qint64 id);
 
     [[nodiscard]] QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
 
@@ -32,5 +41,7 @@ protected:
 
 private:
     QString mSearch;
+    QString mTag;
+    qint64 mKept = -1;
 };
 } // namespace KMail

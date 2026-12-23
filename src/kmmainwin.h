@@ -11,6 +11,7 @@
 
 #include <kxmlguiwindow.h>
 
+#include <QByteArray>
 #include <QPointer>
 
 class KMMainWidget;
@@ -93,5 +94,7 @@ private:
     QPointer<KMail::OperationsWindow> mOperationsWindow;
     int mActiveOperationCount = 0;
     KMail::StatusIndicators *mStatusIndicators = nullptr;
+    /** The failed operations as last saved, so unchanged ones are not written again. */
+    QByteArray mSavedOperationFailures;
     bool mReallyClose = false;
 };

@@ -16,6 +16,7 @@
 
 #include <functional>
 
+class KActionCollection;
 class KDescendantsProxyModel;
 class KMessageWidget;
 class QItemSelection;
@@ -48,7 +49,8 @@ struct OpmlDocument;
  * column lists the chosen source's articles, newest first, and the right
  * column shows the selected article. Selecting an article marks it read;
  * Keep Unread and Star change its state, and links open in the default
- * browser.
+ * browser. Keyboard shortcuts step through articles and feeds (#323); More >
+ * Configure Shortcuts… changes them.
  *
  * Nothing here runs at application startup. The workspace is created the first
  * time News is shown, and only then creates the local feed resource if the
@@ -82,6 +84,9 @@ public:
      */
     static void trackBackend(FeatureRegistry *registry);
 
+    /** The workspace's keyboard actions, such as Next Unread Article, with the shortcuts in use. */
+    [[nodiscard]] KActionCollection *actionCollection() const;
+
 private:
     enum class Shortcut {
         AllUnread,
@@ -90,6 +95,14 @@ private:
 
     void setupModels();
     void setupWidgets();
+    void setupActions();
+    /** Chooses the next (@p step 1) or previous (-1) article, or unread article. */
+    void stepArticle(int step, bool unreadOnly);
+    /** Chooses the next or previous feed in the feed tree. */
+    void stepFeed(int step);
+    /** Scrolls the article a page, and at its end goes to the next unread article. */
+    void readOn();
+    void configureShortcuts();
     /** Lists the pinned feeds under All Unread and Starred, keeping the current choice. */
     void updatePinnedFeeds();
     void schedulePinnedFeedsUpdate();
@@ -157,6 +170,7 @@ private:
     QToolButton *mMarkAllReadButton = nullptr;
     QToolButton *mListOptionsButton = nullptr;
     QAction *mNewestFirstAction = nullptr;
+    KActionCollection *mActions = nullptr;
     QAction *mOldestFirstAction = nullptr;
     /** The View menu's order, which feeds without their own follow. */
     bool mDefaultNewestFirst = true;

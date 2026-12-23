@@ -748,6 +748,8 @@ if(OPUS_MC_WITH_NOTES)
         notelistmodeltest.cpp
         ../notes/notelistmodel.cpp
         ../notes/notelistmodel.h
+        ../notes/notetags.cpp
+        ../notes/notetags.h
     )
     target_link_libraries(
         notelistmodeltest
@@ -763,6 +765,8 @@ if(OPUS_MC_WITH_NOTES)
     add_executable(
         notepreviewtest
         notepreviewtest.cpp
+        ../notes/notelinks.cpp
+        ../notes/notelinks.h
         ../notes/notepreview.cpp
         ../notes/notepreview.h
     )
@@ -773,6 +777,34 @@ if(OPUS_MC_WITH_NOTES)
     )
     add_test(NAME notepreviewtest COMMAND notepreviewtest)
     ecm_mark_as_test(notepreviewtest)
+
+    add_executable(
+        notetagstest
+        notetagstest.cpp
+        ../notes/notetags.cpp
+        ../notes/notetags.h
+    )
+    target_link_libraries(
+        notetagstest
+        Qt::Test
+        Qt::Core
+    )
+    add_test(NAME notetagstest COMMAND notetagstest)
+    ecm_mark_as_test(notetagstest)
+
+    add_executable(
+        notelinkstest
+        notelinkstest.cpp
+        ../notes/notelinks.cpp
+        ../notes/notelinks.h
+    )
+    target_link_libraries(
+        notelinkstest
+        Qt::Test
+        Qt::Core
+    )
+    add_test(NAME notelinkstest COMMAND notelinkstest)
+    ecm_mark_as_test(notelinkstest)
 endif()
 
 if(OPUS_MC_WITH_NEWS)
@@ -862,6 +894,20 @@ if(OPUS_MC_WITH_NEWS)
     )
     add_test(NAME opmltest COMMAND opmltest)
     ecm_mark_as_test(opmltest)
+
+    add_executable(
+        newsnavigationtest
+        newsnavigationtest.cpp
+        ../news/newsnavigation.cpp
+        ../news/newsnavigation.h
+    )
+    target_link_libraries(
+        newsnavigationtest
+        Qt::Test
+        Qt::Gui
+    )
+    add_test(NAME newsnavigationtest COMMAND newsnavigationtest)
+    ecm_mark_as_test(newsnavigationtest)
 endif()
 
 add_executable(

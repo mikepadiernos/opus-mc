@@ -577,12 +577,16 @@ if(OPUS_MC_WITH_NOTES)
     target_sources(
         kmailprivate
         PRIVATE
+            notes/notelinks.cpp
+            notes/notelinks.h
             notes/notelistmodel.cpp
             notes/notelistmodel.h
             notes/notepreview.cpp
             notes/notepreview.h
             notes/notesworkspace.cpp
             notes/notesworkspace.h
+            notes/notetags.cpp
+            notes/notetags.h
     )
     # Defined in agents/markdownnotes, which is configured after src.
     target_link_libraries(kmailprivate PRIVATE opusmcnotecore)
@@ -603,6 +607,8 @@ if(OPUS_MC_WITH_NEWS)
             news/newssubscribedialog.h
             news/nextcloudnewsaccountdialog.cpp
             news/nextcloudnewsaccountdialog.h
+            news/newsnavigation.cpp
+            news/newsnavigation.h
             news/newsworkspace.cpp
             news/newsworkspace.h
             news/opml.cpp

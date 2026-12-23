@@ -182,14 +182,18 @@ authoritative for fork issue status.
   from startup, so jobs that ran before the window opened are listed. Retry,
   Sign In…, Review Rule…, Dismiss, Clear Finished, and Details… act on them.
   `operationlogtest` covers the list, failures, and the available actions.
-- **Remaining work:** Persisting unresolved failures across restarts;
-  per-account progress below the job level; and the outbox states of M01
-  item 5.
+  Failed jobs are saved to `opus-mc/operation-failures.json` in the data
+  directory and listed again at startup until dismissed (#325).
+- **Remaining work:** Per-account progress below the job level; and the outbox
+  states of M01 item 5.
 - **Verify:** In a Plasma session, sync an IMAP account and confirm the job
   shows progress and then Done. Change its password to a wrong one, sync again,
   and confirm the job fails with the server's message, **Activities** reads
   "1 failed", **Sign In…** opens the account's settings, and **Retry** after
   fixing it succeeds. Send a message and confirm the send job is listed.
+  Leave a failure undismissed, restart, and confirm it is listed with its
+  error and **Activities** still counts it; dismiss it, restart, and confirm
+  it is gone.
 
 ### Verify the status bar items
 
@@ -268,12 +272,24 @@ authoritative for fork issue status.
   `notelistmodeltest`), and edits a note's Markdown source with saves a second
   after typing stops; **Folder…** sets the folder over D-Bus. Source, Preview,
   and Split modes (#314) render with Qt's Markdown support; `notepreviewtest`
-  checks that images load only from the notes folder.
+  checks that images load only from the notes folder. Tags (#327) come from
+  `KMail::NoteTags`, covered by `notetagstest`; the **Tags** list counts them
+  over every note and filters `KMail::NoteListModel` by tag. Links between
+  notes (#329) come from `KMail::NoteLinks`, covered by `notelinkstest`; the
+  preview turns them into `note:` links, and **Linked from** lists backlinks.
 - **Verify:** In a Plasma session, choose **Notes**, add a note, type, and
   confirm the file appears in the documents folder's Notes with the text. Edit
   a note in another editor while the app runs and confirm the change appears;
   type in a note while another editor changes it and confirm both versions
-  remain; delete a note and confirm it is in the trash.
+  remain; delete a note and confirm it is in the trash. Write `#idea` in one
+  note and `tags: [project/opus]` at the top of another in a subfolder;
+  confirm **Tags** lists `idea (1)` and `project (1)` > `opus (1)`, choosing
+  `project` lists the second note, **New Note** then adds `#project` to the
+  new note, removing a tag while typing keeps the note open, and choosing a
+  folder lists its notes again. Write `[[Plan]]` in a note, switch to
+  Preview, and click it: with a note Plan in another folder, it opens there;
+  without one, the app offers to create it. Confirm Plan's **Linked from**
+  lists the first note and opens it.
 
 ### Verify the Accounts window
 
@@ -402,7 +418,10 @@ authoritative for fork issue status.
   **Feed Settings…** pauses updates, marks changed articles unread again, marks
   old new articles read, and filters new articles (#282), and sets the feed's
   own article order, which a Nextcloud News feed takes from the server (#288).
-- **Remaining work:** The M00 column navigation.
+  Keyboard shortcuts step through articles and feeds and act on the article
+  (#323); `newsnavigationtest` covers the stepping, and the shortcuts are kept
+  in `[News Shortcuts]`.
+- **Remaining work:** Marking read on scrolling past.
 - **Prerequisites:** A disposable profile, and the static feeds in `dev/feeds/`
   served with
   `python3 -m http.server 18090 --bind 127.0.0.1 --directory dev/feeds` (see
@@ -441,7 +460,12 @@ authoritative for fork issue status.
   source is chosen; **Keep Unread** and **Star** update the list and Starred;
   links and **Open in Browser** open the default browser; remote images stay
   blocked. Turn News off and confirm the window returns to Mail. Restart and
-  confirm read and starred state persist.
+  confirm read and starred state persist. With focus in News, press **N**,
+  **P**, **+**, **-**, **F**, and **D** and confirm each moves as described in
+  the user guide; **S** and **U** change the article, and **Space** scrolls a
+  long article and then moves to the next unread one. Change **Next Article**
+  in **More > Configure Shortcuts…**, restart, and confirm the new key works
+  and **N** in Mail still goes to the next message.
 
 ### Implement Activity-linked workspace integration
 
