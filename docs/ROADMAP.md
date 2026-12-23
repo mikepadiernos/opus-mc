@@ -2024,8 +2024,8 @@ are planning estimates, not commitments:
            Account…** signs in with Login Flow v2, checks the capabilities and
            probes News, and lists Calendar and Tasks, Contacts, News, Notes,
            and Deck, the ones it can sync selected. The app password goes to
-           the system keychain. KDE Online Accounts and removal with revoke
-           remain.
+           the system keychain. Removing the last account of a sign-in offers
+           to revoke its app password. KDE Online Accounts remain.
      - [x] Adopt an existing Nextcloud News account ([#297]) into the Nextcloud
            account for the same server and user, keeping its local copy: the
            account with the same `ServerUrl` and `UserName` takes the new app

@@ -390,15 +390,20 @@ authoritative for fork issue status.
   allows the DAV resource. On 2026-12-23 a read-only check against Nextcloud
   34.0.7 found the `dav`, `notes`, and `deck` capabilities the parser reads, the
   News API answering, and `/remote.php/dav` resolving the user's principal, as
-  the DAV resource expects.
-- **Remaining work:** Removal that revokes the app password, KDE Online
-  Accounts entries, and a Deck and a Notes resource.
+  the DAV resource expects. **Remove…** on the last account that uses a
+  sign-in offers **Remove and Revoke Access**, which revokes the app password
+  with `DELETE /ocs/v2.php/core/apppassword`; either way the window deletes the
+  keychain entries it wrote, unless another account still reads them.
+- **Remaining work:** KDE Online Accounts entries, and a Deck and a Notes
+  resource.
 - **Verify:** In a Plasma session, sign in to a real server in the browser,
   confirm the app password appears under Personal settings › Security as
   "Opus MC", and the service list matches the server's apps. Add the account
   and confirm one "Nextcloud (user on host)" account syncs calendars, task
   lists, and address books with no password prompt, and that an existing News
-  account for the same user is reused, not duplicated.
+  account for the same user is reused, not duplicated. Remove the News account
+  and confirm the calendar account keeps working; then remove that one with
+  **Remove and Revoke Access** and confirm "Opus MC" is gone from Security.
 
 ### Verify the Accounts window
 

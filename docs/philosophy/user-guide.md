@@ -429,7 +429,10 @@ becomes its own account; a News account you already have for the same user and
 server is kept and takes the new sign-in. The password Nextcloud creates for
 Opus MC is kept in the system keychain. **Notes** and **Deck** are listed but
 cannot be chosen yet. Nothing is downloaded until you add the account (see
-[Nextcloud](../integrations/nextcloud.md)).
+[Nextcloud](../integrations/nextcloud.md)). Removing the last account that uses
+a sign-in offers **Remove and Revoke Access**, which also stops its password
+working on the server; **Remove Only** leaves that to you in Nextcloud under
+Personal settings › Security.
 **Activities** opens Mail Operations: syncing, sending, and filtering jobs,
 newest first, with their account, progress, and outcome. A failed job keeps its
 error until you choose **Dismiss**, also after a restart; **Retry** syncs the
