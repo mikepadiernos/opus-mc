@@ -204,6 +204,14 @@ starts or calls. Its behavior has not been verified in a live session.
   name is **Last Search**. Choosing an existing search folder updates it as a
   persistent search. See the
   [search dialog](../../src/searchdialog/searchwindowdialog.cpp).
+- The quick-search row above the message list holds the search field and its
+  buttons. The status filters, **Unread** through **Ham**, are in **View >
+  Status Filters**, and from there in a **Status Filters** toolbar, which is
+  off by default: **View > Status Filters > Show Status Filters Toolbar** turns
+  it on above the message list. Right-click it to move it below the list,
+  change its icon size, show labels, restore its default, or hide it. Its
+  layout is kept; moving or hiding it does not change the active filters. See
+  the [status filters](../../src/widgets/statusfilteractions.cpp).
 - Remote search is disabled in this dialog.
 - The dialog warns when no folders are selected, when no condition is defined,
   when the selected folders are empty or not indexed, and when a **Contains**
