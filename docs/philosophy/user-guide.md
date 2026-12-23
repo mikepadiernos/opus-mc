@@ -364,9 +364,9 @@ Shortcuts…**.
 
 The main toolbar's default buttons are the hamburger menu, **Mail**,
 **Calendar**, **Contacts**, **News**, **Tasks**, **Notes**, **Sync**, and the
-**Application** menu. **Mail**, **Contacts**, and **News** are available; the
-other feature buttons are disabled with a tooltip saying the feature is not
-available yet.
+**Application** menu. **Mail**, **Contacts**, **News**, and **Notes** are
+available; the other feature buttons are disabled with a tooltip saying the
+feature is not available yet.
 **Contacts** replaces the mail view with the address book: address books on the
 left, a searchable list of contacts and groups, and the selected entry on the
 right. **Mail** returns to your mail as you left it. The address book here is
@@ -425,6 +425,26 @@ icons with names beside them. Changing the list keeps the open page, the
 search text, and unsaved changes, and right-clicking a page does not open
 it. See the
 [page list](../../src/configuredialog/settingspagelist.cpp).
+
+## Notes
+
+**Notes** keeps notes as Markdown files in a folder on this computer, by
+default **Notes** in your documents folder, so they work offline and other
+Markdown editors can open them. **Folder…** chooses another folder, such as
+one a sync program keeps up to date.
+
+- **Folders:** the left column shows the folder and its subfolders.
+- **Notes:** the middle column lists the chosen folder's notes, newest first,
+  titled by their first heading. Type in **Search notes…** to find words in
+  titles and text. **New Note** starts one in the chosen folder.
+- **Editor:** the right column shows the note's Markdown text. It saves by
+  itself a moment after you stop typing, when you choose another note, and
+  when the window closes; the line below it says whether it is saved.
+  **Delete…** moves the note's file to the trash after asking.
+
+A note changed by another program while you typed is not overwritten: your
+text is kept as a conflict copy beside it, and the editor shows the other
+version. See the [Notes workspace](../../src/notes/notesworkspace.cpp).
 
 ## News
 

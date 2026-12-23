@@ -196,11 +196,16 @@ authoritative for fork issue status.
   `markdownnotesresourcetest` lists a folder, adds, edits, and deletes notes,
   follows another program's edits, and keeps both versions of a note changed
   offline and on disk. It passed in 6 s with Debian's KDE PIM 24.12.
-- **Remaining work:** The Notes workspace that turns on the Notes area,
-  choosing the folder from the app, and proposing the resource to KDE PIM.
-- **Verify:** In a Plasma session, edit a note in another editor while the app
-  runs and confirm the change appears; delete a note and confirm it is in the
-  trash.
+- **Remaining work:** Proposing the resource to KDE PIM. The Notes workspace
+  (#307) turns on the Notes area: `KMail::NotesWorkspace` starts the resource
+  on first use, lists folders and notes (`KMail::NoteListModel`, covered by
+  `notelistmodeltest`), and edits a note's Markdown source with saves a second
+  after typing stops; **Folder…** sets the folder over D-Bus.
+- **Verify:** In a Plasma session, choose **Notes**, add a note, type, and
+  confirm the file appears in the documents folder's Notes with the text. Edit
+  a note in another editor while the app runs and confirm the change appears;
+  type in a note while another editor changes it and confirm both versions
+  remain; delete a note and confirm it is in the trash.
 
 ### Verify the Accounts window
 
