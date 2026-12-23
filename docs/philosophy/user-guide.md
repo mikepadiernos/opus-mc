@@ -233,7 +233,12 @@ starts or calls. Its behavior has not been verified in a live session.
   another way. While the tabs are on, they replace the Status Filters toolbar,
   which comes back as it was when you turn them off. Right-click the tabs to
   move them above the list, hide their labels to show icons only, or hide them;
-  hiding keeps the active filter.
+  hiding keeps the active filter. **Save Current Filter as Tab…**, in that menu
+  or in **View > Search and Filters**, keeps the current search text and status
+  filters as a new tab; choosing it later puts both back. Right-click a tab
+  other than **All** to rename or close it, drag tabs into another order, and
+  choose **Restore Default Tabs** for the original four. Closing a tab does not
+  change the list or any mail.
 - Remote search is disabled in this dialog.
 - The dialog warns when no folders are selected, when no condition is defined,
   when the selected folders are empty or not indexed, and when a **Contains**

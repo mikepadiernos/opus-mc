@@ -1868,7 +1868,10 @@ are planning estimates, not commitments:
             actions and follows them ([#237]).
       - [ ] **Save as Tab** from the current search, backed by messagelib's
             saved filters. Tabs can be renamed, recolored, reordered, and
-            closed, with Restore Default.
+            closed, with Restore Default. Built ([#237]) without recoloring: a
+            tab keeps the search text and status filters, in `[FilterTabs]`
+            rather than messagelib's saved filters, whose other search options
+            are private to messagelib.
       - [ ] Optional colors, never the only way to tell tabs apart.
       - [ ] Scroll buttons for first, previous, next, and last tab when the
             strip overflows, and shortcuts that do not clash with mail tabs.

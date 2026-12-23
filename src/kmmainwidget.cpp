@@ -3267,6 +3267,9 @@ void KMMainWidget::bindStatusFilters()
     mStatusFilters->setSearchRow(row);
     mSearchFieldActions->setSearchRow(row);
     mSearchField->setSearchRow(row);
+    if (mFilterTabs) {
+        mFilterTabs->setSearchRow(row);
+    }
 }
 
 void KMMainWidget::setupActions()
@@ -3339,6 +3342,22 @@ void KMMainWidget::setupActions()
             placeMessageListToolBars();
         });
         menu->addAction(tabsToggle);
+        auto saveAsTab = new QAction(QIcon::fromTheme(u"tab-new-symbolic"_s), i18nc("@action:inmenu", "Save Current Filter as Tab…"), this);
+        saveAsTab->setToolTip(i18nc("@info:tooltip", "Keep the current search and status filters as a filter tab"));
+        actionCollection()->addAction(u"view_filter_tabs_save"_s, saveAsTab);
+        connect(saveAsTab, &QAction::triggered, this, [this]() {
+            if (!mFilterTabs) {
+                return;
+            }
+            // The tab is shown once saved, so the tabs are turned on.
+            if (!mFilterTabs->isOn()) {
+                if (auto toggle = actionCollection()->action(u"view_filter_tabs"_s)) {
+                    toggle->setChecked(true);
+                }
+            }
+            mFilterTabs->askSaveAsTab();
+        });
+        menu->addAction(saveAsTab);
         menu->addSeparator();
         // Lock search and the saved filters leave the search field for here, and any toolbar they are added to.
         menu->addAction(mSearchFieldActions->lockSearch());
