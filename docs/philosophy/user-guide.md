@@ -537,6 +537,16 @@ row: its color and selection fill it, and clicking anywhere in a row, including
 its star and thread toggle, works as before. Only vertical space is added. See
 the [row spacing](../../src/widgets/messagelistspacing.cpp).
 
+Selected messages are filled with the accent color, the same on every row
+whichever stripe it falls on, from the left edge, including a thread's
+indentation, to the right edge, also while the window is not focused. Their
+text is black on a bright accent and white on a dark one, whichever reads
+better, and the thread arrows follow it. The accent is Plasma's, or the focus
+color of a color scheme chosen for the app; see **Appearance > Colors**.
+**Appearance > Message List > Selected rows** is **Accent** by default;
+**Classic** draws the selection as the widget style does. See the
+[selection style](../../src/widgets/accentselectionstyle.cpp).
+
 Each message shows its sender's picture at the very left of the list: the photo
 stored in the sender's contact in your address book, or else the sender's
 initials on a color of their own. A person gets the first letters of the first

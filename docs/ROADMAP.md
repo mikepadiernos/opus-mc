@@ -55,7 +55,7 @@ not establish feature verification or release availability.
 | Milestone                | Focus        | Parent | Done          |
 | ------------------------ | ------------ | ------ | ------------- |
 | [M00](#m00-global)       | Global       | [#58]  | 1/11 (25/63)  |
-| [M01](#m01-mail)         | Mail         | [#4]   | 0/34 (13/149) |
+| [M01](#m01-mail)         | Mail         | [#4]   | 0/34 (13/150) |
 | [M02](#m02-calendar)     | Calendar     | [#2]   | 0/10 (3/18)   |
 | [M03](#m03-contacts)     | Contacts     | [#6]   | 0/9 (3/12)    |
 | [M04](#m04-news)         | News         | [#5]   | 3/9 (18/20)   |
@@ -725,6 +725,11 @@ are planning estimates, not commitments:
             without a pointer and naming the affected account and folder.
       - [ ] Never load remote images or bodies to fill rows.
       - [ ] Keep selection, focus, and unread state distinct at every density.
+      - [ ] Selected rows in the accent color ([#434]): filled solid from edge
+            to edge on every stripe and across the thread indentation, with
+            black or white text, whichever reads better. **Selected rows** is
+            **Accent** by default, or **Classic** for the widget style's
+            selection.
       - [ ] Offer an optional card layout beside the compact row (P3).
   17. [ ] **Thread presentation** (P2, M;
           [thread presentation](philosophy/design.md#thread-presentation-proposed)):
@@ -2540,3 +2545,4 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#423]: https://github.com/mikepadiernos/opus-mc/issues/423
 [#425]: https://github.com/mikepadiernos/opus-mc/issues/425
 [#430]: https://github.com/mikepadiernos/opus-mc/issues/430
+[#434]: https://github.com/mikepadiernos/opus-mc/issues/434

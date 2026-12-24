@@ -19,6 +19,7 @@
 #include "kmundoredomanager.h"
 #include "searchdialog/searchwindowdialog.h"
 #include "util.h"
+#include "widgets/accentselectionstyle.h"
 #include "widgets/addressbookphotos.h"
 #include "widgets/areashortcuts.h"
 #include "widgets/columnnavigator.h"
@@ -999,6 +1000,7 @@ void KMMainWidget::readConfig()
         mMessagePane->reloadGlobalConfiguration();
         applyMessageListSpacing();
         applySenderAvatars();
+        markMessageLists();
         mFolderTreeWidget->readConfig();
         applyFolderIconSize();
         mFolderAccordion->refresh();
@@ -1259,6 +1261,9 @@ void KMMainWidget::createWidgets()
     // A new tab's list gets the sender pictures too.
     connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::applySenderAvatars);
     applySenderAvatars();
+    // A new tab's list gets the accent selection too.
+    connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::markMessageLists);
+    markMessageLists();
     if (mStatusFilters) {
         createMessageListToolBars();
         bindStatusFilters();
@@ -3337,6 +3342,17 @@ void KMMainWidget::applyMessageListSpacing()
     const QList<QAbstractItemView *> lists = mMessagePane->findChildren<QAbstractItemView *>(u"messagealistview"_s);
     for (QAbstractItemView *list : lists) {
         KMail::MessageListSpacing::apply(list, extraHeight);
+    }
+}
+
+void KMMainWidget::markMessageLists()
+{
+    if (!mMessagePane) {
+        return;
+    }
+    const QList<QAbstractItemView *> lists = mMessagePane->findChildren<QAbstractItemView *>(u"messagealistview"_s);
+    for (QAbstractItemView *list : lists) {
+        KMail::AccentSelectionStyle::mark(list);
     }
 }
 
