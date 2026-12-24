@@ -233,7 +233,17 @@ starts or calls. Its behavior has not been verified in a live session.
   another way. While the tabs are on, they replace the Status Filters toolbar,
   which comes back as it was when you turn them off. Right-click the tabs to
   move them above the list, hide their labels to show icons only, or hide them;
-  hiding keeps the active filter.
+  hiding keeps the active filter. **Save Current Filter as Tab…**, in that menu
+  or in **View > Search and Filters**, keeps the current search text and status
+  filters as a new tab; choosing it later puts both back. Right-click a tab
+  other than **All** to rename or close it, drag tabs into another order, and
+  choose **Restore Default Tabs** for the original four. Closing a tab does not
+  change the list or any mail.
+- **View > Search and Filters > Classic Search Row** puts the search field,
+  **Lock Search**, **Saved Filters**, and the status buttons back together in
+  one row above the list, as in KMail. The Search and Status Filters toolbars
+  and the filter tabs are hidden meanwhile and their entries disabled; turning
+  it off brings them back as they were. The menu's filters work either way.
 - Remote search is disabled in this dialog.
 - The dialog warns when no folders are selected, when no condition is defined,
   when the selected folders are empty or not indexed, and when a **Contains**

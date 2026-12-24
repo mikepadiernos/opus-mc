@@ -24,6 +24,20 @@ offline change recording and resources that declare they need the network, never
 a second queue or cache. For News, see
 [news-sources.md](docs/development/news-sources.md).
 
+## Product principle: Opus MC and Classic versions
+
+Where Opus MC offers its own version of a KMail view or function, the Opus MC
+version is the default and the original stays available as the **Classic**
+version, never called "KMail" in the interface. Both implement one interface
+over the same data, so menus, shortcuts, toolbars, and commands are written
+once. Put the original behind the interface first with no visible change, then
+build the Opus MC version, then the switch, which keeps the user's account,
+folder, selection, search, focus, and unsaved edits. The Opus MC version becomes
+the default in a release only after it matches the Classic version's commands,
+performance, and accessibility, checked by one contract test suite run against
+both. See
+[Opus MC and Classic versions](docs/philosophy/design.md#opus-mc-and-classic-versions).
+
 ## CI
 
 `.github/workflows/ci.yml` runs on pushes and pull requests to `develop`,

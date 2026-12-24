@@ -6,7 +6,7 @@ its development priorities.
 
 > [!NOTE]
 >
-> Rebranding and fork-specific behavior are work in progress; upstream behavior
+> Rebranding and Opus MC behavior are work in progress; inherited behavior
 > should be verified before it is documented as current `opus-mc` behavior.
 
 [Start here](#start-here) | [Planning](#planning-and-tracking) |
