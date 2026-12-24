@@ -4,6 +4,7 @@
 */
 
 #include "calendarworkspace.h"
+#include "accounts/localsources.h"
 #include "agendamodel.h"
 #include "calendarsources.h"
 #include "dayview.h"
@@ -51,6 +52,8 @@
 #include <QToolButton>
 #include <QTreeView>
 #include <QVBoxLayout>
+
+#include <algorithm>
 
 #include <functional>
 
@@ -518,6 +521,8 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
                 : view == "year"_L1     ? View::Year
                 : view == "day"_L1      ? View::Day
                                         : View::Agenda);
+    // Events go to Local Calendar when no other calendar is chosen (#373).
+    LocalSources::self()->ensure(LocalSources::Kind::Calendar);
 }
 
 CalendarWorkspace::~CalendarWorkspace() = default;
@@ -914,6 +919,11 @@ Akonadi::Collection::List CalendarWorkspace::writableCalendars() const
         }
     };
     visit({});
+    // Local Calendar first (#373), so new events go there when no other calendar is chosen.
+    const QString local = LocalSources::identifier(LocalSources::Kind::Calendar);
+    std::stable_partition(calendars.begin(), calendars.end(), [&local](const Akonadi::Collection &collection) {
+        return !local.isEmpty() && collection.resource() == local;
+    });
     return calendars;
 }
 

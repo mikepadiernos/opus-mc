@@ -11,6 +11,7 @@
 #include "changejournal.h"
 #include "conflictreport.h"
 #include "features/featureregistry.h"
+#include "localsources.h"
 #include "nextcloudaccountdialog.h"
 #include "nextcloudsignin.h"
 #if OPUS_MC_WITH_NEWS
@@ -328,7 +329,10 @@ AccountRecord AccountsWindow::recordFor(const Akonadi::AgentInstance &instance)
     const auto *specialCollections = Akonadi::SpecialMailCollections::self();
     record.essential = (specialCollections->hasDefaultCollection(Akonadi::SpecialMailCollections::Root)
                         && specialCollections->defaultCollection(Akonadi::SpecialMailCollections::Root).resource() == instance.identifier())
-        || instance.type().identifier() == "akonadi_opusmc_feed_resource"_L1;
+        || instance.type().identifier() == "akonadi_opusmc_feed_resource"_L1
+        || instance.type().identifier() == "akonadi_opusmc_markdown_notes_resource"_L1
+        // Local Calendar and Local Address Book are where new items go when no account is chosen (#373).
+        || LocalSources::isLocalSource(instance.identifier());
     record.statusMessage = instance.statusMessage();
     switch (instance.status()) {
     case Akonadi::AgentInstance::Idle:
