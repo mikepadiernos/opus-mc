@@ -504,6 +504,20 @@ status bar, menus, the folder list, the Settings page list, or everywhere else.
 The message list's own icons are not changed. See the
 [icon settings](../../src/configuredialog/iconnormalizationsettingswidget.cpp).
 
+**Settings > Configure KMail… > Appearance > Colors > Color scheme** is
+**Plasma (automatic)** by default: the app uses the color scheme and accent
+color set for the whole desktop in System Settings, and follows them when they
+change. Outside Plasma the same entry is called **Automatic** and picks Breeze
+or Breeze Dark to match the system's light or dark preference. Choose any
+installed scheme to give the app its own colors; this is the same choice as
+**Settings > Window Color Scheme**, and each shows what the other chose. With a
+chosen scheme, **Use the Plasma accent color**, on by default, keeps Plasma's
+accent for the selection, focus and hover outlines, and links, as Plasma's own
+color settings do, made lighter or darker where a link would be hard to read.
+Turn it off for the scheme's own colors. When Plasma takes its accent from the
+color scheme, or from the wallpaper, the app follows that too. See the
+[accent](../../src/widgets/plasmaaccent.cpp).
+
 **Settings > Configure KMail… > Appearance > Layout > Show > Lines, dividers,
 and borders** is on by default. Turned off, the app stops drawing the lines that
 separate and frame areas in every window: the calendar's month grid, the frames

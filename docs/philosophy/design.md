@@ -1596,6 +1596,16 @@ and Status filters toolbars are column toolbars, and users can create more.
   the borders that show where to type or click: text fields, editable text,
   buttons, focus outlines, and popups. A theme profile can carry the choice
   later.
+- **Plasma color scheme and accent** (implemented,
+  [#430](https://github.com/mikepadiernos/opus-mc/issues/430)): the first layer
+  follows Plasma automatically. **Appearance > Colors > Color scheme** is
+  **Plasma (automatic)** by default and is the same setting as **Settings >
+  Window Color Scheme**. KColorScheme reads a chosen scheme from its own file,
+  which lacks the accent Plasma writes into the desktop's scheme, so **Use the
+  Plasma accent color** applies the accent to a copy of that file the way
+  Plasma's color settings do and shows the copy, as palette and as the scheme
+  KColorScheme reads. It follows accent changes and puts the plain scheme back
+  when turned off.
 - Apply appearance in layers: Plasma defaults, then a saved theme profile, then
   per-workspace overrides, then an optional custom stylesheet. A layer that a
   workspace does not set keeps the value from the layer below it.

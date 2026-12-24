@@ -121,6 +121,34 @@ authoritative for fork issue status.
   pictures off with **Apply**, in every open tab. Check with a screen reader
   that the strip does not take focus.
 
+### Verify the Plasma color scheme and accent
+
+- **Tracking:** [#430](https://github.com/mikepadiernos/opus-mc/issues/430).
+- **Current implementation:** **Appearance > Colors > Color scheme** lists
+  `KColorSchemeManager`'s schemes, with its automatic entry first as **Plasma
+  (automatic)**, and saves through the manager, so `[UiSettings] ColorScheme`
+  and the **Window Color Scheme** menu stay the same; saving marks the menu
+  item. `KMail::PlasmaAccentFollower`, started in `KMKernel::init()`, watches
+  the application palette: when it comes from a scheme file, it writes an
+  accented copy to the cache, as Plasma's `colorsapplicator.cpp` does without
+  the title bar and tint parts, and shows it through `KDE_COLOR_SCHEME_PATH`
+  and the palette. It reads `kdeglobals [General] AccentColor` again when
+  `KConfigWatcher` reports a change. `[General] UsePlasmaAccent` (on) turns it
+  off. `plasmaaccenttest` covers reading the accent, the derived colors, the
+  copy, the menu item, and following scheme and accent changes offscreen.
+- **Remaining work:** Plasma's tint of window colors from the accent is not
+  applied to chosen schemes. Colors the app derives once at start, such as
+  messagelib's default quote and link colors, may need a restart.
+- **Verify:** In a Plasma session, keep **Plasma (automatic)** and change the
+  scheme and accent in System Settings, including accent from wallpaper;
+  confirm the app follows without a restart. Choose Breeze Dark in the app with
+  **Apply** and confirm **Settings > Window Color Scheme** marks it, the
+  selection, focus outlines, and links use the Plasma accent, and the window
+  decoration matches. Change the accent and confirm the app follows; turn
+  **Use the Plasma accent color** off and confirm the scheme's own blue
+  returns. Choose a scheme from the menu and confirm the settings page shows it
+  when opened again. Repeat outside Plasma with **Automatic**.
+
 ### Verify the default main toolbar and sidebar presentation
 
 - **Tracking:** [#111](https://github.com/mikepadiernos/opus-mc/issues/111)
