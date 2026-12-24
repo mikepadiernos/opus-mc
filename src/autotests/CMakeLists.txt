@@ -363,6 +363,12 @@ target_link_libraries(
 add_test(NAME areavisibilitytest COMMAND areavisibilitytest)
 ecm_mark_as_test(areavisibilitytest)
 
+add_executable(mainmenutest mainmenutest.cpp)
+target_compile_definitions(mainmenutest PRIVATE KMMAINWIN_RC_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../kmmainwin.rc")
+target_link_libraries(mainmenutest Qt::Test)
+add_test(NAME mainmenutest COMMAND mainmenutest)
+ecm_mark_as_test(mainmenutest)
+
 add_executable(
     iconnormalizertest
     iconnormalizertest.cpp
