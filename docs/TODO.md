@@ -571,6 +571,28 @@ authoritative for fork issue status.
   and confirm the calendar account keeps working; then remove that one with
   **Remove and Revoke Access** and confirm "Opus MC" is gone from Security.
 
+### Verify the local sources
+
+- **Tracking:** [#373](https://github.com/mikepadiernos/opus-mc/issues/373).
+- **Current implementation:** `KMail::LocalSources` makes **Local Calendar**
+  (KDE's iCalendar resource, `local-calendar.ics` in the profile's data
+  folder, for events and tasks) and **Local Address Book** (KDE's contacts
+  resource, `local-address-book`) the first time Calendar, Tasks, or Contacts
+  opens, or adopts an existing resource of that kind, renaming it only while
+  it has its default name. The identifiers are kept in `[LocalSources]`; the
+  Accounts window marks them essential, and new events, tasks, and contacts
+  go to them when no other target is chosen. `localsourcestest` runs against
+  an isolated Akonadi with the real resources: making the calendar once,
+  adopting and renaming an address book, and keeping a name the user chose.
+- **Remaining work:** Naming the notes folder **Local Notes** and listing the
+  local sources first in each feature's navigation.
+- **Verify:** On a new profile in a Plasma session, open Calendar, Tasks, and
+  Contacts and confirm one **Local Calendar** and one **Local Address Book**
+  appear, add an event, a task, and a contact without choosing a calendar or
+  address book and confirm they land there, and confirm **Remove…** is
+  disabled for both in the Accounts window. On a profile with Personal
+  Contacts, confirm it becomes Local Address Book instead of a second one.
+
 ### Verify the Accounts window
 
 - **Tracking:** [#57](https://github.com/mikepadiernos/opus-mc/issues/57).

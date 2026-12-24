@@ -387,7 +387,9 @@ are planning estimates, not commitments:
   - [x] Run the full ctest suite and the installer tests in CI [#142]
   - [x] Turn optional areas on by default once they are available [#180]
   - [x] Report crashes and telemetry as Opus MC, not KMail [#243]
-  - [ ] Give every feature a default Local source [#373]
+  - [ ] Give every feature a default Local source [#373]: Local Calendar, for
+        events and tasks, and Local Address Book are built; Local Notes'
+        naming remains
 - **Dependencies:** Reuse the supported Plasma/Arch-family baseline and the
   existing explicit cross-platform opt-in; domain feature flags do not expand
   platform support. Optional KAccounts/providers must not block manual setup.
@@ -1016,8 +1018,10 @@ are planning estimates, not commitments:
      - [x] Ownership and permissions ([#359]): calendars and task lists are
            listed under their accounts, read-only ones say so, and each one's
            tooltip names its account.
-     - [ ] A **Local Calendar** that needs no account, created on first use and
-           listed first ([#373]).
+     - [x] A **Local Calendar** that needs no account, created on first use and
+           listed first ([#373]). `KMail::LocalSources` makes it with KDE's
+           iCalendar resource in the profile, or adopts an existing one, and
+           new events go there when no other calendar is chosen.
   3. [ ] **Read-only views** (P1, M; [#7]): navigate with clear ownership and
          configurable event detail; overlapping events stay readable.
      - [ ] Day, week, month, and agenda views first. The agenda is in the
@@ -1153,8 +1157,9 @@ are planning estimates, not commitments:
            read-only viewer ([#127]). The **Address Book** action still opens
            the separate application. Implemented; switching is tested offscreen
            and the view is not yet checked against a real Akonadi store.
-     - [ ] A **Local Address Book** that needs no account, created on first use
-           and listed first ([#373]).
+     - [x] A **Local Address Book** that needs no account, created on first use
+           and listed first ([#373]). Made with KDE's contacts resource in the
+           profile, or adopted from an existing one such as Personal Contacts.
   3. [ ] **Mail handoffs** (P2, S): preserve recipient completion and offer
          authorized compose/copy actions without requiring the address book to
          send mail.
@@ -1557,8 +1562,10 @@ are planning estimates, not commitments:
      - [x] Group a list by due date in date accordions, with Completed closed by
            default ([#303]): Overdue, Today, Upcoming, No Due Date, and
            Completed, with counts.
-     - [ ] A **Local Tasks** list that needs no account, created on first use
-           and listed first ([#373]).
+     - [x] A **Local Tasks** list that needs no account, created on first use
+           and listed first ([#373]). Tasks share **Local Calendar**: KDE's
+           single-file iCalendar resource cannot hold tasks without events, so
+           a separate file would show in both lists.
   3. [ ] **Quick entry and message-to-task** (P2, S; [#33]): provide quick entry
          and an explicit message-to-task action that retains source context.
      - [x] Quick entry with a trailing due date and priority ([#351]), such
@@ -2369,8 +2376,8 @@ Decided:
   inherited behavior where it relies on library internals, and tests against
   the real libraries.
 - **Local sources:** every feature has a default local source that needs no
-  account and cannot be removed: Local Folders, Local Calendar, Local Tasks,
-  Local Address Book, Local Notes, and Local Feeds. See
+  account and cannot be removed: Local Folders, Local Calendar (also for
+  tasks), Local Address Book, Local Notes, and Local Feeds. See
   [local sources](philosophy/design.md#local-sources-proposed).
 - **Column toolbars:** every toolbar but the main toolbar sits at the top or
   bottom of a column, including the reading pane, and users can add their own.
