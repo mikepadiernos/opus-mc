@@ -182,6 +182,19 @@
       </choices>
       <default>Default</default>
     </entry>
+    <entry name="ShowSenderAvatars" type="Bool">
+      <label>Show the sender's picture or initials at the left of each message row</label>
+      <default>true</default>
+    </entry>
+    <entry name="SenderAvatarShape" type="Enum">
+      <label>The shape of sender pictures in the message list</label>
+      <choices>
+        <choice name="Circle"/>
+        <choice name="Square"/>
+        <choice name="Squircle"/>
+      </choices>
+      <default>Circle</default>
+    </entry>
     <entry name="ShowLines" type="Bool">
       <label>Draw the lines, dividers, and borders that separate and frame areas, such as the calendar grid</label>
       <default>true</default>

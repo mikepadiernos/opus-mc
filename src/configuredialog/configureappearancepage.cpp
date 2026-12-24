@@ -751,6 +751,23 @@ AppearancePageHeadersTab::AppearancePageHeadersTab(QWidget *parent)
     formLayout->addRow(i18nc("@label:listbox", "Row spacing:"), mRowSpacing);
     connect(mRowSpacing, &QComboBox::activated, this, &ConfigModuleTab::slotEmitChanged);
 
+    // The sender's picture or initials at the left of each row (#425); the order follows SenderAvatar::Shape.
+    mShowSenderAvatars = new QCheckBox(i18nc("@option:check", "Show sender pictures"), this);
+    mShowSenderAvatars->setObjectName(u"messageListSenderAvatars"_s);
+    mShowSenderAvatars->setToolTip(
+        i18nc("@info:tooltip", "Show the photo from the address book at the left of each message, or the sender's initials when there is none"));
+    formLayout->addRow(QString(), mShowSenderAvatars);
+    connect(mShowSenderAvatars, &QCheckBox::checkStateChanged, this, &ConfigModuleTab::slotEmitChanged);
+    mSenderAvatarShape = new QComboBox(this);
+    mSenderAvatarShape->setObjectName(u"messageListSenderAvatarShape"_s);
+    mSenderAvatarShape->addItem(i18nc("@item:inlistbox sender picture shape", "Circle"));
+    mSenderAvatarShape->addItem(i18nc("@item:inlistbox sender picture shape", "Square"));
+    mSenderAvatarShape->addItem(i18nc("@item:inlistbox sender picture shape", "Squircle"));
+    mSenderAvatarShape->setItemData(2, i18nc("@info:tooltip", "A square with smoothly rounded sides"), Qt::ToolTipRole);
+    formLayout->addRow(i18nc("@label:listbox", "Picture shape:"), mSenderAvatarShape);
+    connect(mSenderAvatarShape, &QComboBox::activated, this, &ConfigModuleTab::slotEmitChanged);
+    connect(mShowSenderAvatars, &QCheckBox::toggled, mSenderAvatarShape, &QWidget::setEnabled);
+
     // The primary place for View > Search and Filters and the toolbars' and tabs' context menus (#408).
     auto searchFiltersGroup = new QGroupBox(i18nc("@title:group", "Search and Filters"), this);
     auto searchFiltersLayout = new QVBoxLayout(searchFiltersGroup);
@@ -918,6 +935,16 @@ void AppearancePageHeadersTab::loadSearchFilters()
 void AppearancePageHeadersTab::doResetToDefaultsOther()
 {
     mSearchFilters->restoreDefaults();
+    mShowSenderAvatars->setChecked(KMailSettings::self()->showSenderAvatarsItem()->getDefault().toBool());
+    mSenderAvatarShape->setCurrentIndex(KMailSettings::self()->senderAvatarShapeItem()->getDefault().toInt());
+    mSenderAvatarShape->setEnabled(mShowSenderAvatars->isChecked());
+}
+
+void AppearancePageHeadersTab::loadSenderAvatars()
+{
+    mShowSenderAvatars->setChecked(KMailSettings::self()->showSenderAvatars());
+    mSenderAvatarShape->setCurrentIndex(KMailSettings::self()->senderAvatarShape());
+    mSenderAvatarShape->setEnabled(mShowSenderAvatars->isChecked());
 }
 
 void AppearancePageHeadersTab::doLoadOther()
@@ -926,6 +953,7 @@ void AppearancePageHeadersTab::doLoadOther()
     // "General Options":
     loadWidget(mDisplayMessageToolTips, MessageList::MessageListSettings::self()->messageToolTipEnabledItem());
     mRowSpacing->setCurrentIndex(KMailSettings::self()->messageListSpacing());
+    loadSenderAvatars();
 
     // "Aggregation":
     slotSelectDefaultAggregation();
@@ -942,6 +970,7 @@ void AppearancePageHeadersTab::doLoadFromGlobalSettings()
     loadSearchFilters();
     loadWidget(mDisplayMessageToolTips, MessageList::MessageListSettings::self()->messageToolTipEnabledItem());
     mRowSpacing->setCurrentIndex(KMailSettings::self()->messageListSpacing());
+    loadSenderAvatars();
     // "Aggregation":
     slotSelectDefaultAggregation();
 
@@ -974,6 +1003,8 @@ void AppearancePageHeadersTab::save()
 {
     saveCheckBox(mDisplayMessageToolTips, MessageList::MessageListSettings::self()->messageToolTipEnabledItem());
     KMailSettings::self()->setMessageListSpacing(mRowSpacing->currentIndex());
+    KMailSettings::self()->setShowSenderAvatars(mShowSenderAvatars->isChecked());
+    KMailSettings::self()->setSenderAvatarShape(mSenderAvatarShape->currentIndex());
     mSearchFilters->apply();
 
     if (KMKernel::self()) {

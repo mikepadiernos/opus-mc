@@ -139,6 +139,7 @@ private: // methods
     void doLoadOther() override;
     void doResetToDefaultsOther() override;
     void loadSearchFilters();
+    void loadSenderAvatars();
     void setDateDisplay(int id, const QString &format);
     void slotLinkClicked(const QString &link);
     void slotSelectDefaultAggregation();
@@ -147,6 +148,8 @@ private: // methods
 private: // data
     QCheckBox *mDisplayMessageToolTips = nullptr;
     QComboBox *mRowSpacing = nullptr;
+    QCheckBox *mShowSenderAvatars = nullptr;
+    QComboBox *mSenderAvatarShape = nullptr;
     KMail::SearchFiltersSettingsWidget *mSearchFilters = nullptr;
     MessageList::Utils::AggregationComboBox *mAggregationComboBox = nullptr;
     MessageList::Utils::ThemeComboBox *mThemeComboBox = nullptr;
