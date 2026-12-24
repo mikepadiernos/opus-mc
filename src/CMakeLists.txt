@@ -607,6 +607,8 @@ if(OPUS_MC_WITH_CALENDAR)
             calendar/monthdelegate.h
             calendar/monthmodel.cpp
             calendar/monthmodel.h
+            calendar/yearview.cpp
+            calendar/yearview.h
             calendar/recurrenceedit.cpp
             calendar/recurrenceedit.h
     )

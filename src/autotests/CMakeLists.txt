@@ -1103,6 +1103,22 @@ if(OPUS_MC_WITH_CALENDAR)
     ecm_mark_as_test(monthmodeltest)
 
     add_executable(
+        yearviewtest
+        yearviewtest.cpp
+        ../calendar/yearview.cpp
+        ../calendar/yearview.h
+    )
+    target_link_libraries(
+        yearviewtest
+        Qt::Test
+        Qt::Widgets
+        KF6::I18n
+        KF6::CalendarCore
+    )
+    add_test(NAME yearviewtest COMMAND yearviewtest)
+    ecm_mark_as_test(yearviewtest)
+
+    add_executable(
         recurrenceedittest
         recurrenceedittest.cpp
         ../calendar/recurrenceedit.cpp
