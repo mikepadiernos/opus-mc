@@ -6,6 +6,7 @@
 #include "tasksworkspace.h"
 #include "calendar/calendarsources.h"
 #include "calendar/eventreminders.h"
+#include "calendar/firstdayofweek.h"
 #include "taskeditdialog.h"
 #include "taskmodel.h"
 #include "taskquickentry.h"
@@ -281,6 +282,7 @@ void TasksWorkspace::editCurrent()
         return;
     }
     QPointer<TaskEditDialog> dialog = new TaskEditDialog(todo, this);
+    dialog->setFirstDayOfWeek(FirstDayOfWeek::chosen());
     if (dialog->exec() == QDialog::Accepted && dialog) {
         item.setPayload<KCalendarCore::Incidence::Ptr>(dialog->editedTodo());
         mChanger->modifyIncidence(item, todo, this);

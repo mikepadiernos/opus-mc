@@ -1027,18 +1027,19 @@ are planning estimates, not commitments:
            with each day's events and lists the chosen day's events beside
            it. The week view ([#337]) shows a week as a row of days; an
            hour-by-hour grid and the day view remain.
-     - [ ] Day, work week, year, and custom views ([#372]): one day hour by
+     - [x] Day, work week, year, and custom views ([#372]): one day hour by
            hour, the working days only (Monday to Friday by default, from the
            locale), twelve months that mark days with events, and a chosen 2 to
            14 days or 2 to 6 weeks. Work week and custom views are built, as
            spans of `MonthModel`, the year view, `KMail::YearView`, and the
            day view, `KMail::DayView`.
-     - [ ] A first-day-of-the-week setting ([#372]): the locale by default, or
+     - [x] A first-day-of-the-week setting ([#372]): the locale by default, or
            Sunday, Monday, or any other day, followed by every week-based view,
            the agenda, date pickers, and the Tasks date groups. Built for the
-           month, week, work week, and custom views and the agenda's This
-           Week, kept in `[CalendarWorkspace] FirstDayOfWeek`; date pickers
-           and the Tasks date groups remain.
+           month, week, work week, custom, and year views, the agenda's This
+           Week, and the event and task date pickers, kept in
+           `[CalendarWorkspace] FirstDayOfWeek`; the Tasks date groups are not
+           week-based.
   4. [ ] **Add to Calendar from a message** (P2, S): carried from Plasma
          Impresario; verify the inherited plugin, and open this app's Calendar
          workspace rather than KOrganizer.
