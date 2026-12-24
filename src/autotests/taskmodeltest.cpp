@@ -11,6 +11,7 @@
 #include <KCalendarCore/MemoryCalendar>
 
 #include <QAbstractItemModelTester>
+#include <QCalendarWidget>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDateEdit>
@@ -121,6 +122,13 @@ private Q_SLOTS:
         QTRY_COMPARE(model.taskCount(), 1);
         calendar->deleteTodo(added);
         QTRY_COMPARE(model.taskCount(), 0);
+    }
+
+    void dueDatePickerStartsOnTheChosenDay()
+    {
+        TaskEditDialog dialog(task(u"Draft"_s, mToday, 9));
+        dialog.setFirstDayOfWeek(Qt::Wednesday);
+        QCOMPARE(dialog.findChild<QDateEdit *>(u"taskDue"_s)->calendarWidget()->firstDayOfWeek(), Qt::Wednesday);
     }
 
     void editDialogChangesACopy()

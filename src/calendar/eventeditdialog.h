@@ -45,6 +45,9 @@ public:
 
     /** Returns a copy of the event with the entered values. */
     [[nodiscard]] KCalendarCore::Event::Ptr editedEvent() const;
+
+    /** Starts the date pickers' weeks on @p day (#372); by default the locale's. */
+    void setFirstDayOfWeek(Qt::DayOfWeek day);
     /** Returns the calendar chosen for a new event. */
     [[nodiscard]] Akonadi::Collection chosenCalendar() const;
 

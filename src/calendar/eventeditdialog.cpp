@@ -8,6 +8,7 @@
 
 #include <KLocalizedString>
 
+#include <QCalendarWidget>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDateTimeEdit>
@@ -233,6 +234,15 @@ KCalendarCore::Event::Ptr EventEditDialog::editedEvent() const
         EventReminders::setOffset(edited, reminder);
     }
     return edited;
+}
+
+void EventEditDialog::setFirstDayOfWeek(Qt::DayOfWeek day)
+{
+    for (QDateTimeEdit *edit : {mStart, mEnd}) {
+        if (QCalendarWidget *calendar = edit->calendarWidget()) {
+            calendar->setFirstDayOfWeek(day);
+        }
+    }
 }
 
 Akonadi::Collection EventEditDialog::chosenCalendar() const
