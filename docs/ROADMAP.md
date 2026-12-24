@@ -1031,8 +1031,8 @@ are planning estimates, not commitments:
            hour, the working days only (Monday to Friday by default, from the
            locale), twelve months that mark days with events, and a chosen 2 to
            14 days or 2 to 6 weeks. Work week and custom views are built, as
-           spans of `MonthModel`, and the year view, `KMail::YearView`; the
-           day view remains.
+           spans of `MonthModel`, the year view, `KMail::YearView`, and the
+           day view, `KMail::DayView`.
      - [ ] A first-day-of-the-week setting ([#372]): the locale by default, or
            Sunday, Monday, or any other day, followed by every week-based view,
            the agenda, date pickers, and the Tasks date groups. Built for the
