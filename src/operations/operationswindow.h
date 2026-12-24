@@ -6,12 +6,14 @@
 #pragma once
 
 #include <QDialog>
+#include <QPointer>
 
 class QAction;
 class QTreeView;
 
 namespace KMail
 {
+class OperationDetailsDialog;
 class OperationLog;
 
 /**
@@ -36,6 +38,8 @@ private:
     void updateActions();
     void retry();
     void signIn();
+    void cancel();
+    void showDetails();
 
     OperationLog *const mLog;
     QTreeView *const mView;
@@ -44,5 +48,8 @@ private:
     QAction *const mReviewRuleAction;
     QAction *const mDismissAction;
     QAction *const mClearAction;
+    QAction *const mCancelAction;
+    QAction *const mDetailsAction;
+    QPointer<OperationDetailsDialog> mDetailsDialog;
 };
 } // namespace KMail

@@ -279,8 +279,10 @@ authoritative for fork issue status.
   `KMail::OperationsWindow`. `KMail::OperationTracker` records the progress
   manager's top-level jobs and Akonadi agent errors into `KMail::OperationLog`
   from startup, so jobs that ran before the window opened are listed. Retry,
-  Sign In…, Review Rule…, Dismiss, Clear Finished, and Details… act on them.
-  `operationlogtest` covers the list, failures, and the available actions.
+  Cancel, Sign In…, Review Rule…, Dismiss, and Clear Finished act on them.
+  Details… opens `KMail::OperationDetailsDialog` for the selected job (#417).
+  `operationlogtest` covers the list, failures, the available actions, and the
+  detail rows; `operationdetailsdialogtest` covers the details window.
   Failed jobs are saved to `opus-mc/operation-failures.json` in the data
   directory and listed again at startup until dismissed (#325).
 - **Remaining work:** Per-account progress below the job level; and the outbox
@@ -292,7 +294,10 @@ authoritative for fork issue status.
   fixing it succeeds. Send a message and confirm the send job is listed.
   Leave a failure undismissed, restart, and confirm it is listed with its
   error and **Activities** still counts it; dismiss it, restart, and confirm
-  it is gone.
+  it is gone. Select the failed job, choose **Details…**, and confirm its
+  account, the server's message, and its times are shown and **Copy** copies
+  them. During a long sync, select it, confirm the details count up, and
+  **Cancel** stops it with Canceled.
 
 ### Verify the status bar items
 
