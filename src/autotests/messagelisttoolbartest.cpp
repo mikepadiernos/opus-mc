@@ -96,9 +96,16 @@ private Q_SLOTS:
         QCOMPARE(toolBar.iconSize(), QSize(22, 22));
         menuAction(menu, u"Show Labels"_s)->trigger();
         QCOMPARE(toolBar.toolButtonStyle(), Qt::ToolButtonTextBesideIcon);
-        menuAction(menu, u"Hide Status Filters Toolbar"_s)->trigger();
+        // Showing and hiding is only in the View menu and Settings.
+        QVERIFY(!menuAction(menu, u"Hide Status Filters Toolbar"_s));
+
+        // Settings changes the layout as the menu does, reported so it is saved.
+        MessageListToolBarLayout hidden = toolBar.toolBarLayout();
+        hidden.setVisible(false);
+        toolBar.changeLayout(hidden);
         QVERIFY(toolBar.isHidden());
         QVERIFY(!toolBar.toolBarLayout().visible());
+        QVERIFY(!changed.last().at(0).value<MessageListToolBarLayout>().visible());
 
         // Restore Default brings back its buttons and place, shown.
         QMenu again;
@@ -164,7 +171,7 @@ private Q_SLOTS:
 
         QMenu menu;
         toolBar.fillMenu(&menu);
-        QVERIFY(menuAction(menu, u"Hide Search Toolbar"_s));
+        QVERIFY(!menuAction(menu, u"Hide Search Toolbar"_s));
         QVERIFY(!menuAction(menu, u"Hide Status Filters Toolbar"_s));
         // Its editor restores the search field, not the status filters.
         toolBar.configure();
@@ -174,8 +181,6 @@ private Q_SLOTS:
         editor->restoreDefaultItems();
         QCOMPARE(editor->toolBarLayout().items(), MessageListToolBarLayout(MessageListToolBarLayout::Kind::Search).items());
         editor->reject();
-        menuAction(menu, u"Hide Search Toolbar"_s)->trigger();
-        QVERIFY(toolBar.isHidden());
         mActions.remove(field->objectName());
     }
 };

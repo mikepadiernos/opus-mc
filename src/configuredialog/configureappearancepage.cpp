@@ -12,6 +12,7 @@ using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include "configuredialog/colorlistbox.h"
 #include "configuredialog/iconnormalizationsettings.h"
 #include "configuredialog/iconnormalizationsettingswidget.h"
+#include "configuredialog/searchfilterssettingswidget.h"
 #include "configuredialog/settingspagelist.h"
 #include "configuredialog/sidebarsettingswidget.h"
 #include "kmkernel.h"
@@ -646,7 +647,7 @@ void AppearancePageLayoutTab::doLoadOther()
     QList<QAction *> folderSections;
     if (auto window = qobject_cast<KXmlGuiWindow *>(sidebarWindow())) {
         const auto collection = window->actionCollection();
-        for (const auto name : {"options_show_menubar", "view_show_main_toolbar", "view_show_folder_list", "view_search_toolbar", "options_show_statusbar"}) {
+        for (const auto name : {"options_show_menubar", "view_show_main_toolbar", "view_show_folder_list", "options_show_statusbar"}) {
             windowAreas.append(collection->action(QLatin1StringView(name)));
         }
         for (const auto name : {"view_show_unified_section", "view_show_snoozed_section", "view_local_folder_section"}) {
@@ -749,6 +750,14 @@ AppearancePageHeadersTab::AppearancePageHeadersTab(QWidget *parent)
     mRowSpacing->setToolTip(i18nc("@info:tooltip", "Space above and below each message in the list"));
     formLayout->addRow(i18nc("@label:listbox", "Row spacing:"), mRowSpacing);
     connect(mRowSpacing, &QComboBox::activated, this, &ConfigModuleTab::slotEmitChanged);
+
+    // The primary place for View > Search and Filters and the toolbars' and tabs' context menus (#408).
+    auto searchFiltersGroup = new QGroupBox(i18nc("@title:group", "Search and Filters"), this);
+    auto searchFiltersLayout = new QVBoxLayout(searchFiltersGroup);
+    mSearchFilters = new KMail::SearchFiltersSettingsWidget(searchFiltersGroup);
+    searchFiltersLayout->addWidget(mSearchFilters);
+    formLayout->addRow(searchFiltersGroup);
+    connect(mSearchFilters, &KMail::SearchFiltersSettingsWidget::changed, this, &ConfigModuleTab::slotEmitChanged);
 
     // "Aggregation"
     using MessageList::Utils::AggregationComboBox;
@@ -889,8 +898,31 @@ void AppearancePageHeadersTab::slotSelectDefaultTheme()
     mThemeComboBox->selectDefault();
 }
 
+void AppearancePageHeadersTab::loadSearchFilters()
+{
+    // The menus change these too, so always show the window's current state.
+    KMail::SearchFiltersSettingsWidget::Targets targets;
+    if (KMMainWidget *mainWidget = KMKernel::self() ? KMKernel::self()->getKMMainWidget() : nullptr) {
+        const auto collection = mainWidget->guiClient()->actionCollection();
+        targets.classicSearch = collection->action(u"view_classic_search"_s);
+        targets.showSearchToolBar = collection->action(u"view_search_toolbar"_s);
+        targets.showStatusFiltersToolBar = collection->action(u"view_status_filters_toolbar"_s);
+        targets.showFilterTabs = collection->action(u"view_filter_tabs"_s);
+        targets.searchToolBar = mainWidget->searchToolBar();
+        targets.statusFiltersToolBar = mainWidget->statusFiltersToolBar();
+        targets.filterTabs = mainWidget->filterTabBar();
+    }
+    mSearchFilters->setTargets(targets);
+}
+
+void AppearancePageHeadersTab::doResetToDefaultsOther()
+{
+    mSearchFilters->restoreDefaults();
+}
+
 void AppearancePageHeadersTab::doLoadOther()
 {
+    loadSearchFilters();
     // "General Options":
     loadWidget(mDisplayMessageToolTips, MessageList::MessageListSettings::self()->messageToolTipEnabledItem());
     mRowSpacing->setCurrentIndex(KMailSettings::self()->messageListSpacing());
@@ -907,6 +939,7 @@ void AppearancePageHeadersTab::doLoadOther()
 
 void AppearancePageHeadersTab::doLoadFromGlobalSettings()
 {
+    loadSearchFilters();
     loadWidget(mDisplayMessageToolTips, MessageList::MessageListSettings::self()->messageToolTipEnabledItem());
     mRowSpacing->setCurrentIndex(KMailSettings::self()->messageListSpacing());
     // "Aggregation":
@@ -941,6 +974,7 @@ void AppearancePageHeadersTab::save()
 {
     saveCheckBox(mDisplayMessageToolTips, MessageList::MessageListSettings::self()->messageToolTipEnabledItem());
     KMailSettings::self()->setMessageListSpacing(mRowSpacing->currentIndex());
+    mSearchFilters->apply();
 
     if (KMKernel::self()) {
         KMKernel::self()->savePaneSelection();
