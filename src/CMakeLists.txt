@@ -236,6 +236,7 @@ target_sources(
         widgets/iconnormalizer.cpp
         widgets/iconnormalizationstyle.cpp
         widgets/linevisibilitystyle.cpp
+        widgets/accentselectionstyle.cpp
         widgets/kactionmenutransport.cpp
         widgets/kactionmenuaccount.cpp
         widgets/zoomlabelwidget.cpp
@@ -377,6 +378,7 @@ target_sources(
         widgets/maintoolbaractions.h
         widgets/columnnavigator.h
         widgets/messagelistspacing.h
+        widgets/accentselectionstyle.h
         widgets/plasmaaccent.h
         widgets/senderavatar.h
         widgets/senderavatarstrip.h

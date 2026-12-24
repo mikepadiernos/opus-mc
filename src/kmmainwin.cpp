@@ -36,6 +36,7 @@
 #include "settings/kmailsettings.h"
 #include "tag/tagactionmanager.h"
 #include "util.h"
+#include "widgets/accentselectionstyle.h"
 #include "widgets/areashortcuts.h"
 #include "widgets/featureworkspacestack.h"
 #include "widgets/linevisibilitystyle.h"
@@ -252,17 +253,19 @@ void KMMainWin::applyStyleOptions()
 {
     KMail::IconNormalizationStyle::apply(KMail::IconNormalizationSettings::load());
     KMail::LineVisibilityStyle::apply(KMailSettings::self()->showLines());
+    KMail::AccentSelectionStyle::apply(KMailSettings::self()->messageListSelection() == static_cast<int>(KMail::AccentSelectionStyle::Choice::Accent));
 }
 
 void KMMainWin::changeEvent(QEvent *event)
 {
     KXmlGuiWindow::changeEvent(event);
     // A new Plasma widget style replaces the application style, including the
-    // icon normalization and line visibility wrappers; wrap the new style once
+    // icon normalization, line visibility, and accent selection wrappers; wrap the new style once
     // every widget has it. Each apply wraps only when its option needs it.
     if (event->type() == QEvent::StyleChange
         && (!KMail::StyleChain::find<KMail::IconNormalizationStyle>(QApplication::style())
-            || !KMail::StyleChain::find<KMail::LineVisibilityStyle>(QApplication::style()))) {
+            || !KMail::StyleChain::find<KMail::LineVisibilityStyle>(QApplication::style())
+            || !KMail::StyleChain::find<KMail::AccentSelectionStyle>(QApplication::style()))) {
         QMetaObject::invokeMethod(this, &KMMainWin::applyStyleOptions, Qt::QueuedConnection);
     }
 }

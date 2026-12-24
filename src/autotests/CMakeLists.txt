@@ -298,6 +298,27 @@ add_test(NAME plasmaaccenttest COMMAND plasmaaccenttest)
 ecm_mark_as_test(plasmaaccenttest)
 
 add_executable(
+    accentselectionstyletest
+    accentselectionstyletest.cpp
+    ../widgets/accentselectionstyle.cpp
+    ../widgets/accentselectionstyle.h
+    ../widgets/plasmaaccent.cpp
+    ../widgets/plasmaaccent.h
+    ../widgets/stylechain.h
+)
+target_link_libraries(
+    accentselectionstyletest
+    Qt::Test
+    Qt::Widgets
+    KF6::ColorScheme
+    KF6::ConfigCore
+    KF6::ConfigGui
+    KF6::GuiAddons
+)
+add_test(NAME accentselectionstyletest COMMAND accentselectionstyletest)
+ecm_mark_as_test(accentselectionstyletest)
+
+add_executable(
     senderavatartest
     senderavatartest.cpp
     ../widgets/senderavatar.cpp
