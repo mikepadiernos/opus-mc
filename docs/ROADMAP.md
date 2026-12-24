@@ -54,14 +54,14 @@ not establish feature verification or release availability.
 
 | Milestone                | Focus        | Parent | Done          |
 | ------------------------ | ------------ | ------ | ------------- |
-| [M00](#m00-global)       | Global       | [#58]  | 1/11 (25/62)  |
+| [M00](#m00-global)       | Global       | [#58]  | 1/11 (25/63)  |
 | [M01](#m01-mail)         | Mail         | [#4]   | 0/34 (13/147) |
 | [M02](#m02-calendar)     | Calendar     | [#2]   | 0/10 (3/18)   |
 | [M03](#m03-contacts)     | Contacts     | [#6]   | 0/9 (3/12)    |
 | [M04](#m04-news)         | News         | [#5]   | 3/9 (18/20)   |
 | [M05](#m05-notes)        | Notes        | [#27]  | 0/11 (4/10)   |
 | [M06](#m06-tasks)        | Tasks        | [#26]  | 0/9 (5/15)    |
-| [M07](#m07-workspace)    | Workspace    | [#3]   | 0/23 (12/90)  |
+| [M07](#m07-workspace)    | Workspace    | [#3]   | 0/23 (13/90)  |
 | [M08](#m08-integrations) | Integrations | [#34]  | 0/14 (1/38)   |
 | [M09](#m09-refinements)  | Refinements  | [#35]  | 0/11 (0/7)    |
 
@@ -318,6 +318,9 @@ are planning estimates, not commitments:
            (**Accounts…** on the Features settings page), and from first-run
            setup (it opens after the mail account wizard or import is
            offered).
+     - [ ] Open it from **File > Accounts…**, and drop **Add Account…** from
+           the Settings menu, since accounts are added in the window
+           ([#413]).
      - [ ] Add authorization state and recovery actions without activating
            disabled features or requesting new scopes on inspection. Sync Now,
            Work Offline/Online, and Settings… per account are done;
@@ -2517,3 +2520,4 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#376]: https://github.com/mikepadiernos/opus-mc/issues/376
 [#401]: https://github.com/mikepadiernos/opus-mc/issues/401
 [#402]: https://github.com/mikepadiernos/opus-mc/issues/402
+[#413]: https://github.com/mikepadiernos/opus-mc/issues/413
