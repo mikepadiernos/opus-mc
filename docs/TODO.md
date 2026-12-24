@@ -96,6 +96,31 @@ authoritative for fork issue status.
   the tooltip. Open a second tab and confirm it has the same spacing. Grouped
   by date, confirm the group headers look right.
 
+### Verify the sender pictures in the message list
+
+- **Tracking:** [#425](https://github.com/mikepadiernos/opus-mc/issues/425).
+- **Current implementation:** `KMail::SenderAvatarStrip` stands beside each
+  tab's messagelib list and draws one picture level with each message row;
+  group headers get none. `KMail::SenderAvatar` picks the initials, a color
+  from the address, and the outline. `KMail::AddressBookPhotos` searches the
+  address book by email address, four lookups at a time, uses only photos
+  stored in the contact, and forgets what it found when contacts change.
+  `[General] ShowSenderAvatars` (on) and `SenderAvatarShape` (Circle, Square,
+  or Squircle) are set in **Appearance > Message List**. `senderavatartest`
+  covers initials, company detection, the shapes, and colors;
+  `senderavatarstriptest` covers placement, alignment with rows, header rows,
+  outgoing folders, and clicks.
+- **Remaining work:** Pictures inside the row belong to the Opus MC message
+  list (#401). Contacts whose photo is a link are shown with initials.
+- **Verify:** In a Plasma session with Breeze, open a folder with mail from
+  contacts with and without photos, a company, and a noreply sender, grouped by
+  date. Confirm each picture sits level with its row at every row spacing,
+  headers have none, and scrolling, expanding threads, and resizing keep them
+  aligned. Add a photo to a contact and confirm it appears without a restart.
+  Open Sent and confirm recipients are shown. Switch shapes and turn the
+  pictures off with **Apply**, in every open tab. Check with a screen reader
+  that the strip does not take focus.
+
 ### Verify the default main toolbar and sidebar presentation
 
 - **Tracking:** [#111](https://github.com/mikepadiernos/opus-mc/issues/111)
