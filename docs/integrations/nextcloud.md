@@ -37,7 +37,8 @@ and notes editing to the suite's PIM client. Opus MC is that client:
 - **Local-first through Akonadi:** every service syncs through an Akonadi
   resource, which keeps the local copy, offline changes, and change tracking.
   Opus MC adds no second sync engine, database, or queue. Where no resource
-  exists, build one in KDE PIM rather than in the Opus MC interface.
+  exists, Opus MC builds its own Akonadi resource rather than syncing in the
+  interface.
 - **One account, every service:** one Nextcloud account sets up every service
   the server offers that Opus MC has a feature for. Sign-in lists them all,
   selected, and nothing syncs until the user confirms. Any service can be
@@ -156,8 +157,8 @@ milestone.
   cards as tasks. A card's title, Markdown description, due date, labels (as
   tags), assignees, and done state map onto the task, and moving a card between
   stacks moves it on the server. No Akonadi resource exists, so build one on the
-  [Deck API](https://deck.readthedocs.io/en/latest/API/), as for News, and
-  propose it to KDE PIM first. Deck can also publish boards to CalDAV; check
+  [Deck API](https://deck.readthedocs.io/en/latest/API/), as for News. Deck can
+  also publish boards to CalDAV; check
   what that carries before relying on it instead.
 - **Not mapped yet:** Talk and Bookmarks have no Opus MC feature to show them.
   Photos and Files stay in opus-fm.
@@ -319,10 +320,10 @@ connection returns.
 3. **Calendar, tasks, and contacts:** configure the DAV resource for an account,
    then verify each workspace, recipient completion, offline edits, conflicts,
    and shared collections.
-4. **Notes, news, and Deck:** propose Akonadi resources for the Notes, News, and
-   Deck APIs to KDE PIM first; carry them in this project only if upstream
-   cannot take them. Verify API version negotiation, ETag conflicts, read-state
-   sync, and moving Deck cards between stacks.
+4. **Notes, news, and Deck:** build Opus MC Akonadi resources for the Notes,
+   News, and Deck APIs, as the News resource already is. Verify API version
+   negotiation, ETag conflicts, read-state sync, and moving Deck cards between
+   stacks.
 5. **Local management:** status, cache control, server collection changes, and
    pause or resume.
 6. **Available offline:** pull everything, then disconnect and create, edit, and
