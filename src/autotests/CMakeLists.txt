@@ -578,6 +578,7 @@ target_link_libraries(
     operationlogtest
     Qt::Test
     Qt::Gui
+    KF6::CoreAddons
     KF6::I18n
 )
 add_test(NAME operationlogtest COMMAND operationlogtest)
