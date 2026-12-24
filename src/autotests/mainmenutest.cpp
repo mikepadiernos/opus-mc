@@ -78,10 +78,21 @@ private Q_SLOTS:
         }
     }
 
+    void settingsMenuDoesNotRepeatTheViewMenu()
+    {
+        // Show Menubar and the toolbar are in the View menu and Settings, their two places (#408).
+        const MenuBar bar = readMenuBar(QStringLiteral(KMMAINWIN_RC_PATH));
+        QVERIFY(bar.actions.value(u"view"_s).contains(u"options_show_menubar"_s));
+        QVERIFY(!bar.actions.value(u"settings"_s).contains(u"options_show_menubar"_s));
+        QFile file(QStringLiteral(KMMAINWIN_RC_PATH));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QVERIFY(!file.readAll().contains("StandardToolBarMenuHandler"));
+    }
+
     void versionChangedForSavedMenus()
     {
         // Saved menu customizations are merged only into a newer file version.
-        QVERIFY(readMenuBar(QStringLiteral(KMMAINWIN_RC_PATH)).version >= 578);
+        QVERIFY(readMenuBar(QStringLiteral(KMMAINWIN_RC_PATH)).version >= 579);
     }
 };
 

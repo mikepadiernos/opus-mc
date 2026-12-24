@@ -32,6 +32,7 @@ namespace KMail
 {
 class AreaVisibilitySettingsWidget;
 class IconNormalizationSettingsWidget;
+class SearchFiltersSettingsWidget;
 class SidebarSettingsWidget;
 }
 
@@ -136,7 +137,8 @@ public:
 private: // methods
     void doLoadFromGlobalSettings() override;
     void doLoadOther() override;
-    // virtual void doResetToDefaultsOther();
+    void doResetToDefaultsOther() override;
+    void loadSearchFilters();
     void setDateDisplay(int id, const QString &format);
     void slotLinkClicked(const QString &link);
     void slotSelectDefaultAggregation();
@@ -145,6 +147,7 @@ private: // methods
 private: // data
     QCheckBox *mDisplayMessageToolTips = nullptr;
     QComboBox *mRowSpacing = nullptr;
+    KMail::SearchFiltersSettingsWidget *mSearchFilters = nullptr;
     MessageList::Utils::AggregationComboBox *mAggregationComboBox = nullptr;
     MessageList::Utils::ThemeComboBox *mThemeComboBox = nullptr;
     QButtonGroup *mDateDisplay = nullptr;

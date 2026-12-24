@@ -161,7 +161,7 @@ the repository as currently cloned.
   and menus. A hidden folder list cannot be used to choose folders; the
   **Go** menu, folder shortcuts, and search still work.
 - **Recommendation:** Show the folder list again from **View**, or from
-  **Settings > Appearance > Layout > Show**.
+  **Settings > Appearance > Layout > Show**, its two places.
 - **Verification:** `areavisibilitytest` and `folderaccordiontest` run
   offscreen. A real Plasma session and Kontact remain unverified.
 - **Tracking:** [#214](https://github.com/mikepadiernos/opus-mc/issues/214).

@@ -206,12 +206,14 @@ starts or calls. Its behavior has not been verified in a live session.
   [search dialog](../../src/searchdialog/searchwindowdialog.cpp).
 - The **Search** toolbar above the message list holds the search field, with its
   clear button and **Show or Hide search command line**; the field searches the
-  current folder, or the current tab's when tabs are on, as before. Right-click
-  the toolbar to move it below the list, change its icon size, show labels, edit
-  its items, restore its default, or hide it. **Show Search Toolbar**
-  (**Ctrl+H**), in **View > Search and Filters** and in **Settings > Configure
-  KMail… > Appearance > Layout > Show**, is the one setting that shows and hides
-  the search field; changing either updates the other. It replaces KMail's
+  current folder, or the current tab's when tabs are on, as before. Every
+  search and filter setting is in **Settings > Configure KMail… > Appearance >
+  Message List > Search and Filters**, and in one menu besides: right-click a
+  toolbar to move it below the list, change its icon size, show labels, edit
+  its items with **Configure Toolbar…**, or restore its default; showing and
+  hiding is in **View > Search and Filters**. **Show Search Toolbar**
+  (**Ctrl+H**) is the one setting that shows and hides the search field;
+  changing it in the menu or in Settings updates the other. It replaces KMail's
   **Show Quick Search Bar**: a quick search bar you had hidden stays hidden, and
   **Ctrl+H** moves to this setting, though a different shortcut you had given
   the old entry must be set again. Hiding the toolbar hides the field, and
@@ -226,11 +228,10 @@ starts or calls. Its behavior has not been verified in a live session.
   default: **Show Status Filters Toolbar** in that menu turns it on, between the
   Search toolbar and the list. Its menu offers the same choices. Moving,
   editing, or hiding either toolbar does not change the active search or
-  filters. **Configure Toolbar…** in a toolbar's menu, or **Configure Search
-  Toolbar…** and **Configure Status Filters Toolbar…** in **View > Search and
-  Filters** while it is hidden, edits its items: add any action, a separator, or
-  a spacer before the selected item, remove items, move them up or down, or
-  choose **Restore Default**.
+  filters. **Configure Toolbar…**, in a toolbar's menu or next to it in
+  Settings, also while it is hidden, edits its items: add any action, a
+  separator, or a spacer before the selected item, remove items, move them up or
+  down, or choose **Restore Default**.
   See the [search field](../../src/widgets/searchfieldaction.cpp) and the
   [status filters](../../src/widgets/statusfilteractions.cpp).
 - **View > Search and Filters > Show Filter Tabs** adds tabs below the message
@@ -238,14 +239,14 @@ starts or calls. Its behavior has not been verified in a live session.
   tab sets the status filters to its own, so it only narrows the folder shown;
   it never moves mail or changes flags, and the tab follows when you set filters
   another way. While the tabs are on, they replace the Status Filters toolbar,
-  which comes back as it was when you turn them off. Right-click the tabs to
-  move them above the list, hide their labels to show icons only, or hide them;
-  hiding keeps the active filter. **Save Current Filter as Tab…**, in that menu
-  or in **View > Search and Filters**, keeps the current search text and status
-  filters as a new tab; choosing it later puts both back. Right-click a tab
-  other than **All** to rename or close it, drag tabs into another order, and
-  choose **Restore Default Tabs** for the original four. Closing a tab does not
-  change the list or any mail.
+  which comes back as it was when you turn them off. Right-click the tabs, or
+  use Settings, to move them above the list or hide their labels to show icons
+  only; hiding the tabs keeps the active filter. **Save Current Filter as
+  Tab…**, in that menu or in **View > Search and Filters**, keeps the current
+  search text and status filters as a new tab; choosing it later puts both
+  back. Right-click a tab other than **All** to rename or close it, drag tabs
+  into another order, and choose **Restore Default Tabs** for the original
+  four. Closing a tab does not change the list or any mail.
 - **View > Search and Filters > Classic Search Row** puts the search field,
   **Lock Search**, **Saved Filters**, and the status buttons back together in
   one row above the list, as in KMail. The Search and Status Filters toolbars

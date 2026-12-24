@@ -47,6 +47,13 @@ void MessageListToolBar::applyLayout(const MessageListToolBarLayout &layout)
     rebuild();
 }
 
+void MessageListToolBar::changeLayout(const MessageListToolBarLayout &layout)
+{
+    change([&layout](MessageListToolBarLayout &current) {
+        current = layout;
+    });
+}
+
 void MessageListToolBar::rebuild()
 {
     clear();
@@ -131,13 +138,7 @@ void MessageListToolBar::fillMenu(QMenu *menu)
             layout.setVisible(true);
         });
     });
-    const QString hide = mLayout.kind() == MessageListToolBarLayout::Kind::Search ? i18nc("@action:inmenu", "Hide Search Toolbar")
-                                                                                  : i18nc("@action:inmenu", "Hide Status Filters Toolbar");
-    menu->addAction(QIcon::fromTheme(u"view-hidden-symbolic"_s), hide, this, [this]() {
-        change([](MessageListToolBarLayout &layout) {
-            layout.setVisible(false);
-        });
-    });
+    // Showing and hiding is in the View menu and Settings only, the setting's two places.
 }
 
 void MessageListToolBar::setAvailableActions(ActionList available)

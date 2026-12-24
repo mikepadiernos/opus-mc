@@ -193,7 +193,8 @@ KMMainWin::KMMainWin(QWidget *)
     if (!kmkernel->xmlGuiInstanceName().isEmpty()) {
         setComponentName(kmkernel->xmlGuiInstanceName(), i18n("KMail2"));
     }
-    setStandardToolBarMenuEnabled(true);
+    // View > Show Main Toolbar and Settings show and hide the toolbar; a Settings > Show Toolbar would be a third place (#408).
+    setStandardToolBarMenuEnabled(false);
 
     KStandardActions::configureToolbars(this, &KMMainWin::slotEditToolbars, actionCollection());
 

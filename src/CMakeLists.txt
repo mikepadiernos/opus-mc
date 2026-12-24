@@ -111,6 +111,7 @@ target_sources(
         configuredialog/settingspagelist.cpp
         configuredialog/featuresettingswidget.cpp
         configuredialog/areavisibilitysettingswidget.cpp
+        configuredialog/searchfilterssettingswidget.cpp
         configuredialog/sidebarsettingswidget.cpp
         configuredialog/iconnormalizationsettingswidget.cpp
         configuredialog/iconnormalizationsettings.cpp

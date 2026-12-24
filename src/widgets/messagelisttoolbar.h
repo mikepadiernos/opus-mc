@@ -36,6 +36,8 @@ public:
     [[nodiscard]] const MessageListToolBarLayout &toolBarLayout() const;
     /** Applies @p layout: its items, icon size, labels, and visibility. */
     void applyLayout(const MessageListToolBarLayout &layout);
+    /** Applies @p layout and reports it with layoutChanged(), as the context menu does, so it is saved. */
+    void changeLayout(const MessageListToolBarLayout &layout);
 
     /** Builds the context menu's entries into @p menu; the toolbar's own context menu uses it. */
     void fillMenu(QMenu *menu);
