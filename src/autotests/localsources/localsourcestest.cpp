@@ -13,6 +13,7 @@
 #include <KConfigGroup>
 #include <KSharedConfig>
 
+#include <QApplication>
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusReply>
