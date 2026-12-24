@@ -174,7 +174,7 @@
       <default>true</default>
     </entry>
     <entry name="MessageListSpacing" type="Enum">
-      <label>Space above and below each row of the message list</label>
+      <label>Space added to each row of the message list</label>
       <choices>
         <choice name="Classic"/>
         <choice name="Default"/>
