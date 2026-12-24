@@ -55,7 +55,7 @@ not establish feature verification or release availability.
 | Milestone                | Focus        | Parent | Done          |
 | ------------------------ | ------------ | ------ | ------------- |
 | [M00](#m00-global)       | Global       | [#58]  | 1/11 (25/63)  |
-| [M01](#m01-mail)         | Mail         | [#4]   | 0/34 (13/147) |
+| [M01](#m01-mail)         | Mail         | [#4]   | 0/34 (13/148) |
 | [M02](#m02-calendar)     | Calendar     | [#2]   | 0/10 (3/18)   |
 | [M03](#m03-contacts)     | Contacts     | [#6]   | 0/9 (3/12)    |
 | [M04](#m04-news)         | News         | [#5]   | 3/9 (18/20)   |
@@ -527,6 +527,9 @@ are planning estimates, not commitments:
            fed by the progress manager and agent errors from startup.
      - [ ] Show progress and partial results. Progress and the latest status
            are shown; partial results remain.
+     - [ ] Show each job's details, with its account, full status or error, and
+           times, and cancel a running job ([#417]): **Details…** opens them for
+           the selected job, and **Cancel** stops it.
      - [x] Offer Retry, Sign In, and Review Rule actions ([#291]).
      - [x] Keep unresolved failures across view changes; distinguish
            cancellation from rollback ([#291]): failures stay until dismissed,
@@ -2521,3 +2524,4 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#401]: https://github.com/mikepadiernos/opus-mc/issues/401
 [#402]: https://github.com/mikepadiernos/opus-mc/issues/402
 [#413]: https://github.com/mikepadiernos/opus-mc/issues/413
+[#417]: https://github.com/mikepadiernos/opus-mc/issues/417

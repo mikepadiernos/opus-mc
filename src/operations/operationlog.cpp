@@ -5,6 +5,7 @@
 
 #include "operationlog.h"
 
+#include <KFormat>
 #include <KLocalizedString>
 
 #include <QIcon>
@@ -309,6 +310,67 @@ OperationLog::Actions OperationLog::availableActions(const Operation &operation,
         actions |= Action::Dismiss;
     }
     return actions;
+}
+
+int OperationLog::rowOf(const QString &key, const QDateTime &started) const
+{
+    for (int row = 0; row < mOperations.size(); ++row) {
+        const Operation &operation = mOperations.at(row);
+        if (operation.key == key && operation.started == started) {
+            return row;
+        }
+    }
+    return -1;
+}
+
+QString OperationLog::kindText(Operation::Kind kind)
+{
+    switch (kind) {
+    case Operation::Kind::Sync:
+        return i18nc("@item kind of background job", "Syncing an account");
+    case Operation::Kind::Send:
+        return i18nc("@item kind of background job", "Sending mail");
+    case Operation::Kind::Rule:
+        return i18nc("@item kind of background job", "Running filters");
+    case Operation::Kind::Other:
+        return i18nc("@item kind of background job", "Other");
+    }
+    return {};
+}
+
+QList<OperationLog::Detail> OperationLog::details(const Operation &operation, const QString &accountName, const QDateTime &now)
+{
+    const QLocale locale;
+    QList<Detail> rows;
+    const auto add = [&rows](const QString &label, const QString &value) {
+        if (!value.isEmpty()) {
+            rows.append({label, value});
+        }
+    };
+    add(i18nc("@label background job details", "Operation:"), operation.title);
+    add(i18nc("@label background job details", "Type:"), kindText(operation.kind));
+    add(i18nc("@label background job details", "Account:"), accountName.isEmpty() ? operation.account : accountName);
+    QString state = stateText(operation.state);
+    if (operation.state == Operation::State::Running && operation.percent >= 0) {
+        state = i18nc("@item operation state with progress, such as: Running · 40%", "%1 · %2%", state, operation.percent);
+    }
+    add(i18nc("@label background job details", "State:"), state);
+    add(operation.state == Operation::State::Failed ? i18nc("@label background job details", "Error:") : i18nc("@label background job details", "Status:"),
+        operation.status);
+    if (operation.started.isValid()) {
+        add(i18nc("@label background job details", "Started:"), locale.toString(operation.started.toLocalTime(), QLocale::LongFormat));
+    }
+    if (operation.ended.isValid()) {
+        add(i18nc("@label background job details", "Ended:"), locale.toString(operation.ended.toLocalTime(), QLocale::LongFormat));
+    }
+    const QDateTime until = operation.ended.isValid() ? operation.ended : now;
+    if (operation.started.isValid() && until.isValid() && until >= operation.started) {
+        const QString duration = KFormat(locale).formatSpelloutDuration(quint64(operation.started.msecsTo(until)));
+        add(operation.state == Operation::State::Running ? i18nc("@label background job details", "Running for:")
+                                                         : i18nc("@label background job details", "Took:"),
+            duration);
+    }
+    return rows;
 }
 
 QString OperationLog::stateText(Operation::State state)
