@@ -320,6 +320,8 @@ private:
     KMAIL_NO_EXPORT void applyMessageListSpacing();
     /** Shows or hides the sender pictures beside every tab's message list, in the chosen shape (#425). */
     KMAIL_NO_EXPORT void applySenderAvatars();
+    /** Marks every tab's message list, so its selected rows follow the Selected rows setting (#434). */
+    KMAIL_NO_EXPORT void markMessageLists();
     /** Hides the search rows' own buttons, and follows the current tab's row and search field. */
     KMAIL_NO_EXPORT void bindStatusFilters();
     KMAIL_NO_EXPORT void newFromTemplate(const Akonadi::Item &);

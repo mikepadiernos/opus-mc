@@ -240,6 +240,18 @@ shortcuts, and assigned to actions in the View menu. A real Plasma session, the
 message preview relayout, and conflicts with shortcuts registered by the PIM
 libraries at run time remain unverified.
 
+`accentselectionstyletest` covers black or white text on the accent, finding
+the accent from a chosen scheme, Plasma, or the platform, selected rows filled
+from edge to edge on both stripes and across the thread indentation with the
+Fusion style, unmarked lists and rows in their own color left alone, following
+an accent change, and Classic. Run it with:
+
+```sh
+cmake --build build-dev --target accentselectionstyletest -j1
+QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev \
+  -R '^accentselectionstyletest$' --output-on-failure
+```
+
 `senderavatartest` covers sender initials, including last-name-first names,
 suffixes, companies, and addresses without a name, company and role detection,
 the three picture shapes, stable colors with readable letters, and drawing a

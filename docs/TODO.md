@@ -96,6 +96,32 @@ authoritative for fork issue status.
   the tooltip. Open a second tab and confirm it has the same spacing. Grouped
   by date, confirm the group headers look right.
 
+### Verify the accent selection in the message list
+
+- **Tracking:** [#434](https://github.com/mikepadiernos/opus-mc/issues/434).
+- **Current implementation:** `KMail::AccentSelectionStyle` gives each marked
+  message list the accent as `Highlight` and black or white `HighlightedText`
+  in the active and inactive groups, only when they change, since messagelib
+  reloads its list on a palette change. The accent is a chosen scheme's
+  `DecorationFocus`, else `kdeglobals [General] AccentColor`, else the
+  palette's accent; palette changes on the list bring new colors. The
+  application style wrapper fills `PE_PanelItemViewItem` and
+  `PE_PanelItemViewRow` of selected rows whose selection color is the list's
+  accent, so messagelib's group headers keep their color, and draws branch
+  indicators in the selected text color. `[General] MessageListSelection` is
+  Accent or Classic. `accentselectionstyletest` covers the text color, finding
+  the accent, the fill over stripes and indentation with Fusion, rows in their
+  own color, following accent changes, and Classic.
+- **Remaining work:** The Opus MC message list (#401) draws its own selection.
+- **Verify:** In a Plasma session with Breeze, select several messages on both
+  stripes, a reply inside an open thread, and a tagged message, with each row
+  spacing; confirm each is one solid block of the accent from edge to edge
+  with readable text and arrows, also with the window unfocused and while
+  hovering. Try a bright accent, such as yellow, and a dark one. Confirm group
+  headers keep their color. Change the accent in System Settings and choose a
+  scheme in the app; confirm the selection follows. Choose **Classic** and
+  confirm Breeze's selection returns.
+
 ### Verify the sender pictures in the message list
 
 - **Tracking:** [#425](https://github.com/mikepadiernos/opus-mc/issues/425).
