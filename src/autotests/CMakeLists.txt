@@ -1119,6 +1119,22 @@ if(OPUS_MC_WITH_CALENDAR)
     ecm_mark_as_test(yearviewtest)
 
     add_executable(
+        dayviewtest
+        dayviewtest.cpp
+        ../calendar/dayview.cpp
+        ../calendar/dayview.h
+    )
+    target_link_libraries(
+        dayviewtest
+        Qt::Test
+        Qt::Widgets
+        KF6::I18n
+        KF6::CalendarCore
+    )
+    add_test(NAME dayviewtest COMMAND dayviewtest)
+    ecm_mark_as_test(dayviewtest)
+
+    add_executable(
         recurrenceedittest
         recurrenceedittest.cpp
         ../calendar/recurrenceedit.cpp
