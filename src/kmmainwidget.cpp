@@ -19,6 +19,7 @@
 #include "kmundoredomanager.h"
 #include "searchdialog/searchwindowdialog.h"
 #include "util.h"
+#include "widgets/addressbookphotos.h"
 #include "widgets/areashortcuts.h"
 #include "widgets/columnnavigator.h"
 #include "widgets/filtertabbar.h"
@@ -30,6 +31,7 @@
 #include "widgets/messagelisttoolbarlayout.h"
 #include "widgets/searchfieldaction.h"
 #include "widgets/searchfieldactions.h"
+#include "widgets/senderavatarstrip.h"
 #include "widgets/statusfilteractions.h"
 #include "widgets/vacationscriptindicatorwidget.h"
 #include "widgets/zoomlabelwidget.h"
@@ -99,6 +101,7 @@
 #include <MessageComposer/MessageHelper>
 #include <MessageComposer/MessageSender>
 #include <MessageList/QuickSearchLine>
+#include <MessageList/StorageModel>
 #include <MessageList/WidgetBase>
 #include <QTreeView>
 #include <messagelist/messagelistsettings.h>
@@ -233,6 +236,36 @@ QString messageSubject(const QModelIndex &index)
         }
     }
     return {};
+}
+
+/**
+ * Returns who the row at @p index is from, or when @p outgoing to, from the
+ * headers the list already loaded; nothing for rows that are not messages.
+ */
+KMail::SenderAvatarStrip::Sender messageSender(const QModelIndex &index, bool outgoing)
+{
+    const auto item = index.data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
+    if (!item.hasPayload<std::shared_ptr<KMime::Message>>()) {
+        return {};
+    }
+    const auto message = item.payload<std::shared_ptr<KMime::Message>>();
+    const KMime::Message &headers = std::as_const(*message);
+    QList<KMime::Types::Mailbox> mailboxes;
+    if (outgoing) {
+        if (const auto to = headers.to()) {
+            mailboxes = to->mailboxes();
+        }
+    }
+    if (mailboxes.isEmpty()) {
+        if (const auto from = headers.from()) {
+            mailboxes = from->mailboxes();
+        }
+    }
+    if (mailboxes.isEmpty()) {
+        return {};
+    }
+    const KMime::Types::Mailbox &mailbox = mailboxes.constFirst();
+    return {mailbox.name(), QString::fromLatin1(mailbox.address())};
 }
 
 QString messageListToolBarGroup(KMail::MessageListToolBarLayout::Kind kind);
@@ -965,6 +998,7 @@ void KMMainWidget::readConfig()
         }
         mMessagePane->reloadGlobalConfiguration();
         applyMessageListSpacing();
+        applySenderAvatars();
         mFolderTreeWidget->readConfig();
         applyFolderIconSize();
         mFolderAccordion->refresh();
@@ -1222,6 +1256,9 @@ void KMMainWidget::createWidgets()
     // A new tab has its own list, which needs the spacing too.
     connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::applyMessageListSpacing);
     applyMessageListSpacing();
+    // A new tab's list gets the sender pictures too.
+    connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::applySenderAvatars);
+    applySenderAvatars();
     if (mStatusFilters) {
         createMessageListToolBars();
         bindStatusFilters();
@@ -3295,11 +3332,42 @@ void KMMainWidget::applyMessageListSpacing()
     if (!mMessagePane) {
         return;
     }
-    const int padding = KMail::MessageListSpacing::padding(static_cast<KMail::MessageListSpacing::Choice>(KMailSettings::self()->messageListSpacing()));
+    const int extraHeight = KMail::MessageListSpacing::extraHeight(static_cast<KMail::MessageListSpacing::Choice>(KMailSettings::self()->messageListSpacing()));
     // messagelib names each tab's list so.
     const QList<QAbstractItemView *> lists = mMessagePane->findChildren<QAbstractItemView *>(u"messagealistview"_s);
     for (QAbstractItemView *list : lists) {
-        KMail::MessageListSpacing::apply(list, padding);
+        KMail::MessageListSpacing::apply(list, extraHeight);
+    }
+}
+
+void KMMainWidget::applySenderAvatars()
+{
+    if (!mMessagePane) {
+        return;
+    }
+    const bool show = KMailSettings::self()->showSenderAvatars();
+    const auto shape = static_cast<KMail::SenderAvatar::Shape>(KMailSettings::self()->senderAvatarShape());
+    for (int i = 0; i < mMessagePane->count(); ++i) {
+        QPointer<MessageList::Core::Widget> widget = qobject_cast<MessageList::Core::Widget *>(mMessagePane->widget(i));
+        if (!widget || !widget->view()) {
+            continue;
+        }
+        auto strip = KMail::SenderAvatarStrip::of(widget->view());
+        if (!strip) {
+            if (!show) {
+                continue;
+            }
+            if (!mAddressBookPhotos) {
+                mAddressBookPhotos = new KMail::AddressBookPhotos(this);
+            }
+            strip = KMail::SenderAvatarStrip::install(widget->view(), messageSender, mAddressBookPhotos);
+            // Sent, Drafts and Outbox show whom the message went to.
+            strip->setOutgoing([widget]() {
+                return widget && widget->storageModel() && widget->storageModel()->containsOutboundMessages();
+            });
+        }
+        strip->setShape(shape);
+        strip->setVisible(show);
     }
 }
 
