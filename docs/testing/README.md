@@ -240,6 +240,20 @@ shortcuts, and assigned to actions in the View menu. A real Plasma session, the
 message preview relayout, and conflicts with shortcuts registered by the PIM
 libraries at run time remain unverified.
 
+`senderavatartest` covers sender initials, including last-name-first names,
+suffixes, companies, and addresses without a name, company and role detection,
+the three picture shapes, stable colors with readable letters, and drawing a
+photo or initials. `senderavatarstriptest` covers placing the strip beside a
+list in its layout, pictures level with rows and none for header rows, the
+first recipient in outgoing folders, selecting by clicking a picture, and
+hiding the strip. Run them with:
+
+```sh
+cmake --build build-dev --target senderavatartest senderavatarstriptest -j1
+QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev \
+  -R '^senderavatar(strip)?test$' --output-on-failure
+```
+
 Run the default main toolbar and sidebar presentation checks with:
 
 ```sh

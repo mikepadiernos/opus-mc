@@ -884,6 +884,13 @@ account and folder label tinted with the account color, the message size, and a
 sender avatar with initials. Avatars use only local address-book photos unless
 the user turns on a remote image service.
 
+Until the Opus MC message list exists, sender pictures are drawn for the
+inherited list in a strip at its left, one level with each message row
+([#425](https://github.com/mikepadiernos/opus-mc/issues/425)). messagelib's
+hit test lays out a row's items from both edges of its column, so the row's
+content cannot move right to make room inside it. The Opus MC list draws the
+picture inside the row and keeps the same initials, colors, and shapes.
+
 The inherited message list already sorts threads by their latest message
 (`Aggregation::MostRecentMessage`) and can show the folder, size, and most
 recent date in a row. It still shows the thread's first message as the collapsed

@@ -523,6 +523,18 @@ row: its color and selection fill it, and clicking anywhere in a row, including
 its star and thread toggle, works as before. Only vertical space is added. See
 the [row spacing](../../src/widgets/messagelistspacing.cpp).
 
+Each message shows its sender's picture at the very left of the list: the photo
+stored in the sender's contact in your address book, or else the sender's
+initials on a color of their own. A person gets the first letters of the first
+and last names, also when the name is written last name first, such as "Lima,
+Ana"; a company, a role address such as noreply@, or a one-word name gets one
+letter. In Sent, Drafts, and Outbox the first recipient is shown. Hover a
+picture for the name and address, or click it to select the message. Photos are
+never fetched from the network. **Appearance > Message List > Show sender
+pictures** turns them off, and **Picture shape** chooses **Circle** (the
+default), **Square**, or **Squircle**, a square with smoothly rounded sides. See
+the [sender pictures](../../src/widgets/senderavatarstrip.cpp).
+
 The Settings window's page list shows small symbolic icons with each page's
 name beside its icon by default. Right-click the list, or use **Appearance >
 Layout > Settings Sidebar**, to choose 16, 22, or 32 px icons, hide the names
