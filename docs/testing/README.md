@@ -215,6 +215,11 @@ wrapping the application style once, together with icon normalization in either
 order. It uses the Fusion style offscreen; Breeze and a real Plasma session
 remain unverified.
 
+`operationdetailsdialogtest` covers the details of a job in the operations
+center (#417): the selected job's rows, following the job as newer jobs move it
+down and as it fails, keeping its last details once it is dismissed, and Copy.
+The Cancel action and the window itself need Akonadi and are compiled only.
+
 `messagelistviewtest` is the contract every message list meets (#401). Each
 case runs once per implementation, today the Classic list over messagelib's
 real `MessageList::Pane`: an empty list has no folder, current message,
