@@ -215,6 +215,67 @@ private Q_SLOTS:
         QCOMPARE(counts.count(), 0);
         QCOMPARE(OperationLog().restoreFailures(OperationLog().saveFailures()), 0);
     }
+
+    void detailsDescribeTheJob()
+    {
+        OperationLog log;
+        log.started(u"imap_0"_s, u"Work"_s, u"imap_0"_s, Operation::Kind::Sync, at(0));
+        log.progressed(u"imap_0"_s, 40, u"Fetching messages"_s);
+        auto details = OperationLog::details(log.operationAt(0), u"Work account"_s, at(75));
+        const auto valueOf = [&details](const QString &label) {
+            for (const OperationLog::Detail &detail : std::as_const(details)) {
+                if (detail.label == label) {
+                    return detail.value;
+                }
+            }
+            return QString();
+        };
+        QCOMPARE(valueOf(u"Operation:"_s), u"Work"_s);
+        QCOMPARE(valueOf(u"Type:"_s), OperationLog::kindText(Operation::Kind::Sync));
+        QCOMPARE(valueOf(u"Account:"_s), u"Work account"_s);
+        QVERIFY(valueOf(u"State:"_s).contains(u"40%"_s));
+        QCOMPARE(valueOf(u"Status:"_s), u"Fetching messages"_s);
+        QVERIFY(!valueOf(u"Started:"_s).isEmpty());
+        QVERIFY(valueOf(u"Ended:"_s).isEmpty());
+        QVERIFY(!valueOf(u"Running for:"_s).isEmpty());
+
+        // A failure names its error, and the account falls back to its identifier.
+        log.failed(u"imap_0"_s, u"Work"_s, u"Authentication failed"_s, at(80));
+        details = OperationLog::details(log.operationAt(0), QString(), at(90));
+        QCOMPARE(valueOf(u"Error:"_s), u"Authentication failed"_s);
+        QVERIFY(valueOf(u"Status:"_s).isEmpty());
+        QCOMPARE(valueOf(u"Account:"_s), u"imap_0"_s);
+        QVERIFY(!valueOf(u"Ended:"_s).isEmpty());
+        QVERIFY(!valueOf(u"Took:"_s).isEmpty());
+        QVERIFY(valueOf(u"Running for:"_s).isEmpty());
+    }
+
+    void detailsLeaveOutEmptyRows()
+    {
+        Operation operation;
+        operation.title = u"Filtering"_s;
+        operation.kind = Operation::Kind::Rule;
+        const auto details = OperationLog::details(operation, QString(), at(0));
+        QStringList labels;
+        for (const OperationLog::Detail &detail : details) {
+            QVERIFY2(!detail.value.isEmpty(), qPrintable(detail.label));
+            labels.append(detail.label);
+        }
+        QCOMPARE(labels, (QStringList{u"Operation:"_s, u"Type:"_s, u"State:"_s}));
+    }
+
+    void rowOfFindsTheSameRun()
+    {
+        OperationLog log;
+        log.started(u"imap_0"_s, u"Work"_s, u"imap_0"_s, Operation::Kind::Sync, at(0));
+        log.finished(u"imap_0"_s, at(5));
+        log.started(u"imap_0"_s, u"Work"_s, u"imap_0"_s, Operation::Kind::Sync, at(10));
+        // The same key twice: each run is found by when it started.
+        QCOMPARE(log.rowOf(u"imap_0"_s, at(10)), 0);
+        QCOMPARE(log.rowOf(u"imap_0"_s, at(0)), 1);
+        QCOMPARE(log.rowOf(u"imap_0"_s, at(99)), -1);
+        QCOMPARE(log.rowOf(u"other"_s, at(0)), -1);
+    }
 };
 
 QTEST_GUILESS_MAIN(OperationLogTest)

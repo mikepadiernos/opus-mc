@@ -475,12 +475,16 @@ Personal settings › Security.
 newest first, with their account, progress, and outcome. A failed job keeps its
 error until you choose **Dismiss**, also after a restart; **Retry** syncs the
 account or sends the outbox again, **Sign In…** opens the account's settings,
-and **Review Rule…** opens the filter log. **Clear Finished** removes the jobs
-that are done, and **Details…** opens the progress view, where running jobs can
-be canceled. The menu entry says how many jobs run or failed. This is unrelated
-to Plasma Activities. The inherited buttons, such as New
-Message, Reply, and Forward, are no longer on the toolbar by default; add them
-back with **Settings > Configure Toolbars…**. See
+and **Review Rule…** opens the filter log. **Cancel** stops a running job that
+can be stopped; work already done on the server is kept. **Clear Finished**
+removes the jobs that are done. **Details…**, a double-click, or the job's
+context menu opens its details: what it does, its account, state and progress,
+its full status or error, when it started and ended, and how long it took. The
+details follow a running job, stay readable after the job leaves the list, and
+**Copy** puts them on the clipboard, such as to report a problem. The menu entry
+says how many jobs run or failed. This is unrelated to Plasma Activities. The
+inherited buttons, such as New Message, Reply, and Forward, are no longer on the
+toolbar by default; add them back with **Settings > Configure Toolbars…**. See
 the [toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
 [toolbar definition](../../src/kmmainwin.rc).
 
