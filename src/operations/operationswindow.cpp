@@ -4,6 +4,7 @@
 */
 
 #include "operationswindow.h"
+#include "operationdetailsdialog.h"
 #include "operationlog.h"
 
 #include <Akonadi/AgentConfigurationDialog>
@@ -43,6 +44,16 @@ bool isConfigurable(const QString &account)
     const Akonadi::AgentInstance instance = Akonadi::AgentManager::self()->instance(account);
     return instance.isValid() && !instance.type().capabilities().contains(u"NoConfig"_s);
 }
+
+/** The progress item still running @p operation, if it can be canceled. */
+KPIM::ProgressItem *cancelableItem(const Operation &operation)
+{
+    if (operation.state != Operation::State::Running) {
+        return nullptr;
+    }
+    KPIM::ProgressItem *item = KPIM::ProgressManager::instance()->progressItem(operation.key);
+    return item && item->canBeCanceled() ? item : nullptr;
+}
 }
 
 OperationsWindow::OperationsWindow(OperationLog *log, QWidget *parent)
@@ -54,6 +65,8 @@ OperationsWindow::OperationsWindow(OperationLog *log, QWidget *parent)
     , mReviewRuleAction(new QAction(QIcon::fromTheme(u"view-filter-symbolic"_s), i18nc("@action:button", "Review Rule…"), this))
     , mDismissAction(new QAction(QIcon::fromTheme(u"dialog-ok-symbolic"_s), i18nc("@action:button", "Dismiss"), this))
     , mClearAction(new QAction(QIcon::fromTheme(u"edit-clear-history-symbolic"_s), i18nc("@action:button", "Clear Finished"), this))
+    , mCancelAction(new QAction(QIcon::fromTheme(u"process-stop-symbolic"_s), i18nc("@action:button stop a running job", "Cancel"), this))
+    , mDetailsAction(new QAction(QIcon::fromTheme(u"documentinfo-symbolic"_s), i18nc("@action:button", "Details…"), this))
 {
     setObjectName(u"operationsWindow"_s);
     setWindowTitle(i18nc("@title:window background mail operations; not Plasma Activities", "Mail Operations"));
@@ -87,9 +100,14 @@ OperationsWindow::OperationsWindow(OperationLog *log, QWidget *parent)
         mLog->dismiss(currentRow());
     });
     connect(mClearAction, &QAction::triggered, mLog, &OperationLog::clearFinished);
+    mCancelAction->setToolTip(i18nc("@info:tooltip", "Stop this job; work already done on the server is kept"));
+    mDetailsAction->setToolTip(i18nc("@info:tooltip", "Show everything about this job, with its full status or error"));
+    connect(mCancelAction, &QAction::triggered, this, &OperationsWindow::cancel);
+    connect(mDetailsAction, &QAction::triggered, this, &OperationsWindow::showDetails);
+    connect(mView, &QAbstractItemView::doubleClicked, this, &OperationsWindow::showDetails);
 
     auto actionRow = new QHBoxLayout;
-    for (QAction *action : {mRetryAction, mSignInAction, mReviewRuleAction, mDismissAction, mClearAction}) {
+    for (QAction *action : {mRetryAction, mCancelAction, mSignInAction, mReviewRuleAction, mDismissAction, mClearAction}) {
         auto button = new QToolButton(this);
         button->setDefaultAction(action);
         button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -100,14 +118,17 @@ OperationsWindow::OperationsWindow(OperationLog *log, QWidget *parent)
     }
     actionRow->addStretch(1);
     layout->addLayout(actionRow);
+    mView->insertAction(mView->actions().value(0), mDetailsAction);
     mView->setContextMenuPolicy(Qt::ActionsContextMenu);
 
     auto buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
-    // The inherited progress view, where running jobs can be canceled.
-    auto details = buttons->addButton(i18nc("@action:button", "Details…"), QDialogButtonBox::ActionRole);
-    details->setToolTip(i18nc("@info:tooltip", "Show the running jobs in detail and cancel them"));
-    connect(details, &QPushButton::clicked, this, []() {
-        KPIM::ProgressManager::emitShowProgressDialog();
+    auto details = buttons->addButton(mDetailsAction->text(), QDialogButtonBox::ActionRole);
+    details->setObjectName(u"operationDetailsButton"_s);
+    details->setIcon(mDetailsAction->icon());
+    details->setToolTip(mDetailsAction->toolTip());
+    connect(details, &QPushButton::clicked, mDetailsAction, &QAction::trigger);
+    connect(mDetailsAction, &QAction::changed, details, [details, this]() {
+        details->setEnabled(mDetailsAction->isEnabled());
     });
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     layout->addWidget(buttons);
@@ -151,6 +172,8 @@ void OperationsWindow::updateActions()
     mSignInAction->setEnabled(actions.testFlag(OperationLog::Action::SignIn));
     mReviewRuleAction->setEnabled(actions.testFlag(OperationLog::Action::ReviewRule));
     mDismissAction->setEnabled(actions.testFlag(OperationLog::Action::Dismiss));
+    mCancelAction->setEnabled(row >= 0 && cancelableItem(mLog->operationAt(row)));
+    mDetailsAction->setEnabled(row >= 0);
     bool anyOver = false;
     for (int i = 0; i < mLog->rowCount() && !anyOver; ++i) {
         const Operation::State state = mLog->operationAt(i).state;
@@ -193,6 +216,40 @@ void OperationsWindow::signIn()
     QPointer<Akonadi::AgentConfigurationDialog> dialog = new Akonadi::AgentConfigurationDialog(instance, this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->show();
+}
+void OperationsWindow::cancel()
+{
+    const int row = currentRow();
+    if (row < 0) {
+        return;
+    }
+    if (KPIM::ProgressItem *item = cancelableItem(mLog->operationAt(row))) {
+        item->cancel();
+    }
+}
+
+void OperationsWindow::showDetails()
+{
+    const int row = currentRow();
+    if (row < 0) {
+        return;
+    }
+    // One details window, showing the job chosen last.
+    if (mDetailsDialog) {
+        mDetailsDialog->close();
+    }
+    mDetailsDialog = new OperationDetailsDialog(
+        mLog,
+        row,
+        [](const QString &account) {
+            const Akonadi::AgentInstance instance = Akonadi::AgentManager::self()->instance(account);
+            return instance.isValid() ? instance.name() : QString();
+        },
+        this);
+    mDetailsDialog->setAttribute(Qt::WA_DeleteOnClose);
+    mDetailsDialog->show();
+    mDetailsDialog->raise();
+    mDetailsDialog->activateWindow();
 }
 } // namespace KMail
 
