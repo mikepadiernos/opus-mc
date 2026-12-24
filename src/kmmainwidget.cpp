@@ -3098,6 +3098,12 @@ void KMMainWidget::applyFolderIconSize()
 
 namespace
 {
+/** Whether the search row is in its Classic placement, as in KMail, instead of the toolbars and tabs (#237). */
+bool classicSearch(const KSharedConfig::Ptr &config)
+{
+    return KConfigGroup(config, u"MessageListSearch"_s).readEntry("Classic", false);
+}
+
 /** The settings group of a message-list toolbar; the names are kept from before the toolbars shared a class. */
 QString messageListToolBarGroup(KMail::MessageListToolBarLayout::Kind kind)
 {
@@ -3203,11 +3209,27 @@ void KMMainWidget::placeMessageListToolBars()
     }
     // The tabs replace the Status filters toolbar while they are on; its own setting is kept for when they go.
     const bool tabsOn = mFilterTabs && mFilterTabs->isOn();
+    // The Classic placement keeps everything in messagelib's row; the toolbars and tabs keep their settings meanwhile.
+    const bool classic = classicSearch(mConfig);
+    if (mSearchToolBar) {
+        mSearchToolBar->setVisible(mSearchToolBar->toolBarLayout().visible() && !classic);
+    }
     if (mStatusFiltersToolBar) {
-        mStatusFiltersToolBar->setVisible(mStatusFiltersToolBar->toolBarLayout().visible() && !tabsOn);
+        mStatusFiltersToolBar->setVisible(mStatusFiltersToolBar->toolBarLayout().visible() && !tabsOn && !classic);
+    }
+    if (mFilterTabs) {
+        mFilterTabs->setVisible(tabsOn && !classic);
+    }
+    for (const auto &name : {u"view_search_toolbar"_s, u"view_search_toolbar_configure"_s, u"view_filter_tabs"_s, u"view_filter_tabs_save"_s}) {
+        if (auto action = actionCollection()->action(name)) {
+            action->setEnabled(!classic);
+        }
     }
     if (auto toggle = actionCollection()->action(u"view_status_filters_toolbar"_s)) {
-        toggle->setEnabled(!tabsOn);
+        toggle->setEnabled(!tabsOn && !classic);
+    }
+    if (auto configure = actionCollection()->action(u"view_status_filters_configure"_s)) {
+        configure->setEnabled(!classic);
     }
     if (auto toggle = actionCollection()->action(u"view_filter_tabs"_s)) {
         const QSignalBlocker blocker(toggle);
@@ -3251,7 +3273,9 @@ void KMMainWidget::bindStatusFilters()
     if (!row && tab) {
         row = tab->findChild<MessageList::Core::QuickSearchLine *>();
     }
-    // The filters are the actions now, in the toolbar and the View menu; the rows keep the search field.
+    // The filters are the actions now, in the toolbars and the View menu; the rows keep the search field. The Classic
+    // placement puts them back in the rows, and the row stays in its tab.
+    const bool classic = classicSearch(mConfig);
     QList<QWidget *> rows;
     const QList<MessageList::Core::QuickSearchLine *> found = mMessagePane->findChildren<MessageList::Core::QuickSearchLine *>();
     for (MessageList::Core::QuickSearchLine *other : found) {
@@ -3261,12 +3285,12 @@ void KMMainWidget::bindStatusFilters()
         rows.append(row);
     }
     for (QWidget *each : std::as_const(rows)) {
-        KMail::StatusFilterActions::setInlineButtonsVisible(each, false);
-        KMail::SearchFieldActions::setInlineButtonsVisible(each, false);
+        KMail::StatusFilterActions::setInlineButtonsVisible(each, classic);
+        KMail::SearchFieldActions::setInlineButtonsVisible(each, classic);
     }
     mStatusFilters->setSearchRow(row);
     mSearchFieldActions->setSearchRow(row);
-    mSearchField->setSearchRow(row);
+    mSearchField->setSearchRow(classic ? nullptr : row);
     if (mFilterTabs) {
         mFilterTabs->setSearchRow(row);
     }
@@ -3358,6 +3382,20 @@ void KMMainWidget::setupActions()
             mFilterTabs->askSaveAsTab();
         });
         menu->addAction(saveAsTab);
+        menu->addSeparator();
+        auto classicToggle = new KToggleAction(i18nc("@action:inmenu", "Classic Search Row"), this);
+        classicToggle->setToolTip(
+            i18nc("@info:tooltip", "Show the search field, Lock Search, saved filters, and status buttons together above the list, as in KMail"));
+        classicToggle->setChecked(classicSearch(mConfig));
+        actionCollection()->addAction(u"view_classic_search"_s, classicToggle);
+        connect(classicToggle, &QAction::toggled, this, [this](bool classic) {
+            KConfigGroup group(mConfig, u"MessageListSearch"_s);
+            group.writeEntry("Classic", classic);
+            group.sync();
+            bindStatusFilters();
+            placeMessageListToolBars();
+        });
+        menu->addAction(classicToggle);
         menu->addSeparator();
         // Lock search and the saved filters leave the search field for here, and any toolbar they are added to.
         menu->addAction(mSearchFieldActions->lockSearch());

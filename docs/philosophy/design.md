@@ -969,8 +969,8 @@ including the search field, separators, and spacers, and removes and reorders
 them. Filter tabs (All, Unread, Flagged, and With Attachments) can be turned
 on below or above the list and replace the Status filters toolbar while on;
 **Save as Tab** keeps the current search and filters as another tab, and tabs
-can be renamed, closed, and reordered. Toolbars in other columns, the Classic
-placement, and tab colors are not built yet.
+can be renamed, closed, and reordered. **Classic Search Row** puts the inherited
+row back. Toolbars in other columns and tab colors are not built yet.
 
 The row splits into two toolbars. Each is an ordinary
 [column toolbar](#toolbars-and-customization-proposed), edited and moved like

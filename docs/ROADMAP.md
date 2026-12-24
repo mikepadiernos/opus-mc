@@ -1844,8 +1844,10 @@ are planning estimates, not commitments:
       - [ ] Test that moving, hiding, or editing never changes the active search
             or filters, and that the search field keeps its own typing and
             Escape.
-      - [ ] A **Classic** placement with the field, Lock search, saved filters,
-            and status buttons together in one row above the list.
+      - [x] A **Classic** placement with the field, Lock search, saved filters,
+            and status buttons together in one row above the list. Built
+            ([#237]): **View > Search and Filters > Classic Search Row**, kept
+            in `[MessageListSearch] Classic`.
   14. [ ] **Contextual panels** (P2, L;
           [contextual panels](philosophy/design.md#contextual-panels-proposed)):
           Attachments is the only default panel, so the default window matches

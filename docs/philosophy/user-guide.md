@@ -239,6 +239,11 @@ starts or calls. Its behavior has not been verified in a live session.
   other than **All** to rename or close it, drag tabs into another order, and
   choose **Restore Default Tabs** for the original four. Closing a tab does not
   change the list or any mail.
+- **View > Search and Filters > Classic Search Row** puts the search field,
+  **Lock Search**, **Saved Filters**, and the status buttons back together in
+  one row above the list, as in KMail. The Search and Status Filters toolbars
+  and the filter tabs are hidden meanwhile and their entries disabled; turning
+  it off brings them back as they were. The menu's filters work either way.
 - Remote search is disabled in this dialog.
 - The dialog warns when no folders are selected, when no condition is defined,
   when the selected folders are empty or not indexed, and when a **Contains**

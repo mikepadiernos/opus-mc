@@ -212,7 +212,7 @@ authoritative for fork issue status.
   the field; `searchfieldactionstest` runs against the real search row with
   messagelib 24.12 and 26.12.
 - **Remaining work:** Toolbars in other columns; colors and per-folder active
-  filter tabs; the Classic placement.
+  filter tabs.
 - **Verify:** In a Plasma session, confirm the Search toolbar sits above the
   message list with the search field, typing filters the list, Escape leaves the
   field, and Alt+Q focuses it. Open a second tab and confirm the field follows
@@ -240,7 +240,10 @@ authoritative for fork issue status.
   stayed. Type a search, check **Unread**, and choose **Save Current Filter as
   Tab…**; choose **All** and then the new tab, and confirm the search and
   filter come back. Rename and close it, drag **Flagged** before **All** and
-  confirm **All** stays first, restart, and confirm the tabs are kept.
+  confirm **All** stays first, restart, and confirm the tabs are kept. Turn on
+  **Classic Search Row** and confirm the field shows its lock, saved filters,
+  and status buttons above the list, the toolbars and tabs are gone, and their
+  entries are disabled; turn it off and confirm they are back as they were.
 
 ### Verify column navigation
 
