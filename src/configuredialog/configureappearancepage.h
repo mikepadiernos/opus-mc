@@ -85,8 +85,12 @@ private:
     void doLoadOther() override;
     void doResetToDefaultsOther() override;
     void loadColor(bool loadFromConfig);
+    void loadColorScheme();
+    void updatePlasmaAccentState();
 
 private:
+    QComboBox *mColorScheme = nullptr;
+    QCheckBox *mUsePlasmaAccent = nullptr;
     QCheckBox *const mCustomColorCheck;
     ColorListBox *const mColorList;
     QCheckBox *const mRecycleColorCheck;

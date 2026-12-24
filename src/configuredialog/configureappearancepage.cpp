@@ -34,6 +34,7 @@ using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include <MessageViewer/MessageViewerSettings>
 
 #include "settings/kmailsettings.h"
+#include "widgets/plasmaaccent.h"
 #include "widgets/sidebarpresentation.h"
 #include <MessageCore/ColorUtil>
 #include <MessageCore/MessageCoreSettings>
@@ -48,6 +49,9 @@ using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include <Akonadi/TagModifyJob>
 
 #include <KActionCollection>
+#include <KActionMenu>
+#include <KColorSchemeManager>
+#include <KColorSchemeModel>
 #include <KFontChooser>
 #include <KIconButton>
 #include <KKeySequenceWidget>
@@ -338,8 +342,36 @@ AppearancePageColorsTab::AppearancePageColorsTab(QWidget *parent)
     , mCloseToQuotaThreshold(new QSpinBox(this))
     , mUseInlineStyle(new QCheckBox(i18nc("@option:check", "&Do not change color from original HTML mail"), this))
 {
-    // "use custom colors" check box
     auto vlay = new QVBoxLayout(this);
+
+    // The app's color scheme and the Plasma accent (#430). The scheme is the one in Settings > Window Color Scheme.
+    auto schemeGroup = new QGroupBox(i18nc("@title:group", "Color Scheme"), this);
+    auto schemeLayout = new QFormLayout(schemeGroup);
+    mColorScheme = new QComboBox(schemeGroup);
+    mColorScheme->setObjectName(u"colorScheme"_s);
+    const QAbstractItemModel *schemes = KColorSchemeManager::instance()->model();
+    for (int row = 0; row < schemes->rowCount(); ++row) {
+        const QModelIndex index = schemes->index(row, 0);
+        // The first row follows the system: Plasma's scheme and accent, or Breeze matching a light or dark system elsewhere.
+        const QString name = row == 0 ? (KMail::PlasmaAccent::isPlasmaSession() ? i18nc("@item:inlistbox color scheme", "Plasma (automatic)")
+                                                                                : i18nc("@item:inlistbox color scheme", "Automatic"))
+                                      : index.data(KColorSchemeModel::NameRole).toString();
+        mColorScheme->addItem(index.data(KColorSchemeModel::IconRole).value<QIcon>(), name, index.data(KColorSchemeModel::IdRole));
+    }
+    mColorScheme->setItemData(0,
+                              i18nc("@info:tooltip", "Follow the color scheme and accent color set for the whole desktop, including later changes"),
+                              Qt::ToolTipRole);
+    schemeLayout->addRow(i18nc("@label:listbox", "Color scheme:"), mColorScheme);
+    connect(mColorScheme, &QComboBox::activated, this, &ConfigModuleTab::slotEmitChanged);
+    connect(mColorScheme, &QComboBox::currentIndexChanged, this, &AppearancePageColorsTab::updatePlasmaAccentState);
+
+    mUsePlasmaAccent = new QCheckBox(i18nc("@option:check", "Use the Plasma accent color"), schemeGroup);
+    mUsePlasmaAccent->setObjectName(u"usePlasmaAccent"_s);
+    schemeLayout->addRow(QString(), mUsePlasmaAccent);
+    connect(mUsePlasmaAccent, &QCheckBox::checkStateChanged, this, &ConfigModuleTab::slotEmitChanged);
+    vlay->addWidget(schemeGroup);
+
+    // "use custom colors" check box
     vlay->addWidget(mCustomColorCheck);
     connect(mCustomColorCheck, &QCheckBox::checkStateChanged, this, &ConfigModuleTab::slotEmitChanged);
 
@@ -378,8 +410,28 @@ AppearancePageColorsTab::AppearancePageColorsTab(QWidget *parent)
     connect(mColorList, &ColorListBox::changed, this, &ConfigModuleTab::slotEmitChanged);
 }
 
+void AppearancePageColorsTab::loadColorScheme()
+{
+    const int row = mColorScheme->findData(KColorSchemeManager::instance()->activeSchemeId());
+    mColorScheme->setCurrentIndex(std::max(row, 0));
+    mUsePlasmaAccent->setChecked(KMailSettings::self()->usePlasmaAccent());
+    updatePlasmaAccentState();
+}
+
+void AppearancePageColorsTab::updatePlasmaAccentState()
+{
+    // Plasma's own scheme carries its accent: there is nothing to turn off.
+    const bool fromPlasma = mColorScheme->currentIndex() == 0 && KMail::PlasmaAccent::isPlasmaSession();
+    mUsePlasmaAccent->setEnabled(!fromPlasma);
+    mUsePlasmaAccent->setToolTip(fromPlasma ? i18nc("@info:tooltip", "The Plasma color scheme always uses the Plasma accent color")
+                                            : i18nc("@info:tooltip",
+                                                    "Use the accent color set in Plasma's System Settings with this color scheme, "
+                                                    "instead of the scheme's own selection and link colors"));
+}
+
 void AppearancePageColorsTab::doLoadOther()
 {
+    loadColorScheme();
     mCustomColorCheck->setChecked(!MessageCore::MessageCoreSettings::self()->useDefaultColors());
     mUseInlineStyle->setChecked(MessageCore::MessageCoreSettings::self()->useRealHtmlMailColor());
     mRecycleColorCheck->setChecked(MessageViewer::MessageViewerSettings::self()->recycleQuoteColors());
@@ -428,6 +480,8 @@ void AppearancePageColorsTab::loadColor(bool loadFromConfig)
 
 void AppearancePageColorsTab::doResetToDefaultsOther()
 {
+    mColorScheme->setCurrentIndex(0);
+    mUsePlasmaAccent->setChecked(KMailSettings::self()->usePlasmaAccentItem()->getDefault().toBool());
     mCustomColorCheck->setChecked(false);
     mUseInlineStyle->setChecked(false);
     mRecycleColorCheck->setChecked(false);
@@ -440,6 +494,21 @@ void AppearancePageColorsTab::save()
     if (!KMKernel::self()) {
         return;
     }
+    // The scheme first, so the accent applies to the scheme chosen now.
+    KColorSchemeManager *schemes = KColorSchemeManager::instance();
+    const QString schemeId = mColorScheme->currentData().toString();
+    if (schemeId != schemes->activeSchemeId()) {
+        schemes->activateSchemeId(schemeId);
+        // The Window Color Scheme menu only marks the scheme it chose itself.
+        if (KMMainWidget *mainWidget = KMKernel::self()->getKMMainWidget()) {
+            if (auto menu = qobject_cast<KActionMenu *>(mainWidget->guiClient()->actionCollection()->action(u"colorscheme_menu"_s))) {
+                KMail::PlasmaAccent::checkActiveScheme(menu->menu(), schemes->indexForSchemeId(schemeId).data(KColorSchemeModel::PathRole).toString());
+            }
+        }
+    }
+    KMailSettings::self()->setUsePlasmaAccent(mUsePlasmaAccent->isChecked());
+    KMail::PlasmaAccentFollower::instance()->setEnabled(mUsePlasmaAccent->isChecked());
+
     KConfigGroup reader(KMKernel::self()->config(), u"Reader"_s);
     bool customColors = mCustomColorCheck->isChecked();
     MessageCore::MessageCoreSettings::self()->setUseDefaultColors(!customColors);
