@@ -6,6 +6,8 @@
 #include "job/opencomposerhiddenjob.h"
 #include "job/opencomposerjob.h"
 #include "temporaryattachmentcleanup.h"
+#include "widgets/plasmaaccent.h"
+#include <KColorSchemeManager>
 #include <PimCommon/BroadcastStatus>
 #include <PimCommonAkonadi/ProgressManagerAkonadi>
 using PimCommon::BroadcastStatus;
@@ -1046,6 +1048,10 @@ void KMKernel::init()
 #endif
 
     KCrash::setEmergencySaveFunction(kmCrashHandler);
+
+    // A color scheme chosen for the app keeps the Plasma accent (#430). The manager loads the saved scheme first.
+    KColorSchemeManager::instance();
+    KMail::PlasmaAccentFollower::instance()->setEnabled(KMailSettings::self()->usePlasmaAccent());
 
     qCDebug(KMAIL_LOG) << "KMail init with akonadi server state:" << int(Akonadi::ServerManager::state());
     if (Akonadi::ServerManager::state() == Akonadi::ServerManager::Running) {
