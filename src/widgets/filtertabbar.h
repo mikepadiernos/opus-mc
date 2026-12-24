@@ -79,6 +79,11 @@ public:
     [[nodiscard]] bool showLabels() const;
     /** Shows labels beside the icons, or icons only, with the label as tooltip and accessible name. */
     void setShowLabels(bool show);
+    /** Sets the placement and labels, and emits settingsChanged() if either changed, as the context menu does. */
+    void changeAppearance(Placement placement, bool showLabels);
+
+    static constexpr Placement defaultPlacement = Placement::Below;
+    static constexpr bool defaultShowLabels = true;
 
     /** Reads the tabs, whether they are on, where they are, and whether they show labels; missing keys keep the defaults. */
     void load(const KConfigGroup &group);
@@ -108,8 +113,8 @@ private:
     QMetaObject::Connection mSearchConnection;
     QList<Tab> mTabs;
     bool mOn = false;
-    Placement mPlacement = Placement::Below;
-    bool mShowLabels = true;
+    Placement mPlacement = defaultPlacement;
+    bool mShowLabels = defaultShowLabels;
     /** Set while the bar changes the current tab or applies one, so neither reacts to the other. */
     bool mBusy = false;
 };

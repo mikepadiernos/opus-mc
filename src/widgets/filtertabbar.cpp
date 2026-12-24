@@ -366,11 +366,17 @@ void FilterTabBar::fillMenu(QMenu *menu, int index)
         setShowLabels(checked);
         Q_EMIT settingsChanged();
     });
-    menu->addSeparator();
-    menu->addAction(QIcon::fromTheme(u"view-hidden-symbolic"_s), i18nc("@action:inmenu", "Hide Filter Tabs"), this, [this]() {
-        setOn(false);
-        Q_EMIT settingsChanged();
-    });
+    // Showing and hiding is in the View menu and Settings only, the setting's two places.
+}
+
+void FilterTabBar::changeAppearance(Placement placement, bool showLabels)
+{
+    if (placement == mPlacement && showLabels == mShowLabels) {
+        return;
+    }
+    setPlacement(placement);
+    setShowLabels(showLabels);
+    Q_EMIT settingsChanged();
 }
 
 void FilterTabBar::contextMenuEvent(QContextMenuEvent *event)

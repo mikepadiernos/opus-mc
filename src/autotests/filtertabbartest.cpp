@@ -85,9 +85,18 @@ private Q_SLOTS:
         QSignalSpy changed(&tabs, &FilterTabBar::settingsChanged);
         QMenu menu;
         tabs.fillMenu(&menu);
-        menuAction(menu, u"Hide Filter Tabs"_s)->trigger();
-        QCOMPARE(changed.count(), 1);
+        // Showing and hiding is only in the View menu and Settings.
+        QVERIFY(!menuAction(menu, u"Hide Filter Tabs"_s));
+        tabs.setOn(false);
         QVERIFY(!tabs.isOn());
+
+        // Settings changes the placement and labels as the menu does, reported so they are saved.
+        tabs.changeAppearance(FilterTabBar::defaultPlacement, FilterTabBar::defaultShowLabels);
+        QCOMPARE(changed.count(), 0);
+        tabs.changeAppearance(FilterTabBar::Placement::Above, false);
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(tabs.placement(), FilterTabBar::Placement::Above);
+        QVERIFY(!tabs.showLabels());
         QCOMPARE(filters.checkedNames(), QStringList{u"messagelist_status_unread"_s});
     }
 
