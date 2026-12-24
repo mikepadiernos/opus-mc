@@ -207,8 +207,9 @@ XrayOS. Cross-platform builds require the explicit CMake opt-in described in the
   before changes; preserve user choices and plan migrations.
 - **Composable:** Keep account, mailbox, desktop, and cross-app behavior
   separate so integrations stay optional.
-- **Incremental:** Prefer existing KDE PIM facilities and upstream fixes when
-  appropriate, adding fork-specific behavior only where it serves the product.
+- **Incremental:** Prefer existing KDE PIM facilities where they serve the
+  product, and build what is missing in Opus MC rather than waiting on upstream
+  KMail, messagelib, or KDE PIM changes.
 
 ### Offline scenario
 

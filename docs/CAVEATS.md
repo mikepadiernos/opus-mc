@@ -6,7 +6,7 @@ the repository as currently cloned.
 > [!NOTE]
 >
 > A limitation is not necessarily a defect. Proposed rebranding work is tracked
-> separately from confirmed upstream behavior.
+> separately from confirmed inherited behavior.
 
 ## Rebranding is incomplete
 
@@ -29,10 +29,10 @@ the repository as currently cloned.
   has not been checked with DrKonqi in a real Plasma session; if the crash
   reporter still offers KDE's tracker, report the crash on the project tracker
   instead. See [KDE integration](integrations/kde.md#identity-and-kde-services).
-- **Recommendation:** Preserve upstream compatibility until each product
-  identifier is intentionally migrated. This is a transition toward a standalone
-  Plasma Opus suite app, not a permanent dependency on KMail, Kontact, or
-  KOrganizer applications.
+- **Recommendation:** Keep each inherited identifier until it is intentionally
+  migrated, so existing profiles keep working. This is a transition toward a
+  standalone Plasma Opus suite app, not a permanent dependency on KMail,
+  Kontact, or KOrganizer applications.
 - **Tracking:** [#47](https://github.com/mikepadiernos/opus-mc/issues/47).
 
 > [!WARNING]
@@ -140,8 +140,9 @@ the repository as currently cloned.
   that difference. Enlarged small icons can look slightly softer than native
   artwork.
 - **Recommendation:** Turn off **Normalize icon sizes**, or the affected area,
-  to see the theme's native artwork. Normalizing message-list icons needs a
-  messagelib change and is not planned.
+  to see the theme's native artwork. Normalizing message-list icons would be
+  built in the app around messagelib's delegate, as the row spacing is, and is
+  not planned.
 - **Verification:** `iconnormalizertest` runs offscreen with synthetic icons and
   the Fusion style. Breeze, Starkly, other icon themes, fractional scaling, and
   a real Plasma session remain unverified.
@@ -204,13 +205,19 @@ the repository as currently cloned.
   default-applications UI still require live desktop verification.
 - **Tracking:** [#48](https://github.com/mikepadiernos/opus-mc/issues/48).
 
-## Upstream synchronization
+## KDE library updates
 
-- **Current behavior:** The repository is a fork of KDE KMail.
-- **Impact:** Future upstream changes can affect fork-specific documentation,
-  build requirements, and source behavior.
-- **Recommendation:** Review upstream changes before promoting them and update
-  this documentation when behavior changes.
+- **Current behavior:** Opus MC started as a fork of KDE KMail and is now a
+  separate application. It does not track upstream KMail changes, but it builds
+  on the distribution's KDE libraries, such as messagelib and Akonadi.
+- **Impact:** A library update can change internals the app relies on, such as
+  the message list's search row and status filter buttons. The status filter
+  actions then turn off and the inherited buttons stay visible, and
+  `statusfilteractionstest`, which runs against messagelib's real search row,
+  fails in CI.
+- **Recommendation:** Build and run the tests against new library versions
+  before promoting a build, and update this documentation when behavior
+  changes.
 
 ## User documentation coverage
 

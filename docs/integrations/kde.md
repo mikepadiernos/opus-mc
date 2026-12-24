@@ -92,9 +92,8 @@ them stay optional at run time.
 ## KDE Plasma
 
 - **Panel calendar:** show Opus MC's events and due tasks in the panel clock's
-  calendar. The inherited plugin reads the default Akonadi instance, so either
-  propose an instance setting to the plugin upstream or ship an Opus MC plugin
-  that reads the active profile through a documented interface.
+  calendar. The inherited plugin reads the default Akonadi instance, so ship an
+  Opus MC plugin that reads the active profile through a documented interface.
 - **Notifications:** group new-mail notifications per account with actions bound
   to the announced messages (**Open**, **Mark as Read**, **Archive**, and
   **Reply**, which opens a composer). Respect Do Not Disturb and the privacy
