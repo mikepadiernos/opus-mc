@@ -55,7 +55,7 @@ not establish feature verification or release availability.
 | Milestone                | Focus        | Parent | Done          |
 | ------------------------ | ------------ | ------ | ------------- |
 | [M00](#m00-global)       | Global       | [#58]  | 1/11 (25/63)  |
-| [M01](#m01-mail)         | Mail         | [#4]   | 0/34 (13/148) |
+| [M01](#m01-mail)         | Mail         | [#4]   | 0/34 (13/149) |
 | [M02](#m02-calendar)     | Calendar     | [#2]   | 0/10 (3/18)   |
 | [M03](#m03-contacts)     | Contacts     | [#6]   | 0/9 (3/12)    |
 | [M04](#m04-news)         | News         | [#5]   | 3/9 (18/20)   |
@@ -751,6 +751,11 @@ are planning estimates, not commitments:
             bar.
       - [ ] Optional row details: account-tinted folder label, size, and
             initials avatars from local address-book photos only (P3).
+      - [ ] Sender pictures for the inherited list ([#425]): the photo stored
+            in the sender's contact, or initials, at the very left of each
+            row in a circle, square, or squircle, on by default. They stand
+            in a strip beside messagelib's list, since its hit test leaves no
+            room inside the row; the Opus MC list draws them in the row.
       - [ ] A **Thread rows** setting: Latest message (default) or **Classic**,
             where the thread's first message leads as in the inherited list.
   18. [ ] **Fast triage** (P2, M;
@@ -1920,11 +1925,12 @@ are planning estimates, not commitments:
             checks.
       - [ ] Account and folder colors, never as the only identifier.
       - [ ] Per-area fonts, spacing, and animation speed. The message list's
-            row spacing is built ([#223]): Classic, Default (2 px more above
-            and below each row, the default), or Comfort (4 px more), without
-            changing messagelib. Horizontal spacing would be built in the app
-            the same way; whether messagelib's delegate allows it is not yet
-            checked.
+            row spacing is built ([#223], [#423]): Classic, Default (2 px
+            added to each row, the default), or Comfort (5 px), without
+            changing messagelib. Horizontal spacing belongs to the Opus MC
+            message list (item 15 of M01): messagelib's hit test lays out items
+            from both edges of a column, so sideways shifts cannot be mapped
+            back for clicks.
       - [ ] Settings that explain inheritance.
       - [ ] A setting, on by default, to turn off lines, dividers, and borders
             across the app, such as the calendar grid. Implemented ([#376]);
@@ -2525,3 +2531,5 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#402]: https://github.com/mikepadiernos/opus-mc/issues/402
 [#413]: https://github.com/mikepadiernos/opus-mc/issues/413
 [#417]: https://github.com/mikepadiernos/opus-mc/issues/417
+[#423]: https://github.com/mikepadiernos/opus-mc/issues/423
+[#425]: https://github.com/mikepadiernos/opus-mc/issues/425

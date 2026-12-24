@@ -64,19 +64,23 @@ private Q_SLOTS:
 
     void choices()
     {
-        QCOMPARE(MessageListSpacing::padding(MessageListSpacing::Choice::Classic), 0);
-        QCOMPARE(MessageListSpacing::padding(MessageListSpacing::Choice::Default), 2);
-        QCOMPARE(MessageListSpacing::padding(MessageListSpacing::Choice::Comfort), 4);
+        QCOMPARE(MessageListSpacing::extraHeight(MessageListSpacing::Choice::Classic), 0);
+        QCOMPARE(MessageListSpacing::extraHeight(MessageListSpacing::Choice::Default), 2);
+        QCOMPARE(MessageListSpacing::extraHeight(MessageListSpacing::Choice::Comfort), 5);
+        // Split above and below the content, any odd pixel below.
+        QCOMPARE(MessageListSpacing::spaceAbove(2), 1);
+        QCOMPARE(MessageListSpacing::spaceAbove(5), 2);
+        QCOMPARE(MessageListSpacing::spaceAbove(0), 0);
     }
 
-    void addsSpaceAboveAndBelowEachRow_data()
+    void addsSpaceToEachRow_data()
     {
         QTest::addColumn<bool>("uniform");
         QTest::newRow("one height for every row") << true;
         QTest::newRow("each row its own height") << false;
     }
 
-    void addsSpaceAboveAndBelowEachRow()
+    void addsSpaceToEachRow()
     {
         QFETCH(bool, uniform);
         RecordingView view;
@@ -89,28 +93,29 @@ private Q_SLOTS:
         QVERIFY(QTest::qWaitForWindowExposed(&view));
         QCOMPARE(view.visualRect(mModel.index(1, 0)).height(), 20);
 
-        MessageListSpacing::apply(&view, 4);
-        QCOMPARE(MessageListSpacing::paddingOf(&view), 4);
-        QTRY_COMPARE(view.visualRect(mModel.index(1, 0)).height(), 28);
+        // Comfort: 5 px more, 2 above the content and 3 below.
+        MessageListSpacing::apply(&view, 5);
+        QCOMPARE(MessageListSpacing::extraHeightOf(&view), 5);
+        QTRY_COMPARE(view.visualRect(mModel.index(1, 0)).height(), 25);
         const QRect row = view.visualRect(mModel.index(1, 0));
 
-        // messagelib draws its content in the middle, and once over the whole row for the background.
+        // messagelib draws its content in between, and once over the whole row for the background.
         inner->painted.clear();
         view.viewport()->repaint();
-        QVERIFY(inner->painted.contains(row.adjusted(0, 4, 0, -4)));
+        QVERIFY(inner->painted.contains(row.adjusted(0, 2, 0, -3)));
         QVERIFY(std::any_of(inner->painted.cbegin(), inner->painted.cend(), [&row](const QRect &rect) {
             return rect.bottom() == row.bottom() && rect.top() < row.top();
         }));
 
         // Clicks reach messagelib where it drew them, within the same row.
         view.pressed.clear();
-        QTest::mouseClick(view.viewport(), Qt::LeftButton, {}, QPoint(10, row.top() + 4 + 7));
+        QTest::mouseClick(view.viewport(), Qt::LeftButton, {}, QPoint(10, row.top() + 2 + 7));
         QCOMPARE(view.pressed.constLast(), QPoint(10, row.top() + 7));
         QTest::mouseClick(view.viewport(), Qt::LeftButton, {}, QPoint(10, row.top() + 1));
         QCOMPARE(view.pressed.constLast().y(), row.top());
         QCOMPARE(view.currentIndex(), mModel.index(1, 0));
         QTest::mouseClick(view.viewport(), Qt::LeftButton, {}, QPoint(10, row.bottom()));
-        QCOMPARE(view.pressed.constLast().y(), row.bottom() - 4);
+        QCOMPARE(view.pressed.constLast().y(), row.bottom() - 2);
         QCOMPARE(view.currentIndex(), mModel.index(1, 0));
 
         // Back to messagelib's own spacing, with the same delegate in place.
@@ -123,8 +128,12 @@ private Q_SLOTS:
         view.viewport()->repaint();
         QVERIFY(inner->painted.contains(classic));
 
+        // Default: 2 px more, one above and one below.
         MessageListSpacing::apply(&view, 2);
-        QTRY_COMPARE(view.visualRect(mModel.index(1, 0)).height(), 24);
+        QTRY_COMPARE(view.visualRect(mModel.index(1, 0)).height(), 22);
+        inner->painted.clear();
+        view.viewport()->repaint();
+        QVERIFY(inner->painted.contains(view.visualRect(mModel.index(1, 0)).adjusted(0, 1, 0, -1)));
     }
 };
 

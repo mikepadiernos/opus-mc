@@ -69,6 +69,7 @@ class WebHitTestResult;
 namespace KMail
 {
 class AccountColors;
+class AddressBookPhotos;
 class ColumnNavigator;
 class FilterTabBar;
 class SearchFieldAction;
@@ -317,6 +318,8 @@ private:
     KMAIL_NO_EXPORT void placeMessageListToolBars();
     /** Applies the message list's row spacing (#223) to every tab's list. */
     KMAIL_NO_EXPORT void applyMessageListSpacing();
+    /** Shows or hides the sender pictures beside every tab's message list, in the chosen shape (#425). */
+    KMAIL_NO_EXPORT void applySenderAvatars();
     /** Hides the search rows' own buttons, and follows the current tab's row and search field. */
     KMAIL_NO_EXPORT void bindStatusFilters();
     KMAIL_NO_EXPORT void newFromTemplate(const Akonadi::Item &);
@@ -690,6 +693,7 @@ private:
     MailCommon::FolderTreeWidget *mFolderTreeWidget = nullptr;
     KMail::FolderAccordion *mFolderAccordion = nullptr;
     KMail::AccountColors *mAccountColors = nullptr;
+    KMail::AddressBookPhotos *mAddressBookPhotos = nullptr;
     /** Go menu entries for Inbox, Drafts, Sent, Archive, Junk, and Trash, in that order. */
     QList<QAction *> mFolderRoleActions;
     /** Whether the current folder is its account's Junk folder, which empties like Trash. */
