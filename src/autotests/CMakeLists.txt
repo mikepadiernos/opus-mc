@@ -280,6 +280,24 @@ add_test(NAME messagelistspacingtest COMMAND messagelistspacingtest)
 ecm_mark_as_test(messagelistspacingtest)
 
 add_executable(
+    plasmaaccenttest
+    plasmaaccenttest.cpp
+    ../widgets/plasmaaccent.cpp
+    ../widgets/plasmaaccent.h
+)
+target_link_libraries(
+    plasmaaccenttest
+    Qt::Test
+    Qt::Widgets
+    KF6::ColorScheme
+    KF6::ConfigCore
+    KF6::ConfigGui
+    KF6::GuiAddons
+)
+add_test(NAME plasmaaccenttest COMMAND plasmaaccenttest)
+ecm_mark_as_test(plasmaaccenttest)
+
+add_executable(
     senderavatartest
     senderavatartest.cpp
     ../widgets/senderavatar.cpp
