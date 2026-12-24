@@ -514,9 +514,10 @@ outlines, menus, and tooltips keep their borders. It works with any widget style
 and stays applied when the Plasma style changes. See the
 [line style](../../src/widgets/linevisibilitystyle.cpp).
 
-**Appearance > Message List > Row spacing** sets the space above and below each
+**Appearance > Message List > Row spacing** sets the space added to each
 message in the list: **Classic** as in KMail, **Default** with 2 pixels more,
-and **Comfort** with 4 pixels more. **Default** is chosen until you change it,
+and **Comfort** with 5 pixels more, split above and below the text with any
+odd pixel below. **Default** is chosen until you change it,
 and **OK** or **Apply** updates every open list. The space is added inside each
 row: its color and selection fill it, and clicking anywhere in a row, including
 its star and thread toggle, works as before. Only vertical space is added. See

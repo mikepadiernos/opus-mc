@@ -69,19 +69,23 @@ authoritative for fork issue status.
 
 ### Verify the message list row spacing
 
-- **Tracking:** [#223](https://github.com/mikepadiernos/opus-mc/issues/223).
+- **Tracking:** [#223](https://github.com/mikepadiernos/opus-mc/issues/223),
+  [#423](https://github.com/mikepadiernos/opus-mc/issues/423).
 - **Current implementation:** `KMail::MessageListSpacing` wraps messagelib's
-  delegate in each tab's list: rows are taller by twice the padding,
-  messagelib paints once over the whole row for its background and selection
-  and once in the middle for its content, and mouse positions move up by the
-  padding within the row before messagelib's hit test sees them.
-  `[General] MessageListSpacing` holds Classic, Default (2 px, the default),
-  or Comfort (4 px), set in **Appearance > Message List > Row spacing**.
+  delegate in each tab's list: rows are taller by the added space, split above
+  and below the content with any odd pixel below, messagelib paints once over
+  the whole row for its background and selection and once in between for its
+  content, and mouse positions move up by the space above within the row before
+  messagelib's hit test sees them. `[General] MessageListSpacing` holds
+  Classic, Default (2 px added to each row, the default), or Comfort (5 px),
+  set in **Appearance > Message List > Row spacing**.
   `messagelistspacingtest` covers row heights with and without uniform rows,
   where the content is drawn, and where clicks land, against a stand-in for
   messagelib's delegate.
-- **Remaining work:** Horizontal spacing, built in the app like the vertical
-  spacing; whether messagelib's delegate allows it is not yet checked.
+- **Remaining work:** Horizontal spacing belongs to the Opus MC message list
+  (#401). messagelib's hit test lays out a row's items from both edges of the
+  column, so content shifted sideways in its list cannot be mapped back for
+  clicks.
 - **Verify:** In a Plasma session with Breeze, open a folder with threads,
   tags, and unread mail, and switch between **Classic**, **Default**, and
   **Comfort** with **Apply**. Confirm the rows grow, a tagged message's color

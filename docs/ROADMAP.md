@@ -1920,11 +1920,12 @@ are planning estimates, not commitments:
             checks.
       - [ ] Account and folder colors, never as the only identifier.
       - [ ] Per-area fonts, spacing, and animation speed. The message list's
-            row spacing is built ([#223]): Classic, Default (2 px more above
-            and below each row, the default), or Comfort (4 px more), without
-            changing messagelib. Horizontal spacing would be built in the app
-            the same way; whether messagelib's delegate allows it is not yet
-            checked.
+            row spacing is built ([#223], [#423]): Classic, Default (2 px
+            added to each row, the default), or Comfort (5 px), without
+            changing messagelib. Horizontal spacing belongs to the Opus MC
+            message list (item 15 of M01): messagelib's hit test lays out items
+            from both edges of a column, so sideways shifts cannot be mapped
+            back for clicks.
       - [ ] Settings that explain inheritance.
       - [ ] A setting, on by default, to turn off lines, dividers, and borders
             across the app, such as the calendar grid. Implemented ([#376]);
@@ -2525,3 +2526,4 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#402]: https://github.com/mikepadiernos/opus-mc/issues/402
 [#413]: https://github.com/mikepadiernos/opus-mc/issues/413
 [#417]: https://github.com/mikepadiernos/opus-mc/issues/417
+[#423]: https://github.com/mikepadiernos/opus-mc/issues/423
