@@ -16,7 +16,7 @@
 
 namespace KMail
 {
-int MessageListSpacing::padding(Choice choice)
+int MessageListSpacing::extraHeight(Choice choice)
 {
     switch (choice) {
     case Choice::Classic:
@@ -24,16 +24,21 @@ int MessageListSpacing::padding(Choice choice)
     case Choice::Default:
         return 2;
     case Choice::Comfort:
-        return 4;
+        return 5;
     }
     return 0;
 }
 
-MessageListSpacing::MessageListSpacing(QAbstractItemDelegate *inner, QAbstractItemView *view, int padding)
+int MessageListSpacing::spaceAbove(int extraHeight)
+{
+    return std::max(0, extraHeight) / 2;
+}
+
+MessageListSpacing::MessageListSpacing(QAbstractItemDelegate *inner, QAbstractItemView *view, int extraHeight)
     : QAbstractItemDelegate(view)
     , mInner(inner)
     , mView(view)
-    , mPadding(padding)
+    , mExtraHeight(extraHeight)
 {
     if (mInner) {
         connect(mInner, &QAbstractItemDelegate::sizeHintChanged, this, &QAbstractItemDelegate::sizeHintChanged);
@@ -41,19 +46,19 @@ MessageListSpacing::MessageListSpacing(QAbstractItemDelegate *inner, QAbstractIt
     view->viewport()->installEventFilter(this);
 }
 
-void MessageListSpacing::apply(QAbstractItemView *view, int padding)
+void MessageListSpacing::apply(QAbstractItemView *view, int extraHeight)
 {
     if (!view) {
         return;
     }
-    padding = std::max(0, padding);
+    extraHeight = std::max(0, extraHeight);
     if (auto spacing = qobject_cast<MessageListSpacing *>(view->itemDelegate())) {
-        if (spacing->mPadding == padding) {
+        if (spacing->mExtraHeight == extraHeight) {
             return;
         }
-        spacing->mPadding = padding;
-    } else if (padding > 0) {
-        view->setItemDelegate(new MessageListSpacing(view->itemDelegate(), view, padding));
+        spacing->mExtraHeight = extraHeight;
+    } else if (extraHeight > 0) {
+        view->setItemDelegate(new MessageListSpacing(view->itemDelegate(), view, extraHeight));
     } else {
         return;
     }
@@ -62,10 +67,10 @@ void MessageListSpacing::apply(QAbstractItemView *view, int padding)
     view->viewport()->update();
 }
 
-int MessageListSpacing::paddingOf(const QAbstractItemView *view)
+int MessageListSpacing::extraHeightOf(const QAbstractItemView *view)
 {
     const auto spacing = view ? qobject_cast<const MessageListSpacing *>(view->itemDelegate()) : nullptr;
-    return spacing ? spacing->mPadding : 0;
+    return spacing ? spacing->mExtraHeight : 0;
 }
 
 void MessageListSpacing::paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const
@@ -73,7 +78,7 @@ void MessageListSpacing::paint(QPainter *painter, const QStyleOptionViewItem &op
     if (!mInner) {
         return;
     }
-    if (mPadding <= 0) {
+    if (mExtraHeight <= 0) {
         mInner->paint(painter, option, index);
         return;
     }
@@ -91,7 +96,8 @@ void MessageListSpacing::paint(QPainter *painter, const QStyleOptionViewItem &op
     // The content in the middle, without a second selection drawn over the first.
     QStyleOptionViewItem content = option;
     content.state &= ~QStyle::State_HasFocus;
-    content.rect.adjust(0, mPadding, 0, -mPadding);
+    const int above = spaceAbove(mExtraHeight);
+    content.rect.adjust(0, above, 0, -(mExtraHeight - above));
     for (const QPalette::ColorGroup group : {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
         content.palette.setBrush(group, QPalette::Highlight, Qt::transparent);
     }
@@ -112,7 +118,7 @@ QSize MessageListSpacing::sizeHint(const QStyleOptionViewItem &option, const QMo
     if (!mInner) {
         return {};
     }
-    return mInner->sizeHint(option, index) + QSize(0, 2 * mPadding);
+    return mInner->sizeHint(option, index) + QSize(0, mExtraHeight);
 }
 
 bool MessageListSpacing::helpEvent(QHelpEvent *event, QAbstractItemView *view, const QStyleOptionViewItem &option, const QModelIndex &index)
@@ -122,7 +128,7 @@ bool MessageListSpacing::helpEvent(QHelpEvent *event, QAbstractItemView *view, c
 
 bool MessageListSpacing::eventFilter(QObject *watched, QEvent *event)
 {
-    if (mResending || mPadding <= 0 || watched != mView->viewport()) {
+    if (mResending || mExtraHeight <= 0 || watched != mView->viewport()) {
         return false;
     }
     switch (event->type()) {
@@ -142,7 +148,7 @@ bool MessageListSpacing::eventFilter(QObject *watched, QEvent *event)
     }
     // Where messagelib draws the content of this row, the same row as before.
     const QRect row = mView->visualRect(index);
-    const int y = std::clamp(position.y() - mPadding, row.top(), row.bottom());
+    const int y = std::clamp(position.y() - spaceAbove(mExtraHeight), row.top(), row.bottom());
     if (y == position.y()) {
         return false;
     }

@@ -3295,11 +3295,11 @@ void KMMainWidget::applyMessageListSpacing()
     if (!mMessagePane) {
         return;
     }
-    const int padding = KMail::MessageListSpacing::padding(static_cast<KMail::MessageListSpacing::Choice>(KMailSettings::self()->messageListSpacing()));
+    const int extraHeight = KMail::MessageListSpacing::extraHeight(static_cast<KMail::MessageListSpacing::Choice>(KMailSettings::self()->messageListSpacing()));
     // messagelib names each tab's list so.
     const QList<QAbstractItemView *> lists = mMessagePane->findChildren<QAbstractItemView *>(u"messagealistview"_s);
     for (QAbstractItemView *list : lists) {
-        KMail::MessageListSpacing::apply(list, padding);
+        KMail::MessageListSpacing::apply(list, extraHeight);
     }
 }
 
