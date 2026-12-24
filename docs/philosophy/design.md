@@ -828,6 +828,15 @@ How the two fit together:
   [R15](inspirations.md#r15-inspectable-mail-operations-and-delivery-recovery).
 - Keep selection, keyboard focus, and unread state visually distinct at every
   density.
+- **Selected rows in the accent** (implemented,
+  [#434](https://github.com/mikepadiernos/opus-mc/issues/434)): a selected row
+  is one solid block of the accent, not the widget style's rounded selection
+  over the alternate-row stripe, and its text is black or white by contrast.
+  The pure accent is used, not Plasma's selection color, which blends it with
+  the view background. In the inherited list an application style wrapper
+  fills the row, since QTreeView paints the thread indentation outside the
+  delegate; the Opus MC list draws it itself. **Classic** keeps the style's
+  selection.
 
 See [R24](inspirations.md#r24-scannable-message-rows-and-quick-actions) for the
 reasoning and boundary.
