@@ -633,7 +633,8 @@ offline; the changes are sent when the account is online again.
   move to it with the arrow keys and press Enter, to open it in **Day**.
   **Previous Year**, **This Year**, and **Next Year** move between years.
 - **First day of the week:** the month grid, the weeks, and the agenda's **This
-  Week** all follow it.
+  Week** all follow it, and so do the date pickers when you add or edit an event
+  or a task.
 - **Details:** the right column shows the chosen event's title, time, place,
   calendar, and description, as plain text. When the event is an online
   meeting, such as Nextcloud Talk, Jitsi, Zoom, Google Meet, Teams, Webex, or

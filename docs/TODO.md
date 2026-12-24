@@ -440,10 +440,8 @@ authoritative for fork issue status.
   as an exception or a date left out; `recurrenceedittest` covers it.
   `KMail::EventReminders` reads and sets an event's reminder (#334), covered
   by `eventreminderstest` and `eventeditdialogtest`.
-- **Remaining work:** An hour-by-hour week grid;
-  the first day of the week in date pickers and the Tasks date groups; the M00
-  accordion for sources; editing recurrence rules, invitations, and several
-  reminders per event.
+- **Remaining work:** An hour-by-hour week grid; the M00 accordion for sources;
+  editing recurrence rules, invitations, and several reminders per event.
 - **Verify:** In a Plasma session with a local calendar and a DAV account,
   choose **Calendar** and confirm both calendars are listed and checked,
   unchecking one hides its events and survives a restart, a daily event
