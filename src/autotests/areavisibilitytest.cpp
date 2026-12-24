@@ -174,6 +174,22 @@ private Q_SLOTS:
         QVERIFY(sections->actions().contains(window.actionCollection()->action(u"view_show_unified_section"_s)));
     }
 
+    void searchFieldHasOneSetting_data()
+    {
+        QTest::addColumn<QString>("path");
+        QTest::newRow("main window") << QStringLiteral(KMMAINWIN_RC_PATH);
+        QTest::newRow("part") << QStringLiteral(KMAIL_PART_RC_PATH);
+    }
+
+    void searchFieldHasOneSetting()
+    {
+        // Show Search Toolbar, in View > Search and Filters and in Settings, replaces messagelib's Show Quick Search Bar.
+        QFETCH(QString, path);
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QVERIFY(!file.readAll().contains("show_quick_search"));
+    }
+
     void areaActionsHaveDefaultShortcuts()
     {
         const auto defaults = KMail::AreaShortcuts::defaults();

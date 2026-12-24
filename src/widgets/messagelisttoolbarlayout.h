@@ -128,6 +128,16 @@ public:
     /** Writes every setting of this toolbar to @p group. */
     void save(KConfigGroup &group) const;
 
+    /**
+     * Folds messagelib's Show Quick Search Bar into Show Search Toolbar, the one
+     * setting for the search field. Runs once per @p searchGroup, the Search
+     * toolbar's group: when @p quickSearchShown is false, the Search toolbar is
+     * saved as hidden, so a hidden search field stays hidden. Only the Visible
+     * key is written, so the other settings keep their defaults. Returns whether
+     * it ran.
+     */
+    static bool mergeQuickSearchSetting(KConfigGroup &searchGroup, bool quickSearchShown);
+
 private:
     [[nodiscard]] bool hasAction(const QString &actionName) const;
 

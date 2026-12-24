@@ -125,6 +125,26 @@ void SearchFieldAction::updatePlacement()
     mPlaceTimer.start();
 }
 
+void SearchFieldAction::placeNow()
+{
+    mPlaceTimer.stop();
+    place();
+}
+
+void SearchFieldAction::setShownAtHome(bool shown)
+{
+    if (mShownAtHome == shown) {
+        return;
+    }
+    mShownAtHome = shown;
+    updatePlacement();
+}
+
+bool SearchFieldAction::isShownAtHome() const
+{
+    return mShownAtHome;
+}
+
 QWidget *SearchFieldAction::createWidget(QWidget *parent)
 {
     auto host = new SearchFieldHost(this, parent);
@@ -152,7 +172,7 @@ void SearchFieldAction::release(SearchFieldHost *host)
     mHosts.removeAll(nullptr);
     if (mRow && mRow->parentWidget() == host) {
         returnHome(mRow);
-        mRow->setVisible(mHosts.isEmpty());
+        mRow->setVisible(mHosts.isEmpty() && mShownAtHome);
     }
     updatePlacement();
 }
@@ -194,8 +214,8 @@ void SearchFieldAction::place()
         return;
     }
     returnHome(mRow);
-    // Hidden with its toolbar; with no toolbar holding it, it stays where messagelib put it.
-    mRow->setVisible(mHosts.isEmpty());
+    // Hidden with its toolbar; with no toolbar holding it, it stays where messagelib put it, unless hidden there too.
+    mRow->setVisible(mHosts.isEmpty() && mShownAtHome);
 }
 
 void SearchFieldAction::returnHome(QWidget *row)

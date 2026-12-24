@@ -40,6 +40,8 @@ private Q_SLOTS:
     void iconSizeRejectsUnknownValues();
     void restoreDefaultResetsTheToolBar();
     void searchToolBarHasItsOwnDefaults();
+    void quickSearchSettingMergesOnce_data();
+    void quickSearchSettingMergesOnce();
 };
 
 void MessageListToolBarLayoutTest::defaults()
@@ -291,6 +293,51 @@ void MessageListToolBarLayoutTest::searchToolBarHasItsOwnDefaults()
     QCOMPARE(again.kind(), MessageListToolBarLayout::Kind::Search);
     QVERIFY(again.visible());
     QVERIFY(again.items() == layout.items());
+}
+
+void MessageListToolBarLayoutTest::quickSearchSettingMergesOnce_data()
+{
+    QTest::addColumn<bool>("quickSearchShown");
+    QTest::addColumn<bool>("savedVisible");
+    QTest::addColumn<bool>("hasSavedVisible");
+    QTest::addColumn<bool>("expectedVisible");
+
+    QTest::newRow("shown, default toolbar") << true << false << false << true;
+    QTest::newRow("hidden, default toolbar") << false << false << false << false;
+    QTest::newRow("shown, toolbar hidden") << true << false << true << false;
+    QTest::newRow("hidden, toolbar shown") << false << true << true << false;
+}
+
+void MessageListToolBarLayoutTest::quickSearchSettingMergesOnce()
+{
+    QFETCH(bool, quickSearchShown);
+    QFETCH(bool, savedVisible);
+    QFETCH(bool, hasSavedVisible);
+    QFETCH(bool, expectedVisible);
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    KConfig config(dir.filePath(u"search.rc"_s), KConfig::SimpleConfig);
+    KConfigGroup group(&config, u"SearchToolBar"_s);
+    if (hasSavedVisible) {
+        group.writeEntry("Visible", savedVisible);
+    }
+
+    QVERIFY(MessageListToolBarLayout::mergeQuickSearchSetting(group, quickSearchShown));
+    MessageListToolBarLayout merged(MessageListToolBarLayout::Kind::Search);
+    merged.load(group);
+    QCOMPARE(merged.visible(), expectedVisible);
+    // Only the visibility carries over; the other settings keep their defaults.
+    QVERIFY(!group.hasKey("Items"));
+    QVERIFY(!group.hasKey("Placement"));
+
+    // Once merged, the old setting no longer decides: showing the toolbar again sticks.
+    merged.setVisible(true);
+    merged.save(group);
+    QVERIFY(!MessageListToolBarLayout::mergeQuickSearchSetting(group, false));
+    MessageListToolBarLayout again(MessageListToolBarLayout::Kind::Search);
+    again.load(group);
+    QVERIFY(again.visible());
 }
 
 QTEST_MAIN(MessageListToolBarLayoutTest)

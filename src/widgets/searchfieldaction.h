@@ -27,8 +27,9 @@ class SearchFieldHost;
  *
  * When every toolbar holding it is hidden, the row goes back to its tab,
  * hidden. When no toolbar holds it, it goes back to its tab and shows there,
- * as in the inherited layout. The row always returns to its tab before a
- * toolbar holding it is destroyed, and is deleted if its tab goes first.
+ * as in the inherited layout, unless setShownAtHome() hides it. The row always
+ * returns to its tab before a toolbar holding it is destroyed, and is deleted
+ * if its tab goes first.
  */
 class SearchFieldAction : public QWidgetAction
 {
@@ -46,6 +47,16 @@ public:
 
     /** Places the row again, such as after a toolbar holding it was shown or hidden. */
     void updatePlacement();
+    /** Places the row now rather than on the next event loop pass, such as before focusing it. */
+    void placeNow();
+
+    /**
+     * Whether the row shows in its tab when no toolbar holds it; true by
+     * default. Show Search Toolbar sets it, so the one setting hides the field
+     * wherever it falls back to.
+     */
+    void setShownAtHome(bool shown);
+    [[nodiscard]] bool isShownAtHome() const;
 
 protected:
     QWidget *createWidget(QWidget *parent) override;
@@ -62,5 +73,6 @@ private:
     QPointer<QWidget> mRow;
     QList<QPointer<SearchFieldHost>> mHosts;
     QTimer mPlaceTimer;
+    bool mShownAtHome = true;
 };
 } // namespace KMail

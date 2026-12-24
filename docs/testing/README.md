@@ -215,6 +215,15 @@ wrapping the application style once, together with icon normalization in either
 order. It uses the Fusion style offscreen; Breeze and a real Plasma session
 remain unverified.
 
+`messagelistviewtest` is the contract every message list meets (#401). Each
+case runs once per implementation, today the Classic list over messagelib's
+real `MessageList::Pane`: an empty list has no folder, current message,
+selection, or message sets, navigation finds nothing, and commands with nothing
+to act on do nothing. It also checks that the Classic list passes on every
+signal of the inherited list and keeps working after that list is destroyed.
+The Opus MC list joins as a second row of the same cases. A list with real
+messages and a real Akonadi store is not covered yet.
+
 `areavisibilitytest` covers the View menu entries of `kmmainwin.rc` and
 `kmail_part.rc`, Show Main Toolbar and Show Statusbar in a window built from
 `kmmainwin.rc`, the account section action list, and the Settings **Show**
