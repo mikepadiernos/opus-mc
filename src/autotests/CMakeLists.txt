@@ -318,6 +318,36 @@ add_test(NAME messagelisttoolbartest COMMAND messagelisttoolbartest)
 ecm_mark_as_test(messagelisttoolbartest)
 
 add_executable(
+    searchfilterssettingswidgettest
+    searchfilterssettingswidgettest.cpp
+    ../configuredialog/searchfilterssettingswidget.cpp
+    ../configuredialog/searchfilterssettingswidget.h
+    ../widgets/filtertabbar.cpp
+    ../widgets/filtertabbar.h
+    ../widgets/messagelisttoolbar.cpp
+    ../widgets/messagelisttoolbar.h
+    ../widgets/messagelisttoolbareditor.cpp
+    ../widgets/messagelisttoolbareditor.h
+    ../widgets/messagelisttoolbarlayout.cpp
+    ../widgets/messagelisttoolbarlayout.h
+    ../widgets/statusfilteractions.cpp
+    ../widgets/statusfilteractions.h
+)
+target_include_directories(searchfilterssettingswidgettest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_link_libraries(
+    searchfilterssettingswidgettest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::XmlGui
+    KPim6::AkonadiMime
+    KPim6::MessageList
+)
+add_test(NAME searchfilterssettingswidgettest COMMAND searchfilterssettingswidgettest)
+ecm_mark_as_test(searchfilterssettingswidgettest)
+
+add_executable(
     searchfieldactiontest
     searchfieldactiontest.cpp
     ../widgets/messagelisttoolbarlayout.cpp

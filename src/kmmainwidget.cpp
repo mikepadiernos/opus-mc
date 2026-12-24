@@ -3143,6 +3143,21 @@ QString messageListToolBarToggle(KMail::MessageListToolBarLayout::Kind kind)
 }
 }
 
+KMail::MessageListToolBar *KMMainWidget::searchToolBar() const
+{
+    return mSearchToolBar;
+}
+
+KMail::MessageListToolBar *KMMainWidget::statusFiltersToolBar() const
+{
+    return mStatusFiltersToolBar;
+}
+
+KMail::FilterTabBar *KMMainWidget::filterTabBar() const
+{
+    return mFilterTabs;
+}
+
 void KMMainWidget::createMessageListToolBars()
 {
     if (!mMessageListColumn || !mStatusFilters || !mSearchField) {
@@ -3247,16 +3262,13 @@ void KMMainWidget::placeMessageListToolBars()
         mFilterTabs->setVisible(tabsOn && !classic);
     }
     // Show Search Toolbar stays: it shows and hides the Classic row too.
-    for (const auto &name : {u"view_search_toolbar_configure"_s, u"view_filter_tabs"_s, u"view_filter_tabs_save"_s}) {
+    for (const auto &name : {u"view_filter_tabs"_s, u"view_filter_tabs_save"_s}) {
         if (auto action = actionCollection()->action(name)) {
             action->setEnabled(!classic);
         }
     }
     if (auto toggle = actionCollection()->action(u"view_status_filters_toolbar"_s)) {
         toggle->setEnabled(!tabsOn && !classic);
-    }
-    if (auto configure = actionCollection()->action(u"view_status_filters_configure"_s)) {
-        configure->setEnabled(!classic);
     }
     if (auto toggle = actionCollection()->action(u"view_filter_tabs"_s)) {
         const QSignalBlocker blocker(toggle);
@@ -3343,7 +3355,8 @@ void KMMainWidget::setupActions()
         auto menu = new KActionMenu(QIcon::fromTheme(u"view-filter-symbolic"_s), i18nc("@title:menu", "Search and Filters"), this);
         menu->setPopupMode(QToolButton::InstantPopup);
         actionCollection()->addAction(u"view_status_filters"_s, menu);
-        const auto addToolBarEntries = [this, menu](KMail::MessageListToolBarLayout::Kind kind, const QString &showText, const QString &configureText) {
+        // Each toolbar's position, icon size, labels, and buttons are in its context menu and in Settings, their two places (#408).
+        const auto addToolBarEntries = [this, menu](KMail::MessageListToolBarLayout::Kind kind, const QString &showText) {
             auto toggle = new KToggleAction(showText, this);
             actionCollection()->addAction(messageListToolBarToggle(kind), toggle);
             connect(toggle, &QAction::toggled, this, [this, kind](bool show) {
@@ -3364,32 +3377,15 @@ void KMMainWidget::setupActions()
                 placeMessageListToolBars();
             });
             menu->addAction(toggle);
-            // Reachable from the menu and by shortcut while the toolbar is hidden.
-            auto configure = new QAction(QIcon::fromTheme(u"configure-toolbars-symbolic"_s), configureText, this);
-            // The status filters' name predates the Search toolbar; kept so saved shortcuts still apply.
-            actionCollection()->addAction(kind == KMail::MessageListToolBarLayout::Kind::Search ? u"view_search_toolbar_configure"_s
-                                                                                                : u"view_status_filters_configure"_s,
-                                          configure);
-            connect(configure, &QAction::triggered, this, [this, kind]() {
-                if (KMail::MessageListToolBar *toolBar =
-                        kind == KMail::MessageListToolBarLayout::Kind::Search ? mSearchToolBar.data() : mStatusFiltersToolBar.data()) {
-                    toolBar->configure();
-                }
-            });
-            menu->addAction(configure);
-            menu->addSeparator();
         };
-        addToolBarEntries(KMail::MessageListToolBarLayout::Kind::Search,
-                          i18nc("@action:inmenu", "Show Search Toolbar"),
-                          i18nc("@action:inmenu", "Configure Search Toolbar…"));
+        addToolBarEntries(KMail::MessageListToolBarLayout::Kind::Search, i18nc("@action:inmenu", "Show Search Toolbar"));
         // The one setting for the search field, also in Settings; it keeps the shortcut of messagelib's Show Quick Search Bar.
         if (QAction *searchToggle = actionCollection()->action(messageListToolBarToggle(KMail::MessageListToolBarLayout::Kind::Search))) {
             searchToggle->setToolTip(i18nc("@info:tooltip", "Show the search field above or below the message list"));
             actionCollection()->setDefaultShortcut(searchToggle, QKeySequence(Qt::CTRL | Qt::Key_H));
         }
-        addToolBarEntries(KMail::MessageListToolBarLayout::Kind::StatusFilters,
-                          i18nc("@action:inmenu", "Show Status Filters Toolbar"),
-                          i18nc("@action:inmenu", "Configure Status Filters Toolbar…"));
+        addToolBarEntries(KMail::MessageListToolBarLayout::Kind::StatusFilters, i18nc("@action:inmenu", "Show Status Filters Toolbar"));
+        menu->addSeparator();
         auto tabsToggle = new KToggleAction(QIcon::fromTheme(u"tab-new-background-symbolic"_s), i18nc("@action:inmenu", "Show Filter Tabs"), this);
         tabsToggle->setToolTip(i18nc("@info:tooltip", "Tabs that set the status filters: All, Unread, Flagged, and With Attachments"));
         actionCollection()->addAction(u"view_filter_tabs"_s, tabsToggle);
@@ -3484,7 +3480,7 @@ void KMMainWidget::setupActions()
         KMailSettings::self()->save();
         applyFolderListVisibility();
     });
-    auto previewAction = new KToggleAction(i18nc("@action:inmenu", "Show Message Preview"), this);
+    auto previewAction = new KToggleAction(i18nc("@action:inmenu", "Show Message Preview Pane"), this);
     previewAction->setChecked(mReaderWindowActive);
     actionCollection()->addAction(u"view_show_message_preview"_s, previewAction);
     connect(previewAction, &QAction::toggled, this, [this](bool shown) {
