@@ -61,7 +61,7 @@ not establish feature verification or release availability.
 | [M04](#m04-news)         | News         | [#5]   | 3/9 (18/20)   |
 | [M05](#m05-notes)        | Notes        | [#27]  | 0/11 (4/10)   |
 | [M06](#m06-tasks)        | Tasks        | [#26]  | 0/9 (5/15)    |
-| [M07](#m07-workspace)    | Workspace    | [#3]   | 0/23 (13/90)  |
+| [M07](#m07-workspace)    | Workspace    | [#3]   | 0/23 (13/91)  |
 | [M08](#m08-integrations) | Integrations | [#34]  | 0/14 (1/38)   |
 | [M09](#m09-refinements)  | Refinements  | [#35]  | 0/11 (0/7)    |
 
@@ -1923,6 +1923,12 @@ are planning estimates, not commitments:
             an optional stylesheet.
       - [ ] Color presets, a color editor, and an app accent with contrast
             checks.
+      - [ ] Follow the Plasma color scheme and accent automatically
+            ([#430]): **Appearance > Colors > Color scheme** is **Plasma
+            (automatic)** by default, the same setting as **Settings > Window
+            Color Scheme**, and **Use the Plasma accent color** (on) keeps the
+            Plasma accent with a scheme chosen for the app, as Plasma's color
+            settings apply it, following later accent changes.
       - [ ] Account and folder colors, never as the only identifier.
       - [ ] Per-area fonts, spacing, and animation speed. The message list's
             row spacing is built ([#223], [#423]): Classic, Default (2 px
@@ -2533,3 +2539,4 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#417]: https://github.com/mikepadiernos/opus-mc/issues/417
 [#423]: https://github.com/mikepadiernos/opus-mc/issues/423
 [#425]: https://github.com/mikepadiernos/opus-mc/issues/425
+[#430]: https://github.com/mikepadiernos/opus-mc/issues/430
