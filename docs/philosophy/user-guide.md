@@ -454,15 +454,15 @@ to download the whole calendar. For the selected account, **Sync Now** syncs it
 at once, **Work Offline** or **Work Online** stops or resumes its syncing while
 its changes wait on this computer, **Settings…** (or a double-click) opens its
 settings, **Color** sets its account color, and **Remove…** removes it after
-asking; the server is not changed. **Local Folders**, **Local Feeds**,
-**Local Calendar**, and **Local Address Book** need no account and cannot be
-removed: they are where mail, feeds, events, tasks, and contacts go when no
-account is chosen. Local Calendar and Local Address Book are made the first
-time Calendar, Tasks, or Contacts opens, keep their data on this computer, and
-take over an existing local calendar file or Personal Contacts instead of
-making a second one. **Add Account** starts the mail account
-wizard, adds a Nextcloud account, or adds another kind of account. The window
-stays open beside the main window and follows changes as they happen.
+asking; the server is not changed. **Local Folders**, **Local Feeds**, **Local
+Calendar**, **Local Address Book**, and **Local Notes** need no account and
+cannot be removed: they are where mail, feeds, events, tasks, contacts, and
+notes go when no account is chosen. Local Calendar and Local Address Book are
+made the first time Calendar, Tasks, or Contacts opens, keep their data on this
+computer, and take over an existing local calendar file or Personal Contacts
+instead of making a second one. **Add Account** starts the mail account wizard,
+adds a Nextcloud account, or adds another kind of account. The window stays open
+beside the main window and follows changes as they happen.
 
 **Add Account > Nextcloud Account…** signs in to your Nextcloud once for every
 service. Enter the server address and choose **Sign In in Browser…**; grant

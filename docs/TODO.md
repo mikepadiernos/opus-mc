@@ -584,8 +584,9 @@ authoritative for fork issue status.
   go to them when no other target is chosen. `localsourcestest` runs against
   an isolated Akonadi with the real resources: making the calendar once,
   adopting and renaming an address book, and keeping a name the user chose.
-- **Remaining work:** Naming the notes folder **Local Notes** and listing the
-  local sources first in each feature's navigation.
+  The notes resource is named **Local Notes** and is essential too.
+- **Remaining work:** Listing the local sources first in each feature's
+  navigation.
 - **Verify:** On a new profile in a Plasma session, open Calendar, Tasks, and
   Contacts and confirm one **Local Calendar** and one **Local Address Book**
   appear, add an event, a task, and a contact without choosing a calendar or

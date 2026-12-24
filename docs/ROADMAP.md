@@ -388,8 +388,8 @@ are planning estimates, not commitments:
   - [x] Turn optional areas on by default once they are available [#180]
   - [x] Report crashes and telemetry as Opus MC, not KMail [#243]
   - [ ] Give every feature a default Local source [#373]: Local Calendar, for
-        events and tasks, and Local Address Book are built; Local Notes'
-        naming remains
+        events and tasks, Local Address Book, and Local Notes are built;
+        listing them first in each feature's navigation remains
 - **Dependencies:** Reuse the supported Plasma/Arch-family baseline and the
   existing explicit cross-platform opt-in; domain feature flags do not expand
   platform support. Optional KAccounts/providers must not block manual setup.
@@ -1456,6 +1456,7 @@ are planning estimates, not commitments:
            note silently ([#305]): edits on disk are followed, and a note
            changed both here and on disk keeps both, as a conflict copy.
      - [ ] Name the default folder **Local Notes** and list it first ([#373]).
+           Named, and kept from being removed; listing it first remains.
   3. [ ] **Note capture and Markdown editing** (P1, M; [#29]): create, edit, and
          delete notes with source, preview, and split modes. The Notes
          workspace ([#307]) creates, edits (Markdown source, saved by itself),
