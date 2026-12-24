@@ -5,6 +5,7 @@
 add_akonadi_isolated_test(SOURCE localsourcestest.cpp ADDITIONAL_SOURCES ../../accounts/localsources.cpp LINK_LIBRARIES
     Qt::Test
     Qt::DBus
+    Qt::Widgets
     KPim6::AkonadiCore
     KF6::ConfigCore
     KF6::I18n
