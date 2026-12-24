@@ -970,7 +970,10 @@ them. Filter tabs (All, Unread, Flagged, and With Attachments) can be turned
 on below or above the list and replace the Status filters toolbar while on;
 **Save as Tab** keeps the current search and filters as another tab, and tabs
 can be renamed, closed, and reordered. **Classic Search Row** puts the inherited
-row back. Toolbars in other columns and tab colors are not built yet.
+row back. **Show Search Toolbar** is the only control for the search field, in
+the View menu and in Settings, in either placement; messagelib's **Show Quick
+Search Bar** is removed and its last state and Ctrl+H carried over. Toolbars in
+other columns and tab colors are not built yet.
 
 The row splits into two toolbars. Each is an ordinary
 [column toolbar](#toolbars-and-customization-proposed), edited and moved like
