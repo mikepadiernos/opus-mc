@@ -441,10 +441,12 @@ is shown, mail keyboard shortcuts do nothing, so they cannot act on mail you
 cannot see. **Sync** checks mail in
 every account. The **Application** menu holds **Accounts…**, **Network**,
 **Activities**, **Folder History…**, and, while debug logging is on, **Logs…**.
-**Accounts…** opens the Accounts window: every account, the areas it serves,
-such as Mail or Calendar, and whether it is ready, syncing, offline, or needs
-attention, with how many changes made on this computer still wait to be sent
-and how many conflicts it had.
+**Accounts…** opens the Accounts window, as do **File > Accounts…** and
+**Settings > Accounts…**. Accounts are added there, with **Add Account**; the
+Settings menu no longer has an **Add Account…** entry. The window lists every
+account, the areas it serves, such as Mail or Calendar, and whether it is ready,
+syncing, offline, or needs attention, with how many changes made on this
+computer still wait to be sent and how many conflicts it had.
 Areas that are off are marked, and their accounts stay listed. A calendar
 account that keeps only recent events says so, with **Keep Everything Offline**
 to download the whole calendar. For the selected account, **Sync Now** syncs it
