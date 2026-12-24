@@ -226,7 +226,11 @@ private Q_SLOTS:
 
 int main(int argc, char *argv[])
 {
-    QApplication app(argc, argv);
+    // The inherited list starts an Akonadi tag fetch that a global object owns.
+    // Without an Akonadi server it never finishes, and the global is destroyed
+    // after main() returns; the application must still exist then, so it is
+    // deliberately never deleted.
+    new QApplication(argc, argv);
     int status = 0;
     {
         MessageListViewTest contract;
