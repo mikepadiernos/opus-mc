@@ -34,6 +34,7 @@ namespace KMail
 class AgendaModel;
 class CalendarSources;
 class MonthModel;
+class DayView;
 class YearView;
 
 /**
@@ -60,6 +61,8 @@ public:
 
     enum class View {
         Agenda,
+        /** One day hour by hour (#372). */
+        Day,
         Month,
         /** A week of days in a row (#337). */
         Week,
@@ -143,6 +146,12 @@ private:
     QToolButton *mWeekButton = nullptr;
     QToolButton *mWorkWeekButton = nullptr;
     QToolButton *mYearButton = nullptr;
+    QToolButton *mDayButton = nullptr;
+    QWidget *mDayPage = nullptr;
+    DayView *mDayView = nullptr;
+    QLabel *mDayPageLabel = nullptr;
+    /** Opens the dialog for a new event starting at @p start. */
+    void newEventAt(const QDateTime &start);
     QWidget *mYearPage = nullptr;
     YearView *mYearView = nullptr;
     QLabel *mYearLabel = nullptr;

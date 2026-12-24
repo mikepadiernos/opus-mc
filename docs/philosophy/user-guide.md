@@ -601,11 +601,11 @@ offline; the changes are sent when the account is online again.
   events; the choice is kept. A calendar you can only read, such as a
   subscribed holiday calendar, reads "(read-only)", and its tooltip names its
   account.
-- **Views:** **Agenda**, **Month**, **Week**, **Work Week**, a custom view, such
-  as **3 Days**, and **Year** above the middle column switch between the views;
-  the last one used is kept. The settings button beside them sets the **First
-  Day of the Week**, your region's by default or any day, and the custom view's
-  length: 2 to 14 days, or 2 to 6 weeks.
+- **Views:** **Agenda**, **Day**, **Month**, **Week**, **Work Week**, a custom
+  view, such as **3 Days**, and **Year** above the middle column switch between
+  the views; the last one used is kept. The settings button beside them sets the
+  **First Day of the Week**, your region's by default or any day, and the custom
+  view's length: 2 to 14 days, or 2 to 6 weeks.
 - **Agenda:** lists the next 60 days from today, grouped as **Today**,
   **Tomorrow**, **This Week**, and **Later**, each with how many events it
   has. Recurring events appear once per occurrence, all-day events come first
@@ -622,10 +622,16 @@ offline; the changes are sent when the account is online again.
   **Work Week** shows only its working days, Monday to Friday unless your
   region says otherwise. The custom view shows that many days from the chosen
   day, or that many weeks, and moves by its own length.
+- **Day:** shows the chosen day hour by hour: whole-day events in a row at the
+  top, and each timed event as a block from its start to its end, with events at
+  the same time side by side. Click an event, or move to it with Tab, to see its
+  details on the right; double-click it or press Enter to edit it. Double-click
+  an empty hour to add an event there. **Previous Day**, **Today**, and **Next
+  Day**, or Page Up and Page Down, move between days.
 - **Year:** shows the twelve months of a year. Days with events are bold and
   underlined, and their tooltip says how many events they have. Click a day, or
-  move to it with the arrow keys and press Enter, to open its week. **Previous
-  Year**, **This Year**, and **Next Year** move between years.
+  move to it with the arrow keys and press Enter, to open it in **Day**.
+  **Previous Year**, **This Year**, and **Next Year** move between years.
 - **First day of the week:** the month grid, the weeks, and the agenda's **This
   Week** all follow it.
 - **Details:** the right column shows the chosen event's title, time, place,
