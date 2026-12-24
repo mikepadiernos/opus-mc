@@ -578,10 +578,29 @@ target_link_libraries(
     operationlogtest
     Qt::Test
     Qt::Gui
+    KF6::CoreAddons
     KF6::I18n
 )
 add_test(NAME operationlogtest COMMAND operationlogtest)
 ecm_mark_as_test(operationlogtest)
+
+add_executable(
+    operationdetailsdialogtest
+    operationdetailsdialogtest.cpp
+    ../operations/operationdetailsdialog.cpp
+    ../operations/operationdetailsdialog.h
+    ../operations/operationlog.cpp
+    ../operations/operationlog.h
+)
+target_link_libraries(
+    operationdetailsdialogtest
+    Qt::Test
+    Qt::Widgets
+    KF6::CoreAddons
+    KF6::I18n
+)
+add_test(NAME operationdetailsdialogtest COMMAND operationdetailsdialogtest)
+ecm_mark_as_test(operationdetailsdialogtest)
 
 add_executable(
     changejournaltest

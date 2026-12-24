@@ -124,11 +124,31 @@ public:
     [[nodiscard]] static QString failuresPath();
 
     [[nodiscard]] const Operation &operationAt(int row) const;
+    /**
+     * Returns the row of the job @p key that started at @p started, or -1.
+     * A key alone can repeat, as each sync of an account lists a new job.
+     */
+    [[nodiscard]] int rowOf(const QString &key, const QDateTime &started) const;
     [[nodiscard]] int runningCount() const;
     [[nodiscard]] int failedCount() const;
 
     /** Returns the words for @p state, such as "Failed". */
     [[nodiscard]] static QString stateText(Operation::State state);
+    /** Returns the words for @p kind, such as "Syncing an account". */
+    [[nodiscard]] static QString kindText(Operation::Kind kind);
+
+    struct Detail {
+        QString label;
+        QString value;
+    };
+    /**
+     * Returns what the details window shows for @p operation, in order: the
+     * operation, its kind, the account (named @p accountName, or by its
+     * identifier), the state with any progress, the status or error, when it
+     * started and ended, and how long it took, or has been running at @p now.
+     * Rows without a value are left out.
+     */
+    [[nodiscard]] static QList<Detail> details(const Operation &operation, const QString &accountName, const QDateTime &now);
 
     [[nodiscard]] int rowCount(const QModelIndex &parent = {}) const override;
     [[nodiscard]] int columnCount(const QModelIndex &parent = {}) const override;
