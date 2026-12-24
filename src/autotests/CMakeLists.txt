@@ -1424,3 +1424,4 @@ ecm_mark_as_test(aboutdatatest)
 
 # Opt-in offline scenario checks against local test servers.
 add_subdirectory(offlinescenario)
+add_subdirectory(localsources)
