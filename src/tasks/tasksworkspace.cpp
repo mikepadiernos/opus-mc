@@ -4,6 +4,7 @@
 */
 
 #include "tasksworkspace.h"
+#include "accounts/localsources.h"
 #include "calendar/calendarsources.h"
 #include "calendar/eventreminders.h"
 #include "calendar/firstdayofweek.h"
@@ -186,6 +187,8 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
 
     showTask({});
     updateEntry();
+    // Tasks go to Local Calendar when no other list is chosen (#373).
+    LocalSources::self()->ensure(LocalSources::Kind::Calendar);
 }
 
 TasksWorkspace::~TasksWorkspace() = default;
@@ -202,11 +205,14 @@ Akonadi::Collection TasksWorkspace::targetList() const
         return chosen;
     }
     const QAbstractItemModel *model = mListView->model();
+    // Local Calendar first (#373), then the first list shown that takes tasks.
+    const QString local = LocalSources::identifier(LocalSources::Kind::Calendar);
+    bool localOnly = !local.isEmpty();
     const std::function<Akonadi::Collection(const QModelIndex &)> first = [&](const QModelIndex &parent) -> Akonadi::Collection {
         for (int row = 0; row < model->rowCount(parent); ++row) {
             const QModelIndex index = model->index(row, 0, parent);
             const auto collection = index.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
-            if (takesTasks(collection) && mSources->isShown(collection)) {
+            if (takesTasks(collection) && mSources->isShown(collection) && (!localOnly || collection.resource() == local)) {
                 return collection;
             }
             if (const Akonadi::Collection found = first(index); found.isValid()) {
@@ -215,6 +221,10 @@ Akonadi::Collection TasksWorkspace::targetList() const
         }
         return {};
     };
+    if (const Akonadi::Collection found = first({}); found.isValid()) {
+        return found;
+    }
+    localOnly = false;
     return first({});
 }
 

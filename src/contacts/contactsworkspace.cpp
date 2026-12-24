@@ -4,6 +4,7 @@
 */
 
 #include "contactsworkspace.h"
+#include "accounts/localsources.h"
 #include "contacthandoffs.h"
 #include "vcardtransfer.h"
 #include "widgets/columnnavigator.h"
@@ -213,6 +214,8 @@ ContactsWorkspace::ContactsWorkspace(QWidget *parent)
          }},
     });
     updateActions();
+    // New contacts go to Local Address Book when no other address book is chosen (#373).
+    LocalSources::self()->ensure(LocalSources::Kind::AddressBook);
 }
 
 ContactsWorkspace::~ContactsWorkspace() = default;
@@ -246,11 +249,14 @@ Akonadi::Collection ContactsWorkspace::targetAddressBook() const
         return chosen;
     }
     const QAbstractItemModel *model = mAddressBookView->model();
+    // Local Address Book first (#373), then the first address book that takes entries.
+    const QString local = LocalSources::identifier(LocalSources::Kind::AddressBook);
+    bool localOnly = !local.isEmpty();
     const std::function<Akonadi::Collection(const QModelIndex &)> first = [&](const QModelIndex &parent) -> Akonadi::Collection {
         for (int row = 0; row < model->rowCount(parent); ++row) {
             const QModelIndex index = model->index(row, 0, parent);
             const auto collection = index.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
-            if (takesEntries(collection)) {
+            if (takesEntries(collection) && (!localOnly || collection.resource() == local)) {
                 return collection;
             }
             if (const Akonadi::Collection found = first(index); found.isValid()) {
@@ -259,6 +265,10 @@ Akonadi::Collection ContactsWorkspace::targetAddressBook() const
         }
         return {};
     };
+    if (const Akonadi::Collection found = first({}); found.isValid()) {
+        return found;
+    }
+    localOnly = false;
     return first({});
 }
 

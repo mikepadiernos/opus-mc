@@ -466,11 +466,14 @@ computer, as Mail has **Local Folders** and News has **Local Feeds**:
 | -------- | ------------------ | ---------------------------------- |
 | Mail     | Local Folders      | Maildir, as inherited              |
 | Calendar | Local Calendar     | An iCalendar file in the profile   |
-| Tasks    | Local Tasks        | An iCalendar file in the profile   |
+| Tasks    | Local Calendar     | The same file as Calendar          |
 | Contacts | Local Address Book | A vCard folder in the profile      |
 | Notes    | Local Notes        | Markdown files, Notes in Documents |
 | News     | Local Feeds        | Opus MC's feed resource            |
 
+- Calendar and Tasks share **Local Calendar**: KDE's single-file iCalendar
+  resource cannot keep tasks without events, so separate files would each show
+  in both features' lists.
 - A local source is created the first time its feature opens, never for a
   feature that is turned off. If the profile already has a local resource of
   that kind, it is adopted and renamed rather than duplicated.
