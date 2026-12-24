@@ -202,6 +202,11 @@ public:
      */
     void updateFolderSectionActions();
 
+    /** The message list's Search and Status Filters toolbars and filter tabs (#237), for Settings (#408); each may be null. */
+    [[nodiscard]] KMail::MessageListToolBar *searchToolBar() const;
+    [[nodiscard]] KMail::MessageListToolBar *statusFiltersToolBar() const;
+    [[nodiscard]] KMail::FilterTabBar *filterTabBar() const;
+
     void replyMessageTo(const Akonadi::Item &item, bool replyToAll);
 
     void replyMessage(const Akonadi::Item &item,

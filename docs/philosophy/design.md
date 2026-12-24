@@ -972,8 +972,11 @@ on below or above the list and replace the Status filters toolbar while on;
 can be renamed, closed, and reordered. **Classic Search Row** puts the inherited
 row back. **Show Search Toolbar** is the only control for the search field, in
 the View menu and in Settings, in either placement; messagelib's **Show Quick
-Search Bar** is removed and its last state and Ctrl+H carried over. Toolbars in
-other columns and tab colors are not built yet.
+Search Bar** is removed and its last state and Ctrl+H carried over. Every
+search and filter setting is in **Settings > Appearance > Message List > Search
+and Filters**, its primary place, and in one menu besides: showing and hiding
+in View, and position, icon size, labels, and items in the bar's context menu
+(#408). Toolbars in other columns and tab colors are not built yet.
 
 The row splits into two toolbars. Each is an ordinary
 [column toolbar](#toolbars-and-customization-proposed), edited and moved like

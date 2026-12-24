@@ -255,8 +255,9 @@ in a real Plasma session:
 
 - **View** lists **Show Menubar** (`options_show_menubar`), **Show Main
   Toolbar** (`view_show_main_toolbar`), **Show Folder List**
-  (`view_show_folder_list`), **Show Message Preview**
-  (`view_show_message_preview`), and **Show Statusbar**
+  (`view_show_folder_list`), **Show Message Preview Pane**
+  (`view_show_message_preview`, worded as the Settings choice), and **Show
+  Statusbar**
   (`options_show_statusbar`). `kmail_part.rc` (version 567) lists only the
   folder list and message preview, which the part owns.
 - **View > Folder Sections** lists **Show Unified Mailboxes Section**
@@ -277,10 +278,29 @@ in a real Plasma session:
   changes apply at once.
 - **Settings > Appearance > Layout > Show** lists the same areas, except the
   message preview, which the page's **Message preview pane** choice already
-  covers, and the folder sections, plus **Show Search Toolbar**
-  (`view_search_toolbar`, in **View > Search and Filters**). It triggers the
-  View actions on Apply or OK, so each entry has the action's own wording and
-  stored value, and **Defaults** shows every area.
+  covers, and the folder sections. It triggers the View actions on Apply or OK,
+  so each entry has the action's own wording and stored value, and **Defaults**
+  shows every area.
+- Settings is the primary place for every setting, with at most one menu
+  besides (#408). Show Menubar and the main toolbar are therefore only in
+  **View** and **Appearance > Layout > Show**: the Settings menu no longer lists
+  `options_show_menubar`, and `KMMainWin` turns off KXmlGui's standard toolbar
+  menu (`StandardToolBarMenuHandler`, **Settings > Show Toolbar**). Kontact's
+  part keeps Kontact's own Settings menu.
+- **Settings > Appearance > Message List > Search and Filters**
+  (`KMail::SearchFiltersSettingsWidget`) mirrors **View > Search and Filters**
+  and the toolbars' and tabs' context menus: **Classic Search Row**, **Show
+  Search Toolbar**, **Show Status Filters Toolbar**, and **Show Filter Tabs**
+  trigger their View actions, and each toolbar's position, icon size, and
+  labels and the tabs' position and labels go through
+  `MessageListToolBar::changeLayout()` and `FilterTabBar::changeAppearance()`,
+  which save as the context menus do. **Configure Toolbar…** opens the
+  toolbar's editor. The context menus no longer offer **Hide**, and the View
+  menu no longer offers **Configure Search Toolbar…** or **Configure Status
+  Filters Toolbar…** (`view_search_toolbar_configure`,
+  `view_status_filters_configure`), so each setting has the dialog and one
+  menu. **Defaults** restores the shown state, position, icon size, and labels;
+  a toolbar's **Restore Default** restores its items.
 - The search field has one setting, **Show Search Toolbar** (#237). messagelib
   adds **Show Quick Search Bar** (`show_quick_search`, Ctrl+H) to the action
   collection with each pane; `KMMainWidget` removes it, the `.rc` files no
@@ -294,7 +314,7 @@ in a real Plasma session:
   previous width.
 - Default shortcuts, implemented in #215 (`KMail::AreaShortcuts`), are
   Ctrl+Alt+1 Show Main Toolbar, Ctrl+Alt+2 Show Folder List, Ctrl+Alt+3 Show
-  Message Preview, Ctrl+Alt+4 Show Statusbar, Ctrl+Alt+5 Show Unified
+  Message Preview Pane, Ctrl+Alt+4 Show Statusbar, Ctrl+Alt+5 Show Unified
   Mailboxes Section, Ctrl+Alt+6 Show Snoozed Section, and Ctrl+Alt+7 Show Local
   Folder Section; Show Menubar keeps KDE's Ctrl+M. They are assigned before
   `createGUI()`, so shortcuts saved in **Configure Keyboard Shortcuts** replace
