@@ -280,6 +280,37 @@ add_test(NAME messagelistspacingtest COMMAND messagelistspacingtest)
 ecm_mark_as_test(messagelistspacingtest)
 
 add_executable(
+    senderavatartest
+    senderavatartest.cpp
+    ../widgets/senderavatar.cpp
+    ../widgets/senderavatar.h
+)
+target_link_libraries(
+    senderavatartest
+    Qt::Test
+    Qt::Gui
+)
+add_test(NAME senderavatartest COMMAND senderavatartest)
+ecm_mark_as_test(senderavatartest)
+
+add_executable(
+    senderavatarstriptest
+    senderavatarstriptest.cpp
+    ../widgets/senderavatar.cpp
+    ../widgets/senderavatar.h
+    ../widgets/senderavatarstrip.cpp
+    ../widgets/senderavatarstrip.h
+)
+target_link_libraries(
+    senderavatarstriptest
+    Qt::Test
+    Qt::Widgets
+    KF6::I18n
+)
+add_test(NAME senderavatarstriptest COMMAND senderavatarstriptest)
+ecm_mark_as_test(senderavatarstriptest)
+
+add_executable(
     messagelisttoolbareditortest
     messagelisttoolbareditortest.cpp
     ../widgets/messagelisttoolbareditor.cpp
