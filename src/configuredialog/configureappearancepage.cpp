@@ -646,7 +646,7 @@ void AppearancePageLayoutTab::doLoadOther()
     QList<QAction *> folderSections;
     if (auto window = qobject_cast<KXmlGuiWindow *>(sidebarWindow())) {
         const auto collection = window->actionCollection();
-        for (const auto name : {"options_show_menubar", "view_show_main_toolbar", "view_show_folder_list", "options_show_statusbar"}) {
+        for (const auto name : {"options_show_menubar", "view_show_main_toolbar", "view_show_folder_list", "view_search_toolbar", "options_show_statusbar"}) {
             windowAreas.append(collection->action(QLatin1StringView(name)));
         }
         for (const auto name : {"view_show_unified_section", "view_show_snoozed_section", "view_local_folder_section"}) {

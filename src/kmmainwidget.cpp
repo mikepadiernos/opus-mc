@@ -101,6 +101,7 @@
 #include <MessageList/QuickSearchLine>
 #include <MessageList/WidgetBase>
 #include <QTreeView>
+#include <messagelist/messagelistsettings.h>
 
 #include <MessageCore/MessageCoreSettings>
 
@@ -233,6 +234,8 @@ QString messageSubject(const QModelIndex &index)
     }
     return {};
 }
+
+QString messageListToolBarGroup(KMail::MessageListToolBarLayout::Kind kind);
 } // namespace
 
 using KPIM::ProgressManager;
@@ -1162,6 +1165,18 @@ void KMMainWidget::createWidgets()
     //
     // Create the message pane
     //
+    // Show Search Toolbar is the one setting for the search field (#237). messagelib's Show Quick Search Bar hid the
+    // field's contents instead: its last state carries over once, and it stays on so the rows are never empty.
+    {
+        KConfigGroup searchGroup(mConfig, messageListToolBarGroup(KMail::MessageListToolBarLayout::Kind::Search));
+        if (KMail::MessageListToolBarLayout::mergeQuickSearchSetting(searchGroup, MessageList::MessageListSettings::self()->showQuickSearch())) {
+            searchGroup.syncNow();
+        }
+        if (!MessageList::MessageListSettings::self()->showQuickSearch()) {
+            MessageList::MessageListSettings::self()->setShowQuickSearch(true);
+            MessageList::MessageListSettings::self()->save();
+        }
+    }
     mMessagePane = new CollectionPane(!KMailSettings::self()->startSpecificFolderAtStartup(),
                                       KMKernel::self()->entityTreeModel(),
                                       mFolderTreeWidget->folderTreeView()->selectionModel(),
@@ -1179,6 +1194,10 @@ void KMMainWidget::createWidgets()
     connect(KMKernel::self()->entityTreeModel(), &Akonadi::EntityTreeModel::collectionFetched, this, &KMMainWidget::slotCollectionFetched);
 
     mMessagePane->setXmlGuiClient(mGUIClient);
+    // messagelib adds Show Quick Search Bar each time; Show Search Toolbar replaces it, with its Ctrl+H.
+    if (QAction *quickSearch = mGUIClient->actionCollection()->action(u"show_quick_search"_s)) {
+        mGUIClient->actionCollection()->removeAction(quickSearch);
+    }
     connect(mMessagePane, &MessageList::Pane::messageSelected, this, &KMMainWidget::slotMessageSelected);
     connect(mMessagePane, &MessageList::Pane::selectionChanged, this, &KMMainWidget::startUpdateMessageActionsTimer);
     connect(mMessagePane, &MessageList::Pane::messageCollapsed, this, &KMMainWidget::startUpdateMessageActionsTimer);
@@ -1469,6 +1488,13 @@ void KMMainWidget::slotItemMoved(const Akonadi::Item &item, const Akonadi::Colle
 //-------------------------------------------------------------------------
 void KMMainWidget::slotFocusQuickSearch()
 {
+    // A hidden search field is shown first, so the shortcut always reaches it.
+    if (QAction *searchToggle = actionCollection()->action(u"view_search_toolbar"_s); searchToggle && !searchToggle->isChecked()) {
+        searchToggle->setChecked(true);
+        if (mSearchField) {
+            mSearchField->placeNow();
+        }
+    }
     const QString text = mMsgView ? mMsgView->copyText() : QString();
     mMessagePane->focusQuickSearch(text);
 }
@@ -3220,7 +3246,8 @@ void KMMainWidget::placeMessageListToolBars()
     if (mFilterTabs) {
         mFilterTabs->setVisible(tabsOn && !classic);
     }
-    for (const auto &name : {u"view_search_toolbar"_s, u"view_search_toolbar_configure"_s, u"view_filter_tabs"_s, u"view_filter_tabs_save"_s}) {
+    // Show Search Toolbar stays: it shows and hides the Classic row too.
+    for (const auto &name : {u"view_search_toolbar_configure"_s, u"view_filter_tabs"_s, u"view_filter_tabs_save"_s}) {
         if (auto action = actionCollection()->action(name)) {
             action->setEnabled(!classic);
         }
@@ -3245,6 +3272,8 @@ void KMMainWidget::placeMessageListToolBars()
         }
     }
     if (mSearchField) {
+        // With no toolbar holding it, the field falls back to its tab; Show Search Toolbar still decides there.
+        mSearchField->setShownAtHome(!mSearchToolBar || mSearchToolBar->toolBarLayout().visible());
         mSearchField->updatePlacement();
     }
 }
@@ -3291,6 +3320,13 @@ void KMMainWidget::bindStatusFilters()
     mStatusFilters->setSearchRow(row);
     mSearchFieldActions->setSearchRow(row);
     mSearchField->setSearchRow(classic ? nullptr : row);
+    if (classic) {
+        // The Classic row stays in its tab, so Show Search Toolbar shows and hides it there.
+        const bool shown = !mSearchToolBar || mSearchToolBar->toolBarLayout().visible();
+        for (QWidget *each : std::as_const(rows)) {
+            each->setVisible(shown);
+        }
+    }
     if (mFilterTabs) {
         mFilterTabs->setSearchRow(row);
     }
@@ -3322,11 +3358,8 @@ void KMMainWidget::setupActions()
                 KConfigGroup group(mConfig, messageListToolBarGroup(kind));
                 layout.save(group);
                 group.sync();
-                // A Search toolbar would show an empty row while the inherited Show Quick Search Bar is off.
-                if (show && kind == KMail::MessageListToolBarLayout::Kind::Search) {
-                    if (auto quickSearch = actionCollection()->action(u"show_quick_search"_s); quickSearch && !quickSearch->isChecked()) {
-                        quickSearch->setChecked(true);
-                    }
+                if (kind == KMail::MessageListToolBarLayout::Kind::Search) {
+                    bindStatusFilters();
                 }
                 placeMessageListToolBars();
             });
@@ -3349,6 +3382,11 @@ void KMMainWidget::setupActions()
         addToolBarEntries(KMail::MessageListToolBarLayout::Kind::Search,
                           i18nc("@action:inmenu", "Show Search Toolbar"),
                           i18nc("@action:inmenu", "Configure Search Toolbar…"));
+        // The one setting for the search field, also in Settings; it keeps the shortcut of messagelib's Show Quick Search Bar.
+        if (QAction *searchToggle = actionCollection()->action(messageListToolBarToggle(KMail::MessageListToolBarLayout::Kind::Search))) {
+            searchToggle->setToolTip(i18nc("@info:tooltip", "Show the search field above or below the message list"));
+            actionCollection()->setDefaultShortcut(searchToggle, QKeySequence(Qt::CTRL | Qt::Key_H));
+        }
         addToolBarEntries(KMail::MessageListToolBarLayout::Kind::StatusFilters,
                           i18nc("@action:inmenu", "Show Status Filters Toolbar"),
                           i18nc("@action:inmenu", "Configure Status Filters Toolbar…"));

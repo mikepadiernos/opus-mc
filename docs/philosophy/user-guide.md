@@ -208,10 +208,17 @@ starts or calls. Its behavior has not been verified in a live session.
   clear button and **Show or Hide search command line**; the field searches the
   current folder, or the current tab's when tabs are on, as before. Right-click
   the toolbar to move it below the list, change its icon size, show labels, edit
-  its items, restore its default, or hide it; **View > Search and Filters > Show
-  Search Toolbar** shows it again. Hiding it hides the field; removing the field
-  from every toolbar puts it back above the list. The field can also be added to
-  another toolbar, such as the Status Filters toolbar. **Lock Search**, which
+  its items, restore its default, or hide it. **Show Search Toolbar**
+  (**Ctrl+H**), in **View > Search and Filters** and in **Settings > Configure
+  KMail… > Appearance > Layout > Show**, is the one setting that shows and hides
+  the search field; changing either updates the other. It replaces KMail's
+  **Show Quick Search Bar**: a quick search bar you had hidden stays hidden, and
+  **Ctrl+H** moves to this setting, though a different shortcut you had given
+  the old entry must be set again. Hiding the toolbar hides the field, and
+  **Set Focus to Quick Search** (**Alt+Q**) shows it again. Removing the field
+  from every toolbar puts it back above the list, where the same setting still
+  hides it. The field can also be added to another toolbar, such as the Status
+  Filters toolbar, which then shows it. **Lock Search**, which
   keeps the search when you change folders (also Alt+Shift+Q in the field), and
   **Saved Filters**, which applies, saves, or configures saved searches, are in
   **View > Search and Filters**. The status filters, **Unread** through **Ham**,
@@ -242,8 +249,9 @@ starts or calls. Its behavior has not been verified in a live session.
 - **View > Search and Filters > Classic Search Row** puts the search field,
   **Lock Search**, **Saved Filters**, and the status buttons back together in
   one row above the list, as in KMail. The Search and Status Filters toolbars
-  and the filter tabs are hidden meanwhile and their entries disabled; turning
-  it off brings them back as they were. The menu's filters work either way.
+  and the filter tabs are hidden meanwhile and their entries disabled, except
+  **Show Search Toolbar**, which shows and hides the row; turning it off brings
+  them back as they were. The menu's filters work either way.
 - Remote search is disabled in this dialog.
 - The dialog warns when no folders are selected, when no condition is defined,
   when the selected folders are empty or not indexed, and when a **Contains**

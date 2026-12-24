@@ -224,8 +224,11 @@ authoritative for fork issue status.
   Unread** filters the list. Turn on **Show Status Filters Toolbar**, filter
   with its buttons, and clear the search to see its buttons turn off. Move it
   below the list, show labels, set 22 px, restart, and confirm each is kept and
-  the filters stayed as they were. Toggle **Settings > Show Quick Search** off
-  and on and confirm the row's own buttons stay hidden. Open **Configure
+  the filters stayed as they were. Confirm the Settings menu has no **Show
+  Quick Search Bar**, that **Ctrl+H** toggles **Show Search Toolbar**, that
+  **Settings > Configure KMail… > Appearance > Layout > Show > Show Search
+  Toolbar** follows the menu and the menu follows it after Apply, and that
+  **Alt+Q** shows a hidden field and focuses it (#406). Open **Configure
   Toolbar…**, add **Check Mail** and a spacer, move Unread to the end, accept,
   restart, and confirm the toolbar kept them; with the toolbar hidden, open the
   editor from **View > Search and Filters**. Confirm the search field shows no
@@ -243,7 +246,8 @@ authoritative for fork issue status.
   confirm **All** stays first, restart, and confirm the tabs are kept. Turn on
   **Classic Search Row** and confirm the field shows its lock, saved filters,
   and status buttons above the list, the toolbars and tabs are gone, and their
-  entries are disabled; turn it off and confirm they are back as they were.
+  entries are disabled except **Show Search Toolbar**, which hides and shows
+  the row; turn it off and confirm they are back as they were.
 
 ### Verify column navigation
 

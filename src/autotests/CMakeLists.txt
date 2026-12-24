@@ -203,6 +203,26 @@ add_test(NAME statusfilteractionstest COMMAND statusfilteractionstest)
 ecm_mark_as_test(statusfilteractionstest)
 
 add_executable(
+    messagelistviewtest
+    messagelistviewtest.cpp
+    ../widgets/messagelistview.cpp
+    ../widgets/messagelistview.h
+    ../widgets/classicmessagelist.cpp
+    ../widgets/classicmessagelist.h
+)
+target_link_libraries(
+    messagelistviewtest
+    Qt::Test
+    Qt::Widgets
+    KPim6::AkonadiCore
+    KPim6::AkonadiMime
+    KF6::Mime
+    KPim6::MessageList
+)
+add_test(NAME messagelistviewtest COMMAND messagelistviewtest)
+ecm_mark_as_test(messagelistviewtest)
+
+add_executable(
     filtertabbartest
     filtertabbartest.cpp
     ../widgets/filtertabbar.cpp

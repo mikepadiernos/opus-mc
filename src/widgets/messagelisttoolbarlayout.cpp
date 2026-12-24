@@ -17,6 +17,7 @@ namespace KMail
 namespace
 {
 const QString visibleKey = u"Visible"_s;
+const QString quickSearchMergedKey = u"QuickSearchMerged"_s;
 const QString placementKey = u"Placement"_s;
 const QString itemsKey = u"Items"_s;
 const QString iconSizeKey = u"IconSize"_s;
@@ -233,6 +234,18 @@ void MessageListToolBarLayout::save(KConfigGroup &group) const
     group.writeEntry(iconSizeKey, m_iconSize);
     group.writeEntry(showLabelsKey, m_showLabels);
     group.writeEntry(lockedKey, m_locked);
+}
+
+bool MessageListToolBarLayout::mergeQuickSearchSetting(KConfigGroup &searchGroup, bool quickSearchShown)
+{
+    if (searchGroup.readEntry(quickSearchMergedKey, false)) {
+        return false;
+    }
+    if (!quickSearchShown) {
+        searchGroup.writeEntry(visibleKey, false);
+    }
+    searchGroup.writeEntry(quickSearchMergedKey, true);
+    return true;
 }
 
 bool MessageListToolBarLayout::hasAction(const QString &actionName) const
