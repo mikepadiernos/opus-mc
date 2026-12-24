@@ -217,6 +217,7 @@ target_sources(
         widgets/areashortcuts.cpp
         widgets/columnnavigator.cpp
         widgets/messagelistspacing.cpp
+        widgets/plasmaaccent.cpp
         widgets/senderavatar.cpp
         widgets/senderavatarstrip.cpp
         widgets/addressbookphotos.cpp
@@ -376,6 +377,7 @@ target_sources(
         widgets/maintoolbaractions.h
         widgets/columnnavigator.h
         widgets/messagelistspacing.h
+        widgets/plasmaaccent.h
         widgets/senderavatar.h
         widgets/senderavatarstrip.h
         widgets/addressbookphotos.h

@@ -254,6 +254,19 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev \
   -R '^senderavatar(strip)?test$' --output-on-failure
 ```
 
+`plasmaaccenttest` covers reading the Plasma accent, the selection, text, and
+link colors derived from it, writing an accented copy of a read-only scheme
+without header colors it lacked, marking the Window Color Scheme menu item, and
+following a scheme chosen from the menu, accent changes, an accent taken from
+the scheme, turning the accent off, and the platform's own scheme. Run it
+with:
+
+```sh
+cmake --build build-dev --target plasmaaccenttest -j1
+QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev \
+  -R '^plasmaaccenttest$' --output-on-failure
+```
+
 Run the default main toolbar and sidebar presentation checks with:
 
 ```sh
