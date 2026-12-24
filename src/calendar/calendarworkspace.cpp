@@ -9,6 +9,7 @@
 #include "dayview.h"
 #include "eventeditdialog.h"
 #include "eventreminders.h"
+#include "firstdayofweek.h"
 #include "meetinglinks.h"
 #include "monthdelegate.h"
 #include "monthmodel.h"
@@ -677,7 +678,7 @@ void CalendarWorkspace::stepPeriod(int direction)
 
 Qt::DayOfWeek CalendarWorkspace::firstDayOfWeek(int setting)
 {
-    return setting >= Qt::Monday && setting <= Qt::Sunday ? static_cast<Qt::DayOfWeek>(setting) : QLocale().firstDayOfWeek();
+    return FirstDayOfWeek::fromSetting(setting);
 }
 
 void CalendarWorkspace::setFirstDayOfWeekSetting(int setting)
@@ -980,6 +981,7 @@ void CalendarWorkspace::newEventAt(const QDateTime &start)
     // In the chosen calendar when it takes events.
     const auto preferred = mCalendarView->currentIndex().data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
     QPointer<EventEditDialog> dialog = new EventEditDialog(event, true, writableCalendars(), preferred.id(), this);
+    dialog->setFirstDayOfWeek(firstDayOfWeek(mFirstDaySetting));
     if (dialog->exec() == QDialog::Accepted && dialog) {
         const Akonadi::Collection calendar = dialog->chosenCalendar();
         if (calendar.isValid()) {
@@ -1011,6 +1013,7 @@ void CalendarWorkspace::editEvent()
             // Saved beside the series as an exception for that date.
             const KCalendarCore::Event::Ptr exception = RecurrenceEdit::occurrenceException(event, occurrence);
             QPointer<EventEditDialog> dialog = new EventEditDialog(exception, false, {}, -1, this);
+            dialog->setFirstDayOfWeek(firstDayOfWeek(mFirstDaySetting));
             if (dialog->exec() == QDialog::Accepted && dialog) {
                 mChanger->createIncidence(dialog->editedEvent(), mCalendar->collection(item.parentCollection().id()), this);
             }
@@ -1019,6 +1022,7 @@ void CalendarWorkspace::editEvent()
         }
     }
     QPointer<EventEditDialog> dialog = new EventEditDialog(event, false, {}, -1, this);
+    dialog->setFirstDayOfWeek(firstDayOfWeek(mFirstDaySetting));
     if (dialog->exec() == QDialog::Accepted && dialog) {
         item.setPayload<KCalendarCore::Incidence::Ptr>(dialog->editedEvent());
         mChanger->modifyIncidence(item, event, this);
