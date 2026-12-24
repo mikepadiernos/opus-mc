@@ -7,6 +7,7 @@
 
 #include <KCalendarCore/Alarm>
 
+#include <QCalendarWidget>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDateTimeEdit>
@@ -98,6 +99,16 @@ private Q_SLOTS:
         QVERIFY(!dialog.findChild<QLabel *>(u"eventProblem"_s)->text().isEmpty());
         // Editing hides the calendar choice.
         QVERIFY(dialog.findChild<QComboBox *>(u"eventCalendar"_s)->isHidden());
+    }
+
+    void datePickersStartOnTheChosenDay()
+    {
+        const QTimeZone zone = QTimeZone::systemTimeZone();
+        EventEditDialog dialog(EventEditDialog::newEvent(QDate(2026, 12, 22), QDateTime(QDate(2026, 12, 21), QTime(8, 0), zone)), false);
+        dialog.setFirstDayOfWeek(Qt::Sunday);
+        for (const auto &name : {u"eventStart"_s, u"eventEnd"_s}) {
+            QCOMPARE(dialog.findChild<QDateTimeEdit *>(name)->calendarWidget()->firstDayOfWeek(), Qt::Sunday);
+        }
     }
 
     void allDayEventsKeepTheirLastDay()
