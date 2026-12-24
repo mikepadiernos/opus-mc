@@ -425,7 +425,10 @@ authoritative for fork issue status.
   `MonthModel` spans and settings kept in `[CalendarWorkspace]`
   (`FirstDayOfWeek`, `CustomLength`, `CustomUnit`); `monthmodeltest` covers
   each first day, the work week, and the custom spans, and `agendamodeltest`
-  This Week for each first day.
+  This Week for each first day. `KMail::YearView` shows a year as twelve
+  months, with days that have events bold and underlined; `yearviewtest`
+  covers the counts, including repeating and multi-day events, the marks, and
+  following calendar changes.
   **Join** (#357) finds meeting links with `KMail::MeetingLinks`, covered by
   `meetinglinkstest`.
   `KMail::SourceLabelModel` marks read-only calendars and task lists and
@@ -434,7 +437,7 @@ authoritative for fork issue status.
   as an exception or a date left out; `recurrenceedittest` covers it.
   `KMail::EventReminders` reads and sets an event's reminder (#334), covered
   by `eventreminderstest` and `eventeditdialogtest`.
-- **Remaining work:** Hour-by-hour day and week grids; the day and year views;
+- **Remaining work:** Hour-by-hour day and week grids; the day view;
   the first day of the week in date pickers and the Tasks date groups; the M00
   accordion for sources; editing recurrence rules, invitations, and several
   reminders per event.
@@ -454,8 +457,10 @@ authoritative for fork issue status.
   **First Day of the Week** to Sunday and confirm the month, week, and **Work
   Week** start on Sunday and the agenda's This Week ends on Saturday; choose
   **5 Days** and **3 Weeks** under **Custom View**, step with Page Down, and
-  restart to confirm the view and length are kept. Add an event whose place is a
-  Nextcloud Talk link and confirm **Join** opens the call; an event with an
+  restart to confirm the view and length are kept. Choose **Year**, confirm days
+  with events are bold and underlined with a count in their tooltip, and that
+  clicking one or pressing Enter on it opens its week. Add an event whose place
+  is a Nextcloud Talk link and confirm **Join** opens the call; an event with an
   ordinary web link shows no **Join**.
   Subscribe to a read-only calendar on the server and confirm it reads
   "(read-only)" and its tooltip names the account.
