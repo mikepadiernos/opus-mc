@@ -226,13 +226,15 @@ authoritative for fork issue status.
   below the list, show labels, set 22 px, restart, and confirm each is kept and
   the filters stayed as they were. Confirm the Settings menu has no **Show
   Quick Search Bar**, that **Ctrl+H** toggles **Show Search Toolbar**, that
-  **Settings > Configure KMail… > Appearance > Layout > Show > Show Search
-  Toolbar** follows the menu and the menu follows it after Apply, and that
-  **Alt+Q** shows a hidden field and focuses it (#406). Open **Configure
+  **Settings > Configure KMail… > Appearance > Message List > Search and
+  Filters** follows the View menu and the toolbars' and tabs' context menus,
+  and they follow it after Apply, and that **Alt+Q** shows a hidden field and
+  focuses it (#406, #408). Confirm the context menus offer no **Hide** and the
+  Settings menu no **Show Menubar** or **Show Toolbar**. Open **Configure
   Toolbar…**, add **Check Mail** and a spacer, move Unread to the end, accept,
   restart, and confirm the toolbar kept them; with the toolbar hidden, open the
-  editor from **View > Search and Filters**. Confirm the search field shows no
-  lock or saved-filters button, that **Lock Search** keeps a search when
+  editor from **Configure Toolbar…** in Settings. Confirm the search field
+  shows no lock or saved-filters button, that **Lock Search** keeps a search when
   changing folders and follows Alt+Shift+Q in the field, and that **Saved
   Filters** saves the current search and applies it again. Close a tab and quit
   while the field is in a toolbar, and confirm nothing crashes. Turn on **Show
