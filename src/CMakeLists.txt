@@ -209,6 +209,7 @@ target_sources(
         accounts/accountlistmodel.cpp
         temporaryattachmentcleanup.cpp
         accounts/accountswindow.cpp
+        accounts/localsources.cpp
         operations/operationdetailsdialog.cpp
         operations/operationlog.cpp
         operations/operationswindow.cpp
@@ -403,6 +404,7 @@ target_sources(
         accounts/accountlistmodel.h
         temporaryattachmentcleanup.h
         accounts/accountswindow.h
+        accounts/localsources.h
         operations/operationdetailsdialog.h
         operations/operationlog.h
         operations/operationswindow.h

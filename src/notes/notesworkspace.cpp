@@ -368,6 +368,11 @@ void NotesWorkspace::ensureResourceInstance()
     for (const Akonadi::AgentInstance &instance : instances) {
         if (instance.type().identifier() == resourceType) {
             mInstance = instance;
+            // Local Notes (#373), unless the user named it.
+            const QString name = mInstance.name();
+            if (name.isEmpty() || name == mInstance.type().name() || name == mInstance.identifier() || name == i18nc("@item account name", "Notes")) {
+                mInstance.setName(i18nc("@item account name", "Local Notes"));
+            }
             readVaultPath();
             return;
         }
@@ -383,7 +388,7 @@ void NotesWorkspace::ensureResourceInstance()
             return;
         }
         mInstance = job->instance();
-        mInstance.setName(i18nc("@item account name", "Notes"));
+        mInstance.setName(i18nc("@item account name", "Local Notes"));
         mInstance.synchronize();
         readVaultPath();
     });
