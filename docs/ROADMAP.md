@@ -700,6 +700,9 @@ are planning estimates, not commitments:
           model ([#402]). Items 16 and 17 are drawn by the Opus MC list.
       - [ ] Move the main window's message-list calls behind one interface, with
             the Classic list as its first implementation and no visible change.
+            The interface (`KMail::MessageListView`), the Classic list behind
+            it, and the contract tests exist ([#401]); the main window still
+            uses the inherited list directly.
       - [ ] The Opus MC list: threading, sorting, date groups, selection,
             keyboard, drag and drop, and per-folder settings.
       - [ ] Search, status filters, filter tabs, and search commands on both
