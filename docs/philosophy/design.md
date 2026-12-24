@@ -56,8 +56,12 @@ Where the rule applies:
   To-do, and the others it held).
 - **Quick search:** the Search and Status filters toolbars, or the **Classic**
   row with the field and status buttons together above the list.
-- **Thread rows:** Latest message or **Classic** (the thread's first message
-  leads), as in [thread presentation](#thread-presentation-proposed).
+- **Message list:** the Opus MC message list or the **Classic** message list,
+  the inherited one, as in
+  [message list](#message-list-opus-mc-and-classic-proposed).
+- **Thread rows:** in the Opus MC message list, Latest message or **Classic**
+  (the thread's first message leads), as in
+  [thread presentation](#thread-presentation-proposed).
 - **Message list theme:** the inherited **Classic** theme keeps its name.
 - **Window layout:** a **Classic** arrangement preset that restores the
   inherited panes, as in [window regions](#window-regions-and-layouts-proposed).
@@ -65,6 +69,41 @@ Where the rule applies:
   list.
 - **Everything at once:** a **Classic** preset that switches all of the above to
   Classic in one step and can be undone the same way.
+
+### Opus MC and Classic versions
+
+Where Opus MC offers its own version of a KMail view or function, it follows one
+model ([#402](https://github.com/mikepadiernos/opus-mc/issues/402)), first used
+for the [message list](#message-list-opus-mc-and-classic-proposed):
+
+- **Opus MC by default:** the Opus MC version is the default. The original stays
+  available as the **Classic** version, named under
+  [Classic naming](#classic-naming), and receives the same fixes, accessibility,
+  and localization.
+- **One interface:** both versions implement one interface for what the rest of
+  the app asks of them. Menus, shortcuts, toolbars, panels, and commands are
+  written once against it and work with either version; no command is
+  implemented twice.
+- **The same data:** both versions read and write the same Akonadi data and
+  shared settings. Switching never converts, copies, or loses anything. A
+  setting only one version uses says so.
+- **Switching:** one choice per area, in the View menu where it fits and in the
+  Appearance settings, plus the Classic preset. Switching keeps the account,
+  folder, selection, search, focus, and unsaved edits.
+- **Delivery order:** first put the original behind the interface, as the
+  Classic version, with no visible change. Then build the Opus MC version, then
+  the switch.
+- **Release gate:** the Opus MC version becomes the default in a release only
+  when it offers every Classic command or names the ones it lacks, and handles
+  large data, keyboard use, and assistive technology at least as well as the
+  Classic version.
+- **Tests:** one contract test suite runs against both versions.
+
+A setting of one component, such as the Classic toolbar buttons or the Classic
+page list, is a Classic choice and needs only the naming and switching rules. A
+separate component, such as the Classic message list, is a Classic version and
+follows the whole model. When a later plan replaces another inherited component,
+such as the reader, the composer, or account setup, it follows this model.
 
 ## Proposed design
 
@@ -740,6 +779,39 @@ conversation:
   local index must explain which accounts, folders, and downloaded mail they
   cover. Rules should be inspectable and testable before destructive actions.
 
+#### Message list: Opus MC and Classic (proposed)
+
+Mail has two message lists, and one is shown at a time
+([#401](https://github.com/mikepadiernos/opus-mc/issues/401)). They are the
+first area to follow the
+[Opus MC and Classic versions](#opus-mc-and-classic-versions) model:
+
+- **Opus MC message list**, the default: Opus MC's own view over messagelib's
+  public `MessageList::MessageModel`, a threaded model over Akonadi first
+  shipped in KDE Gear 26.12. It draws the
+  [message rows](#message-rows-and-quick-actions-proposed) and
+  [thread presentation](#thread-presentation-proposed) below, with densities, an
+  optional card layout, and quick actions.
+- **Classic message list:** the inherited messagelib list, with its themes,
+  aggregations, and tabs, unchanged.
+
+How the two fit together:
+
+- **One interface:** the main window asks either list the same things: the
+  current folder and message, the selection, next and previous, threads, search,
+  and filters. Menus, shortcuts, toolbars, the Search and Status filters
+  toolbars, filter tabs, and the preview work with either list.
+- **Switching:** **View > Message List** and the Appearance settings switch
+  between them. Switching keeps the folder, the selected message, the search,
+  and the focus. The Classic preset switches to the Classic list.
+- **Settings:** row spacing, lines, and icon sizes apply to both lists.
+  messagelib's themes and aggregations apply to the Classic list only. The
+  Classic list keeps its inherited tabs; the Opus MC list's tabs follow the
+  [optional mail tabs](#optional-mail-tabs-proposed).
+- **Release gate:** the Opus MC list becomes the default in a release only after
+  it handles large folders and assistive technology at least as well as the
+  Classic list.
+
 #### Message rows and quick actions (proposed)
 
 - Use a readable multi-line row that shows the sender, subject, date, unread
@@ -816,8 +888,9 @@ The inherited message list already sorts threads by their latest message
 (`Aggregation::MostRecentMessage`) and can show the folder, size, and most
 recent date in a row. It still shows the thread's first message as the collapsed
 row and has no thread message count. Showing the latest message, the count
-badge, the header row, and the bar needs messagelib theme and delegate work,
-proposed upstream first like the quick-search changes.
+badge, the header row, and the bar is the Opus MC message list's job:
+messagelib's `MessageModel` reports each thread's root and messages, and the
+Opus MC list draws the rows. The Classic list keeps the inherited rows.
 
 #### Folder roles and navigation (proposed)
 
@@ -977,12 +1050,12 @@ profile.
   Both can be on at once.
 
 `SearchStatusButtons` is private in messagelib, and `QuickSearchLine` builds it
-in a fixed layout. Prefer an upstream messagelib change that exposes the status
-filters as actions and lets the host take the search field out of the row and
-hide the built-in buttons. The app can then host the field as a widget action,
-so it can live in any toolbar or region. Use a small pinned patch, like the
-existing dependency patches, only if upstream cannot take the change; do not
-fork the message list.
+in a fixed layout. The app adapts them without changing messagelib: each status
+action presses messagelib's own button, the row's buttons are hidden, and the
+search row moves into the Search toolbar as a widget action. If a messagelib
+update changes these internals, the actions turn off and the inherited buttons
+stay visible, and a test against messagelib's real search row fails in CI. Adapt
+the row in the app rather than forking messagelib.
 
 #### Deleting, confirmations, and results (proposed)
 
@@ -1270,10 +1343,10 @@ also come from [eM Client's notes](https://www.emclient.com/features-notes).
   pattern and template, matching opus-fm's proposed journal. The daily overview
   opens today's note.
 - **Storage and sync:** the vault reaches Akonadi through a resource for
-  Markdown folders, proposed to KDE PIM first, so notes get Akonadi's local
-  copy, change notifications, offline changes, and search index. Nextcloud Notes
-  stores Markdown files too, so the same vault can be a Nextcloud Notes folder.
-  Show whether a note is local or synced, and never overwrite a note silently.
+  Markdown folders that Opus MC ships, so notes get Akonadi's local copy, change
+  notifications, offline changes, and search index. Nextcloud Notes stores
+  Markdown files too, so the same vault can be a Nextcloud Notes folder. Show
+  whether a note is local or synced, and never overwrite a note silently.
 
 ### Tasks
 

@@ -28,8 +28,8 @@ not code paths, so the transition moves **behavior**, not source files:
   as the
   [Impresario boundary](../philosophy/inspirations.md#plasma-impresario-boundary)
   requires. Protocol, parser, and cache code tied to Trojitá is not reused.
-- Build protocol-level gaps, such as JMAP or header windows, in KDE PIM
-  resources rather than in the Opus MC interface.
+- Build protocol-level gaps, such as JMAP or header windows, in Opus MC's own
+  Akonadi resources rather than in the interface.
 - Impresario's caveats and test plans are useful as acceptance checklists. Its
   known limitations are not inherited.
 
@@ -80,7 +80,7 @@ proof that KDE PIM lacks the feature.
 - **POP3 accounts with server retention settings** (Inherited; M01): Akonadi
   POP3 resource.
 - **JMAP accounts** (Defer; KDE PIM): none found, and Akonadi has no JMAP
-  resource. Build one upstream before offering it.
+  resource. Build an Opus MC resource before offering it.
 - **Next and previous account shortcuts** (New; M07): none found.
 
 ## Shell and navigation

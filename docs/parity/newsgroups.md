@@ -37,7 +37,7 @@ the [offline-first principle](../philosophy/scope.md#principles-and-constraints)
 applies to them like any source. A newsgroup source would need:
 
 1. An Akonadi NNTP resource (newsgroups as collections, articles as
-   `message/news` items, read state as `\SEEN`), proposed to KDE PIM first, that
+   `message/news` items, read state as `\SEEN`), built by Opus MC, that
    downloads articles for offline reading and queues posts made offline.
 2. A news account type in account setup, and subscription management.
 3. Composer support for `Newsgroups:` and `Followup-To:`, posting through the

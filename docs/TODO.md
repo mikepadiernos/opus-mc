@@ -80,7 +80,8 @@ authoritative for fork issue status.
   `messagelistspacingtest` covers row heights with and without uniform rows,
   where the content is drawn, and where clicks land, against a stand-in for
   messagelib's delegate.
-- **Remaining work:** Horizontal spacing, which would need a messagelib change.
+- **Remaining work:** Horizontal spacing, built in the app like the vertical
+  spacing; whether messagelib's delegate allows it is not yet checked.
 - **Verify:** In a Plasma session with Breeze, open a folder with threads,
   tags, and unread mail, and switch between **Classic**, **Default**, and
   **Comfort** with **Apply**. Confirm the rows grow, a tagged message's color
@@ -405,9 +406,9 @@ authoritative for fork issue status.
   `markdownnotesresourcetest` lists a folder, adds, edits, and deletes notes,
   follows another program's edits, and keeps both versions of a note changed
   offline and on disk. It passed in 6 s with Debian's KDE PIM 24.12.
-- **Remaining work:** Proposing the resource to KDE PIM. The Notes workspace
-  (#307) turns on the Notes area: `KMail::NotesWorkspace` starts the resource
-  on first use, lists folders and notes (`KMail::NoteListModel`, covered by
+- **Built on it:** The Notes workspace (#307) turns on the Notes area:
+  `KMail::NotesWorkspace` starts the resource on first use, lists folders and
+  notes (`KMail::NoteListModel`, covered by
   `notelistmodeltest`), and edits a note's Markdown source with saves a second
   after typing stops; **Folder…** sets the folder over D-Bus. Source, Preview,
   and Split modes (#314) render with Qt's Markdown support; `notepreviewtest`

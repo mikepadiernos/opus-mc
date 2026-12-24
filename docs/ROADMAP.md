@@ -55,14 +55,14 @@ not establish feature verification or release availability.
 | Milestone                | Focus        | Parent | Done          |
 | ------------------------ | ------------ | ------ | ------------- |
 | [M00](#m00-global)       | Global       | [#58]  | 1/11 (25/62)  |
-| [M01](#m01-mail)         | Mail         | [#4]   | 0/33 (13/142) |
+| [M01](#m01-mail)         | Mail         | [#4]   | 0/34 (13/147) |
 | [M02](#m02-calendar)     | Calendar     | [#2]   | 0/10 (3/18)   |
 | [M03](#m03-contacts)     | Contacts     | [#6]   | 0/9 (3/12)    |
 | [M04](#m04-news)         | News         | [#5]   | 3/9 (18/20)   |
 | [M05](#m05-notes)        | Notes        | [#27]  | 0/11 (4/10)   |
 | [M06](#m06-tasks)        | Tasks        | [#26]  | 0/9 (5/15)    |
-| [M07](#m07-workspace)    | Workspace    | [#3]   | 0/23 (9/90)   |
-| [M08](#m08-integrations) | Integrations | [#34]  | 0/14 (0/38)   |
+| [M07](#m07-workspace)    | Workspace    | [#3]   | 0/23 (12/90)  |
+| [M08](#m08-integrations) | Integrations | [#34]  | 0/14 (1/38)   |
 | [M09](#m09-refinements)  | Refinements  | [#35]  | 0/11 (0/7)    |
 
 ### Contents
@@ -116,7 +116,7 @@ are planning estimates, not commitments:
 | **P3** | Enhancement: optional view, preference, or later integration. |
 | **S**  | Small: verify, expose, or present inherited behavior.         |
 | **M**  | Medium: one new workflow slice on existing services.          |
-| **L**  | Large: several slices, new models, or backend/upstream work.  |
+| **L**  | Large: several slices, new models, or backend work.           |
 
 #### M00: Global
 
@@ -690,7 +690,25 @@ are planning estimates, not commitments:
             scope, counts, and selection.
       - [ ] Select All only while the list has focus; coordinate Select Thread,
             Invert Selection, and Deselect with M07 [#89].
-  15. [ ] **Scannable message rows and quick actions** (P2, M;
+  15. [ ] **Opus MC and Classic message lists** (P2, L; [#401];
+          [message list](philosophy/design.md#message-list-opus-mc-and-classic-proposed)):
+          two interchangeable message lists, one shown at a time. The Opus MC
+          list is the default, built on messagelib's public
+          `MessageList::MessageModel`; the inherited list is **Classic**. The
+          first area to follow the
+          [Opus MC and Classic versions](philosophy/design.md#opus-mc-and-classic-versions)
+          model ([#402]). Items 16 and 17 are drawn by the Opus MC list.
+      - [ ] Move the main window's message-list calls behind one interface, with
+            the Classic list as its first implementation and no visible change.
+      - [ ] The Opus MC list: threading, sorting, date groups, selection,
+            keyboard, drag and drop, and per-folder settings.
+      - [ ] Search, status filters, filter tabs, and search commands on both
+            lists.
+      - [ ] A View and Settings choice that keeps the folder, selection, search,
+            and focus; Opus MC by default, Classic in the Classic preset.
+      - [ ] Large-folder performance and accessibility compared with the Classic
+            list before it is the default in a release.
+  16. [ ] **Scannable message rows and quick actions** (P2, M;
           [R24](philosophy/inspirations.md#r24-scannable-message-rows-and-quick-actions)):
       - [ ] Multi-line rows with sender, subject, date, state, and indicators;
             density sets the line count.
@@ -699,16 +717,18 @@ are planning estimates, not commitments:
       - [ ] Never load remote images or bodies to fill rows.
       - [ ] Keep selection, focus, and unread state distinct at every density.
       - [ ] Offer an optional card layout beside the compact row (P3).
-  16. [ ] **Thread presentation** (P2, M;
+  17. [ ] **Thread presentation** (P2, M;
           [thread presentation](philosophy/design.md#thread-presentation-proposed)):
           show a collapsed thread as one row with its latest message and a
           message-count badge, and an open thread as a highlighted header with
           its messages indented beneath a vertical bar.
       - [ ] Verify the inherited `MostRecentMessage` thread leader and the
             folder, size, and most recent date row items.
-      - [ ] Propose messagelib theme and delegate changes upstream: the latest
-            message on the collapsed row, a thread message count, a header row,
-            and the thread bar.
+      - [ ] Draw them in the Opus MC message list (item 15) from messagelib's
+            `MessageModel`, which reports each thread's root and messages: the
+            latest message on the collapsed row, a thread message count, a
+            header row, and the thread bar. The Classic list keeps the inherited
+            rows.
       - [ ] Collapsed row: latest message, count badge (optionally
             unread/total), and unread, flagged, and attachment state from any
             message.
@@ -724,7 +744,7 @@ are planning estimates, not commitments:
             initials avatars from local address-book photos only (P3).
       - [ ] A **Thread rows** setting: Latest message (default) or **Classic**,
             where the thread's first message leads as in the inherited list.
-  17. [ ] **Fast triage** (P2, M;
+  18. [ ] **Fast triage** (P2, M;
           [fast triage](philosophy/design.md#fast-triage-proposed)):
       - [ ] **Show Related** as an editable `from:`, `to:`, `subject:`, or
             `list:` search term instead of creating a rule.
@@ -732,7 +752,7 @@ are planning estimates, not commitments:
       - [ ] **Mark as Read and Go to Next Unread**, plus next and previous
             commands that do not skip read mail.
       - [ ] A dense processing layout, coordinated with M07 panels.
-  18. [ ] **Spam and junk handling** (P2, M;
+  19. [ ] **Spam and junk handling** (P2, M;
           [R28](philosophy/inspirations.md#r28-recoverable-spam-handling)):
       - [ ] Reversible Mark as spam and Not spam that move messages to and from
             Junk.
@@ -743,14 +763,14 @@ are planning estimates, not commitments:
       - [ ] Check the KDE PIM add-ons for virus scanning, spam hooks, and
             attachment warnings before adding any; send no content to an
             external service without consent.
-  19. [ ] **Miller/Yazi-style mail workflow** (P2, M): start in the primary
+  20. [ ] **Miller/Yazi-style mail workflow** (P2, M): start in the primary
           unified mailbox/accounts column, advance to messages, and press Enter
           on a message to open its thread in the preview. Enter from preview
           navigation starts a reply; Space from unified mailbox/accounts
           navigation opens a new-mail composer, never sends immediately.
           Preserve account, sender, and selection context. Column focus,
           backtracking, and nested columns come from M00's column navigation.
-  20. [ ] **Attachment/contact navigation** (P2, M): follow the
+  21. [ ] **Attachment/contact navigation** (P2, M): follow the
           [message-context layout](development/layout.md#message-attachments-and-preview).
           Sending remains explicit.
       - [ ] Right/l from a selected message opens available attachments;
@@ -759,7 +779,7 @@ are planning estimates, not commitments:
             starts addressed composition.
       - [ ] Ctrl+Space marks multiple contacts, and Enter starts one composer
             for them.
-  21. [ ] **Reading and reader safety** (P2, L;
+  22. [ ] **Reading and reader safety** (P2, L;
           [conversations](philosophy/design.md#conversations-proposed),
           [reader safety](philosophy/design.md#reader-display-and-safety-proposed)):
           render conversations safely and keep the reader usable when parts
@@ -777,7 +797,7 @@ are planning estimates, not commitments:
       - [ ] Compare the inherited viewer's isolation and content-ID image
             handling with the
             [other Qt prototypes](philosophy/inspirations.md#other-qt-prototypes).
-  22. [ ] **Network state and sync ordering** (P2, L;
+  23. [ ] **Network state and sync ordering** (P2, L;
           [R18](philosophy/inspirations.md#r18-network-access-state-and-offline-start),
           [R23](philosophy/inspirations.md#r23-sync-strategy)): extend the
           inherited offline handling rather than adding a second state machine.
@@ -789,10 +809,10 @@ are planning estimates, not commitments:
             bodies.
       - [ ] Send outbox items and user changes ahead of background fetches.
       - [ ] Check whether the Akonadi IMAP cache policy can fetch 30 days of
-            headers first; put any resource change in KDE PIM.
+            headers first; make any resource change in an Opus MC resource.
       - [ ] Offer cache retention and sync schedules only with working, tested
             pruning and backend support.
-  23. [ ] **Search and saved views** (P2, L; [#24],
+  24. [ ] **Search and saved views** (P2, L; [#24],
           [R16](philosophy/inspirations.md#r16-explainable-search-and-reusable-message-context)):
           make query scope visible and never fetch uncached bodies solely
           because a search view opens.
@@ -806,31 +826,31 @@ are planning estimates, not commitments:
       - [ ] Offer Relevance sorting only during a search or Show Related.
       - [ ] An attachment search view whose results attach without changing the
             composer's identity or draft.
-  24. [ ] **Personalization** (P3, S;
+  25. [ ] **Personalization** (P3, S;
           [R02](philosophy/inspirations.md#r02-configurable-mail-layout-and-keyboard-workflow)):
           expose supported message density, preview placement, sorting,
           shortcuts, and composition preferences, including composing in a tab
           or window, without replacing existing user settings.
-  25. [ ] **Optional KMail replacement** (P3, M): support explicit,
+  26. [ ] **Optional KMail replacement** (P3, M): support explicit,
           non-destructive account and settings import and opt-in default-mail
           selection. Preserve KMail's profile, credentials, drafts, and mail;
           retain rollback and do not require removal of independently packaged
           KDE PIM libraries or Akonadi backends.
-  26. [ ] **Templates, headers, and external editor** (P3, M;
+  27. [ ] **Templates, headers, and external editor** (P3, M;
           [R03](philosophy/inspirations.md#r03-reviewable-rules-reusable-templates-and-optional-feeds),
           [R14](philosophy/inspirations.md#r14-folder-aware-defaults-and-recoverable-mail-triage)):
       - [ ] Verify inherited templates, then add reusable composition templates.
       - [ ] Support user-defined headers.
       - [ ] Offer an opt-in external-editor handoff that protects temporary
             message files.
-  27. [ ] **Folder-aware defaults and triage tools** (P3, M;
+  28. [ ] **Folder-aware defaults and triage tools** (P3, M;
           [R14](philosophy/inspirations.md#r14-folder-aware-defaults-and-recoverable-mail-triage)):
       - [ ] Per-folder account, recipient, dictionary, and offline-sync defaults
             that show inherited versus overridden values and can be reset.
       - [ ] Watched and ignored threads, and Find Replies.
       - [ ] Labels and scoring, paired with text or icons, not color alone.
       - [ ] Keep hidden or ignored content easy to reveal again.
-  28. [ ] **Follow-up, snooze, and pins** (P3, M;
+  29. [ ] **Follow-up, snooze, and pins** (P3, M;
           [R27](philosophy/inspirations.md#r27-command-discovery-follow-up-and-snooze)):
       - [ ] Flag for follow-up with a reminder that needs no task or calendar
             account.
@@ -839,7 +859,7 @@ are planning estimates, not commitments:
       - [ ] Pin a message to the top of its folder.
       - [ ] Define persistence, offline behavior, and account scope before
             promising cross-device sync.
-  29. [ ] **Quiet, actionable notifications** (P3, M;
+  30. [ ] **Quiet, actionable notifications** (P3, M;
           [R17](philosophy/inspirations.md#r17-preview-bound-automation-and-quiet-mail-notifications),
           [R24](philosophy/inspirations.md#r24-scannable-message-rows-and-quick-actions)):
       - [ ] One updatable notification per account, with folder overrides and
@@ -849,7 +869,7 @@ are planning estimates, not commitments:
             conversation.
       - [ ] Bind actions to the announced messages; dismissal must not mark them
             read or hide failures in the operations center.
-  30. [ ] **Preview-bound automation** (P3, M; [#20],
+  31. [ ] **Preview-bound automation** (P3, M; [#20],
           [R17](philosophy/inspirations.md#r17-preview-bound-automation-and-quiet-mail-notifications)):
       - [ ] Derive rules from searches, extending `create_filter`.
       - [ ] Show order and account/folder scope; explain local versus server
@@ -858,7 +878,7 @@ are planning estimates, not commitments:
             changed destructive rules; preserve approved rules.
       - [ ] Report partial results; never run rules when a folder is selected or
             a section expands.
-  31. [ ] **Mailing-list and message context** (P3, M;
+  32. [ ] **Mailing-list and message context** (P3, M;
           [R16](philosophy/inspirations.md#r16-explainable-search-and-reusable-message-context)):
           M08 owns external handler exposure.
       - [ ] Derive list views from verified headers and pin them as saved views.
@@ -867,12 +887,12 @@ are planning estimates, not commitments:
             Folder.
       - [ ] Ask before widening a lookup to remote folders; explain missing,
             ambiguous, or offline targets.
-  32. [ ] **Contact history panel** (P3, M;
+  33. [ ] **Contact history panel** (P3, M;
           [design](philosophy/design.md#contact-history-and-attachment-search-proposed)):
           show the selected contact's recent messages and attachments with their
           account and folder scope. Calendar details appear only when Calendar
           is enabled. Coordinate the panel with M07.
-  33. [ ] **Composable threading/grouping** (P3, L;
+  34. [ ] **Composable threading/grouping** (P3, L;
           [grouping contract](philosophy/design.md#composable-threading-and-grouping)):
           make criterion order, match logic, and within-group sorting explicit
           while preserving true reply relationships and source identities.
@@ -903,6 +923,7 @@ are planning estimates, not commitments:
         notification actions [#20]
   - [ ] Evaluate scoped/faceted search, mailing-list views, and reusable message
         context [#24]
+  - [ ] Add the Opus MC message list, with the inherited list as Classic [#401]
 - **Dependencies:** M00 owns runtime identity [#47], flags [#59], the account
   manager [#57], service contracts [#49], and column navigation. Verify
   mail-specific providers, authentication scopes, and backend capabilities
@@ -1400,12 +1421,11 @@ are planning estimates, not commitments:
      - [ ] Choose the vault, or reuse opus-fm's, without moving files, running
            plugins, or changing Obsidian configuration.
      - [x] Read and write the vault through an Akonadi resource for Markdown
-           folders, proposed to KDE PIM first, so notes get the local copy,
+           folders, so notes get the local copy,
            change notifications, offline changes, and search.
            `akonadi_opusmc_markdown_notes_resource` ([#305]) serves a folder
            (by default Notes in the documents folder): subfolders are
            collections and `.md` files notes; deletions go to the trash.
-           Proposing it to KDE PIM remains.
      - [x] Detect changes made by opus-fm or other editors and never overwrite a
            note silently ([#305]): edits on disk are followed, and a note
            changed both here and on disk keeps both, as a conflict copy.
@@ -1781,16 +1801,13 @@ are planning estimates, not commitments:
           row comes from messagelib, where the toggles are fixed, private
           buttons. The status filters are actions, and the Search and Status
           filters toolbars and their editor exist ([#237]).
-      - [ ] Propose an upstream messagelib change that exposes the status
-            filters as checkable actions and lets the host take the search field
-            out of the row and hide the built-in buttons. Use a small pinned
-            patch only if upstream cannot take it. Not needed for the status
-            filters ([#237]): each action clicks messagelib's own button by
-            its status id, so the list filters as before, and the row's
-            buttons are hidden; a test runs against messagelib's real search
-            row. Not needed for the search field either: messagelib reaches its
-            row through a pointer, so the row moves into the Search toolbar
-            and back unchanged.
+      - [ ] Adapt messagelib's search row in the app, with no messagelib change
+            ([#237]). Each status action clicks messagelib's own button by its
+            status id, so the list filters as before, and the row's buttons are
+            hidden; a test runs against messagelib's real search row. The
+            search field needs no change either: messagelib reaches its row
+            through a pointer, so the row moves into the Search toolbar and
+            back unchanged.
       - [ ] Show the Search toolbar above the message list by default, movable
             to any column like the other column toolbars (item 19). Built
             ([#237]) above or below the message list:
@@ -1896,8 +1913,9 @@ are planning estimates, not commitments:
       - [ ] Per-area fonts, spacing, and animation speed. The message list's
             row spacing is built ([#223]): Classic, Default (2 px more above
             and below each row, the default), or Comfort (4 px more), without
-            changing messagelib; horizontal spacing would need a messagelib
-            change.
+            changing messagelib. Horizontal spacing would be built in the app
+            the same way; whether messagelib's delegate allows it is not yet
+            checked.
       - [ ] Settings that explain inheritance.
       - [ ] A setting, on by default, to turn off lines, dividers, and borders
             across the app, such as the calendar grid. Implemented ([#376]);
@@ -2084,13 +2102,11 @@ are planning estimates, not commitments:
            address books, note categories, and news folders and feeds, each
            confirmed and naming who else sees a shared collection.
      - [ ] Notes through a new Akonadi resource for the Nextcloud Notes API,
-           with ETag conflict detection, proposed to KDE PIM first (feeds M05).
+           with ETag conflict detection (feeds M05).
      - [ ] News through a new Akonadi resource for the Nextcloud News API,
-           syncing feeds and read and starred state, proposed to KDE PIM first
-           (feeds M04).
+           syncing feeds and read and starred state (feeds M04).
      - [ ] Deck through a new Akonadi resource for the Deck API: boards as task
-           lists, stacks as Kanban columns, and cards as tasks, proposed to KDE
-           PIM first (feeds M06).
+           lists, stacks as Kanban columns, and cards as tasks (feeds M06).
      - [ ] An optional second address for the same server, such as a home
            network address and a public one, used only after confirming the
            server and user match, without downgrading TLS (P3).
@@ -2227,9 +2243,11 @@ are planning estimates, not commitments:
            future KDE PIM integration checks.
      - [ ] Add repeatable full-client connect/read/triage/reply scenarios with
            synthetic mail, observable delivery, and diagnostic evidence.
-  3. [ ] **Upstream KMail synchronization** (P1, M): define how upstream KMail
-         changes are reviewed and reconciled, and require it before each release
-         or package.
+  3. [ ] **KDE library compatibility** (P1, M): Opus MC no longer tracks
+         upstream KMail. Before each release or package, build and test against
+         the distribution's KDE libraries (messagelib, Akonadi, the PIM
+         libraries, and Frameworks), including the tests that run against
+         library internals, and confirm the fallbacks to inherited behavior.
   4. [ ] **Release readiness** (P1, M; [#37]): document verified limitations and
          require relevant automated and real-Plasma checks before support
          claims; report unavailable tools and untested environments rather than
@@ -2303,14 +2321,25 @@ Decided:
 - **Classic naming:** KMail-like presentations are named Classic in the
   interface, never "KMail", and stay available and reversible. See
   [Classic naming](philosophy/design.md#classic-naming).
+- **Opus MC and Classic versions:** where Opus MC offers its own version of a
+  KMail view or function, the Opus MC version is the default and the original
+  stays as the Classic version ([#402]). Both implement one interface over the
+  same data, switching keeps the user's context, the original moves behind the
+  interface first, and the Opus MC version is the default in a release only
+  after it matches the Classic version's commands, performance, and
+  accessibility. The message list ([#401]) is the first. See
+  [Opus MC and Classic versions](philosophy/design.md#opus-mc-and-classic-versions).
 - **Accordion style:** Cards is the default and Flat follows the shared design
   system. Making Cards the suite default is a change to the shared design
   system, not to this project.
 - **Local-first storage:** Akonadi, with its per-profile database and cache, is
   the only local store for PIM data. Missing backends, such as Nextcloud Notes
-  and News, are built as Akonadi resources and proposed to KDE PIM first.
-- **Upstream first:** message-list presentation changes (thread rows and the
-  quick-search row) are proposed to messagelib before carrying a patch.
+  and News, are built as Opus MC's own Akonadi resources.
+- **Independent from KMail:** Opus MC is a separate application. It does not
+  track upstream KMail or wait on, or propose, changes to messagelib or KDE PIM.
+  It adapts the KDE libraries it links in the app, keeps a fallback to the
+  inherited behavior where it relies on library internals, and tests against
+  the real libraries.
 - **Local sources:** every feature has a default local source that needs no
   account and cannot be removed: Local Folders, Local Calendar, Local Tasks,
   Local Address Book, Local Notes, and Local Feeds. See
@@ -2327,14 +2356,12 @@ Open:
 - Which existing identifiers must remain stable, and which require migration?
 - Which protocols, providers, and optional integrations can be validated without
   reducing the inherited KMail experience?
-- Which changes belong in this fork versus upstream fixes or existing KDE PIM
-  services?
 - What real Plasma sessions, providers, and data migration scenarios are
   required before release claims are made?
 - For each carried Plasma Impresario feature, does inherited KMail already cover
-  it, and does any gap belong in a KDE PIM resource rather than this app? Record
-  the answer in the [carryover](parity/plasma-impresario.md) before opening an
-  implementation issue.
+  it, and does any gap need an Opus MC Akonadi resource rather than app code?
+  Record the answer in the [carryover](parity/plasma-impresario.md) before
+  opening an implementation issue.
 
 ### Related documentation
 
@@ -2485,3 +2512,5 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#373]: https://github.com/mikepadiernos/opus-mc/issues/373
 [#374]: https://github.com/mikepadiernos/opus-mc/issues/374
 [#376]: https://github.com/mikepadiernos/opus-mc/issues/376
+[#401]: https://github.com/mikepadiernos/opus-mc/issues/401
+[#402]: https://github.com/mikepadiernos/opus-mc/issues/402
