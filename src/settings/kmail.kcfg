@@ -182,6 +182,14 @@
       </choices>
       <default>Default</default>
     </entry>
+    <entry name="MessageListSelection" type="Enum">
+      <label>How selected rows of the message list are drawn: in the widget style's selection, or filled with the accent color</label>
+      <choices>
+        <choice name="Classic"/>
+        <choice name="Accent"/>
+      </choices>
+      <default>Accent</default>
+    </entry>
     <entry name="ShowSenderAvatars" type="Bool">
       <label>Show the sender's picture or initials at the left of each message row</label>
       <default>true</default>
