@@ -425,7 +425,13 @@ authoritative for fork issue status.
   `MonthModel` spans and settings kept in `[CalendarWorkspace]`
   (`FirstDayOfWeek`, `CustomLength`, `CustomUnit`); `monthmodeltest` covers
   each first day, the work week, and the custom spans, and `agendamodeltest`
-  This Week for each first day.
+  This Week for each first day. `KMail::YearView` shows a year as twelve
+  months, with days that have events bold and underlined; `yearviewtest`
+  covers the counts, including repeating and multi-day events, the marks, and
+  following calendar changes. `KMail::DayView` shows a day hour by hour with
+  each event as a button; `dayviewtest` covers placing overlapping, short, and
+  midnight-crossing events, choosing and activating them, and adding one at an
+  hour.
   **Join** (#357) finds meeting links with `KMail::MeetingLinks`, covered by
   `meetinglinkstest`.
   `KMail::SourceLabelModel` marks read-only calendars and task lists and
@@ -434,10 +440,8 @@ authoritative for fork issue status.
   as an exception or a date left out; `recurrenceedittest` covers it.
   `KMail::EventReminders` reads and sets an event's reminder (#334), covered
   by `eventreminderstest` and `eventeditdialogtest`.
-- **Remaining work:** Hour-by-hour day and week grids; the day and year views;
-  the first day of the week in date pickers and the Tasks date groups; the M00
-  accordion for sources; editing recurrence rules, invitations, and several
-  reminders per event.
+- **Remaining work:** An hour-by-hour week grid; the M00 accordion for sources;
+  editing recurrence rules, invitations, and several reminders per event.
 - **Verify:** In a Plasma session with a local calendar and a DAV account,
   choose **Calendar** and confirm both calendars are listed and checked,
   unchecking one hides its events and survives a restart, a daily event
@@ -454,9 +458,13 @@ authoritative for fork issue status.
   **First Day of the Week** to Sunday and confirm the month, week, and **Work
   Week** start on Sunday and the agenda's This Week ends on Saturday; choose
   **5 Days** and **3 Weeks** under **Custom View**, step with Page Down, and
-  restart to confirm the view and length are kept. Add an event whose place is a
-  Nextcloud Talk link and confirm **Join** opens the call; an event with an
-  ordinary web link shows no **Join**.
+  restart to confirm the view and length are kept. Choose **Year**, confirm days
+  with events are bold and underlined with a count in their tooltip, and that
+  clicking one or pressing Enter on it opens it in **Day**. In **Day**, confirm
+  overlapping events sit side by side, Tab and Enter reach and edit them,
+  double-clicking an empty hour starts a new event at that hour, and Page Down
+  moves a day. Add an event whose place is a Nextcloud Talk link and confirm
+  **Join** opens the call; an event with an ordinary web link shows no **Join**.
   Subscribe to a read-only calendar on the server and confirm it reads
   "(read-only)" and its tooltip names the account.
   For a daily event in the DAV calendar, edit one occurrence with **This

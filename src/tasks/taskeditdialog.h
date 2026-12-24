@@ -35,6 +35,9 @@ public:
     /** Returns a copy of the task with the entered values. */
     [[nodiscard]] KCalendarCore::Todo::Ptr editedTodo() const;
 
+    /** Starts the due date picker's weeks on @p day (#372); by default the locale's. */
+    void setFirstDayOfWeek(Qt::DayOfWeek day);
+
     /** The priorities offered: none (0), high (1), medium (5), and low (9), as iCalendar numbers them. */
     [[nodiscard]] static QList<int> priorities();
 

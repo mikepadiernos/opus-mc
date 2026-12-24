@@ -8,6 +8,7 @@
 
 #include <KLocalizedString>
 
+#include <QCalendarWidget>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDateEdit>
@@ -128,6 +129,13 @@ QStringList TaskEditDialog::tagsFromText(const QString &text)
         }
     }
     return tags;
+}
+
+void TaskEditDialog::setFirstDayOfWeek(Qt::DayOfWeek day)
+{
+    if (QCalendarWidget *calendar = mDue->calendarWidget()) {
+        calendar->setFirstDayOfWeek(day);
+    }
 }
 
 KCalendarCore::Todo::Ptr TaskEditDialog::editedTodo() const

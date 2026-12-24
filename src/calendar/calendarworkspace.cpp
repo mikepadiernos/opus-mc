@@ -6,13 +6,16 @@
 #include "calendarworkspace.h"
 #include "agendamodel.h"
 #include "calendarsources.h"
+#include "dayview.h"
 #include "eventeditdialog.h"
 #include "eventreminders.h"
+#include "firstdayofweek.h"
 #include "meetinglinks.h"
 #include "monthdelegate.h"
 #include "monthmodel.h"
 #include "recurrenceedit.h"
 #include "widgets/columnnavigator.h"
+#include "yearview.h"
 
 #include <Akonadi/CalendarUtils>
 #include <Akonadi/ETMCalendar>
@@ -217,7 +220,17 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     mCustomButton = new QToolButton(this);
     mCustomButton->setObjectName(u"viewCustom"_s);
     mCustomButton->setIcon(QIcon::fromTheme(u"view-calendar-upcoming-days"_s));
-    for (QToolButton *button : {mAgendaButton, mMonthButton, mWeekButton, mWorkWeekButton, mCustomButton}) {
+    mDayButton = new QToolButton(this);
+    mDayButton->setObjectName(u"viewDay"_s);
+    mDayButton->setIcon(QIcon::fromTheme(u"view-calendar-day"_s));
+    mDayButton->setText(i18nc("@action:button calendar view", "Day"));
+    mDayButton->setToolTip(i18nc("@info:tooltip", "The chosen day hour by hour"));
+    mYearButton = new QToolButton(this);
+    mYearButton->setObjectName(u"viewYear"_s);
+    mYearButton->setIcon(QIcon::fromTheme(u"view-calendar-year"_s));
+    mYearButton->setText(i18nc("@action:button calendar view", "Year"));
+    mYearButton->setToolTip(i18nc("@info:tooltip", "Twelve months, with the days that have events in bold"));
+    for (QToolButton *button : {mAgendaButton, mDayButton, mMonthButton, mWeekButton, mWorkWeekButton, mCustomButton, mYearButton}) {
         button->setCheckable(true);
         button->setAutoExclusive(true);
         button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -236,6 +249,109 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     });
     connect(mCustomButton, &QToolButton::clicked, this, [this]() {
         setView(View::Custom);
+    });
+    connect(mYearButton, &QToolButton::clicked, this, [this]() {
+        setView(View::Year);
+    });
+
+    // The year view: twelve months; choosing a day opens its week.
+    mYearPage = new QWidget(this);
+    mYearView = new YearView(mCalendar, mYearPage);
+    mYearLabel = new QLabel(mYearPage);
+    mYearLabel->setObjectName(u"yearLabel"_s);
+    QFont yearFont = mYearLabel->font();
+    yearFont.setBold(true);
+    mYearLabel->setFont(yearFont);
+    auto previousYear = new QToolButton(mYearPage);
+    previousYear->setObjectName(u"yearPrevious"_s);
+    previousYear->setIcon(QIcon::fromTheme(u"go-previous-symbolic"_s));
+    previousYear->setText(i18nc("@action:button", "Previous Year"));
+    previousYear->setToolTip(previousYear->text());
+    connect(previousYear, &QToolButton::clicked, this, [this]() {
+        showYear(mChosenDay.addYears(-1));
+    });
+    auto thisYear = new QPushButton(i18nc("@action:button go to the current year", "This Year"), mYearPage);
+    connect(thisYear, &QPushButton::clicked, this, [this]() {
+        mYearView->setToday(QDate::currentDate());
+        showYear(QDate::currentDate());
+    });
+    auto nextYear = new QToolButton(mYearPage);
+    nextYear->setObjectName(u"yearNext"_s);
+    nextYear->setIcon(QIcon::fromTheme(u"go-next-symbolic"_s));
+    nextYear->setText(i18nc("@action:button", "Next Year"));
+    nextYear->setToolTip(nextYear->text());
+    connect(nextYear, &QToolButton::clicked, this, [this]() {
+        showYear(mChosenDay.addYears(1));
+    });
+    auto yearNavigation = new QHBoxLayout;
+    yearNavigation->addWidget(previousYear);
+    yearNavigation->addWidget(thisYear);
+    yearNavigation->addWidget(nextYear);
+    yearNavigation->addWidget(mYearLabel, 1);
+    auto yearLayout = new QVBoxLayout(mYearPage);
+    yearLayout->setContentsMargins({});
+    yearLayout->addLayout(yearNavigation);
+    yearLayout->addWidget(mYearView, 1);
+    connect(mYearView, &YearView::dateChosen, this, [this](QDate date) {
+        mChosenDay = date;
+        setView(View::Day);
+    });
+    connect(mDayButton, &QToolButton::clicked, this, [this]() {
+        setView(View::Day);
+    });
+
+    // The day view: the chosen day hour by hour, sharing the day's list and details on the right.
+    mDayPage = new QWidget(this);
+    mDayView = new DayView(mDayPage);
+    mDayView->installEventFilter(this);
+    mDayPageLabel = new QLabel(mDayPage);
+    mDayPageLabel->setObjectName(u"dayPageLabel"_s);
+    QFont dayFont = mDayPageLabel->font();
+    dayFont.setBold(true);
+    mDayPageLabel->setFont(dayFont);
+    auto previousDay = new QToolButton(mDayPage);
+    previousDay->setObjectName(u"dayPrevious"_s);
+    previousDay->setIcon(QIcon::fromTheme(u"go-previous-symbolic"_s));
+    previousDay->setText(i18nc("@action:button", "Previous Day"));
+    previousDay->setToolTip(previousDay->text());
+    connect(previousDay, &QToolButton::clicked, this, [this]() {
+        stepPeriod(-1);
+    });
+    auto today = new QPushButton(i18nc("@action:button go to the current day", "Today"), mDayPage);
+    connect(today, &QPushButton::clicked, this, [this]() {
+        mMonth->setToday(QDate::currentDate());
+        showMonth(QDate::currentDate());
+    });
+    auto nextDay = new QToolButton(mDayPage);
+    nextDay->setObjectName(u"dayNext"_s);
+    nextDay->setIcon(QIcon::fromTheme(u"go-next-symbolic"_s));
+    nextDay->setText(i18nc("@action:button", "Next Day"));
+    nextDay->setToolTip(nextDay->text());
+    connect(nextDay, &QToolButton::clicked, this, [this]() {
+        stepPeriod(1);
+    });
+    auto dayNavigation = new QHBoxLayout;
+    dayNavigation->addWidget(previousDay);
+    dayNavigation->addWidget(today);
+    dayNavigation->addWidget(nextDay);
+    dayNavigation->addWidget(mDayPageLabel, 1);
+    auto dayLayout = new QVBoxLayout(mDayPage);
+    dayLayout->setContentsMargins({});
+    dayLayout->addLayout(dayNavigation);
+    dayLayout->addWidget(mDayView, 1);
+    // An event chosen here is the day list's row, so the details, Edit, and Delete follow it.
+    connect(mDayView, &DayView::occurrenceChosen, this, [this](int index) {
+        mDayList->setCurrentRow(index);
+    });
+    connect(mDayView, &DayView::occurrenceActivated, this, [this](int index) {
+        mDayList->setCurrentRow(index);
+        editEvent();
+    });
+    connect(mDayView, &DayView::newEventRequested, this, &CalendarWorkspace::newEventAt);
+    connect(mDayList, &QListWidget::currentRowChanged, this, [this](int row) {
+        if (mView == View::Day) {
+            mDayView->setCurrent(row);
+        }
     });
 
     mEmptyLabel->setObjectName(u"agendaEmpty"_s);
@@ -291,12 +407,16 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
 
     mViewStack->addWidget(mAgendaStack);
     mViewStack->addWidget(mMonthPage);
+    mViewStack->addWidget(mYearPage);
+    mViewStack->addWidget(mDayPage);
     auto viewRow = new QHBoxLayout;
     viewRow->addWidget(mAgendaButton);
+    viewRow->addWidget(mDayButton);
     viewRow->addWidget(mMonthButton);
     viewRow->addWidget(mWeekButton);
     viewRow->addWidget(mWorkWeekButton);
     viewRow->addWidget(mCustomButton);
+    viewRow->addWidget(mYearButton);
     viewRow->addStretch(1);
     auto optionsButton = new QToolButton(this);
     optionsButton->setObjectName(u"viewOptions"_s);
@@ -361,7 +481,11 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
         {mCalendarView, {}},
         {agendaColumn,
          [this]() {
-             if (mView != View::Agenda) {
+             if (mView == View::Day) {
+                 mDayView->setFocus(Qt::OtherFocusReason);
+             } else if (mView == View::Year) {
+                 mYearView->setFocus(Qt::OtherFocusReason);
+             } else if (mView != View::Agenda) {
                  mMonthView->setFocus(Qt::OtherFocusReason);
              } else {
                  mAgendaStack->currentWidget()->setFocus(Qt::OtherFocusReason);
@@ -391,6 +515,8 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
                 : view == "week"_L1     ? View::Week
                 : view == "workweek"_L1 ? View::WorkWeek
                 : view == "custom"_L1   ? View::Custom
+                : view == "year"_L1     ? View::Year
+                : view == "day"_L1      ? View::Day
                                         : View::Agenda);
 }
 
@@ -398,6 +524,18 @@ CalendarWorkspace::~CalendarWorkspace() = default;
 
 bool CalendarWorkspace::eventFilter(QObject *watched, QEvent *event)
 {
+    if (watched == mDayView && event->type() == QEvent::KeyPress) {
+        switch (static_cast<QKeyEvent *>(event)->key()) {
+        case Qt::Key_PageUp:
+            stepPeriod(-1);
+            return true;
+        case Qt::Key_PageDown:
+            stepPeriod(1);
+            return true;
+        default:
+            break;
+        }
+    }
     if (watched == mMonthView && event->type() == QEvent::KeyPress) {
         switch (static_cast<QKeyEvent *>(event)->key()) {
         case Qt::Key_Return:
@@ -420,14 +558,16 @@ bool CalendarWorkspace::eventFilter(QObject *watched, QEvent *event)
 void CalendarWorkspace::setView(View view)
 {
     mView = view;
-    // The month and week views share the grid and the day's list.
-    const bool grid = view != View::Agenda;
+    // The month and week views share the grid and the day's list; the year has a page of its own.
+    const bool grid = view != View::Agenda && view != View::Year;
     mAgendaButton->setChecked(view == View::Agenda);
     mMonthButton->setChecked(view == View::Month);
     mWeekButton->setChecked(view == View::Week);
     mWorkWeekButton->setChecked(view == View::WorkWeek);
     mCustomButton->setChecked(view == View::Custom);
-    mViewStack->setCurrentWidget(grid ? mMonthPage : static_cast<QWidget *>(mAgendaStack));
+    mYearButton->setChecked(view == View::Year);
+    mDayButton->setChecked(view == View::Day);
+    mViewStack->setCurrentWidget(view == View::Year ? mYearPage : view == View::Day ? mDayPage : grid ? mMonthPage : static_cast<QWidget *>(mAgendaStack));
     mDayLabel->setVisible(grid);
     mDayList->setVisible(grid);
     const bool week = view == View::Week || view == View::WorkWeek;
@@ -445,7 +585,8 @@ void CalendarWorkspace::setView(View view)
     mNextButton->setToolTip(mNextButton->text());
     if (grid) {
         MonthModel::Span span = MonthModel::Span::Month;
-        if (view == View::Week) {
+        // The day view reads its day from the week around it.
+        if (view == View::Week || view == View::Day) {
             span = MonthModel::Span::Week;
         } else if (view == View::WorkWeek) {
             span = MonthModel::Span::WorkWeek;
@@ -455,6 +596,8 @@ void CalendarWorkspace::setView(View view)
         mMonth->setSpan(span);
         showMonth(mChosenDay);
         showDayOccurrence(mDayList->currentRow());
+    } else if (view == View::Year) {
+        showYear(mChosenDay);
     } else {
         showOccurrence(mAgendaView->currentIndex());
     }
@@ -475,6 +618,12 @@ void CalendarWorkspace::setView(View view)
     case View::Custom:
         name = "custom";
         break;
+    case View::Year:
+        name = "year";
+        break;
+    case View::Day:
+        name = "day";
+        break;
     }
     group.writeEntry(viewKey, QString::fromLatin1(name));
 }
@@ -494,8 +643,22 @@ void CalendarWorkspace::showMonth(QDate day)
     mMonthLabel->setText(i18nc("@title month and year", "%1 %2", QLocale().standaloneMonthName(day.month()), QString::number(day.year())));
 }
 
+void CalendarWorkspace::showYear(QDate day)
+{
+    if (!day.isValid()) {
+        day = QDate::currentDate();
+    }
+    mChosenDay = day;
+    mYearView->selectDate(day);
+    mYearLabel->setText(QString::number(day.year()));
+}
+
 void CalendarWorkspace::stepPeriod(int direction)
 {
+    if (mView == View::Day) {
+        showMonth(mChosenDay.addDays(direction));
+        return;
+    }
     switch (mMonth->span()) {
     case MonthModel::Span::Month:
         showMonth(mChosenDay.addMonths(direction));
@@ -515,7 +678,7 @@ void CalendarWorkspace::stepPeriod(int direction)
 
 Qt::DayOfWeek CalendarWorkspace::firstDayOfWeek(int setting)
 {
-    return setting >= Qt::Monday && setting <= Qt::Sunday ? static_cast<Qt::DayOfWeek>(setting) : QLocale().firstDayOfWeek();
+    return FirstDayOfWeek::fromSetting(setting);
 }
 
 void CalendarWorkspace::setFirstDayOfWeekSetting(int setting)
@@ -523,6 +686,9 @@ void CalendarWorkspace::setFirstDayOfWeekSetting(int setting)
     mFirstDaySetting = setting >= Qt::Monday && setting <= Qt::Sunday ? setting : 0;
     const Qt::DayOfWeek day = firstDayOfWeek(mFirstDaySetting);
     mMonth->setFirstDayOfWeek(day);
+    if (mYearView) {
+        mYearView->setFirstDayOfWeek(day);
+    }
     mAgenda->setFirstDayOfWeek(day);
     KConfigGroup group = KSharedConfig::openConfig()->group(configGroupName);
     group.writeEntry(firstDayKey, mFirstDaySetting);
@@ -621,6 +787,11 @@ void CalendarWorkspace::showDay(QDate day)
             item->setFlags(Qt::NoItemFlags);
         }
         mDayList->setCurrentRow(kept);
+    }
+    if (mView == View::Day) {
+        mDayPageLabel->setText(QLocale().toString(day, QLocale::LongFormat));
+        mDayView->setOccurrences(day, mMonth->occurrencesOn(day));
+        mDayView->setCurrent(kept);
     }
     if (mView != View::Agenda) {
         showDayOccurrence(kept);
@@ -797,10 +968,20 @@ void CalendarWorkspace::newEvent()
 
 void CalendarWorkspace::newEventOn(QDate day)
 {
+    newEventAt(EventEditDialog::newEvent(day, QDateTime::currentDateTime())->dtStart());
+}
+
+void CalendarWorkspace::newEventAt(const QDateTime &start)
+{
+    // The usual length for a new event, starting at the hour asked for.
+    const KCalendarCore::Event::Ptr event = EventEditDialog::newEvent(start.date(), QDateTime::currentDateTime());
+    const qint64 length = event->dtStart().secsTo(event->dtEnd());
+    event->setDtStart(start);
+    event->setDtEnd(start.addSecs(length > 0 ? length : 3600));
     // In the chosen calendar when it takes events.
     const auto preferred = mCalendarView->currentIndex().data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
-    QPointer<EventEditDialog> dialog =
-        new EventEditDialog(EventEditDialog::newEvent(day, QDateTime::currentDateTime()), true, writableCalendars(), preferred.id(), this);
+    QPointer<EventEditDialog> dialog = new EventEditDialog(event, true, writableCalendars(), preferred.id(), this);
+    dialog->setFirstDayOfWeek(firstDayOfWeek(mFirstDaySetting));
     if (dialog->exec() == QDialog::Accepted && dialog) {
         const Akonadi::Collection calendar = dialog->chosenCalendar();
         if (calendar.isValid()) {
@@ -832,6 +1013,7 @@ void CalendarWorkspace::editEvent()
             // Saved beside the series as an exception for that date.
             const KCalendarCore::Event::Ptr exception = RecurrenceEdit::occurrenceException(event, occurrence);
             QPointer<EventEditDialog> dialog = new EventEditDialog(exception, false, {}, -1, this);
+            dialog->setFirstDayOfWeek(firstDayOfWeek(mFirstDaySetting));
             if (dialog->exec() == QDialog::Accepted && dialog) {
                 mChanger->createIncidence(dialog->editedEvent(), mCalendar->collection(item.parentCollection().id()), this);
             }
@@ -840,6 +1022,7 @@ void CalendarWorkspace::editEvent()
         }
     }
     QPointer<EventEditDialog> dialog = new EventEditDialog(event, false, {}, -1, this);
+    dialog->setFirstDayOfWeek(firstDayOfWeek(mFirstDaySetting));
     if (dialog->exec() == QDialog::Accepted && dialog) {
         item.setPayload<KCalendarCore::Incidence::Ptr>(dialog->editedEvent());
         mChanger->modifyIncidence(item, event, this);

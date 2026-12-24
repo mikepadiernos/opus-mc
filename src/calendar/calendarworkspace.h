@@ -34,6 +34,8 @@ namespace KMail
 class AgendaModel;
 class CalendarSources;
 class MonthModel;
+class DayView;
+class YearView;
 
 /**
  * The Calendar area of the main window (roadmap M02, #299, #309, #318), from
@@ -59,6 +61,8 @@ public:
 
     enum class View {
         Agenda,
+        /** One day hour by hour (#372). */
+        Day,
         Month,
         /** A week of days in a row (#337). */
         Week,
@@ -66,6 +70,8 @@ public:
         WorkWeek,
         /** A chosen number of days or weeks (#372). */
         Custom,
+        /** Twelve months that mark the days with events (#372). */
+        Year,
     };
 
     /**
@@ -139,6 +145,18 @@ private:
     QToolButton *const mMonthButton;
     QToolButton *mWeekButton = nullptr;
     QToolButton *mWorkWeekButton = nullptr;
+    QToolButton *mYearButton = nullptr;
+    QToolButton *mDayButton = nullptr;
+    QWidget *mDayPage = nullptr;
+    DayView *mDayView = nullptr;
+    QLabel *mDayPageLabel = nullptr;
+    /** Opens the dialog for a new event starting at @p start. */
+    void newEventAt(const QDateTime &start);
+    QWidget *mYearPage = nullptr;
+    YearView *mYearView = nullptr;
+    QLabel *mYearLabel = nullptr;
+    /** Shows the year of @p day in the year view, and moves its keyboard there. */
+    void showYear(QDate day);
     QToolButton *mCustomButton = nullptr;
     /** Whether the custom view counts weeks rather than days. */
     bool mCustomWeeks = false;
