@@ -575,8 +575,9 @@ authoritative for fork issue status.
   sign-in offers **Remove and Revoke Access**, which revokes the app password
   with `DELETE /ocs/v2.php/core/apppassword`; either way the window deletes the
   keychain entries it wrote, unless another account still reads them.
-- **Remaining work:** KDE Online Accounts entries, and a Deck and a Notes
-  resource. Tracked in
+- **Remaining work:** KDE Online Accounts entries, a Deck resource, and the
+  Notes resource over the Notes API client in `agents/nextcloudnotes/`, which
+  `nextcloudnotesclienttest` covers. Tracked in
   [#455](https://github.com/mikepadiernos/opus-mc/issues/455).
 - **Verify:** In a Plasma session, sign in to a real server in the browser,
   confirm the app password appears under Personal settings › Security as
