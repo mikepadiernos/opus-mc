@@ -265,6 +265,7 @@ Akonadi::Collection NextcloudNewsResource::feedCollection(const Feed &feed) cons
     FeedStatus status;
     status.errorCount = feed.updateErrorCount;
     status.lastError = feed.lastUpdateError;
+    status.site = feed.link;
     // The server's per-feed order, which the reader follows; it is changed on the server.
     OpusMC::Feeds::FeedSettings settings;
     settings.order = feed.ordering == 1 ? OpusMC::Feeds::FeedOrder::OldestFirst
