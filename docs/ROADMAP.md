@@ -387,9 +387,9 @@ are planning estimates, not commitments:
   - [x] Run the full ctest suite and the installer tests in CI [#142]
   - [x] Turn optional areas on by default once they are available [#180]
   - [x] Report crashes and telemetry as Opus MC, not KMail [#243]
-  - [ ] Give every feature a default Local source [#373]: Local Calendar, for
-        events and tasks, Local Address Book, and Local Notes are built;
-        listing them first in each feature's navigation remains
+  - [x] Give every feature a default Local source [#373]: Local Calendar, for
+        events and tasks, Local Address Book, and Local Notes, each listed
+        first in its feature's navigation [#456]
 - **Dependencies:** Reuse the supported Plasma/Arch-family baseline and the
   existing explicit cross-platform opt-in; domain feature flags do not expand
   platform support. Optional KAccounts/providers must not block manual setup.
@@ -2558,6 +2558,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#371]: https://github.com/mikepadiernos/opus-mc/issues/371
 [#372]: https://github.com/mikepadiernos/opus-mc/issues/372
 [#373]: https://github.com/mikepadiernos/opus-mc/issues/373
+[#456]: https://github.com/mikepadiernos/opus-mc/issues/456
 [#374]: https://github.com/mikepadiernos/opus-mc/issues/374
 [#376]: https://github.com/mikepadiernos/opus-mc/issues/376
 [#401]: https://github.com/mikepadiernos/opus-mc/issues/401
