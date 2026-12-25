@@ -754,8 +754,10 @@ one a sync program keeps up to date.
   Nextcloud account, cannot take attachments.
 - **Links:** write `[[Plan]]`, `[[Plan|label]]`, or `[[Plan#Heading]]` to link
   to the note whose file name or title is Plan, in any folder. In the preview,
-  clicking the link opens it; a link to a note that does not exist yet offers
-  to create it. `![[image.png]]` shows the image. **Linked from** below the
+  clicking the link opens it, at the heading when it names one; a link to a
+  note that does not exist yet offers to create it. `![[image.png]]` shows the
+  image, and `![[Plan]]` or `![[Plan#Heading]]` shows that note, or that part
+  of it, in place, under a link to it. **Linked from** below the
   note lists the notes that link to it; choose one to open it.
 
 A note changed by another program while you typed is not overwritten: your

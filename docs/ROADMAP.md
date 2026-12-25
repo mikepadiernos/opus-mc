@@ -1480,10 +1480,11 @@ are planning estimates, not commitments:
          workspace ([#307]) creates, edits (Markdown source, saved by itself),
          searches, and deletes notes in the folder, with source, preview, and
          split modes ([#314]).
-     - [ ] CommonMark with Obsidian-style `[[wiki links]]`, `[[note#heading]]`,
+     - [x] CommonMark with Obsidian-style `[[wiki links]]`, `[[note#heading]]`,
            and `![[embeds]]`. Links open their note and embedded images show
-           in the preview ([#329]); jumping to the heading and embedding a
-           note's text remain.
+           in the preview ([#329]); links open at their heading, and an
+           embedded note, or a heading's section of it, shows in place
+           ([#30]).
      - [x] Images and attachments as vault files, following the remote-content
            setting ([#29]): **Attach File…** or a drop copies files next to the
            note and links them; the preview shows images from the vault only
