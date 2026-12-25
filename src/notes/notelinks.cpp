@@ -113,9 +113,9 @@ QList<Link> extract(const QString &markdown)
     return links;
 }
 
-QString toMarkdown(const QString &markdown)
+QString toMarkdown(const QString &markdown, const EmbedText &embedText)
 {
-    return outsideCode(markdown, [](const QString &text) {
+    return outsideCode(markdown, [&embedText](const QString &text) {
         QString result;
         qsizetype from = 0;
         for (auto it = linkPattern().globalMatch(text); it.hasNext();) {
@@ -134,11 +134,80 @@ QString toMarkdown(const QString &markdown)
             }
             // Parentheses would end the Markdown link early.
             const QString destination = QString::fromUtf8(url(link).toEncoded()).replace(u'(', u"%28"_s).replace(u')', u"%29"_s);
-            result += u'[' + linkText(shown) + u"]("_s + destination + u')';
+            const QString markdownLink = u'[' + linkText(shown) + u"]("_s + destination + u')';
+            const std::optional<QString> embedded = link.embed && embedText ? embedText(link) : std::nullopt;
+            if (!embedded) {
+                result += markdownLink;
+                continue;
+            }
+            // The note in place, as a quote under its link, on lines of its own.
+            QString quoted = u"\n\n> "_s + markdownLink + u"\n>\n"_s;
+            const QStringList lines = toMarkdown(*embedded).split(u'\n');
+            for (const QString &line : lines) {
+                quoted += line.isEmpty() ? u">\n"_s : u"> "_s + line + u'\n';
+            }
+            result += quoted + u'\n';
         }
         result += text.mid(from);
         return result;
     });
+}
+
+namespace
+{
+/** The heading level and text of @p line, or level 0 when it is no heading. */
+std::pair<int, QString> headingOf(const QString &line)
+{
+    static const QRegularExpression pattern(u"^ {0,3}(#{1,6})[ \\t]+(.*?)[ \\t#]*$"_s);
+    const QRegularExpressionMatch match = pattern.match(line);
+    return match.hasMatch() ? std::pair<int, QString>{int(match.capturedLength(1)), match.captured(2).trimmed()} : std::pair<int, QString>{0, QString()};
+}
+}
+
+int headingLine(const QString &markdown, const QString &heading)
+{
+    const QStringList lines = markdown.split(u'\n');
+    bool inCode = false;
+    for (int i = 0; i < lines.size(); ++i) {
+        if (lines.at(i).trimmed().startsWith(u"```"_s)) {
+            inCode = !inCode;
+            continue;
+        }
+        if (inCode) {
+            continue;
+        }
+        const auto [level, text] = headingOf(lines.at(i));
+        if (level > 0 && text.compare(heading.trimmed(), Qt::CaseInsensitive) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+std::optional<QString> section(const QString &markdown, const QString &heading)
+{
+    if (heading.trimmed().isEmpty()) {
+        return markdown;
+    }
+    const int start = headingLine(markdown, heading);
+    if (start < 0) {
+        return std::nullopt;
+    }
+    const QStringList lines = markdown.split(u'\n');
+    const int level = headingOf(lines.at(start)).first;
+    int end = static_cast<int>(lines.size());
+    bool inCode = false;
+    for (int i = start + 1; i < lines.size(); ++i) {
+        if (lines.at(i).trimmed().startsWith(u"```"_s)) {
+            inCode = !inCode;
+        }
+        const int next = inCode ? 0 : headingOf(lines.at(i)).first;
+        if (next > 0 && next <= level) {
+            end = i;
+            break;
+        }
+    }
+    return lines.mid(start, end - start).join(u'\n').trimmed();
 }
 
 QUrl url(const Link &link)
