@@ -17,6 +17,10 @@ class QComboBox;
 class QLineEdit;
 class QModelIndex;
 class QPushButton;
+class QSortFilterProxyModel;
+class QStackedWidget;
+class QTableView;
+class QToolButton;
 class QTextBrowser;
 class QTreeView;
 
@@ -29,6 +33,7 @@ namespace KMail
 {
 class CalendarSources;
 class TaskModel;
+class TaskTableModel;
 
 /**
  * The Tasks area of the main window (roadmap M06 item 2, #303).
@@ -64,6 +69,13 @@ private:
     void updateEntry();
     /** Lists the tasks' tags to filter by, keeping the chosen one while a task has it (#459). */
     void updateTagFilter();
+    /** Shows the list, or with @p table the table (#128), and keeps the choice. */
+    void showTable(bool table);
+    /** Offers to show or hide each of the table's columns. */
+    void showTableHeaderMenu(const QPoint &position);
+    void saveTableLayout();
+    /** Saves the table's rows, as sorted, with its shown columns in their order, as CSV. */
+    void exportCsv();
     void showError(const QString &message);
 
     const Akonadi::ETMCalendar::Ptr mCalendar;
@@ -74,6 +86,12 @@ private:
     QLineEdit *const mEntry;
     QComboBox *mTagFilter = nullptr;
     QTreeView *const mTaskView;
+    TaskTableModel *mTable = nullptr;
+    QSortFilterProxyModel *mTableSort = nullptr;
+    QTableView *mTableView = nullptr;
+    QStackedWidget *mTaskViews = nullptr;
+    QToolButton *mListButton = nullptr;
+    QToolButton *mTableButton = nullptr;
     QTextBrowser *const mDetails;
     QPushButton *const mEditButton;
     QPushButton *const mDeleteButton;
