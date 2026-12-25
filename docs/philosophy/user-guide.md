@@ -695,7 +695,9 @@ can be added, edited, and completed offline.
   `home, errands`; they are saved in the task, so Nextcloud Tasks and other
   apps show them too. With a due date, **Reminder** reminds you at 09:00 on
   the day or days before; KDE's reminders show it even while the app is
-  closed or offline.
+  closed or offline. Once a task has tags, the box beside the entry line lists
+  them: choose one to list only the tasks with that tag, or **All Tags** for
+  every task.
 
 Turn Tasks off in **Settings → Misc → Features** to hide it. See the
 [Tasks workspace](../../src/tasks/tasksworkspace.cpp).

@@ -500,9 +500,11 @@ authoritative for fork issue status.
   requests, changes, and the edit dialog, including tags and reminders (#343),
   which `KMail::EventReminders` sets from the due date. The entry line reads
   a trailing due date and priority (#351) with `KMail::TaskQuickEntry`,
-  covered by `taskquickentrytest`.
-- **Remaining work:** The M00 accordion for lists, filtering by tag, and
-  message-to-task. Tracked in
+  covered by `taskquickentrytest`. The tag box beside the entry line lists
+  only the tasks with the chosen tag (#459); `taskmodeltest` covers the tags
+  offered and the filter.
+- **Remaining work:** The M00 accordion for lists, and message-to-task.
+  Tracked in
   [#459](https://github.com/mikepadiernos/opus-mc/issues/459),
   [#33](https://github.com/mikepadiernos/opus-mc/issues/33).
 - **Verify:** In a Plasma session with a local calendar and a DAV account with
@@ -513,6 +515,9 @@ authoritative for fork issue status.
   reminder **On the day at 09:00**; confirm Nextcloud Tasks shows the tags and
   KDE's reminder appears at 09:00. Type "Call Ada friday !2" and confirm the
   task is "Call Ada", due on the coming Friday, with medium priority.
+  Choose `errands` in the tag box and confirm only tasks tagged `errands` or
+  `Errands` are listed, the groups other than Completed are open, and removing
+  the tag from the last such task lists every task again.
 
 ### Verify the Markdown notes resource
 
