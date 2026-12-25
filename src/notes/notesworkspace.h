@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "notelinks.h"
+
 #include <Akonadi/AgentInstance>
 #include <Akonadi/Collection>
 #include <Akonadi/Item>
@@ -94,11 +96,17 @@ private:
     void createNote(const QByteArray &text);
     /** Opens the note @p id, in its folder when the list does not show it; returns whether it did. */
     bool openNote(Akonadi::Item::Id id);
-    /** Opens the note a [[link]] names, or offers to create it. */
-    void openLink(const QString &target);
+    /** Opens the note a [[link]] names, at @p heading when it has one (#30), or offers to create it. */
+    void openLink(const QString &target, const QString &heading = {});
+    /** Moves the editor and the preview to @p heading in the open note. */
+    void jumpToHeading(const QString &heading);
+    /** The note a link names, or an invalid item. */
+    [[nodiscard]] Akonadi::Item noteFor(const NoteLinks::Link &link) const;
     /** Opens today's journal note, creating it in the Journal folder or the notes folder. */
     void openToday();
     void updateBacklinks();
+    /** Lists the notes the open note's text links to, as it is typed. */
+    void updateOutgoingLinks();
     void deleteNote();
     void showNote(const QModelIndex &index);
     void noteChanged(const Akonadi::Item &item);
@@ -135,6 +143,9 @@ private:
     QTreeWidget *mTagView = nullptr;
     QLabel *mBacklinksLabel = nullptr;
     QListWidget *mBacklinks = nullptr;
+    /** The notes the open note links to, including ones not created yet (#30). */
+    QLabel *mOutgoingLabel = nullptr;
+    QListWidget *mOutgoing = nullptr;
     QTimer mTagTimer;
     QTreeView *const mFolderView;
     QLineEdit *const mSearch;
