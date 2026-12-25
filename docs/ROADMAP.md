@@ -1469,8 +1469,8 @@ are planning estimates, not commitments:
      - [x] Detect changes made by opus-fm or other editors and never overwrite a
            note silently ([#305]): edits on disk are followed, and a note
            changed both here and on disk keeps both, as a conflict copy.
-     - [ ] Name the default folder **Local Notes** and list it first ([#373]).
-           Named, and kept from being removed; listing it first remains.
+     - [x] Name the default folder **Local Notes** and list it first ([#373],
+           [#456]).
   3. [ ] **Note capture and Markdown editing** (P1, M; [#29]): create, edit, and
          delete notes with source, preview, and split modes. The Notes
          workspace ([#307]) creates, edits (Markdown source, saved by itself),
@@ -1480,8 +1480,10 @@ are planning estimates, not commitments:
            and `![[embeds]]`. Links open their note and embedded images show
            in the preview ([#329]); jumping to the heading and embedding a
            note's text remain.
-     - [ ] Images and attachments as vault files, following the remote-content
-           setting.
+     - [x] Images and attachments as vault files, following the remote-content
+           setting ([#29]): **Attach File…** or a drop copies files next to the
+           note and links them; the preview shows images from the vault only
+           and opens other attachments in their usual app.
   4. [ ] **Save as Note from a message** (P2, S): carried from Plasma
          Impresario; off by default and explained when no vault is chosen. The
          note links back to the message.

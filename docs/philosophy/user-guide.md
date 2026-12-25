@@ -746,6 +746,12 @@ one a sync program keeps up to date.
   shows images that are files in the notes folder and loads nothing from the
   internet; a link opens in your browser only when you click it. **Delete…**
   moves the note's file to the trash after asking.
+- **Attachments:** **Attach File…** above the editor, or dropping files on it,
+  copies them next to the note in the notes folder, under a new name when one
+  is taken, and links them where the cursor is: images show in the preview,
+  and clicking another file opens it in its usual app. They stay ordinary
+  files that other Markdown editors see. Notes from another source, such as a
+  Nextcloud account, cannot take attachments.
 - **Links:** write `[[Plan]]`, `[[Plan|label]]`, or `[[Plan#Heading]]` to link
   to the note whose file name or title is Plan, in any folder. In the preview,
   clicking the link opens it; a link to a note that does not exist yet offers
