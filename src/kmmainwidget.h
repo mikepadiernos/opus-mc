@@ -318,6 +318,8 @@ private:
     KMAIL_NO_EXPORT void placeMessageListToolBars();
     /** Applies the message list's row spacing (#223) to every tab's list. */
     KMAIL_NO_EXPORT void applyMessageListSpacing();
+    /** Shades every other row of every tab's list, or none, as set in Settings. */
+    KMAIL_NO_EXPORT void applyMessageListStripes();
     /** Shows or hides the sender pictures beside every tab's message list, in the chosen shape (#425). */
     KMAIL_NO_EXPORT void applySenderAvatars();
     /** Marks every tab's message list, so its selected rows follow the Selected rows setting (#434). */

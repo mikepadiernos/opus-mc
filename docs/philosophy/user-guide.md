@@ -553,6 +553,10 @@ color of a color scheme chosen for the app; see **Appearance > Colors**.
 **Classic** draws the selection as the widget style does. See the
 [selection style](../../src/widgets/accentselectionstyle.cpp).
 
+**Appearance > Message List > Striped rows** shades every other message, as
+KMail does, and is on by default. Turn it off to give every row the same
+background; **OK** or **Apply** updates every open list, and new tabs follow.
+
 Each message shows its sender's picture at the very left of the list: the photo
 stored in the sender's contact in your address book, or else the sender's
 initials on a color of their own. A person gets the first letters of the first

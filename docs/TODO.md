@@ -94,7 +94,10 @@ authoritative for fork issue status.
   the star, the thread toggle, and a column's text in each setting and confirm
   each acts on what is under the pointer; drag a message to a folder; hover for
   the tooltip. Open a second tab and confirm it has the same spacing. Grouped
-  by date, confirm the group headers look right.
+  by date, confirm the group headers look right. Turn off **Appearance >
+  Message List > Striped rows**, apply, and confirm every row of every open
+  tab has the same background, a new tab too, and that it stays off after a
+  restart.
 
 ### Verify the accent selection in the message list
 

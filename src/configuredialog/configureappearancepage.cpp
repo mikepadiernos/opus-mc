@@ -832,6 +832,13 @@ AppearancePageHeadersTab::AppearancePageHeadersTab(QWidget *parent)
     formLayout->addRow(i18nc("@label:listbox", "Selected rows:"), mSelectedRows);
     connect(mSelectedRows, &QComboBox::activated, this, &ConfigModuleTab::slotEmitChanged);
 
+    // Alternate row shading, as the inherited list always had.
+    mStripedRows = new QCheckBox(i18nc("@option:check", "Striped rows"), this);
+    mStripedRows->setObjectName(u"messageListStripedRows"_s);
+    mStripedRows->setToolTip(i18nc("@info:tooltip", "Shade every other message in the list; turn it off for one background behind every row"));
+    formLayout->addRow(QString(), mStripedRows);
+    connect(mStripedRows, &QCheckBox::checkStateChanged, this, &ConfigModuleTab::slotEmitChanged);
+
     // The sender's picture or initials at the left of each row (#425); the order follows SenderAvatar::Shape.
     mShowSenderAvatars = new QCheckBox(i18nc("@option:check", "Show sender pictures"), this);
     mShowSenderAvatars->setObjectName(u"messageListSenderAvatars"_s);
@@ -1017,6 +1024,7 @@ void AppearancePageHeadersTab::doResetToDefaultsOther()
 {
     mSearchFilters->restoreDefaults();
     mSelectedRows->setCurrentIndex(KMailSettings::self()->messageListSelectionItem()->getDefault().toInt());
+    mStripedRows->setChecked(KMailSettings::self()->messageListStripesItem()->getDefault().toBool());
     mShowSenderAvatars->setChecked(KMailSettings::self()->showSenderAvatarsItem()->getDefault().toBool());
     mSenderAvatarShape->setCurrentIndex(KMailSettings::self()->senderAvatarShapeItem()->getDefault().toInt());
     mSenderAvatarShape->setEnabled(mShowSenderAvatars->isChecked());
@@ -1036,6 +1044,7 @@ void AppearancePageHeadersTab::doLoadOther()
     loadWidget(mDisplayMessageToolTips, MessageList::MessageListSettings::self()->messageToolTipEnabledItem());
     mRowSpacing->setCurrentIndex(KMailSettings::self()->messageListSpacing());
     mSelectedRows->setCurrentIndex(KMailSettings::self()->messageListSelection());
+    mStripedRows->setChecked(KMailSettings::self()->messageListStripes());
     loadSenderAvatars();
 
     // "Aggregation":
@@ -1054,6 +1063,7 @@ void AppearancePageHeadersTab::doLoadFromGlobalSettings()
     loadWidget(mDisplayMessageToolTips, MessageList::MessageListSettings::self()->messageToolTipEnabledItem());
     mRowSpacing->setCurrentIndex(KMailSettings::self()->messageListSpacing());
     mSelectedRows->setCurrentIndex(KMailSettings::self()->messageListSelection());
+    mStripedRows->setChecked(KMailSettings::self()->messageListStripes());
     loadSenderAvatars();
     // "Aggregation":
     slotSelectDefaultAggregation();
@@ -1088,6 +1098,7 @@ void AppearancePageHeadersTab::save()
     saveCheckBox(mDisplayMessageToolTips, MessageList::MessageListSettings::self()->messageToolTipEnabledItem());
     KMailSettings::self()->setMessageListSpacing(mRowSpacing->currentIndex());
     KMailSettings::self()->setMessageListSelection(mSelectedRows->currentIndex());
+    KMailSettings::self()->setMessageListStripes(mStripedRows->isChecked());
     KMailSettings::self()->setShowSenderAvatars(mShowSenderAvatars->isChecked());
     KMailSettings::self()->setSenderAvatarShape(mSenderAvatarShape->currentIndex());
     mSearchFilters->apply();
