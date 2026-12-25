@@ -467,17 +467,17 @@ beside the main window and follows changes as they happen.
 **Add Account > Nextcloud Account…** signs in to your Nextcloud once for every
 service. Enter the server address and choose **Sign In in Browser…**; grant
 access on the page that opens. The window then lists what the server offers,
-all selected: **Calendar and Tasks**, **Contacts**, and **News**. Untick any
-you do not want, then choose **Add Account**. Calendars, task lists, and
-address books become one account that keeps every event offline, and News
-becomes its own account; a News account you already have for the same user and
-server is kept and takes the new sign-in. The password Nextcloud creates for
-Opus MC is kept in the system keychain. **Notes** and **Deck** are listed but
-cannot be chosen yet. Nothing is downloaded until you add the account (see
-[Nextcloud](../integrations/nextcloud.md)). Removing the last account that uses
-a sign-in offers **Remove and Revoke Access**, which also stops its password
-working on the server; **Remove Only** leaves that to you in Nextcloud under
-Personal settings › Security.
+all selected: **Calendar and Tasks**, **Contacts**, **News**, and **Notes**.
+Untick any you do not want, then choose **Add Account**. Calendars, task
+lists, and address books become one account that keeps every event offline,
+and News and Notes each become their own account; a News or Notes account you
+already have for the same user and server is kept and takes the new sign-in.
+The password Nextcloud creates for Opus MC is kept in the system keychain.
+**Deck** is listed but cannot be chosen yet. Nothing is downloaded until you add
+the account (see [Nextcloud](../integrations/nextcloud.md)). Removing the last
+account that uses a sign-in offers **Remove and Revoke Access**, which also
+stops its password working on the server; **Remove Only** leaves that to you in
+Nextcloud under Personal settings › Security.
 **Activities** opens Mail Operations: syncing, sending, and filtering jobs,
 newest first, with their account, progress, and outcome. A failed job keeps its
 error until you choose **Dismiss**, also after a restart; **Retry** syncs the
@@ -745,6 +745,14 @@ one a sync program keeps up to date.
 A note changed by another program while you typed is not overwritten: your
 text is kept as a conflict copy beside it, and the editor shows the other
 version. See the [Notes workspace](../../src/notes/notesworkspace.cpp).
+
+With a Nextcloud account that includes **Notes**, its notes are listed below
+Local Notes, with its categories as folders. They are all downloaded, so they
+stay readable and editable offline; changes are sent when the connection
+returns. A note changed on Nextcloud while you edited it here is not
+overwritten: your version becomes a separate note beside it. A new folder
+stays empty on Nextcloud until it holds a note, and notes you delete go to
+Nextcloud's trash bin.
 
 ## News
 
