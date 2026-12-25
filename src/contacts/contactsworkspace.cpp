@@ -6,6 +6,7 @@
 #include "contactsworkspace.h"
 #include "accounts/localfirstproxymodel.h"
 #include "accounts/localsources.h"
+#include "contactdestinations.h"
 #include "contacthandoffs.h"
 #include "vcardtransfer.h"
 #include "widgets/columnnavigator.h"
@@ -22,9 +23,11 @@
 #include <Akonadi/EntityTreeModel>
 #include <Akonadi/EntityTreeView>
 #include <Akonadi/Item>
+#include <Akonadi/ItemCopyJob>
 #include <Akonadi/ItemCreateJob>
 #include <Akonadi/ItemDeleteJob>
 #include <Akonadi/ItemFetchScope>
+#include <Akonadi/ItemMoveJob>
 #include <Akonadi/Monitor>
 #include <Akonadi/SelectionProxyModel>
 #include <KContacts/Addressee>
@@ -371,7 +374,41 @@ void ContactsWorkspace::showContextMenu(const QPoint &position)
     edit->setEnabled(mEditButton->isEnabled());
     QAction *remove = menu.addAction(mDeleteButton->icon(), mDeleteButton->text(), this, &ContactsWorkspace::deleteEntry);
     remove->setEnabled(mDeleteButton->isEnabled());
+
+    // Other address books that take this kind of entry (#22).
+    const Akonadi::Collection::Id sourceId = entry.parentCollection().id();
+    const QList<ContactDestinations::Destination> destinations = ContactDestinations::forEntry(mAddressBookView->model(), sourceId, entry.mimeType());
+    if (entry.isValid() && !destinations.isEmpty()) {
+        menu.addSeparator();
+        const auto source = Akonadi::EntityTreeModel::modelIndexForCollection(mAddressBookView->model(), Akonadi::Collection(sourceId))
+                                .data(Akonadi::EntityTreeModel::CollectionRole)
+                                .value<Akonadi::Collection>();
+        const auto addTargets = [this, &entry, &destinations](QMenu *submenu, bool copy) {
+            for (const ContactDestinations::Destination &destination : destinations) {
+                const Akonadi::Collection target = destination.collection;
+                submenu->addAction(QIcon::fromTheme(u"view-pim-contacts-symbolic"_s), destination.label, this, [this, entry, target, copy]() {
+                    transferEntry(entry, target, copy);
+                });
+            }
+        };
+        if (ContactDestinations::canMoveOutOf(source)) {
+            addTargets(menu.addMenu(QIcon::fromTheme(u"go-jump-symbolic"_s), i18nc("@action:inmenu", "Move To")), false);
+        }
+        addTargets(menu.addMenu(QIcon::fromTheme(u"edit-copy-symbolic"_s), i18nc("@action:inmenu", "Copy To")), true);
+    }
     menu.exec(mContactView->viewport()->mapToGlobal(position));
+}
+
+void ContactsWorkspace::transferEntry(const Akonadi::Item &entry, const Akonadi::Collection &addressBook, bool copy)
+{
+    KJob *job = copy ? static_cast<KJob *>(new Akonadi::ItemCopyJob(entry, addressBook, this))
+                     : static_cast<KJob *>(new Akonadi::ItemMoveJob(entry, addressBook, this));
+    connect(job, &KJob::result, this, [this, job, copy]() {
+        if (job->error()) {
+            showError(copy ? i18nc("@info %1 is the error message", "The contact could not be copied: %1", job->errorString())
+                           : i18nc("@info %1 is the error message", "The contact could not be moved: %1", job->errorString()));
+        }
+    });
 }
 
 void ContactsWorkspace::newContact()
