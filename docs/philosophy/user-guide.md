@@ -764,6 +764,12 @@ keep it (see [Nextcloud](../integrations/nextcloud.md)).
 - **Organize:** the feed tree's context menu adds folders, renames, moves, and
   deletes feeds, marks a feed or folder read, updates it, and changes a feed's
   **Credentials…**. **Pin to Top** lists a feed under All Unread and Starred.
+  With more than one source, **Move To** and **Copy To** also list the other
+  sources and their folders: the other source subscribes to the feed and
+  downloads its own articles, and a move unsubscribes the original once the
+  other source has accepted the feed. Offline, that happens when the
+  connection returns. Read and starred articles and a feed's password stay
+  where they were.
   **Feed Settings…** pauses a feed's updates, marks changed articles unread
   again, marks new articles older than a number of days read, and sets filter
   words: new articles that contain one arrive read and are shown in italics as

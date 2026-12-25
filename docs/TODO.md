@@ -743,6 +743,10 @@ authoritative for fork issue status.
   in `[News Shortcuts]`.
   **Mark Read When Scrolled Past** (#341) is kept as `MarkReadOnScroll` in
   `[News]`; `newsnavigationtest` covers the rows it marks.
+  **Move To** and **Copy To** take a feed to another source, such as from
+  Local Feeds to a Nextcloud News account (#463); a move unsubscribes the
+  original only once the destination accepts the feed. `newssourcestest`
+  covers the destinations offered.
 - **Remaining work:** Full text and newsgroups (M04 items 8 and 9). Full text is
   tracked in [#460](https://github.com/mikepadiernos/opus-mc/issues/460).
 - **Prerequisites:** A disposable profile, and the static feeds in `dev/feeds/`
@@ -791,7 +795,13 @@ authoritative for fork issue status.
   and **N** in Mail still goes to the next message. Turn on **Mark Read When
   Scrolled Past**, scroll a feed's list down, and confirm the articles above
   the list are read and stay listed; scroll back up and confirm nothing else
-  changes.
+  changes. With a Nextcloud News account added, **Copy To** a Local Feeds feed
+  to the account and confirm both sources list it and the account downloads its
+  articles; **Move To** another Local Feeds feed and confirm it leaves Local
+  Feeds only after it appears in the account. Repeat the move with the network
+  off: the feed is listed in both until the connection returns, then only in
+  the account. Move an address the server refuses and confirm the original
+  stays and the reason is shown.
 
 ### Implement Activity-linked workspace integration
 

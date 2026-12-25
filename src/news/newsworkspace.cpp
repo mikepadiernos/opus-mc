@@ -219,6 +219,11 @@ void NewsWorkspace::setupModels()
     mArticles->setSourceModel(mDescendants);
     // A feed's own order can change while it is shown, from its settings or its server.
     connect(mEntities, &QAbstractItemModel::dataChanged, this, &NewsWorkspace::applyOrder);
+    // A source accepts a new feed by giving it a remote ID, and refuses it by deleting it.
+    connect(mMonitor, qOverload<const Akonadi::Collection &>(&Akonadi::Monitor::collectionChanged), this, &NewsWorkspace::finishMove);
+    connect(mMonitor, &Akonadi::Monitor::collectionRemoved, this, [this](const Akonadi::Collection &collection) {
+        mPendingMoves.remove(collection.id());
+    });
 }
 
 void NewsWorkspace::setupListOptions(QMenu *menu)
@@ -1254,12 +1259,35 @@ void NewsWorkspace::showFeedMenu(const QPoint &position)
         });
     }
     const QList<NewsSources::Destination> destinations = NewsSources::moveDestinations(index);
-    if (!destinations.isEmpty()) {
+    const QList<NewsSources::Destination> elsewhere = NewsSources::transferDestinations(index);
+    // Leaving a source unsubscribes there, so it needs the right to delete the feed.
+    const bool canLeave = NewsSources::canDelete(collection);
+    if (!destinations.isEmpty() || (canLeave && !elsewhere.isEmpty())) {
         QMenu *move = menu.addMenu(QIcon::fromTheme(u"go-jump-symbolic"_s), i18nc("@action:inmenu", "Move To"));
         for (const NewsSources::Destination &destination : destinations) {
             const Akonadi::Collection target = destination.collection;
             move->addAction(QIcon::fromTheme(u"folder-symbolic"_s), destination.label, this, [this, collection, target]() {
                 moveFeed(collection, target);
+            });
+        }
+        if (canLeave) {
+            move->addSeparator();
+            for (const NewsSources::Destination &destination : elsewhere) {
+                const Akonadi::Collection target = destination.collection;
+                const QString label = destination.label;
+                move->addAction(QIcon::fromTheme(u"folder-cloud-symbolic"_s), label, this, [this, collection, target, label]() {
+                    transferFeed(collection, target, label, true);
+                });
+            }
+        }
+    }
+    if (!elsewhere.isEmpty()) {
+        QMenu *copy = menu.addMenu(QIcon::fromTheme(u"edit-copy-symbolic"_s), i18nc("@action:inmenu", "Copy To"));
+        for (const NewsSources::Destination &destination : elsewhere) {
+            const Akonadi::Collection target = destination.collection;
+            const QString label = destination.label;
+            copy->addAction(QIcon::fromTheme(u"folder-cloud-symbolic"_s), label, this, [this, collection, target, label]() {
+                transferFeed(collection, target, label, false);
             });
         }
     }
@@ -1342,6 +1370,78 @@ void NewsWorkspace::moveFeed(const Akonadi::Collection &feed, const Akonadi::Col
     connect(job, &KJob::result, this, [this, job]() {
         if (job->error()) {
             showError(i18nc("@info %1 is the error message", "Cannot move the feed: %1", job->errorString()));
+        }
+    });
+}
+
+void NewsWorkspace::transferFeed(const Akonadi::Collection &feed, const Akonadi::Collection &destination, const QString &destinationName, bool move)
+{
+    const auto *attribute = feed.attribute<FeedAttribute>();
+    if (!attribute) {
+        return;
+    }
+    QString question = move ? i18nc("@info %1 is a feed name, %2 a news source",
+                                    "Move %1 to %2? %2 subscribes to the feed and downloads its articles. Once it accepts the feed, %1 is "
+                                    "unsubscribed here, and its articles here, including starred ones, are deleted.",
+                                    feed.displayName(),
+                                    destinationName)
+                            : i18nc("@info %1 is a feed name, %2 a news source",
+                                    "Copy %1 to %2? %2 subscribes to the same feed and downloads its own articles; read and starred articles here "
+                                    "are not copied.",
+                                    feed.displayName(),
+                                    destinationName);
+    if (!attribute->user().isEmpty()) {
+        question += u' ' + i18nc("@info", "The feed's user name and password stay here, so the other source may not be able to read the feed.");
+    }
+    const KGuiItem confirm =
+        move ? KGuiItem(i18nc("@action:button", "Move"), u"go-jump-symbolic"_s) : KGuiItem(i18nc("@action:button", "Copy"), u"edit-copy-symbolic"_s);
+    if (KMessageBox::warningContinueCancel(this, question, move ? i18nc("@title:window", "Move Feed") : i18nc("@title:window", "Copy Feed"), confirm)
+        != KMessageBox::Continue) {
+        return;
+    }
+
+    // Sibling collections need different names.
+    QSet<QString> taken;
+    const QModelIndex parent = NewsSources::indexOf(mFeedTree->model(), destination.id());
+    for (int row = 0, count = mFeedTree->model()->rowCount(parent); row < count; ++row) {
+        taken.insert(NewsSources::collectionAt(mFeedTree->model()->index(row, 0, parent)).name());
+    }
+    Akonadi::Collection added;
+    added.setParentCollection(destination);
+    added.setName(uniqueName(feed.name(), taken));
+    added.setContentMimeTypes({QString(OpusMC::Feeds::articleMimeType)});
+    added.addAttribute(new FeedAttribute(attribute->address()));
+    auto job = new Akonadi::CollectionCreateJob(added, this);
+    connect(job, &KJob::result, this, [this, job, feed, move]() {
+        if (job->error()) {
+            showError(i18nc("@info %1 is the error message", "Cannot subscribe to the feed there: %1", job->errorString()));
+            return;
+        }
+        if (!move) {
+            return;
+        }
+        // Offline, the move finishes when the destination is back and accepts the feed.
+        const Akonadi::Collection created = job->collection();
+        mPendingMoves.insert(created.id(), feed);
+        // The destination may have accepted it before this was recorded.
+        auto fetch = new Akonadi::CollectionFetchJob(created, Akonadi::CollectionFetchJob::Base, this);
+        connect(fetch, &KJob::result, this, [this, fetch]() {
+            if (!fetch->error() && !fetch->collections().isEmpty()) {
+                finishMove(fetch->collections().constFirst());
+            }
+        });
+    });
+}
+
+void NewsWorkspace::finishMove(const Akonadi::Collection &added)
+{
+    if (added.remoteId().isEmpty() || !mPendingMoves.contains(added.id())) {
+        return;
+    }
+    auto job = new Akonadi::CollectionDeleteJob(mPendingMoves.take(added.id()), this);
+    connect(job, &KJob::result, this, [this, job]() {
+        if (job->error()) {
+            showError(i18nc("@info %1 is the error message", "The feed was added, but cannot be unsubscribed here: %1", job->errorString()));
         }
     });
 }
