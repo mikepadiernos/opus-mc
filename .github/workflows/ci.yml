@@ -48,7 +48,8 @@ jobs:
     timeout-minutes: 30
     env:
       CPPCHECK_PATHS: src
-      CPPCHECK_STD: c++17
+      # The project builds as C++20, through KDE's compiler settings.
+      CPPCHECK_STD: c++20
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -61,7 +62,8 @@ jobs:
       - name: Run cppcheck
         run: |
           touch cppcheck.txt
-          cppcheck --enable=warning,style,performance --inline-suppr --quiet \
+          # --library=qt teaches cppcheck Qt's macros, such as Q_OBJECT, so it analyzes those files instead of skipping them.
+          cppcheck --library=qt --enable=warning,style,performance --inline-suppr --quiet \
             --std="$CPPCHECK_STD" --suppress=missingIncludeSystem \
             --output-file=cppcheck.txt "$CPPCHECK_PATHS"
           {

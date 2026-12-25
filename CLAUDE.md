@@ -46,10 +46,11 @@ request and the `lint` and `build` jobs to pass; only `develop` also requires
 the pull request's branch to be up to date:
 
 - `lint`: `pre-commit run --all-files --show-diff-on-failure`
-- `static-analysis`: advisory `cppcheck --enable=warning,style,performance` with
-  `--std=c++17` over `src/` only. Findings go to the job summary and do not fail
-  the job unless the repository variable `REQUIRE_CPPCHECK_CLEAN` is `true`;
-  `agents/`, `ktnef/` and the other top-level components are not analyzed yet.
+- `static-analysis`: advisory `cppcheck --library=qt
+  --enable=warning,style,performance` with `--std=c++20` over `src/` only.
+  Findings go to the job summary and do not fail the job unless the repository
+  variable `REQUIRE_CPPCHECK_CLEAN` is `true`; `agents/`, `ktnef/` and the other
+  top-level components are not analyzed yet.
 - `build`: on `archlinux:latest`,
   `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON`,
   `cmake --build build`, then the whole suite with `QT_QPA_PLATFORM=offscreen`:
