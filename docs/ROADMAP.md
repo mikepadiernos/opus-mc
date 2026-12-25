@@ -1024,13 +1024,13 @@ are planning estimates, not commitments:
            new events go there when no other calendar is chosen.
   3. [ ] **Read-only views** (P1, M; [#7]): navigate with clear ownership and
          configurable event detail; overlapping events stay readable.
-     - [ ] Day, week, month, and agenda views first. The agenda is in the
+     - [x] Day, week, month, and agenda views first. The agenda is in the
            Calendar workspace ([#299]): calendars with show or hide, the next
            60 days grouped Today, Tomorrow, This Week, and Later, and the
            chosen event's details. The month view ([#318]) shows six weeks
            with each day's events and lists the chosen day's events beside
-           it. The week view ([#337]) shows a week as a row of days; an
-           hour-by-hour grid and the day view remain.
+           it. The week and work week views ([#337], [#453]) show their days
+           hour by hour, side by side, as the day view ([#372]) shows one.
      - [x] Day, work week, year, and custom views ([#372]): one day hour by
            hour, the working days only (Monday to Friday by default, from the
            locale), twelve months that mark days with events, and a chosen 2 to
@@ -2566,4 +2566,5 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#425]: https://github.com/mikepadiernos/opus-mc/issues/425
 [#430]: https://github.com/mikepadiernos/opus-mc/issues/430
 [#434]: https://github.com/mikepadiernos/opus-mc/issues/434
+[#453]: https://github.com/mikepadiernos/opus-mc/issues/453
 [#463]: https://github.com/mikepadiernos/opus-mc/issues/463
