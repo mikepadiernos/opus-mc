@@ -2151,9 +2151,11 @@ are planning estimates, not commitments:
            address books, note categories, and news folders and feeds, each
            confirmed and naming who else sees a shared collection.
      - [ ] Notes through a new Akonadi resource for the Nextcloud Notes API,
-           with ETag conflict detection (feeds M05).
-     - [ ] News through a new Akonadi resource for the Nextcloud News API,
-           syncing feeds and read and starred state (feeds M04).
+           with ETag conflict detection (feeds M05). The API client is built
+           ([#455]); the resource is next.
+     - [x] News through a new Akonadi resource for the Nextcloud News API,
+           syncing feeds and read and starred state (feeds M04; [#182],
+           [#189]).
      - [ ] Deck through a new Akonadi resource for the Deck API: boards as task
            lists, stacks as Kanban columns, and cards as tasks (feeds M06).
      - [ ] An optional second address for the same server, such as a home
@@ -2571,6 +2573,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#430]: https://github.com/mikepadiernos/opus-mc/issues/430
 [#434]: https://github.com/mikepadiernos/opus-mc/issues/434
 [#453]: https://github.com/mikepadiernos/opus-mc/issues/453
+[#455]: https://github.com/mikepadiernos/opus-mc/issues/455
 [#459]: https://github.com/mikepadiernos/opus-mc/issues/459
 [#463]: https://github.com/mikepadiernos/opus-mc/issues/463
 [#465]: https://github.com/mikepadiernos/opus-mc/issues/465

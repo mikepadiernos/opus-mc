@@ -124,7 +124,13 @@ milestone.
   exposes notes, categories, and favorites. Notes are Markdown files in the
   folder the `notes_path` capability names, so they stay readable in Nextcloud
   and in opus-fm. Detect concurrent edits by ETag and never overwrite a note
-  silently.
+  silently. The API client is in `agents/nextcloudnotes/` ([#455]): listing
+  notes with or without their content, and pruned to their ids when unchanged
+  since the last sync; reading, creating, changing, and deleting a note; and
+  the Notes settings. It sends a change with the note's ETag in `If-Match`, so
+  a note edited elsewhere is reported as a conflict, and follows the News
+  client's rules for https, the app password, and redirects. The resource that
+  keeps notes in Akonadi is next.
 - **News** (News app; News API v1.3; M04): no Akonadi resource exists yet. The
   [News API](https://nextcloud.github.io/news/development/api/api-v1-3/) syncs
   folders, feeds, items, and read and starred state. It is an optional source
@@ -313,7 +319,13 @@ connection returns.
      `set -a; . file; set +a`; never commit it. Use an app password you can
      revoke. On 2026-12-21 it passed read-only and with writes against Nextcloud
      34.0.7 with News 30.0.0-beta.2, leaving the account's folders, feeds, and
-     starred count unchanged.
+     starred count unchanged. `nextcloudnoteslivetest` takes the same
+     variables: it reads the Notes settings, lists the notes without content,
+     downloads one, and checks that unchanged notes come back pruned. With
+     writes, it creates a note in an _Opus MC test_ category, changes it,
+     checks that an update with the old ETag is refused, and deletes the note.
+     On 2026-12-25 it passed read-only against the same server, whose Notes
+     app offers API versions 0.2, 1.3, and 1.4.
 2. **Account:** Login Flow v2, the capability check, every available service
    selected for confirmation, adopting an existing News account, removal with
    revoke, and the optional second address.
@@ -349,3 +361,4 @@ service's support claim. Nothing in this document has been verified.
 [#36]: https://github.com/mikepadiernos/opus-mc/issues/36
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#189]: https://github.com/mikepadiernos/opus-mc/issues/189
+[#455]: https://github.com/mikepadiernos/opus-mc/issues/455
