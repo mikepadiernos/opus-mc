@@ -387,9 +387,9 @@ are planning estimates, not commitments:
   - [x] Run the full ctest suite and the installer tests in CI [#142]
   - [x] Turn optional areas on by default once they are available [#180]
   - [x] Report crashes and telemetry as Opus MC, not KMail [#243]
-  - [ ] Give every feature a default Local source [#373]: Local Calendar, for
-        events and tasks, Local Address Book, and Local Notes are built;
-        listing them first in each feature's navigation remains
+  - [x] Give every feature a default Local source [#373]: Local Calendar, for
+        events and tasks, Local Address Book, and Local Notes, each listed
+        first in its feature's navigation [#456]
 - **Dependencies:** Reuse the supported Plasma/Arch-family baseline and the
   existing explicit cross-platform opt-in; domain feature flags do not expand
   platform support. Optional KAccounts/providers must not block manual setup.
@@ -1024,13 +1024,13 @@ are planning estimates, not commitments:
            new events go there when no other calendar is chosen.
   3. [ ] **Read-only views** (P1, M; [#7]): navigate with clear ownership and
          configurable event detail; overlapping events stay readable.
-     - [ ] Day, week, month, and agenda views first. The agenda is in the
+     - [x] Day, week, month, and agenda views first. The agenda is in the
            Calendar workspace ([#299]): calendars with show or hide, the next
            60 days grouped Today, Tomorrow, This Week, and Later, and the
            chosen event's details. The month view ([#318]) shows six weeks
            with each day's events and lists the chosen day's events beside
-           it. The week view ([#337]) shows a week as a row of days; an
-           hour-by-hour grid and the day view remain.
+           it. The week and work week views ([#337], [#453]) show their days
+           hour by hour, side by side, as the day view ([#372]) shows one.
      - [x] Day, work week, year, and custom views ([#372]): one day hour by
            hour, the working days only (Monday to Friday by default, from the
            locale), twelve months that mark days with events, and a chosen 2 to
@@ -1274,7 +1274,7 @@ are planning estimates, not commitments:
            Akonadi environment (`feedresourcetest`). The runtime agent policy
            allows it since the News workspace ([#168]); the workspace creates
            its instance on first use.
-  2. [ ] **Subscribe and organize** (P1, M; [#13]; partly done): a Subscribe
+  2. [x] **Subscribe and organize** (P1, M; [#13]): a Subscribe
          dialog with the feed or web page address, automatic feed discovery from
          a web page, an optional folder, and optional credentials kept in
          KWallet, never in plain text. Rename, move, delete, and pin feeds;
@@ -1290,6 +1290,8 @@ are planning estimates, not commitments:
            **Credentials…** in a Local Feeds feed's menu changes or removes
            them. The password is only in the system keychain, and is sent with
            HTTP Basic authentication only over HTTPS or to this computer.
+     - [x] **Open Website** and **Open Feed Address** ([#465]) in a feed's
+           menu. Each source records the site from the feed or the server.
   3. [ ] **Reading workspace** (P1, M; [#13]; partly done): navigation, article
          list, and article in the M00 column navigation and accordion.
      - [x] Pinned All Unread and Starred; sections are sources (Local Feeds, a
@@ -2558,6 +2560,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#371]: https://github.com/mikepadiernos/opus-mc/issues/371
 [#372]: https://github.com/mikepadiernos/opus-mc/issues/372
 [#373]: https://github.com/mikepadiernos/opus-mc/issues/373
+[#456]: https://github.com/mikepadiernos/opus-mc/issues/456
 [#374]: https://github.com/mikepadiernos/opus-mc/issues/374
 [#376]: https://github.com/mikepadiernos/opus-mc/issues/376
 [#401]: https://github.com/mikepadiernos/opus-mc/issues/401
@@ -2568,5 +2571,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#425]: https://github.com/mikepadiernos/opus-mc/issues/425
 [#430]: https://github.com/mikepadiernos/opus-mc/issues/430
 [#434]: https://github.com/mikepadiernos/opus-mc/issues/434
+[#453]: https://github.com/mikepadiernos/opus-mc/issues/453
 [#455]: https://github.com/mikepadiernos/opus-mc/issues/455
 [#463]: https://github.com/mikepadiernos/opus-mc/issues/463
+[#465]: https://github.com/mikepadiernos/opus-mc/issues/465

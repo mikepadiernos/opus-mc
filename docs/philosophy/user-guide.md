@@ -627,11 +627,15 @@ offline; the changes are sent when the account is online again.
   several days appears on each of them. **Previous Month**, **Today**, and
   **Next Month** move between months, as do Page Up and Page Down. The right
   column lists the chosen day's events.
-- **Week:** shows the chosen day's week as a row of seven tall days, with the
-  same lists, buttons, and keys as the month view, moving a week at a time.
-  **Work Week** shows only its working days, Monday to Friday unless your
-  region says otherwise. The custom view shows that many days from the chosen
-  day, or that many weeks, and moves by its own length.
+- **Week:** shows the chosen day's week hour by hour, as **Day** shows one
+  day, with each day's name above its column and its whole-day events below
+  the name. Click an event, or move to it with Tab, to see its day's events and
+  its details on the right; double-click an empty hour to add an event on that
+  day. **Previous Week**, **Today**, and **Next Week**, or Page Up and Page
+  Down, move a week at a time. **Work Week** shows only its working days,
+  Monday to Friday unless your region says otherwise. The custom view shows
+  that many days from the chosen day, or that many weeks, as rows of days like
+  the month view, and moves by its own length.
 - **Day:** shows the chosen day hour by hour: whole-day events in a row at the
   top, and each timed event as a block from its start to its end, with events at
   the same time side by side. Click an event, or move to it with Tab, to see its
@@ -764,6 +768,8 @@ keep it (see [Nextcloud](../integrations/nextcloud.md)).
 - **Organize:** the feed tree's context menu adds folders, renames, moves, and
   deletes feeds, marks a feed or folder read, updates it, and changes a feed's
   **Credentials…**. **Pin to Top** lists a feed under All Unread and Starred.
+  **Open Website** and **Open Feed Address** open the site a feed belongs to
+  and the feed itself in the browser.
   With more than one source, **Move To** and **Copy To** also list the other
   sources and their folders: the other source subscribes to the feed and
   downloads its own articles, and a move unsubscribes the original once the

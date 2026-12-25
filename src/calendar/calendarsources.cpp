@@ -4,6 +4,8 @@
 */
 
 #include "calendarsources.h"
+#include "accounts/localfirstproxymodel.h"
+#include "accounts/localsources.h"
 #include "sourcelabelmodel.h"
 
 #include <Akonadi/AgentManager>
@@ -52,7 +54,16 @@ CalendarSources::CalendarSources(const Akonadi::ETMCalendar::Ptr &calendar, cons
         },
         this);
     labels->setSourceModel(collections);
-    mModel = labels;
+    // Local Calendar first, as Local Folders is in Mail (#456).
+    auto localFirst = new LocalFirstProxyModel(this);
+    localFirst->setSourceModel(labels);
+    localFirst->setLocalResource(LocalSources::identifier(LocalSources::Kind::Calendar));
+    connect(LocalSources::self(), &LocalSources::ready, localFirst, [localFirst](LocalSources::Kind kind, const QString &identifier) {
+        if (kind == LocalSources::Kind::Calendar) {
+            localFirst->setLocalResource(identifier);
+        }
+    });
+    mModel = localFirst;
     connect(checkable, &QAbstractItemModel::rowsInserted, this, &CalendarSources::checkNew);
     connect(checkable->selectionModel(), &QItemSelectionModel::selectionChanged, this, &CalendarSources::saveHidden);
     if (checkable->rowCount() > 0) {

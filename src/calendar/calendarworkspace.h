@@ -147,9 +147,12 @@ private:
     QToolButton *mWorkWeekButton = nullptr;
     QToolButton *mYearButton = nullptr;
     QToolButton *mDayButton = nullptr;
+    /** The hour grid's page: the Day view, and the Week and Work Week views (#453). */
     QWidget *mDayPage = nullptr;
     DayView *mDayView = nullptr;
     QLabel *mDayPageLabel = nullptr;
+    QToolButton *mDayPrevious = nullptr;
+    QToolButton *mDayNext = nullptr;
     /** Opens the dialog for a new event starting at @p start. */
     void newEventAt(const QDateTime &start);
     QWidget *mYearPage = nullptr;
