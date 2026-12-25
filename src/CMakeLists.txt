@@ -210,6 +210,7 @@ target_sources(
         temporaryattachmentcleanup.cpp
         accounts/accountswindow.cpp
         accounts/localsources.cpp
+        accounts/localfirstproxymodel.cpp
         operations/operationdetailsdialog.cpp
         operations/operationlog.cpp
         operations/operationswindow.cpp

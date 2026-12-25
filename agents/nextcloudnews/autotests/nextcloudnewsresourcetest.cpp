@@ -138,7 +138,8 @@ private Q_SLOTS:
         mServer.responses.insert(api + u"/folders"_s, json("{\"folders\":[{\"id\":3,\"name\":\"Tech\"}]}"));
         mServer.responses.insert(
             api + u"/feeds"_s,
-            json("{\"feeds\":[{\"id\":5,\"url\":\"https://kde.example/feed\",\"title\":\"KDE\",\"folderId\":3,\"unreadCount\":1},"
+            json("{\"feeds\":[{\"id\":5,\"url\":\"https://kde.example/feed\",\"link\":\"https://kde.example/"
+                 "\",\"title\":\"KDE\",\"folderId\":3,\"unreadCount\":1},"
                  "{\"id\":6,\"url\":\"https://top.example/feed\",\"title\":\"Top\",\"folderId\":null,\"updateErrorCount\":2,\"lastUpdateError\":\"timeout\"}],"
                  "\"starredCount\":1,\"newestItemId\":2}"));
         mServer.responses.insert(api + u"/items?batchSize=-1&offset=0&type=0&id=5&getRead=true&oldestFirst=false"_s,
@@ -173,6 +174,7 @@ private Q_SLOTS:
         const Akonadi::Collection kde = collection(u"feed:5"_s);
         QCOMPARE(kde.parentCollection().id(), tech.id());
         QCOMPARE(kde.attribute<FeedAttribute>()->address(), QUrl(u"https://kde.example/feed"_s));
+        QCOMPARE(kde.attribute<FeedAttribute>()->status().site, QUrl(u"https://kde.example/"_s));
         const Akonadi::Collection top = collection(u"feed:6"_s);
         QCOMPARE(top.parentCollection().id(), root.id());
         QCOMPARE(top.attribute<FeedAttribute>()->status().errorCount, 2);

@@ -440,9 +440,10 @@ authoritative for fork issue status.
   months, with days that have events bold and underlined; `yearviewtest`
   covers the counts, including repeating and multi-day events, the marks, and
   following calendar changes. `KMail::DayView` shows a day hour by hour with
-  each event as a button; `dayviewtest` covers placing overlapping, short, and
-  midnight-crossing events, choosing and activating them, and adding one at an
-  hour.
+  each event as a button, and the Week and Work Week views' days side by side
+  (#453); `dayviewtest` covers placing overlapping, short, and
+  midnight-crossing events, several days' columns, choosing and activating
+  events, keeping them when nothing changed, and adding one at an hour.
   **Join** (#357) finds meeting links with `KMail::MeetingLinks`, covered by
   `meetinglinkstest`.
   `KMail::SourceLabelModel` marks read-only calendars and task lists and
@@ -451,9 +452,8 @@ authoritative for fork issue status.
   as an exception or a date left out; `recurrenceedittest` covers it.
   `KMail::EventReminders` reads and sets an event's reminder (#334), covered
   by `eventreminderstest` and `eventeditdialogtest`.
-- **Remaining work:** An hour-by-hour week grid; the M00 accordion for sources;
-  editing recurrence rules, invitations, and several reminders per event.
-  Tracked in [#453](https://github.com/mikepadiernos/opus-mc/issues/453),
+- **Remaining work:** The M00 accordion for sources; editing recurrence rules,
+  invitations, and several reminders per event. Tracked in
   [#454](https://github.com/mikepadiernos/opus-mc/issues/454).
 - **Verify:** In a Plasma session with a local calendar and a DAV account,
   choose **Calendar** and confirm both calendars are listed and checked,
@@ -467,7 +467,12 @@ authoritative for fork issue status.
   lists its events beside the grid. Press Enter on a day and confirm the new
   event starts there at 09:00. Restart and confirm **Month** is still chosen.
   Choose **Week**, confirm the label names the week's first and last days,
-  **Next Week** and Page Down move a week, and a restart keeps **Week**. Set
+  each day's name sits above its column with today highlighted, events on the
+  same hour of different days sit in their own columns, clicking one lists its
+  day's events on the right with its details, double-clicking an empty hour on
+  Wednesday starts an event there, **Next Week** and Page Down move a week, and
+  a restart keeps **Week**. In **Work Week**, confirm only the working days
+  have columns. Set
   **First Day of the Week** to Sunday and confirm the month, week, and **Work
   Week** start on Sunday and the agenda's This Week ends on Saturday; choose
   **5 Days** and **3 Weeks** under **Custom View**, step with Page Down, and
@@ -606,15 +611,19 @@ authoritative for fork issue status.
   an isolated Akonadi with the real resources: making the calendar once,
   adopting and renaming an address book, and keeping a name the user chose.
   The notes resource is named **Local Notes** and is essential too.
-- **Remaining work:** Listing the local sources first in each feature's
-  navigation. Tracked in
-  [#456](https://github.com/mikepadiernos/opus-mc/issues/456).
+  `KMail::LocalFirstProxyModel` lists each one first in Calendar, Tasks,
+  Contacts, and Notes, keeping the other sources in their order
+  ([#456](https://github.com/mikepadiernos/opus-mc/issues/456));
+  `localfirstproxymodeltest` covers the order.
 - **Verify:** On a new profile in a Plasma session, open Calendar, Tasks, and
   Contacts and confirm one **Local Calendar** and one **Local Address Book**
   appear, add an event, a task, and a contact without choosing a calendar or
   address book and confirm they land there, and confirm **Remove…** is
   disabled for both in the Accounts window. On a profile with Personal
   Contacts, confirm it becomes Local Address Book instead of a second one.
+  Add a CalDAV and a CardDAV account, and confirm Local Calendar and Local
+  Address Book stay at the top of the Calendar, Tasks, and Contacts lists after
+  a restart.
 
 ### Verify the Accounts window
 
@@ -751,7 +760,8 @@ authoritative for fork issue status.
   **Move To** and **Copy To** take a feed to another source, such as from
   Local Feeds to a Nextcloud News account (#463); a move unsubscribes the
   original only once the destination accepts the feed. `newssourcestest`
-  covers the destinations offered.
+  covers the destinations offered. **Open Website** and **Open Feed Address**
+  open a feed's site and address (#465); the site is kept in the feed's status.
 - **Remaining work:** Full text and newsgroups (M04 items 8 and 9). Full text is
   tracked in [#460](https://github.com/mikepadiernos/opus-mc/issues/460).
 - **Prerequisites:** A disposable profile, and the static feeds in `dev/feeds/`
@@ -806,7 +816,9 @@ authoritative for fork issue status.
   Feeds only after it appears in the account. Repeat the move with the network
   off: the feed is listed in both until the connection returns, then only in
   the account. Move an address the server refuses and confirm the original
-  stays and the reason is shown.
+  stays and the reason is shown. After a feed's first update, confirm **Open
+  Website** opens its site, for a local feed and a Nextcloud News one, and
+  **Open Feed Address** opens the feed.
 
 ### Implement Activity-linked workspace integration
 

@@ -124,6 +124,8 @@ private Q_SLOTS:
             AKVERIFYEXEC(job);
         }
         QTRY_COMPARE_WITH_TIMEOUT(collection(first.toString()).name(), u"Test Blog"_s, timeoutMs);
+        // The feed's website comes with it.
+        QCOMPARE(status(first).site, QUrl(u"https://blog.example.test/"_s));
         {
             auto job = subscribe(mRoot, second.toString(), second);
             AKVERIFYEXEC(job);

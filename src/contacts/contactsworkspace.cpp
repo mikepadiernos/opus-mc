@@ -4,6 +4,7 @@
 */
 
 #include "contactsworkspace.h"
+#include "accounts/localfirstproxymodel.h"
 #include "accounts/localsources.h"
 #include "contacthandoffs.h"
 #include "vcardtransfer.h"
@@ -83,9 +84,18 @@ ContactsWorkspace::ContactsWorkspace(QWidget *parent)
     addressBookModel->setSourceModel(treeModel);
     addressBookModel->addMimeTypeInclusionFilter(Akonadi::Collection::mimeType());
     addressBookModel->setHeaderGroup(Akonadi::EntityTreeModel::CollectionTreeHeaders);
+    // Local Address Book first, as Local Folders is in Mail (#456).
+    auto localFirst = new LocalFirstProxyModel(this);
+    localFirst->setSourceModel(addressBookModel);
+    localFirst->setLocalResource(LocalSources::identifier(LocalSources::Kind::AddressBook));
+    connect(LocalSources::self(), &LocalSources::ready, localFirst, [localFirst](LocalSources::Kind kind, const QString &identifier) {
+        if (kind == LocalSources::Kind::AddressBook) {
+            localFirst->setLocalResource(identifier);
+        }
+    });
     mAddressBookView->setObjectName(u"contactsAddressBookView"_s);
     mAddressBookView->setAccessibleName(i18nc("@info:whatsthis", "Address books"));
-    mAddressBookView->setModel(addressBookModel);
+    mAddressBookView->setModel(localFirst);
     mAddressBookView->header()->setVisible(false);
 
     // Contacts and groups of the selected address book, filtered by the search
