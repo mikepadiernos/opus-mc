@@ -1593,7 +1593,8 @@ are planning estimates, not commitments:
          and reminders only where verified services can persist and deliver
          them.
      - [x] Due dates and priority ([#303]).
-     - [x] Tags ([#343]): saved as the task's categories.
+     - [x] Tags ([#343]): saved as the task's categories. The tag box lists
+           only the tasks with the chosen tag ([#459]).
      - [x] Reminders ([#343]): at 09:00 on the due date or days before,
            shown by KDE's reminder service.
   6. [ ] **Agenda and sync** (P2, M; [#33]): show tasks alongside calendar items
@@ -2573,5 +2574,6 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#434]: https://github.com/mikepadiernos/opus-mc/issues/434
 [#453]: https://github.com/mikepadiernos/opus-mc/issues/453
 [#455]: https://github.com/mikepadiernos/opus-mc/issues/455
+[#459]: https://github.com/mikepadiernos/opus-mc/issues/459
 [#463]: https://github.com/mikepadiernos/opus-mc/issues/463
 [#465]: https://github.com/mikepadiernos/opus-mc/issues/465
