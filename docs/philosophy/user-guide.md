@@ -433,7 +433,9 @@ Group…** add an entry to the chosen address book, and **Edit…** (or a
 double-click) and **Delete…** change the chosen one; changes are saved on this
 computer at once and sent when the account is online again. **Write Email…**
 opens a message to the chosen contact, or to everyone in the chosen group, and
-right-clicking a contact also copies its email address or phone number.
+right-clicking a contact also copies its email address or phone number, and
+**Move To** or **Copy To** puts it in another address book that takes it,
+such as from Local Address Book to a Nextcloud one.
 **More > Import vCard…** adds the contacts of a `.vcf` file to the chosen
 address book, and **Export vCard…** saves the listed contacts to one.
 **Address Book** in
@@ -712,6 +714,13 @@ can be added, edited, and completed offline.
   closed or offline. Once a task has tags, the box beside the entry line lists
   them: choose one to list only the tasks with that tag, or **All Tags** for
   every task.
+- **Table:** **Table** beside the entry line shows the same tasks as a
+  spreadsheet, with columns for the title, status, due and start dates,
+  priority, progress, tags, and list; **List** goes back. Click a column's
+  title to sort by it, drag columns to reorder or resize them, and right-click
+  the titles to show or hide columns. The view and the columns are kept.
+  **More > Export as CSV…** saves the table's tasks, as sorted, with the shown
+  columns.
 
 Turn Tasks off in **Settings → Misc → Features** to hide it. See the
 [Tasks workspace](../../src/tasks/tasksworkspace.cpp).

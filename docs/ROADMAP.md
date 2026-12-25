@@ -1195,7 +1195,8 @@ are planning estimates, not commitments:
      - [x] vCard import and export ([#347]): **Import vCard…** into the
            chosen address book and **Export vCard…** of the listed contacts,
            as vCard 3.0.
-     - [ ] Moves between address books.
+     - [x] Moves between address books ([#22]): **Move To** and **Copy To**
+           in a contact's menu list the other address books that take it.
      - [ ] Duplicate detection and resolution.
      - [ ] Explicit, non-destructive import of existing KAddressBook sources
            into this app's profile.
@@ -1616,8 +1617,11 @@ are planning estimates, not commitments:
          columns for title, status, dates, priority, progress, tags, list, and
          linked items. See [Tasks](philosophy/design.md#tasks).
      - [ ] Show, hide, reorder, and resize columns; sort, filter, and group.
+           The **Table** view ([#485]) shows, hides, reorders, resizes, and
+           sorts columns, filtered by tag; grouping remains.
      - [ ] Edit cells in place from the keyboard, and edit several rows at once.
-     - [ ] Export as CSV.
+     - [x] Export as CSV ([#485]): the table's tasks as sorted, with the shown
+           columns in their order.
   8. [ ] **Links and capture** (P2, M; [#128]): capture from a message, a note
          checklist item, an event, or a contact, each linking back to its
          source, and show linked items through M08's connected records.
@@ -2589,5 +2593,6 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#455]: https://github.com/mikepadiernos/opus-mc/issues/455
 [#459]: https://github.com/mikepadiernos/opus-mc/issues/459
 [#460]: https://github.com/mikepadiernos/opus-mc/issues/460
+[#485]: https://github.com/mikepadiernos/opus-mc/issues/485
 [#463]: https://github.com/mikepadiernos/opus-mc/issues/463
 [#465]: https://github.com/mikepadiernos/opus-mc/issues/465

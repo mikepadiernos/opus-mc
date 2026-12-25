@@ -212,7 +212,10 @@ authoritative for fork issue status.
   address book's rights. **Write Email…** and the context menu's copy actions
   (#345) use `KMail::ContactHandoffs`, covered by `contacthandoffstest`.
   vCard import and export (#347) use `KMail::VCardTransfer`, covered by
-  `vcardtransfertest`.
+  `vcardtransfertest`. **Move To** and **Copy To** in the context menu (#22)
+  list the other address books that take the entry from
+  `KMail::ContactDestinations`, covered by `contactdestinationstest`, and move
+  only out of address books that allow removing.
 - **Remaining work:** Run it in a Plasma session with real address books, then
   the M00 accordion presentation.
 - **Prerequisites:** A disposable profile with local vCard and, if available,
@@ -228,7 +231,10 @@ authoritative for fork issue status.
   and a phone number from the context menu and paste them. Export an address
   book with **Export vCard…**, import the file into another one offline, and
   confirm the count, the contacts, and that they reach the server after
-  reconnecting.
+  reconnecting. Move a contact from Local Address Book to a CardDAV address
+  book and copy a group the other way; confirm each lands once, the moved one
+  leaves its address book, and a read-only address book offers only
+  **Copy To**.
 
 ### Finish feature flags
 
@@ -515,7 +521,9 @@ authoritative for fork issue status.
   a trailing due date and priority (#351) with `KMail::TaskQuickEntry`,
   covered by `taskquickentrytest`. The tag box beside the entry line lists
   only the tasks with the chosen tag (#459); `taskmodeltest` covers the tags
-  offered and the filter.
+  offered and the filter. **Table** (#485) shows `KMail::TaskTableModel`,
+  covered by `tasktablemodeltest`, with the column layout and the view kept in
+  `[Tasks]`, and **More > Export as CSV…** writes its rows.
 - **Remaining work:** The M00 accordion for lists, and message-to-task.
   Tracked in
   [#459](https://github.com/mikepadiernos/opus-mc/issues/459),
@@ -530,7 +538,9 @@ authoritative for fork issue status.
   task is "Call Ada", due on the coming Friday, with medium priority.
   Choose `errands` in the tag box and confirm only tasks tagged `errands` or
   `Errands` are listed, the groups other than Completed are open, and removing
-  the tag from the last such task lists every task again.
+  the tag from the last such task lists every task again. Choose **Table**,
+  sort by Due and Priority, hide Tags, move Status first, restart, and confirm
+  the table comes back as left; export it and open the CSV in a spreadsheet.
 
 ### Verify the Markdown notes resource
 

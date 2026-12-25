@@ -573,6 +573,8 @@ if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
     target_sources(
         kmailprivate
         PRIVATE
+            contacts/contactdestinations.cpp
+            contacts/contactdestinations.h
             contacts/contacthandoffs.cpp
             contacts/contacthandoffs.h
             contacts/contactsworkspace.cpp
@@ -628,6 +630,8 @@ if(OPUS_MC_WITH_TASKS)
             tasks/taskeditdialog.cpp
             tasks/taskeditdialog.h
             tasks/taskmodel.cpp
+            tasks/tasktablemodel.cpp
+            tasks/tasktablemodel.h
             tasks/taskmodel.h
             tasks/taskquickentry.cpp
             tasks/taskquickentry.h
