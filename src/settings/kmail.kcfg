@@ -190,6 +190,10 @@
       </choices>
       <default>Accent</default>
     </entry>
+    <entry name="MessageListStripes" type="Bool">
+      <label>Shade every other row of the message list; false gives every row the same background</label>
+      <default>true</default>
+    </entry>
     <entry name="ShowSenderAvatars" type="Bool">
       <label>Show the sender's picture or initials at the left of each message row</label>
       <default>true</default>
