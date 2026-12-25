@@ -552,9 +552,17 @@ authoritative for fork issue status.
   over every note and filters `KMail::NoteListModel` by tag. Links between
   notes (#329) come from `KMail::NoteLinks`, covered by `notelinkstest`; the
   preview turns them into `note:` links, and **Linked from** lists backlinks.
+  A link to a heading opens the note there, and `![[Note]]` or
+  `![[Note#Heading]]` shows that text in place (#30), covered by
+  `notelinkstest` and `notepreviewtest`; **Links to** lists the open note's
+  links as it is typed.
   **Today** (#353) opens or starts the day's note with `KMail::NoteJournal`,
   covered by `notejournaltest`. **Rename Tag…** (#361) rewrites tags with
-  `NoteTags::renamed`, covered by `notetagstest`.
+  `NoteTags::renamed`, covered by `notetagstest`. **Attach File…** and drops
+  on the editor (#29) copy files next to the note with
+  `KMail::NoteAttachments`, covered by `noteattachmentstest`, and the preview
+  opens attachments inside the notes folder only, covered by
+  `notepreviewtest`.
 - **Verify:** In a Plasma session, choose **Notes**, add a note, type, and
   confirm the file appears in the documents folder's Notes with the text. Edit
   a note in another editor while the app runs and confirm the change appears;
@@ -567,11 +575,18 @@ authoritative for fork issue status.
   folder lists its notes again. Write `[[Plan]]` in a note, switch to
   Preview, and click it: with a note Plan in another folder, it opens there;
   without one, the app offers to create it. Confirm Plan's **Linked from**
-  lists the first note and opens it. Choose **Today** twice and confirm the
+  lists the first note and opens it. Write `[[Plan#Goals]]` and confirm it
+  opens Plan at Goals; write `![[Plan#Goals]]` and confirm the preview shows
+  that section in place, and **Links to** lists Plan › Goals, and a link to a
+  note not created yet in italics. Choose **Today** twice and confirm the
   second opens the note the first started, in Journal when that folder
   exists. Rename `project` to `work` from the Tags list and confirm the
   preview lists both notes, the files change on disk, and `project/opus`
-  became `work/opus`.
+  became `work/opus`. Attach a photo and a PDF with **Attach File…**, then
+  drop another photo with the same name on the editor; confirm the files are
+  next to the note, the second photo is named `(2)`, the photos show in
+  Preview, clicking the PDF opens it, and **Attach File…** is disabled for a
+  Nextcloud note.
 
 ### Verify the Nextcloud sign-in
 

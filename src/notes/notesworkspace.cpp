@@ -6,6 +6,7 @@
 #include "notesworkspace.h"
 #include "accounts/localfirstproxymodel.h"
 #include "features/featureregistry.h"
+#include "noteattachments.h"
 #include "notefiles.h"
 #include "notejournal.h"
 #include "notelinks.h"
@@ -41,6 +42,9 @@
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QDesktopServices>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QHash>
@@ -52,10 +56,13 @@
 #include <QListView>
 #include <QListWidget>
 #include <QMenu>
+#include <QMimeData>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QSet>
 #include <QSignalBlocker>
 #include <QSplitter>
+#include <QTextBlock>
 #include <QTextCursor>
 #include <QToolButton>
 #include <QTreeView>
@@ -201,6 +208,7 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     mPreviewTimer.setSingleShot(true);
     mPreviewTimer.setInterval(300);
     connect(&mPreviewTimer, &QTimer::timeout, this, &NotesWorkspace::updatePreview);
+    connect(&mPreviewTimer, &QTimer::timeout, this, &NotesWorkspace::updateOutgoingLinks);
     connect(mEditor, &QPlainTextEdit::textChanged, &mPreviewTimer, qOverload<>(&QTimer::start));
 
     mNewButton->setObjectName(u"noteNew"_s);
@@ -256,6 +264,23 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     addMode(Mode::Preview, i18nc("@option:radio note view", "Preview"), u"document-preview-symbolic"_s);
     addMode(Mode::Split, i18nc("@option:radio note view, source and preview side by side", "Split"), u"view-split-left-right-symbolic"_s);
     modeRow->addStretch(1);
+    // Attachments are files next to the note (#29); dropping files on the editor attaches them too.
+    mAttachButton = new QToolButton(this);
+    mAttachButton->setObjectName(u"noteAttach"_s);
+    mAttachButton->setText(i18nc("@action:button", "Attach File…"));
+    mAttachButton->setIcon(QIcon::fromTheme(u"mail-attachment-symbolic"_s));
+    mAttachButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    mAttachButton->setAutoRaise(true);
+    mAttachButton->setToolTip(i18nc("@info:tooltip", "Copy files next to this note and link them where the cursor is"));
+    mAttachButton->setEnabled(false);
+    connect(mAttachButton, &QToolButton::clicked, this, [this]() {
+        const QStringList paths = QFileDialog::getOpenFileNames(this, i18nc("@title:window", "Attach Files"));
+        if (!paths.isEmpty()) {
+            attachFiles(paths);
+        }
+    });
+    modeRow->addWidget(mAttachButton);
+    mEditor->viewport()->installEventFilter(this);
     editorLayout->addLayout(modeRow);
     auto editorSplitter = new QSplitter(Qt::Horizontal, editorColumn);
     editorSplitter->setObjectName(u"noteEditorSplitter"_s);
@@ -274,10 +299,39 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     connect(mBacklinks, &QListWidget::itemActivated, this, [this](QListWidgetItem *item) {
         openNote(item->data(Qt::UserRole).toLongLong());
     });
-    editorLayout->addWidget(mBacklinksLabel);
-    editorLayout->addWidget(mBacklinks);
-    connect(mPreview, &NotePreview::noteLinkActivated, this, [this](const QString &target) {
-        openLink(target);
+    mOutgoingLabel = new QLabel(i18nc("@title:group notes the open note links to", "Links to"), editorColumn);
+    mOutgoing = new QListWidget(editorColumn);
+    mOutgoing->setObjectName(u"noteOutgoingLinks"_s);
+    mOutgoing->setAccessibleName(i18nc("@info:whatsthis", "Notes this note links to"));
+    mOutgoing->setMaximumHeight(mOutgoing->fontMetrics().height() * 6);
+    mOutgoingLabel->setBuddy(mOutgoing);
+    mOutgoingLabel->hide();
+    mOutgoing->hide();
+    connect(mOutgoing, &QListWidget::itemActivated, this, [this](QListWidgetItem *item) {
+        openLink(item->data(Qt::UserRole).toString(), item->data(Qt::UserRole + 1).toString());
+    });
+    // Side by side, as they are short lists.
+    auto linkLists = new QHBoxLayout;
+    auto incoming = new QVBoxLayout;
+    incoming->addWidget(mBacklinksLabel);
+    incoming->addWidget(mBacklinks);
+    auto outgoing = new QVBoxLayout;
+    outgoing->addWidget(mOutgoingLabel);
+    outgoing->addWidget(mOutgoing);
+    linkLists->addLayout(incoming, 1);
+    linkLists->addLayout(outgoing, 1);
+    editorLayout->addLayout(linkLists);
+    connect(mPreview, &NotePreview::noteLinkActivated, this, &NotesWorkspace::openLink);
+    // ![[Note]] and ![[Note#Heading]] show that note's text in place (#30).
+    mPreview->setEmbedText([this](const NoteLinks::Link &link) -> std::optional<QString> {
+        const Akonadi::Item item = noteFor(link);
+        if (!item.isValid() || !item.hasPayload() || item.id() == mCurrent.id()) {
+            return std::nullopt;
+        }
+        return NoteLinks::section(QString::fromUtf8(item.payloadData()), link.heading);
+    });
+    connect(mPreview, &NotePreview::fileLinkActivated, this, [](const QString &path) {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(path));
     });
     connect(mModes, &QButtonGroup::idClicked, this, [this](int id) {
         setMode(static_cast<Mode>(id));
@@ -411,6 +465,7 @@ void NotesWorkspace::readVaultPath()
         const QDBusPendingReply<QString> reply = *watcher;
         if (!reply.isError()) {
             mVaultPath = reply.value();
+            mAttachButton->setEnabled(!currentNoteFolder().isEmpty());
             updatePreview();
         }
     });
@@ -432,11 +487,77 @@ void NotesWorkspace::updatePreview()
         return;
     }
     // Images are looked up next to the note, inside the notes folder.
-    QString folder = mVaultPath;
-    if (!folder.isEmpty() && mCurrent.isValid() && mCurrent.remoteId().contains(u'/')) {
-        folder += u'/' + mCurrent.remoteId().section(u'/', 0, -2);
+    mPreview->setNote(mEditor->toPlainText(), currentNoteFolder());
+}
+
+QString NotesWorkspace::currentNoteFolder() const
+{
+    if (mVaultPath.isEmpty() || !mCurrent.isValid() || !mInstance.isValid()) {
+        return {};
     }
-    mPreview->setNote(mEditor->toPlainText(), folder);
+    // Other sources, such as a Nextcloud account, have no folder on this computer.
+    const Akonadi::Collection::Id parentId = mCurrent.parentCollection().isValid() ? mCurrent.parentCollection().id() : mCurrent.storageCollectionId();
+    const QModelIndex parent = Akonadi::EntityTreeModel::modelIndexForCollection(mEntities, Akonadi::Collection(parentId));
+    if (parent.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>().resource() != mInstance.identifier()) {
+        return {};
+    }
+    return mCurrent.remoteId().contains(u'/') ? mVaultPath + u'/' + mCurrent.remoteId().section(u'/', 0, -2) : mVaultPath;
+}
+
+void NotesWorkspace::attachFiles(const QStringList &paths)
+{
+    const QString folder = currentNoteFolder();
+    if (folder.isEmpty()) {
+        showError(i18nc("@info", "Files can be attached only to notes in the notes folder on this computer."));
+        return;
+    }
+    QStringList links;
+    QStringList failed;
+    for (const QString &path : paths) {
+        QString error;
+        const QString name = NoteAttachments::attach(path, folder, &error);
+        if (name.isEmpty()) {
+            failed.append(error);
+        } else {
+            links.append(NoteAttachments::markdownFor(name));
+        }
+    }
+    if (!links.isEmpty()) {
+        // An image on its own line shows as a picture; each link gets its own line.
+        QTextCursor cursor = mEditor->textCursor();
+        const bool lineStart = cursor.positionInBlock() == 0;
+        cursor.insertText((lineStart ? QString() : u"\n"_s) + links.join(u'\n') + u'\n');
+        mEditor->setTextCursor(cursor);
+        mEditor->setFocus(Qt::OtherFocusReason);
+    }
+    if (!failed.isEmpty()) {
+        showError(failed.join(u'\n'));
+    }
+}
+
+bool NotesWorkspace::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == mEditor->viewport() && (event->type() == QEvent::DragEnter || event->type() == QEvent::Drop)) {
+        auto drop = static_cast<QDropEvent *>(event);
+        const QList<QUrl> urls = drop->mimeData()->urls();
+        const bool files = !urls.isEmpty() && std::all_of(urls.cbegin(), urls.cend(), [](const QUrl &url) {
+            return url.isLocalFile();
+        });
+        if (files && !currentNoteFolder().isEmpty()) {
+            drop->acceptProposedAction();
+            if (event->type() == QEvent::Drop) {
+                QStringList paths;
+                for (const QUrl &url : urls) {
+                    paths.append(url.toLocalFile());
+                }
+                // Where the files were dropped.
+                mEditor->setTextCursor(mEditor->cursorForPosition(drop->position().toPoint()));
+                attachFiles(paths);
+            }
+            return true;
+        }
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 void NotesWorkspace::chooseFolder()
@@ -460,6 +581,7 @@ void NotesWorkspace::chooseFolder()
         message << chosen;
         QDBusConnection::sessionBus().asyncCall(message);
         mVaultPath = chosen;
+        mAttachButton->setEnabled(!currentNoteFolder().isEmpty());
     });
 }
 
@@ -560,6 +682,7 @@ void NotesWorkspace::showNote(const QModelIndex &index)
     }
     mLoading = false;
     mDeleteButton->setEnabled(mCurrent.isValid());
+    mAttachButton->setEnabled(!currentNoteFolder().isEmpty());
     updateBacklinks();
 }
 
@@ -683,6 +806,48 @@ void NotesWorkspace::updateBacklinks()
     const bool any = mBacklinks->count() > 0;
     mBacklinksLabel->setVisible(any);
     mBacklinks->setVisible(any);
+    updateOutgoingLinks();
+}
+
+void NotesWorkspace::updateOutgoingLinks()
+{
+    mOutgoing->clear();
+    if (mCurrent.isValid()) {
+        QSet<QString> listed;
+        const QList<NoteLinks::Link> links = NoteLinks::extract(mEditor->toPlainText());
+        for (const NoteLinks::Link &link : links) {
+            // Images and other files are attachments, not notes.
+            if (link.target.contains(u'.') && !link.target.endsWith(u".md"_s, Qt::CaseInsensitive)) {
+                continue;
+            }
+            const QString key = link.target.toLower() + u'#' + link.heading.toLower();
+            if (listed.contains(key)) {
+                continue;
+            }
+            listed.insert(key);
+            const Akonadi::Item item = noteFor(link);
+            QString text = item.isValid() ? OpusMC::Notes::titleOf(item.hasPayload() ? item.payloadData() : QByteArray(), item.remoteId()) : link.target;
+            if (!link.heading.isEmpty()) {
+                text = i18nc("@item a note and one of its headings", "%1 › %2", text, link.heading);
+            }
+            auto entry = new QListWidgetItem(text, mOutgoing);
+            entry->setData(Qt::UserRole, link.target);
+            entry->setData(Qt::UserRole + 1, link.heading);
+            if (!item.isValid()) {
+                // Not created yet: choosing it offers to create it.
+                QFont font = entry->font();
+                font.setItalic(true);
+                entry->setFont(font);
+                entry->setIcon(QIcon::fromTheme(u"document-new-symbolic"_s));
+                entry->setToolTip(i18nc("@info:tooltip", "There is no such note yet; choose it to create it."));
+            } else {
+                entry->setToolTip(item.remoteId());
+            }
+        }
+    }
+    const bool any = mOutgoing->count() > 0;
+    mOutgoingLabel->setVisible(any);
+    mOutgoing->setVisible(any);
 }
 
 bool NotesWorkspace::openNote(Akonadi::Item::Id id)
@@ -718,17 +883,43 @@ bool NotesWorkspace::openNote(Akonadi::Item::Id id)
     return select();
 }
 
-void NotesWorkspace::openLink(const QString &target)
+Akonadi::Item NotesWorkspace::noteFor(const NoteLinks::Link &link) const
 {
-    NoteLinks::Link link;
-    link.target = target;
     for (int row = 0, rows = mAllNotes->rowCount(); row < rows; ++row) {
         const auto item = mAllNotes->index(row, 0).data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
         if (item.isValid() && item.mimeType() == QLatin1StringView(OpusMC::Notes::noteMimeType)
             && NoteLinks::refersTo(link, item.remoteId(), OpusMC::Notes::titleOf(item.hasPayload() ? item.payloadData() : QByteArray(), item.remoteId()))) {
-            openNote(item.id());
-            return;
+            return item;
         }
+    }
+    return {};
+}
+
+void NotesWorkspace::jumpToHeading(const QString &heading)
+{
+    const int line = NoteLinks::headingLine(mEditor->toPlainText(), heading);
+    if (line < 0) {
+        return;
+    }
+    QTextCursor cursor(mEditor->document()->findBlockByNumber(line));
+    mEditor->setTextCursor(cursor);
+    mEditor->centerCursor();
+    if (!mPreview->isHidden()) {
+        // The preview follows the text on a timer; show it now, then scroll.
+        updatePreview();
+        mPreview->scrollToHeading(heading);
+    }
+}
+
+void NotesWorkspace::openLink(const QString &target, const QString &heading)
+{
+    NoteLinks::Link link;
+    link.target = target;
+    if (const Akonadi::Item item = noteFor(link); item.isValid()) {
+        if (openNote(item.id()) && !heading.isEmpty()) {
+            jumpToHeading(heading);
+        }
+        return;
     }
     // A link to a note that does not exist yet, as in Obsidian.
     QString name = target.section(u'/', -1);

@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "notelinks.h"
+
 #include <Akonadi/AgentInstance>
 #include <Akonadi/Collection>
 #include <Akonadi/Item>
@@ -23,6 +25,7 @@ class QListWidget;
 class QModelIndex;
 class QPlainTextEdit;
 class QPushButton;
+class QToolButton;
 class QTreeView;
 class QTreeWidget;
 
@@ -82,6 +85,8 @@ public:
 
 protected:
     void hideEvent(QHideEvent *event) override;
+    /** Takes files dropped on the editor as attachments. */
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     void ensureResourceInstance();
@@ -91,11 +96,17 @@ private:
     void createNote(const QByteArray &text);
     /** Opens the note @p id, in its folder when the list does not show it; returns whether it did. */
     bool openNote(Akonadi::Item::Id id);
-    /** Opens the note a [[link]] names, or offers to create it. */
-    void openLink(const QString &target);
+    /** Opens the note a [[link]] names, at @p heading when it has one (#30), or offers to create it. */
+    void openLink(const QString &target, const QString &heading = {});
+    /** Moves the editor and the preview to @p heading in the open note. */
+    void jumpToHeading(const QString &heading);
+    /** The note a link names, or an invalid item. */
+    [[nodiscard]] Akonadi::Item noteFor(const NoteLinks::Link &link) const;
     /** Opens today's journal note, creating it in the Journal folder or the notes folder. */
     void openToday();
     void updateBacklinks();
+    /** Lists the notes the open note's text links to, as it is typed. */
+    void updateOutgoingLinks();
     void deleteNote();
     void showNote(const QModelIndex &index);
     void noteChanged(const Akonadi::Item &item);
@@ -103,6 +114,10 @@ private:
     void setStatus(const QString &text);
     void setMode(Mode mode);
     void updatePreview();
+    /** The folder of the open note in the notes folder on this computer, or empty for another source's note. */
+    [[nodiscard]] QString currentNoteFolder() const;
+    /** Copies @p paths next to the open note and links them at the cursor (#29). */
+    void attachFiles(const QStringList &paths);
     /** Asks the folder service where the notes are, for the preview's images. */
     void readVaultPath();
     void showError(const QString &message);
@@ -116,6 +131,7 @@ private:
     void renameTag(const QString &tag);
 
     Akonadi::AgentInstance mInstance;
+    QToolButton *mAttachButton = nullptr;
     Akonadi::Monitor *const mMonitor;
     Akonadi::EntityTreeModel *mEntities = nullptr;
     /** The folders, Local Notes first (#456). */
@@ -127,6 +143,9 @@ private:
     QTreeWidget *mTagView = nullptr;
     QLabel *mBacklinksLabel = nullptr;
     QListWidget *mBacklinks = nullptr;
+    /** The notes the open note links to, including ones not created yet (#30). */
+    QLabel *mOutgoingLabel = nullptr;
+    QListWidget *mOutgoing = nullptr;
     QTimer mTagTimer;
     QTreeView *const mFolderView;
     QLineEdit *const mSearch;
