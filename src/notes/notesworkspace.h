@@ -105,6 +105,8 @@ private:
     /** Opens today's journal note, creating it in the Journal folder or the notes folder. */
     void openToday();
     void updateBacklinks();
+    /** Lists the notes the open note's text links to, as it is typed. */
+    void updateOutgoingLinks();
     void deleteNote();
     void showNote(const QModelIndex &index);
     void noteChanged(const Akonadi::Item &item);
@@ -141,6 +143,9 @@ private:
     QTreeWidget *mTagView = nullptr;
     QLabel *mBacklinksLabel = nullptr;
     QListWidget *mBacklinks = nullptr;
+    /** The notes the open note links to, including ones not created yet (#30). */
+    QLabel *mOutgoingLabel = nullptr;
+    QListWidget *mOutgoing = nullptr;
     QTimer mTagTimer;
     QTreeView *const mFolderView;
     QLineEdit *const mSearch;

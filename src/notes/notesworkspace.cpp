@@ -59,6 +59,7 @@
 #include <QMimeData>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QSet>
 #include <QSignalBlocker>
 #include <QSplitter>
 #include <QTextBlock>
@@ -207,6 +208,7 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     mPreviewTimer.setSingleShot(true);
     mPreviewTimer.setInterval(300);
     connect(&mPreviewTimer, &QTimer::timeout, this, &NotesWorkspace::updatePreview);
+    connect(&mPreviewTimer, &QTimer::timeout, this, &NotesWorkspace::updateOutgoingLinks);
     connect(mEditor, &QPlainTextEdit::textChanged, &mPreviewTimer, qOverload<>(&QTimer::start));
 
     mNewButton->setObjectName(u"noteNew"_s);
@@ -297,8 +299,28 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     connect(mBacklinks, &QListWidget::itemActivated, this, [this](QListWidgetItem *item) {
         openNote(item->data(Qt::UserRole).toLongLong());
     });
-    editorLayout->addWidget(mBacklinksLabel);
-    editorLayout->addWidget(mBacklinks);
+    mOutgoingLabel = new QLabel(i18nc("@title:group notes the open note links to", "Links to"), editorColumn);
+    mOutgoing = new QListWidget(editorColumn);
+    mOutgoing->setObjectName(u"noteOutgoingLinks"_s);
+    mOutgoing->setAccessibleName(i18nc("@info:whatsthis", "Notes this note links to"));
+    mOutgoing->setMaximumHeight(mOutgoing->fontMetrics().height() * 6);
+    mOutgoingLabel->setBuddy(mOutgoing);
+    mOutgoingLabel->hide();
+    mOutgoing->hide();
+    connect(mOutgoing, &QListWidget::itemActivated, this, [this](QListWidgetItem *item) {
+        openLink(item->data(Qt::UserRole).toString(), item->data(Qt::UserRole + 1).toString());
+    });
+    // Side by side, as they are short lists.
+    auto linkLists = new QHBoxLayout;
+    auto incoming = new QVBoxLayout;
+    incoming->addWidget(mBacklinksLabel);
+    incoming->addWidget(mBacklinks);
+    auto outgoing = new QVBoxLayout;
+    outgoing->addWidget(mOutgoingLabel);
+    outgoing->addWidget(mOutgoing);
+    linkLists->addLayout(incoming, 1);
+    linkLists->addLayout(outgoing, 1);
+    editorLayout->addLayout(linkLists);
     connect(mPreview, &NotePreview::noteLinkActivated, this, &NotesWorkspace::openLink);
     // ![[Note]] and ![[Note#Heading]] show that note's text in place (#30).
     mPreview->setEmbedText([this](const NoteLinks::Link &link) -> std::optional<QString> {
@@ -784,6 +806,48 @@ void NotesWorkspace::updateBacklinks()
     const bool any = mBacklinks->count() > 0;
     mBacklinksLabel->setVisible(any);
     mBacklinks->setVisible(any);
+    updateOutgoingLinks();
+}
+
+void NotesWorkspace::updateOutgoingLinks()
+{
+    mOutgoing->clear();
+    if (mCurrent.isValid()) {
+        QSet<QString> listed;
+        const QList<NoteLinks::Link> links = NoteLinks::extract(mEditor->toPlainText());
+        for (const NoteLinks::Link &link : links) {
+            // Images and other files are attachments, not notes.
+            if (link.target.contains(u'.') && !link.target.endsWith(u".md"_s, Qt::CaseInsensitive)) {
+                continue;
+            }
+            const QString key = link.target.toLower() + u'#' + link.heading.toLower();
+            if (listed.contains(key)) {
+                continue;
+            }
+            listed.insert(key);
+            const Akonadi::Item item = noteFor(link);
+            QString text = item.isValid() ? OpusMC::Notes::titleOf(item.hasPayload() ? item.payloadData() : QByteArray(), item.remoteId()) : link.target;
+            if (!link.heading.isEmpty()) {
+                text = i18nc("@item a note and one of its headings", "%1 › %2", text, link.heading);
+            }
+            auto entry = new QListWidgetItem(text, mOutgoing);
+            entry->setData(Qt::UserRole, link.target);
+            entry->setData(Qt::UserRole + 1, link.heading);
+            if (!item.isValid()) {
+                // Not created yet: choosing it offers to create it.
+                QFont font = entry->font();
+                font.setItalic(true);
+                entry->setFont(font);
+                entry->setIcon(QIcon::fromTheme(u"document-new-symbolic"_s));
+                entry->setToolTip(i18nc("@info:tooltip", "There is no such note yet; choose it to create it."));
+            } else {
+                entry->setToolTip(item.remoteId());
+            }
+        }
+    }
+    const bool any = mOutgoing->count() > 0;
+    mOutgoingLabel->setVisible(any);
+    mOutgoing->setVisible(any);
 }
 
 bool NotesWorkspace::openNote(Akonadi::Item::Id id)
