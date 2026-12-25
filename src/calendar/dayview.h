@@ -11,29 +11,32 @@
 #include <QList>
 #include <QWidget>
 
-class QHBoxLayout;
 class QScrollArea;
 class QToolButton;
 
 namespace KMail
 {
 class DayCanvas;
+class DayHeader;
+class DayAllDay;
 
 /**
- * One day hour by hour (#372): whole-day events in a row above, timed events
- * as blocks from their start to their end, with events at the same time side
- * by side. Each event is a button, so Tab moves between them and screen
- * readers name them with their time and title. Choosing one reports its
- * position in the occurrences shown; double-clicking an empty hour asks for a
- * new event there.
+ * One or more days hour by hour: one day for the Day view (#372), a week or
+ * work week side by side for the Week views (#453). Whole-day events sit in a
+ * row above their day, timed events are blocks from their start to their end,
+ * and events at the same time sit side by side. Each event is a button, so
+ * Tab moves between them and screen readers name them with their time and
+ * title, and their day when several days are shown. Choosing one reports its
+ * day and its position in that day's occurrences; double-clicking an empty
+ * hour asks for a new event there.
  */
 class DayView : public QWidget
 {
     Q_OBJECT
 public:
-    /** Where a timed event sits: hours from the start of the day, and its column among those at the same time. */
+    /** Where a timed event sits: hours from the start of its day, and its column among those at the same time. */
     struct Placement {
-        /** Position in the occurrences shown. */
+        /** Position in the day's occurrences. */
         int index = -1;
         double startHour = 0;
         double endHour = 0;
@@ -54,40 +57,66 @@ public:
     explicit DayView(QWidget *parent = nullptr);
     ~DayView() override;
 
-    /** Shows @p occurrences of @p day, as MonthModel::occurrencesOn() lists them. */
+    /** Shows @p occurrences of @p day alone, as MonthModel::occurrencesOn() lists them. */
     void setOccurrences(QDate day, const QList<MonthModel::Occurrence> &occurrences);
+    /**
+     * Shows @p days side by side, each with its occurrences at the same
+     * position in @p occurrences. When the days and their events are the ones
+     * shown already, the buttons are kept, so focus and the choice stay.
+     */
+    void setDays(const QList<QDate> &days, const QList<QList<MonthModel::Occurrence>> &occurrences);
+    /** The first day shown. */
     [[nodiscard]] QDate day() const;
-    /** Marks @p index as chosen, without reporting it. */
+    [[nodiscard]] QList<QDate> days() const;
+
+    /** Marks the occurrence at @p index on the first day shown as chosen, without reporting it. */
     void setCurrent(int index);
-    /** Returns the button of the occurrence at @p index, or nullptr. */
+    /** Marks the occurrence at @p index on @p day as chosen, without reporting it; -1 for none. */
+    void setCurrent(QDate day, int index);
+    /** Returns the button of the occurrence at @p index on the first day shown, or nullptr. */
     [[nodiscard]] QToolButton *button(int index) const;
+    /** Returns the button of the occurrence at @p index on @p day, or nullptr. */
+    [[nodiscard]] QToolButton *button(QDate day, int index) const;
     /** Scrolls so that @p hour is at the top. */
     void scrollToHour(int hour);
     [[nodiscard]] int hourHeight() const;
 
 Q_SIGNALS:
-    /** The occurrence at @p index was chosen. */
-    void occurrenceChosen(int index);
-    /** The occurrence at @p index was activated, by double-click or Enter. */
-    void occurrenceActivated(int index);
-    /** An empty hour was double-clicked; @p time is that hour on the day shown. */
+    /** The occurrence at @p index on @p day was chosen. */
+    void occurrenceChosen(QDate day, int index);
+    /** The occurrence at @p index on @p day was activated, by double-click or Enter. */
+    void occurrenceActivated(QDate day, int index);
+    /** An empty hour was double-clicked; @p time is that hour on its day. */
     void newEventRequested(const QDateTime &time);
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
 
 private:
     friend class DayCanvas;
-    QToolButton *makeButton(int index, const MonthModel::Occurrence &occurrence, QWidget *parent);
+    friend class DayHeader;
+    friend class DayAllDay;
 
-    QDate mDay;
-    QList<MonthModel::Occurrence> mOccurrences;
-    QList<Placement> mPlacements;
-    QList<QToolButton *> mButtons;
-    QWidget *const mAllDay;
-    QHBoxLayout *const mAllDayLayout;
+    /** One day's events and where they sit. */
+    struct Column {
+        QDate day;
+        QList<MonthModel::Occurrence> occurrences;
+        QList<Placement> placements;
+        QList<QToolButton *> buttons;
+    };
+
+    QToolButton *makeButton(int column, int index, const MonthModel::Occurrence &occurrence, QWidget *parent);
+    /** The left edge of the day columns and each column's width, in the hours' coordinates. */
+    [[nodiscard]] int gutter() const;
+    [[nodiscard]] int columnWidth() const;
+    void placeButtons();
+    [[nodiscard]] bool sameAsShown(const QList<QDate> &days, const QList<QList<MonthModel::Occurrence>> &occurrences) const;
+
+    QList<Column> mColumns;
+    DayHeader *const mHeader;
+    DayAllDay *const mAllDay;
     QScrollArea *const mScroll;
     DayCanvas *const mCanvas;
-    int mCurrent = -1;
 };
 } // namespace KMail

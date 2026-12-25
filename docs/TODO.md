@@ -440,9 +440,10 @@ authoritative for fork issue status.
   months, with days that have events bold and underlined; `yearviewtest`
   covers the counts, including repeating and multi-day events, the marks, and
   following calendar changes. `KMail::DayView` shows a day hour by hour with
-  each event as a button; `dayviewtest` covers placing overlapping, short, and
-  midnight-crossing events, choosing and activating them, and adding one at an
-  hour.
+  each event as a button, and the Week and Work Week views' days side by side
+  (#453); `dayviewtest` covers placing overlapping, short, and
+  midnight-crossing events, several days' columns, choosing and activating
+  events, keeping them when nothing changed, and adding one at an hour.
   **Join** (#357) finds meeting links with `KMail::MeetingLinks`, covered by
   `meetinglinkstest`.
   `KMail::SourceLabelModel` marks read-only calendars and task lists and
@@ -451,9 +452,8 @@ authoritative for fork issue status.
   as an exception or a date left out; `recurrenceedittest` covers it.
   `KMail::EventReminders` reads and sets an event's reminder (#334), covered
   by `eventreminderstest` and `eventeditdialogtest`.
-- **Remaining work:** An hour-by-hour week grid; the M00 accordion for sources;
-  editing recurrence rules, invitations, and several reminders per event.
-  Tracked in [#453](https://github.com/mikepadiernos/opus-mc/issues/453),
+- **Remaining work:** The M00 accordion for sources; editing recurrence rules,
+  invitations, and several reminders per event. Tracked in
   [#454](https://github.com/mikepadiernos/opus-mc/issues/454).
 - **Verify:** In a Plasma session with a local calendar and a DAV account,
   choose **Calendar** and confirm both calendars are listed and checked,
@@ -467,7 +467,12 @@ authoritative for fork issue status.
   lists its events beside the grid. Press Enter on a day and confirm the new
   event starts there at 09:00. Restart and confirm **Month** is still chosen.
   Choose **Week**, confirm the label names the week's first and last days,
-  **Next Week** and Page Down move a week, and a restart keeps **Week**. Set
+  each day's name sits above its column with today highlighted, events on the
+  same hour of different days sit in their own columns, clicking one lists its
+  day's events on the right with its details, double-clicking an empty hour on
+  Wednesday starts an event there, **Next Week** and Page Down move a week, and
+  a restart keeps **Week**. In **Work Week**, confirm only the working days
+  have columns. Set
   **First Day of the Week** to Sunday and confirm the month, week, and **Work
   Week** start on Sunday and the agenda's This Week ends on Saturday; choose
   **5 Days** and **3 Weeks** under **Custom View**, step with Page Down, and
