@@ -521,7 +521,9 @@ authoritative for fork issue status.
   a trailing due date and priority (#351) with `KMail::TaskQuickEntry`,
   covered by `taskquickentrytest`. The tag box beside the entry line lists
   only the tasks with the chosen tag (#459); `taskmodeltest` covers the tags
-  offered and the filter.
+  offered and the filter. **Table** (#485) shows `KMail::TaskTableModel`,
+  covered by `tasktablemodeltest`, with the column layout and the view kept in
+  `[Tasks]`, and **More > Export as CSV…** writes its rows.
 - **Remaining work:** The M00 accordion for lists, and message-to-task.
   Tracked in
   [#459](https://github.com/mikepadiernos/opus-mc/issues/459),
@@ -536,7 +538,9 @@ authoritative for fork issue status.
   task is "Call Ada", due on the coming Friday, with medium priority.
   Choose `errands` in the tag box and confirm only tasks tagged `errands` or
   `Errands` are listed, the groups other than Completed are open, and removing
-  the tag from the last such task lists every task again.
+  the tag from the last such task lists every task again. Choose **Table**,
+  sort by Due and Priority, hide Tags, move Status first, restart, and confirm
+  the table comes back as left; export it and open the CSV in a spreadsheet.
 
 ### Verify the Markdown notes resource
 

@@ -11,29 +11,39 @@
 #include "taskeditdialog.h"
 #include "taskmodel.h"
 #include "taskquickentry.h"
+#include "tasktablemodel.h"
 #include "widgets/columnnavigator.h"
 
 #include <Akonadi/EntityTreeModel>
 #include <Akonadi/IncidenceChanger>
 
+#include <KConfigGroup>
 #include <KLocalizedString>
 #include <KMessageBox>
 #include <KMessageWidget>
+#include <KSharedConfig>
 #include <KStandardGuiItem>
 
 #include <QComboBox>
+#include <QFileDialog>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QLineEdit>
 #include <QLocale>
+#include <QMenu>
 #include <QPointer>
 #include <QPushButton>
+#include <QSaveFile>
 #include <QSignalBlocker>
+#include <QSortFilterProxyModel>
 #include <QSplitter>
+#include <QStackedWidget>
+#include <QTableView>
 #include <QTextBrowser>
 #include <QTextDocumentFragment>
 #include <QTimeZone>
+#include <QToolButton>
 #include <QTreeView>
 #include <QVBoxLayout>
 
@@ -133,8 +143,50 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
     mTagFilter->setAccessibleName(i18nc("@info:whatsthis", "Tag filter"));
     mTagFilter->setToolTip(i18nc("@info:tooltip", "List only the tasks with this tag"));
     connect(mTagFilter, &QComboBox::activated, this, [this](int index) {
-        mTasks->setTag(mTagFilter->itemData(index).toString());
+        const QString tag = mTagFilter->itemData(index).toString();
+        mTasks->setTag(tag);
+        mTable->setTag(tag);
     });
+
+    // The same tasks as a table (#128), sortable, with columns to show, hide, move, and resize.
+    mTable = new TaskTableModel(
+        mCalendar,
+        [this](const KCalendarCore::Todo::Ptr &todo) {
+            const Akonadi::Item item = mCalendar->item(todo);
+            return mCalendar->collection(item.parentCollection().id()).displayName();
+        },
+        this);
+    mTableSort = new QSortFilterProxyModel(this);
+    mTableSort->setSourceModel(mTable);
+    mTableSort->setSortRole(TaskTableModel::SortRole);
+    mTableSort->setSortCaseSensitivity(Qt::CaseInsensitive);
+    mTableView = new QTableView(this);
+    mTableView->setObjectName(u"taskTable"_s);
+    mTableView->setAccessibleName(i18nc("@info:whatsthis", "Tasks as a table"));
+    mTableView->setModel(mTableSort);
+    mTableView->setSortingEnabled(true);
+    mTableView->setSelectionBehavior(QAbstractItemView::SelectRows);
+    mTableView->setSelectionMode(QAbstractItemView::SingleSelection);
+    mTableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    mTableView->setWordWrap(false);
+    mTableView->verticalHeader()->hide();
+    QHeaderView *header = mTableView->horizontalHeader();
+    header->setSectionsMovable(true);
+    header->setStretchLastSection(true);
+    header->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(header, &QWidget::customContextMenuRequested, this, &TasksWorkspace::showTableHeaderMenu);
+    const QByteArray state = QByteArray::fromBase64(KSharedConfig::openConfig()->group(u"Tasks"_s).readEntry("TableHeader", QByteArray()));
+    if (state.isEmpty() || !header->restoreState(state)) {
+        mTableView->sortByColumn(TaskTableModel::DueColumn, Qt::AscendingOrder);
+        // Start and progress are there to show when wanted.
+        header->hideSection(TaskTableModel::StartColumn);
+        header->hideSection(TaskTableModel::ProgressColumn);
+    }
+    connect(header, &QHeaderView::sectionMoved, this, &TasksWorkspace::saveTableLayout);
+    connect(header, &QHeaderView::sectionResized, this, &TasksWorkspace::saveTableLayout);
+    connect(header, &QHeaderView::sortIndicatorChanged, this, &TasksWorkspace::saveTableLayout);
+    connect(mTableView->selectionModel(), &QItemSelectionModel::currentChanged, this, &TasksWorkspace::showTask);
+    connect(mTableView, &QTableView::doubleClicked, this, &TasksWorkspace::editCurrent);
     connect(mTaskView->selectionModel(), &QItemSelectionModel::currentChanged, this, &TasksWorkspace::showTask);
     connect(mTaskView, &QTreeView::doubleClicked, this, [this](const QModelIndex &index) {
         if (index.data(TaskModel::TodoRole).value<KCalendarCore::Todo::Ptr>()) {
@@ -148,8 +200,43 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
     auto entryRow = new QHBoxLayout;
     entryRow->addWidget(mEntry, 1);
     entryRow->addWidget(mTagFilter);
+    const auto viewButton = [this](const QString &name, const QString &text, const QString &icon) {
+        auto button = new QToolButton(this);
+        button->setObjectName(name);
+        button->setText(text);
+        button->setToolTip(text);
+        button->setIcon(QIcon::fromTheme(icon));
+        button->setCheckable(true);
+        button->setAutoRaise(true);
+        return button;
+    };
+    mListButton = viewButton(u"taskViewList"_s, i18nc("@action:button tasks view", "List"), u"view-list-tree-symbolic"_s);
+    mTableButton = viewButton(u"taskViewTable"_s, i18nc("@action:button tasks view", "Table"), u"view-list-details-symbolic"_s);
+    connect(mListButton, &QToolButton::clicked, this, [this]() {
+        showTable(false);
+    });
+    connect(mTableButton, &QToolButton::clicked, this, [this]() {
+        showTable(true);
+    });
+    auto moreButton = new QToolButton(this);
+    moreButton->setObjectName(u"tasksMore"_s);
+    moreButton->setIcon(QIcon::fromTheme(u"overflow-menu-symbolic"_s));
+    moreButton->setText(i18nc("@action:button", "More"));
+    moreButton->setToolTip(moreButton->text());
+    moreButton->setAutoRaise(true);
+    moreButton->setPopupMode(QToolButton::InstantPopup);
+    auto moreMenu = new QMenu(moreButton);
+    moreMenu->addAction(QIcon::fromTheme(u"document-export-symbolic"_s), i18nc("@action:inmenu", "Export as CSV…"), this, &TasksWorkspace::exportCsv);
+    moreButton->setMenu(moreMenu);
+    entryRow->addWidget(mListButton);
+    entryRow->addWidget(mTableButton);
+    entryRow->addWidget(moreButton);
     taskLayout->addLayout(entryRow);
-    taskLayout->addWidget(mTaskView, 1);
+    mTaskViews = new QStackedWidget(taskColumn);
+    mTaskViews->addWidget(mTaskView);
+    mTaskViews->addWidget(mTableView);
+    taskLayout->addWidget(mTaskViews, 1);
+    showTable(KSharedConfig::openConfig()->group(u"Tasks"_s).readEntry("View", QString()) == "table"_L1);
 
     mDetails->setObjectName(u"taskDetails"_s);
     mDetails->setOpenLinks(false);
@@ -192,7 +279,7 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
         {mListView, {}},
         {taskColumn,
          [this]() {
-             mTaskView->setFocus(Qt::OtherFocusReason);
+             mTaskViews->currentWidget()->setFocus(Qt::OtherFocusReason);
          }},
         {detailColumn,
          [this]() {
@@ -294,7 +381,64 @@ void TasksWorkspace::setCompleted(const KCalendarCore::Todo::Ptr &todo, bool com
 
 KCalendarCore::Todo::Ptr TasksWorkspace::currentTodo() const
 {
-    return mTaskView->currentIndex().data(TaskModel::TodoRole).value<KCalendarCore::Todo::Ptr>();
+    const QAbstractItemView *view = mTaskViews->currentWidget() == mTableView ? static_cast<QAbstractItemView *>(mTableView) : mTaskView;
+    return view->currentIndex().data(TaskModel::TodoRole).value<KCalendarCore::Todo::Ptr>();
+}
+
+void TasksWorkspace::showTable(bool table)
+{
+    mTaskViews->setCurrentWidget(table ? static_cast<QWidget *>(mTableView) : mTaskView);
+    mListButton->setChecked(!table);
+    mTableButton->setChecked(table);
+    showTask(table ? mTableView->currentIndex() : mTaskView->currentIndex());
+    KConfigGroup group = KSharedConfig::openConfig()->group(u"Tasks"_s);
+    group.writeEntry("View", table ? u"table"_s : u"list"_s);
+}
+
+void TasksWorkspace::showTableHeaderMenu(const QPoint &position)
+{
+    QHeaderView *header = mTableView->horizontalHeader();
+    QMenu menu(this);
+    for (int column = 0; column < mTable->columnCount(); ++column) {
+        QAction *action = menu.addAction(mTable->headerData(column, Qt::Horizontal).toString());
+        action->setCheckable(true);
+        action->setChecked(!header->isSectionHidden(column));
+        // The title stays, so a row always says which task it is.
+        action->setEnabled(column != TaskTableModel::TitleColumn);
+        connect(action, &QAction::toggled, this, [this, header, column](bool shown) {
+            header->setSectionHidden(column, !shown);
+            saveTableLayout();
+        });
+    }
+    menu.exec(header->viewport()->mapToGlobal(position));
+}
+
+void TasksWorkspace::saveTableLayout()
+{
+    KConfigGroup group = KSharedConfig::openConfig()->group(u"Tasks"_s);
+    group.writeEntry("TableHeader", mTableView->horizontalHeader()->saveState().toBase64());
+}
+
+void TasksWorkspace::exportCsv()
+{
+    const QString path =
+        QFileDialog::getSaveFileName(this, i18nc("@title:window", "Export Tasks"), u"tasks.csv"_s, i18nc("@item:inlistbox", "CSV files (*.csv)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    // The shown columns, in the order they are shown.
+    QHeaderView *header = mTableView->horizontalHeader();
+    QList<int> columns;
+    for (int visual = 0; visual < header->count(); ++visual) {
+        const int column = header->logicalIndex(visual);
+        if (!header->isSectionHidden(column)) {
+            columns.append(column);
+        }
+    }
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(TaskTableModel::toCsv(mTableSort, columns).toUtf8()) < 0 || !file.commit()) {
+        showError(i18nc("@info %1 is the error message", "The tasks could not be exported: %1", file.errorString()));
+    }
 }
 
 void TasksWorkspace::editCurrent()
