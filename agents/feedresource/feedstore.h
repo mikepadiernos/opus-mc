@@ -54,6 +54,8 @@ struct FeedSettings {
     /** Words that mark a new article read and filtered when its title, text, or address contains one, ignoring case. */
     QStringList filters;
     FeedOrder order = FeedOrder::Default;
+    /** Whether the article's web page is downloaded and shown instead of the feed's text (#460). */
+    bool fullText = false;
 
     bool operator==(const FeedSettings &) const = default;
 
