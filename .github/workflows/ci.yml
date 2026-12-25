@@ -40,6 +40,44 @@ jobs:
       - name: Run pre-commit hooks
         run: pre-commit run --all-files --show-diff-on-failure
 
+  # Advisory until the repository variable REQUIRE_CPPCHECK_CLEAN is "true".
+  # Scans src/ only; the agents/, ktnef/, and other top-level components are not
+  # analyzed yet.
+  static-analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CPPCHECK_PATHS: src
+      # The project builds as C++20, through KDE's compiler settings.
+      CPPCHECK_STD: c++20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install cppcheck
+        run: sudo apt-get update && sudo apt-get install -y cppcheck
+
+      - name: Run cppcheck
+        run: |
+          touch cppcheck.txt
+          # --library=qt teaches cppcheck Qt's macros, such as Q_OBJECT, so it analyzes those files instead of skipping them.
+          cppcheck --library=qt --enable=warning,style,performance --inline-suppr --quiet \
+            --std="$CPPCHECK_STD" --suppress=missingIncludeSystem \
+            --output-file=cppcheck.txt "$CPPCHECK_PATHS"
+          {
+            echo "### cppcheck findings"
+            echo '```'
+            cat cppcheck.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Set the repository variable REQUIRE_CPPCHECK_CLEAN to "true" to fail on any finding.
+      - name: Require a clean cppcheck report
+        if: vars.REQUIRE_CPPCHECK_CLEAN == 'true'
+        run: test -e cppcheck.txt && test ! -s cppcheck.txt
+
   build:
     runs-on: ubuntu-latest
     # CMakeLists.txt accepts only Arch-family distributions (ID=arch).
