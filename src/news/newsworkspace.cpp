@@ -873,7 +873,10 @@ void NewsWorkspace::showCurrentArticle()
     const Akonadi::Item item = mArticles->item(current);
     if (item.id() != mShownItem) {
         mShownItem = item.id();
-        mReader->showArticle(*article, current.data(NewsArticleFilterModel::FeedTitleRole).toString());
+        // The feed's own setting decides whether its downloaded pages are shown (#460).
+        const Akonadi::Collection feed = NewsSources::collectionAt(NewsSources::indexOf(mFeedTree->model(), item.parentCollection().id()));
+        const auto *attribute = feed.attribute<FeedAttribute>();
+        mReader->showArticle(*article, current.data(NewsArticleFilterModel::FeedTitleRole).toString(), attribute && attribute->settings().fullText);
         if (!NewsArticleFilterModel::isRead(item)) {
             setFlag(item, NewsArticleFilterModel::readFlag, true);
         }
@@ -1023,6 +1026,13 @@ void NewsWorkspace::editFeedSettings(const Akonadi::Collection &collection)
     updates->setChecked(current.updates);
     updates->setToolTip(i18nc("@info:tooltip", "When off, the feed keeps its articles but is not downloaded"));
     layout->addWidget(updates);
+    auto fullText = new QCheckBox(i18nc("@option:check", "Show the &full article from its web page"), &dialog);
+    fullText->setObjectName(u"feedFullText"_s);
+    fullText->setChecked(current.fullText);
+    fullText->setToolTip(i18nc("@info:tooltip",
+                               "Each update downloads the pages of new articles and keeps their main text for reading offline. Remote images "
+                               "and other content stay blocked."));
+    layout->addWidget(fullText);
     auto unreadAgain = new QCheckBox(i18nc("@option:check", "Mark changed articles &unread again"), &dialog);
     unreadAgain->setObjectName(u"feedUpdatedUnread"_s);
     unreadAgain->setChecked(current.updatedBecomesUnread);
@@ -1079,6 +1089,7 @@ void NewsWorkspace::editFeedSettings(const Akonadi::Collection &collection)
     chosen.updatedBecomesUnread = unreadAgain->isChecked();
     chosen.markReadAfterDays = age->value();
     chosen.order = static_cast<OpusMC::Feeds::FeedOrder>(order->currentData().toInt());
+    chosen.fullText = fullText->isChecked();
     const QStringList lines = filters->toPlainText().split(u'\n');
     for (const QString &line : lines) {
         if (const QString word = line.trimmed(); !word.isEmpty() && !chosen.filters.contains(word)) {
