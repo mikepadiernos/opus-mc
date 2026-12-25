@@ -89,6 +89,10 @@ private:
     void addNextcloudDavAccount(const NextcloudSignIn::Credentials &credentials, bool calendar, bool contacts);
     /** Hands the new DAV account @p identifier its server and user, retrying while it starts, then syncs it. */
     void configureNextcloudDav(const QString &identifier, const QString &name, const QString &user, const QStringList &remoteUrls, int attempt);
+    /** Creates the Nextcloud Notes resource and hands the account to it. */
+    void createNextcloudNotesAccount(const QUrl &server, const QString &user, const QString &password);
+    /** Gives the Notes resource @p identifier the account over D-Bus, retrying while it starts. */
+    void sendNextcloudNotesAccount(const QString &identifier, const QUrl &server, const QString &user, const QString &password, int attempt);
     /** Creates the Nextcloud News resource and hands the account to it. */
     void createNextcloudNewsAccount(const QUrl &server, const QString &user, const QString &password);
     void editNextcloudNewsAccount(const Akonadi::AgentInstance &instance);
