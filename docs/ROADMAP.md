@@ -1302,7 +1302,7 @@ are planning estimates, not commitments:
      - [x] Article view with title, feed, author, date, and sanitized content;
            **Open in Browser**, **Star**, **Mark Read**/**Mark Unread**, and
            **Mark All Read** for a feed, folder, or view.
-     - [ ] Mark read on open, and optionally on scrolling past; keyboard
+     - [x] Mark read on open, and optionally on scrolling past; keyboard
            navigation between articles and feeds, with remappable shortcuts.
            Mark read on open came with [#168]. Keyboard navigation
            ([#323]): next and previous article, unread article, and feed,
@@ -1340,7 +1340,7 @@ are planning estimates, not commitments:
      - [x] **Article order** ([#288]): newest or oldest first per feed,
            applied at once over the View menu's order, which is then disabled
            for that feed. A Nextcloud News feed follows the server's order.
-  6. [ ] **Offline and retention** (P2, M; partly done): keep articles readable
+  6. [x] **Offline and retention** (P2, M): keep articles readable
          offline, show update state and failures, and remove old read articles
          after a retention period while keeping starred and unread ones.
      - [x] Retention delivered ([#175]): after each successful update the
@@ -1348,7 +1348,11 @@ are planning estimates, not commitments:
            `KeepReadArticles` (default 200, 0 keeps all) that the feed no longer
            lists, so nothing returns as new; unread and starred articles are
            always kept.
-  7. [ ] **Nextcloud News sync** (P2, L; M08 item 7; partly done): an optional
+     - [x] Offline ([#189], [#224]): sources keep every article locally,
+           record changes made offline and send them when the connection
+           returns, and the feed tree marks a source offline or needing
+           attention; a failing feed shows its last error.
+  7. [x] **Nextcloud News sync** (P2, L; M08 item 7): an optional
          Nextcloud News account through the
          [Nextcloud News resource](integrations/nextcloud.md), syncing folders,
          feeds, articles, and read and starred state with the News API v1.3. The
@@ -1365,7 +1369,11 @@ are planning estimates, not commitments:
      - [x] Account setup in the Accounts window ([#57], [#297], [#374]):
            **Add Account > Nextcloud Account…** signs in with Login Flow v2,
            and **Settings…** asks for the server, user, and app password.
-     - [ ] Move or copy local feeds to a Nextcloud News account, and back (P3).
+     - [x] Move or copy local feeds to a Nextcloud News account, and back
+           ([#463]): **Move To** and **Copy To** list the other sources. The
+           destination subscribes anew; a move unsubscribes the original once
+           the destination accepts the feed, so a refusal or an outage loses
+           nothing.
   8. [ ] **Full text** (P3, M): per feed, fetch the linked page and show its
          main content instead of the feed summary, with remote content still
          blocked.
@@ -2558,3 +2566,4 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#425]: https://github.com/mikepadiernos/opus-mc/issues/425
 [#430]: https://github.com/mikepadiernos/opus-mc/issues/430
 [#434]: https://github.com/mikepadiernos/opus-mc/issues/434
+[#463]: https://github.com/mikepadiernos/opus-mc/issues/463
