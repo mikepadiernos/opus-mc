@@ -50,6 +50,7 @@ private Q_SLOTS:
         value.author = u"Alice"_s;
         value.updated = QDateTime(QDate(2026, 12, 19), QTime(8, 0), QTimeZone::UTC);
         value.summary = u"Summary"_s;
+        value.fullText = u"<p>The page</p>"_s;
         const auto decoded = decodeArticle(encodeArticle(value));
         QVERIFY(decoded);
         QCOMPARE(decoded->id, value.id);
@@ -60,6 +61,7 @@ private Q_SLOTS:
         QCOMPARE(decoded->updated, value.updated);
         QCOMPARE(decoded->content, value.content);
         QCOMPARE(decoded->summary, value.summary);
+        QCOMPARE(decoded->fullText, value.fullText);
         QCOMPARE(encodeArticle(value), encodeArticle(*decoded));
         QVERIFY(!decodeArticle("not json"));
         QVERIFY(!decodeArticle("{\"title\":\"no id\"}"));
@@ -86,6 +88,22 @@ private Q_SLOTS:
         Feed feed;
         feed.articles = {article(u"a"_s, u"A"_s)};
         QVERIFY(articleChanges(existing, feed).isEmpty());
+    }
+
+    void downloadedFullTextIsKept()
+    {
+        Article withText = article(u"a"_s, u"A"_s);
+        withText.fullText = u"<p>The whole page</p>"_s;
+        const Akonadi::Item::List existing = {storedItem(1, withText, {})};
+        Feed feed;
+        // The feed never carries full text, so an unchanged article stays unchanged.
+        feed.articles = {article(u"a"_s, u"A"_s)};
+        QVERIFY(articleChanges(existing, feed).isEmpty());
+        // A changed article keeps the text downloaded before.
+        feed.articles = {article(u"a"_s, u"A, corrected"_s)};
+        const Akonadi::Item::List changes = articleChanges(existing, feed);
+        QCOMPARE(changes.size(), 1);
+        QCOMPARE(decodeArticle(changes.constFirst().payload<QByteArray>())->fullText, withText.fullText);
     }
 
     void changedArticlesKeepTheirItemAndFlags()
@@ -168,6 +186,7 @@ private Q_SLOTS:
         settings.markReadAfterDays = 30;
         settings.filters = {u"one"_s, u"two"_s};
         settings.order = OpusMC::Feeds::FeedOrder::OldestFirst;
+        settings.fullText = true;
         QCOMPARE(FeedSettings::fromJson(settings.toJson()), settings);
         settings.order = OpusMC::Feeds::FeedOrder::NewestFirst;
         QCOMPARE(FeedSettings::fromJson(settings.toJson()), settings);

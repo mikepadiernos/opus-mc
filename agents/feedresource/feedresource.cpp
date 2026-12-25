@@ -9,6 +9,7 @@
 #include "feedattribute.h"
 #include "feedcredentials.h"
 #include "feedresource_debug.h"
+#include "readablecontent.h"
 
 #include <Akonadi/AttributeFactory>
 #include <Akonadi/CachePolicy>
@@ -22,7 +23,9 @@
 #include <KConfigGroup>
 #include <KLocalizedString>
 #include <KSharedConfig>
+#include <QHash>
 #include <QStandardPaths>
+#include <QStringDecoder>
 #include <QTimer>
 
 using namespace Qt::Literals::StringLiterals;
@@ -262,7 +265,15 @@ void FeedResource::storeArticles(const Akonadi::Collection &collection, const QU
             recordStatus(collection, address, status, name);
         }
         const Subscription *current = mStore.find(address);
-        itemsRetrievedIncremental(articleChanges(job->items(), feed, current ? current->settings : FeedSettings(), QDateTime::currentDateTimeUtc()), {});
+        const FeedSettings settings = current ? current->settings : FeedSettings();
+        const Akonadi::Item::List changes = articleChanges(job->items(), feed, settings, QDateTime::currentDateTimeUtc());
+        if (settings.fullText) {
+            addFullText(job->items(), changes, [this](const Akonadi::Item::List &withText) {
+                itemsRetrievedIncremental(withText, {});
+            });
+        } else {
+            itemsRetrievedIncremental(changes, {});
+        }
         const int keepRead = KConfigGroup(config(), u"General"_s).readEntry("KeepReadArticles", defaultKeepReadArticles);
         if (const Akonadi::Item::List purged = articlesToPurge(job->items(), feed, keepRead); !purged.isEmpty()) {
             auto purge = new Akonadi::ItemDeleteJob(purged, this);
@@ -273,6 +284,99 @@ void FeedResource::storeArticles(const Akonadi::Collection &collection, const QU
             });
         }
     });
+}
+
+void FeedResource::addFullText(const Akonadi::Item::List &existing,
+                               const Akonadi::Item::List &changes,
+                               const std::function<void(const Akonadi::Item::List &)> &done)
+{
+    // Changed articles first, as they carry the newest text, then the ones stored already.
+    QHash<QString, Akonadi::Item> byId;
+    QStringList order;
+    for (const Akonadi::Item &item : changes) {
+        byId.insert(item.remoteId(), item);
+        order.append(item.remoteId());
+    }
+    struct Candidate {
+        QString id;
+        Article article;
+        QDateTime date;
+    };
+    QList<Candidate> candidates;
+    const auto consider = [&candidates](const Akonadi::Item &item) {
+        if (!item.hasPayload<QByteArray>()) {
+            return;
+        }
+        const std::optional<Article> article = decodeArticle(item.payload<QByteArray>());
+        if (!article || !article->fullText.isEmpty() || !article->link.isValid()
+            || (article->link.scheme() != "https"_L1 && article->link.scheme() != "http"_L1)) {
+            return;
+        }
+        candidates.append({item.remoteId(), *article, article->published.isValid() ? article->published : article->updated});
+    };
+    for (const Akonadi::Item &item : changes) {
+        consider(item);
+    }
+    for (const Akonadi::Item &item : existing) {
+        if (!byId.contains(item.remoteId())) {
+            consider(item);
+        }
+    }
+    std::stable_sort(candidates.begin(), candidates.end(), [](const Candidate &a, const Candidate &b) {
+        return a.date > b.date;
+    });
+    if (candidates.size() > fullTextPerUpdate) {
+        candidates.resize(fullTextPerUpdate);
+    }
+    if (candidates.isEmpty()) {
+        done(changes);
+        return;
+    }
+
+    struct State {
+        QHash<QString, Akonadi::Item> byId;
+        QStringList order;
+        int pending = 0;
+    };
+    auto state = std::make_shared<State>(State{byId, order, static_cast<int>(candidates.size())});
+    QHash<QString, Akonadi::Item> stored;
+    for (const Akonadi::Item &item : existing) {
+        stored.insert(item.remoteId(), item);
+    }
+    const auto finishOne = [state, done]() {
+        if (--state->pending > 0) {
+            return;
+        }
+        Akonadi::Item::List result;
+        for (const QString &id : std::as_const(state->order)) {
+            result.append(state->byId.value(id));
+        }
+        done(result);
+    };
+    for (const Candidate &candidate : std::as_const(candidates)) {
+        // Pages are fetched without the feed's password, which is only for the feed.
+        mFetcher->fetch(candidate.article.link, {}, {}, [this, state, stored, candidate, finishOne](const FetchResult &result) {
+            if (result.outcome == FetchResult::Outcome::Changed) {
+                QStringDecoder decoder = QStringDecoder::decoderForHtml(result.body);
+                const QString page = decoder.isValid() ? decoder.decode(result.body) : QString::fromUtf8(result.body);
+                const QString text = readableContent(page, result.finalAddress.isValid() ? result.finalAddress : candidate.article.link);
+                if (!text.isEmpty()) {
+                    Article article = candidate.article;
+                    article.fullText = text;
+                    // The stored item, when the update did not change it, so its id and flags are kept.
+                    Akonadi::Item item = state->byId.contains(candidate.id) ? state->byId.value(candidate.id) : stored.value(candidate.id);
+                    item.setPayload(encodeArticle(article));
+                    if (!state->byId.contains(candidate.id)) {
+                        state->order.append(candidate.id);
+                    }
+                    state->byId.insert(candidate.id, item);
+                }
+            } else {
+                qCDebug(FEEDRESOURCE_LOG) << "Cannot download an article's page for its full text:" << result.error;
+            }
+            finishOne();
+        });
+    }
 }
 
 void FeedResource::recordStatus(const Akonadi::Collection &collection, const QUrl &address, const FeedStatus &status, const QString &name)

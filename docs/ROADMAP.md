@@ -1378,9 +1378,13 @@ are planning estimates, not commitments:
            destination subscribes anew; a move unsubscribes the original once
            the destination accepts the feed, so a refusal or an outage loses
            nothing.
-  8. [ ] **Full text** (P3, M): per feed, fetch the linked page and show its
+  8. [x] **Full text** (P3, M): per feed, fetch the linked page and show its
          main content instead of the feed summary, with remote content still
          blocked.
+     - [x] Delivered for Local Feeds ([#460]): **Show the full article from
+           its web page** in **Feed Settings…**; each update keeps the main
+           text of up to 10 new articles' pages, so it reads offline. A
+           Nextcloud News feed's full text is set on the server.
   9. [ ] **Newsgroups** (P3, L; [#10]): an optional NNTP source. The
          [inventory](parity/newsgroups.md) found no inherited news support:
          KMail has no news accounts and Akonadi has no NNTP resource, though it
@@ -2582,5 +2586,6 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#454]: https://github.com/mikepadiernos/opus-mc/issues/454
 [#455]: https://github.com/mikepadiernos/opus-mc/issues/455
 [#459]: https://github.com/mikepadiernos/opus-mc/issues/459
+[#460]: https://github.com/mikepadiernos/opus-mc/issues/460
 [#463]: https://github.com/mikepadiernos/opus-mc/issues/463
 [#465]: https://github.com/mikepadiernos/opus-mc/issues/465

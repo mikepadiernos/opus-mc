@@ -28,8 +28,11 @@ public:
     explicit NewsArticleBrowser(QWidget *parent = nullptr);
     ~NewsArticleBrowser() override;
 
-    /** Shows @p article from the feed called @p feedTitle. */
-    void showArticle(const OpusMC::Feeds::Article &article, const QString &feedTitle);
+    /**
+     * Shows @p article from the feed called @p feedTitle; with @p fullText,
+     * its downloaded web page text when it has one (#460).
+     */
+    void showArticle(const OpusMC::Feeds::Article &article, const QString &feedTitle, bool fullText = false);
 
     /** Shows @p message, such as a hint to choose an article, instead of an article. */
     void showPlaceholder(const QString &message);
@@ -38,7 +41,7 @@ public:
     [[nodiscard]] QUrl baseUrl() const;
 
     /** Returns the HTML document shown for @p article. */
-    [[nodiscard]] static QString articleHtml(const OpusMC::Feeds::Article &article, const QString &feedTitle);
+    [[nodiscard]] static QString articleHtml(const OpusMC::Feeds::Article &article, const QString &feedTitle, bool fullText = false);
 
     /** Returns @p html without scripts, styles, frames, objects, forms, and event handlers. */
     [[nodiscard]] static QString sanitizedContent(const QString &html);
