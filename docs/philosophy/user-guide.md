@@ -712,6 +712,13 @@ can be added, edited, and completed offline.
   closed or offline. Once a task has tags, the box beside the entry line lists
   them: choose one to list only the tasks with that tag, or **All Tags** for
   every task.
+- **Table:** **Table** beside the entry line shows the same tasks as a
+  spreadsheet, with columns for the title, status, due and start dates,
+  priority, progress, tags, and list; **List** goes back. Click a column's
+  title to sort by it, drag columns to reorder or resize them, and right-click
+  the titles to show or hide columns. The view and the columns are kept.
+  **More > Export as CSV…** saves the table's tasks, as sorted, with the shown
+  columns.
 
 Turn Tasks off in **Settings → Misc → Features** to hide it. See the
 [Tasks workspace](../../src/tasks/tasksworkspace.cpp).
