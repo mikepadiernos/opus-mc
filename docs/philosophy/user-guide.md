@@ -758,7 +758,9 @@ one a sync program keeps up to date.
   note that does not exist yet offers to create it. `![[image.png]]` shows the
   image, and `![[Plan]]` or `![[Plan#Heading]]` shows that note, or that part
   of it, in place, under a link to it. **Linked from** below the
-  note lists the notes that link to it; choose one to open it.
+  note lists the notes that link to it, and **Links to** the notes it links
+  to, as you type; choose one to open it. A note not created yet is in
+  italics, and choosing it offers to create it.
 
 A note changed by another program while you typed is not overwritten: your
 text is kept as a conflict copy beside it, and the editor shows the other

@@ -1508,8 +1508,9 @@ are planning estimates, not commitments:
          with incoming and outgoing links and unresolved links that can create
          notes, link updates on rename, and an optional graph matching
          opus-fm's. **Linked from** lists incoming links, and an unresolved
-         link offers to create its note ([#329]); outgoing links, updates on
-         rename, and the graph remain.
+         link offers to create its note ([#329]); **Links to** lists outgoing
+         ones, unresolved in italics ([#30]); updates on rename and the graph
+         remain.
   7. [ ] **Storage and sync state** (P2, M; [#32]): identify local or synced
          storage, surface sync and conflict state, and recover without losing
          edits.

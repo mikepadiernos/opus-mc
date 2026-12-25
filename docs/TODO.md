@@ -554,7 +554,8 @@ authoritative for fork issue status.
   preview turns them into `note:` links, and **Linked from** lists backlinks.
   A link to a heading opens the note there, and `![[Note]]` or
   `![[Note#Heading]]` shows that text in place (#30), covered by
-  `notelinkstest` and `notepreviewtest`.
+  `notelinkstest` and `notepreviewtest`; **Links to** lists the open note's
+  links as it is typed.
   **Today** (#353) opens or starts the day's note with `KMail::NoteJournal`,
   covered by `notejournaltest`. **Rename Tag…** (#361) rewrites tags with
   `NoteTags::renamed`, covered by `notetagstest`. **Attach File…** and drops
@@ -576,7 +577,8 @@ authoritative for fork issue status.
   without one, the app offers to create it. Confirm Plan's **Linked from**
   lists the first note and opens it. Write `[[Plan#Goals]]` and confirm it
   opens Plan at Goals; write `![[Plan#Goals]]` and confirm the preview shows
-  that section in place. Choose **Today** twice and confirm the
+  that section in place, and **Links to** lists Plan › Goals, and a link to a
+  note not created yet in italics. Choose **Today** twice and confirm the
   second opens the note the first started, in Journal when that folder
   exists. Rename `project` to `work` from the Tags list and confirm the
   preview lists both notes, the files change on disk, and `project/opus`
