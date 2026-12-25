@@ -23,6 +23,7 @@ class QListWidget;
 class QModelIndex;
 class QPlainTextEdit;
 class QPushButton;
+class QToolButton;
 class QTreeView;
 class QTreeWidget;
 
@@ -82,6 +83,8 @@ public:
 
 protected:
     void hideEvent(QHideEvent *event) override;
+    /** Takes files dropped on the editor as attachments. */
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     void ensureResourceInstance();
@@ -103,6 +106,10 @@ private:
     void setStatus(const QString &text);
     void setMode(Mode mode);
     void updatePreview();
+    /** The folder of the open note in the notes folder on this computer, or empty for another source's note. */
+    [[nodiscard]] QString currentNoteFolder() const;
+    /** Copies @p paths next to the open note and links them at the cursor (#29). */
+    void attachFiles(const QStringList &paths);
     /** Asks the folder service where the notes are, for the preview's images. */
     void readVaultPath();
     void showError(const QString &message);
@@ -116,6 +123,7 @@ private:
     void renameTag(const QString &tag);
 
     Akonadi::AgentInstance mInstance;
+    QToolButton *mAttachButton = nullptr;
     Akonadi::Monitor *const mMonitor;
     Akonadi::EntityTreeModel *mEntities = nullptr;
     /** The folders, Local Notes first (#456). */
