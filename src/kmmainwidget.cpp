@@ -999,6 +999,7 @@ void KMMainWidget::readConfig()
         }
         mMessagePane->reloadGlobalConfiguration();
         applyMessageListSpacing();
+        applyMessageListStripes();
         applySenderAvatars();
         markMessageLists();
         mFolderTreeWidget->readConfig();
@@ -1258,6 +1259,9 @@ void KMMainWidget::createWidgets()
     // A new tab has its own list, which needs the spacing too.
     connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::applyMessageListSpacing);
     applyMessageListSpacing();
+    // A new tab's list gets the striped rows setting too; messagelib turns stripes on for each new list.
+    connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::applyMessageListStripes);
+    applyMessageListStripes();
     // A new tab's list gets the sender pictures too.
     connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::applySenderAvatars);
     applySenderAvatars();
@@ -3342,6 +3346,18 @@ void KMMainWidget::applyMessageListSpacing()
     const QList<QAbstractItemView *> lists = mMessagePane->findChildren<QAbstractItemView *>(u"messagealistview"_s);
     for (QAbstractItemView *list : lists) {
         KMail::MessageListSpacing::apply(list, extraHeight);
+    }
+}
+
+void KMMainWidget::applyMessageListStripes()
+{
+    if (!mMessagePane) {
+        return;
+    }
+    const bool striped = KMailSettings::self()->messageListStripes();
+    const QList<QAbstractItemView *> lists = mMessagePane->findChildren<QAbstractItemView *>(u"messagealistview"_s);
+    for (QAbstractItemView *list : lists) {
+        list->setAlternatingRowColors(striped);
     }
 }
 
