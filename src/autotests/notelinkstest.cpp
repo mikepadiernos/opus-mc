@@ -45,6 +45,38 @@ private Q_SLOTS:
         QCOMPARE(NoteLinks::toMarkdown(u"```\n[[Plan]]\n```"_s), u"```\n[[Plan]]\n```"_s);
     }
 
+    void embedsNotesInPlace()
+    {
+        const NoteLinks::EmbedText notes = [](const NoteLinks::Link &link) -> std::optional<QString> {
+            if (link.target == "Plan"_L1) {
+                return NoteLinks::section(u"# Plan\n\nIntro\n\n## Goals\n\n- Ship\n- ![[Plan]]\n\n## Later\n\nMore"_s, link.heading);
+            }
+            return std::nullopt;
+        };
+        const QString shown = NoteLinks::toMarkdown(u"Before\n![[Plan#Goals]]\nAfter"_s, notes);
+        QVERIFY(shown.contains(u"> [Plan › Goals](note:Plan#Goals)"_s));
+        QVERIFY(shown.contains(u"> ## Goals"_s));
+        QVERIFY(shown.contains(u"> - Ship"_s));
+        QVERIFY(!shown.contains(u"More"_s));
+        // An embed inside an embedded note stays a link.
+        QVERIFY(shown.contains(u"> - [Plan](note:Plan)"_s));
+        // Unknown notes, and links without "!", stay links.
+        QCOMPARE(NoteLinks::toMarkdown(u"![[Nowhere]]"_s, notes), u"[Nowhere](note:Nowhere)"_s);
+        QCOMPARE(NoteLinks::toMarkdown(u"[[Plan]]"_s, notes), u"[Plan](note:Plan)"_s);
+    }
+
+    void findsHeadingsAndSections()
+    {
+        const QString note = u"# Plan\n\n```\n# not a heading\n```\n\n## Goals ##\n\nShip it\n\n### Detail\n\nSmall\n\n## Later\n\nMore"_s;
+        QCOMPARE(NoteLinks::headingLine(note, u"goals"_s), 6);
+        QCOMPARE(NoteLinks::headingLine(note, u"not a heading"_s), -1);
+        QCOMPARE(NoteLinks::headingLine(note, u"Missing"_s), -1);
+        QCOMPARE(NoteLinks::section(note, u"Goals"_s).value_or(QString()), u"## Goals ##\n\nShip it\n\n### Detail\n\nSmall"_s);
+        QCOMPARE(NoteLinks::section(note, u"Later"_s).value_or(QString()), u"## Later\n\nMore"_s);
+        QCOMPARE(NoteLinks::section(note, QString()).value_or(QString()), note);
+        QVERIFY(!NoteLinks::section(note, u"Missing"_s));
+    }
+
     void readsLinksBackFromUrls()
     {
         NoteLinks::Link link;

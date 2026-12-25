@@ -1473,19 +1473,22 @@ are planning estimates, not commitments:
      - [x] Detect changes made by opus-fm or other editors and never overwrite a
            note silently ([#305]): edits on disk are followed, and a note
            changed both here and on disk keeps both, as a conflict copy.
-     - [ ] Name the default folder **Local Notes** and list it first ([#373]).
-           Named, and kept from being removed; listing it first remains.
+     - [x] Name the default folder **Local Notes** and list it first ([#373],
+           [#456]).
   3. [ ] **Note capture and Markdown editing** (P1, M; [#29]): create, edit, and
          delete notes with source, preview, and split modes. The Notes
          workspace ([#307]) creates, edits (Markdown source, saved by itself),
          searches, and deletes notes in the folder, with source, preview, and
          split modes ([#314]).
-     - [ ] CommonMark with Obsidian-style `[[wiki links]]`, `[[note#heading]]`,
+     - [x] CommonMark with Obsidian-style `[[wiki links]]`, `[[note#heading]]`,
            and `![[embeds]]`. Links open their note and embedded images show
-           in the preview ([#329]); jumping to the heading and embedding a
-           note's text remain.
-     - [ ] Images and attachments as vault files, following the remote-content
-           setting.
+           in the preview ([#329]); links open at their heading, and an
+           embedded note, or a heading's section of it, shows in place
+           ([#30]).
+     - [x] Images and attachments as vault files, following the remote-content
+           setting ([#29]): **Attach File…** or a drop copies files next to the
+           note and links them; the preview shows images from the vault only
+           and opens other attachments in their usual app.
   4. [ ] **Save as Note from a message** (P2, S): carried from Plasma
          Impresario; off by default and explained when no vault is chosen. The
          note links back to the message.
@@ -1505,8 +1508,9 @@ are planning estimates, not commitments:
          with incoming and outgoing links and unresolved links that can create
          notes, link updates on rename, and an optional graph matching
          opus-fm's. **Linked from** lists incoming links, and an unresolved
-         link offers to create its note ([#329]); outgoing links, updates on
-         rename, and the graph remain.
+         link offers to create its note ([#329]); **Links to** lists outgoing
+         ones, unresolved in italics ([#30]); updates on rename and the graph
+         remain.
   7. [ ] **Storage and sync state** (P2, M; [#32]): identify local or synced
          storage, surface sync and conflict state, and recover without losing
          edits.

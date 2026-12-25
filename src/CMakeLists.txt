@@ -646,6 +646,8 @@ if(OPUS_MC_WITH_NOTES)
             notes/notelistmodel.cpp
             notes/notelistmodel.h
             notes/notepreview.cpp
+            notes/noteattachments.cpp
+            notes/noteattachments.h
             notes/notepreview.h
             notes/notesworkspace.cpp
             notes/notesworkspace.h
