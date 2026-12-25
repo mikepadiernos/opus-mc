@@ -61,6 +61,7 @@
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSplitter>
+#include <QTextBlock>
 #include <QTextCursor>
 #include <QToolButton>
 #include <QTreeView>
@@ -298,8 +299,14 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     });
     editorLayout->addWidget(mBacklinksLabel);
     editorLayout->addWidget(mBacklinks);
-    connect(mPreview, &NotePreview::noteLinkActivated, this, [this](const QString &target) {
-        openLink(target);
+    connect(mPreview, &NotePreview::noteLinkActivated, this, &NotesWorkspace::openLink);
+    // ![[Note]] and ![[Note#Heading]] show that note's text in place (#30).
+    mPreview->setEmbedText([this](const NoteLinks::Link &link) -> std::optional<QString> {
+        const Akonadi::Item item = noteFor(link);
+        if (!item.isValid() || !item.hasPayload() || item.id() == mCurrent.id()) {
+            return std::nullopt;
+        }
+        return NoteLinks::section(QString::fromUtf8(item.payloadData()), link.heading);
     });
     connect(mPreview, &NotePreview::fileLinkActivated, this, [](const QString &path) {
         QDesktopServices::openUrl(QUrl::fromLocalFile(path));
@@ -812,17 +819,43 @@ bool NotesWorkspace::openNote(Akonadi::Item::Id id)
     return select();
 }
 
-void NotesWorkspace::openLink(const QString &target)
+Akonadi::Item NotesWorkspace::noteFor(const NoteLinks::Link &link) const
 {
-    NoteLinks::Link link;
-    link.target = target;
     for (int row = 0, rows = mAllNotes->rowCount(); row < rows; ++row) {
         const auto item = mAllNotes->index(row, 0).data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
         if (item.isValid() && item.mimeType() == QLatin1StringView(OpusMC::Notes::noteMimeType)
             && NoteLinks::refersTo(link, item.remoteId(), OpusMC::Notes::titleOf(item.hasPayload() ? item.payloadData() : QByteArray(), item.remoteId()))) {
-            openNote(item.id());
-            return;
+            return item;
         }
+    }
+    return {};
+}
+
+void NotesWorkspace::jumpToHeading(const QString &heading)
+{
+    const int line = NoteLinks::headingLine(mEditor->toPlainText(), heading);
+    if (line < 0) {
+        return;
+    }
+    QTextCursor cursor(mEditor->document()->findBlockByNumber(line));
+    mEditor->setTextCursor(cursor);
+    mEditor->centerCursor();
+    if (!mPreview->isHidden()) {
+        // The preview follows the text on a timer; show it now, then scroll.
+        updatePreview();
+        mPreview->scrollToHeading(heading);
+    }
+}
+
+void NotesWorkspace::openLink(const QString &target, const QString &heading)
+{
+    NoteLinks::Link link;
+    link.target = target;
+    if (const Akonadi::Item item = noteFor(link); item.isValid()) {
+        if (openNote(item.id()) && !heading.isEmpty()) {
+            jumpToHeading(heading);
+        }
+        return;
     }
     // A link to a note that does not exist yet, as in Obsidian.
     QString name = target.section(u'/', -1);
