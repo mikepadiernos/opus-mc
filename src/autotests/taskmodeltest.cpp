@@ -124,6 +124,49 @@ private Q_SLOTS:
         QTRY_COMPARE(model.taskCount(), 0);
     }
 
+    void filtersByTag()
+    {
+        auto calendar = KCalendarCore::MemoryCalendar::Ptr(new KCalendarCore::MemoryCalendar(QTimeZone::systemTimeZone()));
+        auto groceries = task(u"Groceries"_s, mToday);
+        groceries->setCategories({u"Errands"_s, u"home"_s});
+        calendar->addTodo(groceries);
+        auto bank = task(u"Bank"_s);
+        bank->setCategories({u"errands"_s});
+        calendar->addTodo(bank);
+        auto report = task(u"Report"_s, mToday);
+        report->setCategories({u"Work"_s});
+        calendar->addTodo(report);
+        calendar->addTodo(task(u"Untagged"_s));
+
+        TaskModel model(calendar);
+        QAbstractItemModelTester tester(&model, QAbstractItemModelTester::FailureReportingMode::QtTest);
+        model.setToday(mToday);
+        // Sorted, and a tag written in another case is the same tag.
+        QCOMPARE(model.tags(), (QStringList{u"Errands"_s, u"home"_s, u"Work"_s}));
+        QCOMPARE(model.taskCount(), 4);
+
+        QSignalSpy rebuilt(&model, &TaskModel::rebuilt);
+        model.setTag(u"ERRANDS"_s);
+        QCOMPARE(rebuilt.size(), 1);
+        QCOMPARE(model.tag(), u"ERRANDS"_s);
+        QCOMPARE(model.taskCount(), 2);
+        QCOMPARE(model.rowCount(), 2);
+        QCOMPARE(titles(model, 0), QStringList{u"Groceries"_s});
+        QCOMPARE(titles(model, 1), QStringList{u"Bank"_s});
+        // The tags stay all the calendar's, so another can be chosen.
+        QCOMPARE(model.tags().size(), 3);
+
+        model.setTag(u"Nothing"_s);
+        QCOMPARE(model.taskCount(), 0);
+        QCOMPARE(model.rowCount(), 0);
+        model.setTag(QString());
+        QCOMPARE(model.taskCount(), 4);
+        // Choosing the same tag again builds nothing.
+        const qsizetype before = rebuilt.size();
+        model.setTag(QString());
+        QCOMPARE(rebuilt.size(), before);
+    }
+
     void dueDatePickerStartsOnTheChosenDay()
     {
         TaskEditDialog dialog(task(u"Draft"_s, mToday, 9));
