@@ -13,7 +13,8 @@ authoritative for fork issue status.
 
 ### Extract typed feature services over existing models and jobs
 
-- **Tracking:** [#49](https://github.com/mikepadiernos/opus-mc/issues/49).
+- **Tracking:** [M00 item 5](ROADMAP.md#m00-global); the plan's issue,
+  [#49](https://github.com/mikepadiernos/opus-mc/issues/49), is done.
 - **Remaining work:** Implement the
   [Qt model and typed-service plan](development/feature-services.md)
   incrementally. The feature-service APIs and non-mail workspaces remain
@@ -298,7 +299,9 @@ authoritative for fork issue status.
   the field; `searchfieldactionstest` runs against the real search row with
   messagelib 24.12 and 26.12.
 - **Remaining work:** Toolbars in other columns; colors and per-folder active
-  filter tabs.
+  filter tabs. Tracked in
+  [#371](https://github.com/mikepadiernos/opus-mc/issues/371),
+  [#452](https://github.com/mikepadiernos/opus-mc/issues/452).
 - **Verify:** In a Plasma session, confirm the Search toolbar sits above the
   message list with the search field, typing filters the list, Escape leaves the
   field, and Alt+Q focuses it. Open a second tab and confirm the field follows
@@ -349,7 +352,9 @@ authoritative for fork issue status.
   returns to it (#367).
   `columnnavigatortest` covers it with plain Qt views.
 - **Remaining work:** Nested folder columns, narrow-window sliding, the feature
-  selector on Left from the primary column, and attachment columns.
+  selector on Left from the primary column, and attachment columns. Tracked in
+  [#457](https://github.com/mikepadiernos/opus-mc/issues/457),
+  [#12](https://github.com/mikepadiernos/opus-mc/issues/12).
 - **Verify:** In a Plasma session, select a folder and press Right: the message
   list takes focus with its selection; Right again focuses the preview, and
   Left returns. Confirm Right on a collapsed thread opens it first, the quick
@@ -374,7 +379,9 @@ authoritative for fork issue status.
   Failed jobs are saved to `opus-mc/operation-failures.json` in the data
   directory and listed again at startup until dismissed (#325).
 - **Remaining work:** Per-account progress below the job level; and the outbox
-  states of M01 item 5.
+  states of M01 item 5. Tracked in
+  [#458](https://github.com/mikepadiernos/opus-mc/issues/458),
+  [#15](https://github.com/mikepadiernos/opus-mc/issues/15).
 - **Verify:** In a Plasma session, sync an IMAP account and confirm the job
   shows progress and then Done. Change its password to a wrong one, sync again,
   and confirm the job fails with the server's message, **Activities** reads
@@ -397,8 +404,9 @@ authoritative for fork issue status.
   shows and what it sends.
   Accounts that are not set up, or broken while online, show as needing
   attention (#339).
-- **Remaining work:** Sign In; per-account sync progress and the last
-  successful sync; pending keys of a multi-key sequence.
+- **Remaining work:** Sign In; per-account sync progress and the last successful
+  sync; pending keys of a multi-key sequence. Tracked in
+  [#458](https://github.com/mikepadiernos/opus-mc/issues/458).
 - **Verify:** In a Plasma session, choose **Work Offline** and confirm
   **Offline** appears; edit an event in a DAV calendar and confirm "1 change to
   sync" appears and opens Accounts. Write a message, send it, and confirm "1
@@ -445,6 +453,8 @@ authoritative for fork issue status.
   by `eventreminderstest` and `eventeditdialogtest`.
 - **Remaining work:** An hour-by-hour week grid; the M00 accordion for sources;
   editing recurrence rules, invitations, and several reminders per event.
+  Tracked in [#453](https://github.com/mikepadiernos/opus-mc/issues/453),
+  [#454](https://github.com/mikepadiernos/opus-mc/issues/454).
 - **Verify:** In a Plasma session with a local calendar and a DAV account,
   choose **Calendar** and confirm both calendars are listed and checked,
   unchecking one hides its events and survives a restart, a daily event
@@ -492,7 +502,9 @@ authoritative for fork issue status.
   a trailing due date and priority (#351) with `KMail::TaskQuickEntry`,
   covered by `taskquickentrytest`.
 - **Remaining work:** The M00 accordion for lists, filtering by tag, and
-  message-to-task.
+  message-to-task. Tracked in
+  [#459](https://github.com/mikepadiernos/opus-mc/issues/459),
+  [#33](https://github.com/mikepadiernos/opus-mc/issues/33).
 - **Verify:** In a Plasma session with a local calendar and a DAV account with
   a task list, add a task from the entry line, complete and reopen it, edit its
   due date and priority, and delete it; confirm each change reaches the server.
@@ -564,7 +576,8 @@ authoritative for fork issue status.
   with `DELETE /ocs/v2.php/core/apppassword`; either way the window deletes the
   keychain entries it wrote, unless another account still reads them.
 - **Remaining work:** KDE Online Accounts entries, and a Deck and a Notes
-  resource.
+  resource. Tracked in
+  [#455](https://github.com/mikepadiernos/opus-mc/issues/455).
 - **Verify:** In a Plasma session, sign in to a real server in the browser,
   confirm the app password appears under Personal settings › Security as
   "Opus MC", and the service list matches the server's apps. Add the account
@@ -589,7 +602,8 @@ authoritative for fork issue status.
   adopting and renaming an address book, and keeping a name the user chose.
   The notes resource is named **Local Notes** and is essential too.
 - **Remaining work:** Listing the local sources first in each feature's
-  navigation.
+  navigation. Tracked in
+  [#456](https://github.com/mikepadiernos/opus-mc/issues/456).
 - **Verify:** On a new profile in a Plasma session, open Calendar, Tasks, and
   Contacts and confirm one **Local Calendar** and one **Local Address Book**
   appear, add an event, a task, and a contact without choosing a calendar or
@@ -729,7 +743,8 @@ authoritative for fork issue status.
   in `[News Shortcuts]`.
   **Mark Read When Scrolled Past** (#341) is kept as `MarkReadOnScroll` in
   `[News]`; `newsnavigationtest` covers the rows it marks.
-- **Remaining work:** Full text and newsgroups (M04 items 8 and 9).
+- **Remaining work:** Full text and newsgroups (M04 items 8 and 9). Full text is
+  tracked in [#460](https://github.com/mikepadiernos/opus-mc/issues/460).
 - **Prerequisites:** A disposable profile, and the static feeds in `dev/feeds/`
   served with
   `python3 -m http.server 18090 --bind 127.0.0.1 --directory dev/feeds` (see
