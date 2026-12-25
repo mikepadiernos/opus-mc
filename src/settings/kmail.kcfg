@@ -169,6 +169,84 @@
       <label>Show folder quick search line edit</label>
       <default>false</default>
     </entry>
+    <entry name="HideHtmlTabForPlainText" type="Bool">
+      <label>Hide the HTML tab for plain-text messages</label>
+      <default>true</default>
+    </entry>
+    <entry name="MessageListSpacing" type="Enum">
+      <label>Space added to each row of the message list</label>
+      <choices>
+        <choice name="Classic"/>
+        <choice name="Default"/>
+        <choice name="Comfort"/>
+      </choices>
+      <default>Default</default>
+    </entry>
+    <entry name="MessageListSelection" type="Enum">
+      <label>How selected rows of the message list are drawn: in the widget style's selection, or filled with the accent color</label>
+      <choices>
+        <choice name="Classic"/>
+        <choice name="Accent"/>
+      </choices>
+      <default>Accent</default>
+    </entry>
+    <entry name="MessageListStripes" type="Bool">
+      <label>Shade every other row of the message list; false gives every row the same background</label>
+      <default>true</default>
+    </entry>
+    <entry name="ShowSenderAvatars" type="Bool">
+      <label>Show the sender's picture or initials at the left of each message row</label>
+      <default>true</default>
+    </entry>
+    <entry name="SenderAvatarShape" type="Enum">
+      <label>The shape of sender pictures in the message list</label>
+      <choices>
+        <choice name="Circle"/>
+        <choice name="Square"/>
+        <choice name="Squircle"/>
+      </choices>
+      <default>Circle</default>
+    </entry>
+    <entry name="UsePlasmaAccent" type="Bool">
+      <label>Use the Plasma accent color with a color scheme chosen for the app</label>
+      <default>true</default>
+    </entry>
+    <entry name="ShowLines" type="Bool">
+      <label>Draw the lines, dividers, and borders that separate and frame areas, such as the calendar grid</label>
+      <default>true</default>
+    </entry>
+    <entry name="NormalizeIcons" type="Bool">
+      <label>Draw icons of the same size at the same visible size; false draws every icon at its native size</label>
+      <default>true</default>
+    </entry>
+    <entry name="NormalizeMainToolBarIcons" type="Bool">
+      <label>Normalize icon sizes on the main toolbar, also when it is placed as a sidebar</label>
+      <default>true</default>
+    </entry>
+    <entry name="NormalizeToolBarIcons" type="Bool">
+      <label>Normalize icon sizes on toolbars other than the main toolbar</label>
+      <default>true</default>
+    </entry>
+    <entry name="NormalizeStatusBarIcons" type="Bool">
+      <label>Normalize icon sizes on the status bar</label>
+      <default>true</default>
+    </entry>
+    <entry name="NormalizeMenuIcons" type="Bool">
+      <label>Normalize icon sizes in menus, context menus, and the menu bar</label>
+      <default>true</default>
+    </entry>
+    <entry name="NormalizeFolderListIcons" type="Bool">
+      <label>Normalize icon sizes in the folder list and its accordion headers</label>
+      <default>true</default>
+    </entry>
+    <entry name="NormalizeSettingsListIcons" type="Bool">
+      <label>Normalize icon sizes in the Settings window's page list</label>
+      <default>true</default>
+    </entry>
+    <entry name="NormalizeOtherIcons" type="Bool">
+      <label>Normalize icon sizes everywhere else, such as buttons, tabs, and lists in dialogs</label>
+      <default>true</default>
+    </entry>
   </group>
   <group name="Composer">
     <entry name="ForwardingInlineByDefault" type="Bool">
@@ -326,6 +404,14 @@
         </choice>
       </choices>
       <default>below</default>
+    </entry>
+    <entry name="ShowFolderList" type="Bool">
+      <label>Show the folder list and favourite folders in the main window</label>
+      <default>true</default>
+    </entry>
+    <entry name="LastShownReaderWindowMode" type="Int">
+      <label>Message preview pane position that View &gt; Show Message Preview Pane restores: 1 below the message list, 2 next to it</label>
+      <default>1</default>
     </entry>
     <entry name="FolderList" type="Enum">
       <label>Folder list:</label>

@@ -1,0 +1,8 @@
+[Global]
+IconName=document-save-as
+Comment=Opus MC Conflict Guard
+
+[Event/conflictcopy]
+Name=Sync conflict
+Comment=A change made here met a different change on the server, and both versions were kept
+Action=Popup

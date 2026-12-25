@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Opus MC Conflict Guard
+Comment=Keeps both versions when a calendar or contact change made here meets a different change on the server
+Type=AkonadiAgent
+Exec=akonadi_opusmc_conflictguard_agent
+Icon=document-save-as
+X-Akonadi-MimeTypes=text/calendar,text/directory,application/x-vnd.akonadi.calendar.event,application/x-vnd.akonadi.calendar.todo,application/x-vnd.akonadi.calendar.journal
+X-Akonadi-Capabilities=Unique,Autostart,NoConfig
+X-Akonadi-Identifier=akonadi_opusmc_conflictguard_agent

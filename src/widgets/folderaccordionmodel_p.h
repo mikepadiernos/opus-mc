@@ -44,6 +44,22 @@ inline QString sectionKey(const QModelIndex &index)
     return QString::number(index.data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong());
 }
 
+/** The section's identifier for visibility choices: "unified", "snoozed", "local", or "account:" and its key. */
+inline QString sectionId(const QModelIndex &index)
+{
+    switch (sectionKind(index)) {
+    case SectionKind::Unified:
+        return QStringLiteral("unified");
+    case SectionKind::Snoozed:
+        return QStringLiteral("snoozed");
+    case SectionKind::Local:
+        return QStringLiteral("local");
+    case SectionKind::Account:
+        break;
+    }
+    return QStringLiteral("account:") + sectionKey(index);
+}
+
 class FolderAccordionModel final : public QSortFilterProxyModel
 {
 public:

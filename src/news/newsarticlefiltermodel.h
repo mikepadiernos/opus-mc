@@ -52,6 +52,8 @@ public:
         FeedTitleRole,
         ReadRole,
         StarredRole,
+        /** Whether a feed filter marked the article read when it arrived. */
+        FilteredRole,
     };
     Q_ENUM(Role)
 
@@ -63,8 +65,37 @@ public:
     };
     Q_ENUM(Source)
 
+    /** How much each row shows. */
+    enum class RowStyle {
+        /** Title, feed and date, and a one-line preview of the summary. */
+        Default,
+        /** The title only, with the feed and date in the tooltip. */
+        Compact,
+    };
+    Q_ENUM(RowStyle)
+
+    /** Longest preview shown in Default rows, in characters. */
+    static constexpr int previewLength = 160;
+
+    /** Returns the summary, or else the content, of @p article as one line of plain text, shortened to @p length. */
+    [[nodiscard]] static QString previewText(const OpusMC::Feeds::Article &article, int length = previewLength);
+
     explicit NewsArticleFilterModel(QObject *parent = nullptr);
     ~NewsArticleFilterModel() override;
+
+    [[nodiscard]] RowStyle rowStyle() const;
+    void setRowStyle(RowStyle style);
+
+    /** Newest first is the default; false lists the oldest first. */
+    [[nodiscard]] bool newestFirst() const;
+    void setNewestFirst(bool newestFirst);
+
+    /**
+     * Hides read articles of feeds, folders, and Starred. All Unread shows only
+     * unread articles anyway. Kept articles stay shown.
+     */
+    [[nodiscard]] bool unreadOnly() const;
+    void setUnreadOnly(bool unreadOnly);
 
     [[nodiscard]] Source source() const;
 
@@ -85,6 +116,7 @@ public:
 
     [[nodiscard]] static bool isRead(const Akonadi::Item &item);
     [[nodiscard]] static bool isStarred(const Akonadi::Item &item);
+    [[nodiscard]] static bool isFiltered(const Akonadi::Item &item);
 
     [[nodiscard]] QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
 
@@ -96,7 +128,10 @@ private:
     struct CachedArticle {
         int revision = -1;
         std::optional<OpusMC::Feeds::Article> article;
+        /** previewText() of the article, made on first use. */
+        std::optional<QString> preview;
     };
+    [[nodiscard]] QString cachedPreview(const Akonadi::Item &item) const;
     [[nodiscard]] std::optional<OpusMC::Feeds::Article> decoded(const Akonadi::Item &item) const;
     [[nodiscard]] QDateTime dateOf(const Akonadi::Item &item) const;
     void refilter();
@@ -104,6 +139,9 @@ private:
     Source mSource = Source::AllUnread;
     QSet<Akonadi::Collection::Id> mFeeds;
     QSet<Akonadi::Item::Id> mKept;
+    RowStyle mRowStyle = RowStyle::Default;
+    bool mNewestFirst = true;
+    bool mUnreadOnly = false;
     mutable QHash<Akonadi::Item::Id, CachedArticle> mCache;
 };
 } // namespace KMail

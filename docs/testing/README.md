@@ -1,7 +1,7 @@
 # Testing plan and results
 
-This document records the project's testing scope and verified results. It does
-not replace upstream test coverage. This fork does not use GitLab or KDE CI. The
+This document records the project's testing scope and verified results. Opus MC
+does not use GitLab or KDE CI. The
 GitHub Actions workflow (`.github/workflows/ci.yml`) runs a `lint` job with
 every pre-commit hook and a `build` job that configures and builds on Arch Linux,
 runs the `ctest` suite and the installer, default-mail, and runtime-data script
@@ -39,6 +39,9 @@ while preserving untracked payload files and the real KMail sentinel.
 `applicationactivationtest` covers native service ownership, two independent
 profiles, KMail sentinels, queued startup requests, literal arguments, working
 directories, activation tokens, and explicit forwarding failure.
+`aboutdatatest` checks the application data that KCrash hands to the crash
+reporter: the project tracker as bug address, `opus-mc` as product name, the
+native desktop file name, and the retained `kmail2` component name.
 `agentactivationtest` runs the real snooze/follow-up callback code in worker
 processes and checks profile routing, unavailable/rejected requests, and no
 native KMail calls. `messageformattabbartest` covers default-first ordering,
@@ -72,7 +75,8 @@ remain unverified.
 
 `settingspagelisttest` builds a List-face `KPageWidget` with KMail page icons
 and covers the symbolic icon of every `kmail_config_*.json` page, the 16 px
-icon-only default, accessible names and tooltips without labels, room for the
+default with labels beside the icons, accessible names and tooltips without
+labels, room for the
 search field, labels widening the list for a long name, kept page, search
 filter, and unsaved edits across presentation changes, restart persistence,
 Restore Default removing the saved overrides, a right-click that opens the menu
@@ -136,22 +140,28 @@ offering a choice; name and folder; and ignoring a late answer.
 `newssourcestest` covers how News reads sources from the feed tree, with Local
 Feeds and a second, Nextcloud-like source: finding sources, folders, and feeds;
 actions from collection rights; subscribe locations named by source only when
-there are several; read-only places left out; and feeds moving only within their
-own source. `opmltest` covers OPML: feeds and one level of folders, deeper
-outlines folded into their top-level folder, missing titles, case-insensitive
-attributes, duplicates and non-web addresses, documents that are not OPML,
-writing with escaping, a round trip, and unique names. They need no Akonadi
-server and are built when `OPUS_MC_WITH_NEWS` is on.
+there are several; read-only places left out; feeds moving only within their own
+source; and source states (offline, needs attention) with their explanations.
+`opmltest` covers OPML: feeds and one level of folders, deeper outlines folded
+into their top-level folder, missing titles, case-insensitive attributes,
+duplicates and non-web addresses, documents that are not OPML, writing with
+escaping, a round trip, and unique names. They need no Akonadi server and are
+built when `OPUS_MC_WITH_NEWS` is on.
 
 `nextcloudnewsclienttest` covers the Nextcloud News API v1.3 client against an
 in-process server: secure addresses only, the subdirectory-aware API address,
-credentials only in the Authorization header, error kinds (unreachable,
-rejected credentials, missing News app, server failures, invalid answers, and
-refused changes with the server's message), redirects not followed, parsing of
-folders, feeds, and items, and every folder, feed, and item request with its
-method and body. `nextcloudnewslivetest` checks a real server only when its
-variables are set; see the
-[Nextcloud plan](../integrations/nextcloud.md#delivery-and-verification).
+credentials only in the Authorization header, error kinds (unreachable, rejected
+credentials, missing News app, server failures, invalid answers, and refused
+changes with the server's message), redirects not followed, parsing of folders,
+feeds, and items, and every folder, feed, and item request with its method and
+body. `akonadi-sqlite-nextcloudnewsresourcetest` runs the Nextcloud News
+resource in an isolated Akonadi environment against an in-process News server:
+the full first download with read and starred state, changes made while the
+resource is offline reaching the server only once it is back online, later
+updates fetching only changes (including flags cleared by another client), and
+folder and feed changes sent to the server. `nextcloudnewslivetest` checks a
+real server only when its variables are set; see the [Nextcloud
+plan](../integrations/nextcloud.md#delivery-and-verification).
 
 `accentfoldericontest` covers folder-icon recolouring with synthetic named
 icons: folder name families, live accent changes, high-DPI and painted output,
@@ -188,21 +198,102 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev \
   -R '^folderaccordiontest$' --output-on-failure
 ```
 
+`iconnormalizertest` covers icon content measurement, scaling to the reference
+extent at 1x and 2x with centring and the aspect ratio kept, unchanged
+near-matching and empty icons, the median reference extent, normalized icons
+keeping their name in every mode, the area of nested toolbars, menus, status
+bars, and marked widgets, the per-area options, a tool button painted with and
+without normalization, and the Settings controls. A real Plasma session,
+Breeze and third-party icon themes, and fractional scaling remain unverified.
+
+`linevisibilitystyletest` covers the lines, dividers, and borders setting: the
+frames, separators, splitter handles, and tab, dock, and status bar frames it
+stops drawing; the line edit, focus, button, and menu borders it keeps; editable
+text that keeps its frame until it is read-only; widgets in popups; group boxes
+that keep their title; a table that renders exactly as one without a grid; and
+wrapping the application style once, together with icon normalization in either
+order. It uses the Fusion style offscreen; Breeze and a real Plasma session
+remain unverified.
+
+`operationdetailsdialogtest` covers the details of a job in the operations
+center (#417): the selected job's rows, following the job as newer jobs move it
+down and as it fails, keeping its last details once it is dismissed, and Copy.
+The Cancel action and the window itself need Akonadi and are compiled only.
+
+`messagelistviewtest` is the contract every message list meets (#401). Each
+case runs once per implementation, today the Classic list over messagelib's
+real `MessageList::Pane`: an empty list has no folder, current message,
+selection, or message sets, navigation finds nothing, and commands with nothing
+to act on do nothing. It also checks that the Classic list passes on every
+signal of the inherited list and keeps working after that list is destroyed.
+The Opus MC list joins as a second row of the same cases. A list with real
+messages and a real Akonadi store is not covered yet.
+
+`areavisibilitytest` covers the View menu entries of `kmmainwin.rc` and
+`kmail_part.rc`, Show Main Toolbar and Show Statusbar in a window built from
+`kmmainwin.rc`, the account section action list, and the Settings **Show**
+controls, including Show Menubar acting on its trigger. `folderaccordiontest`
+covers hiding each section individually, the section list, persistence, and the
+migration of `ShowLocal`. It also checks that the seven default area
+shortcuts are Ctrl+Alt+1 to Ctrl+Alt+7, distinct and outside KDE's standard
+shortcuts, and assigned to actions in the View menu. A real Plasma session, the
+message preview relayout, and conflicts with shortcuts registered by the PIM
+libraries at run time remain unverified.
+
+`accentselectionstyletest` covers black or white text on the accent, finding
+the accent from a chosen scheme, Plasma, or the platform, selected rows filled
+from edge to edge on both stripes and across the thread indentation with the
+Fusion style, unmarked lists and rows in their own color left alone, following
+an accent change, and Classic. Run it with:
+
+```sh
+cmake --build build-dev --target accentselectionstyletest -j1
+QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev \
+  -R '^accentselectionstyletest$' --output-on-failure
+```
+
+`senderavatartest` covers sender initials, including last-name-first names,
+suffixes, companies, and addresses without a name, company and role detection,
+the three picture shapes, stable colors with readable letters, and drawing a
+photo or initials. `senderavatarstriptest` covers placing the strip beside a
+list in its layout, pictures level with rows and none for header rows, the
+first recipient in outgoing folders, selecting by clicking a picture, and
+hiding the strip. Run them with:
+
+```sh
+cmake --build build-dev --target senderavatartest senderavatarstriptest -j1
+QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev \
+  -R '^senderavatar(strip)?test$' --output-on-failure
+```
+
+`plasmaaccenttest` covers reading the Plasma accent, the selection, text, and
+link colors derived from it, writing an accented copy of a read-only scheme
+without header colors it lacked, marking the Window Color Scheme menu item, and
+following a scheme chosen from the menu, accent changes, an accent taken from
+the scheme, turning the accent off, and the platform's own scheme. Run it
+with:
+
+```sh
+cmake --build build-dev --target plasmaaccenttest -j1
+QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev \
+  -R '^plasmaaccenttest$' --output-on-failure
+```
+
 Run the default main toolbar and sidebar presentation checks with:
 
 ```sh
 cmake --build build-dev \
-  --target maintoolbaractionstest sidebarpresentationtest \
+  --target maintoolbaractionstest sidebarpresentationtest iconnormalizertest \
   featureworkspacestacktest featureregistrytest featuresettingswidgettest -j1
 QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev --output-on-failure \
-  -R 'maintoolbaractionstest|sidebarpresentationtest|feature(workspacestack|registry|settingswidget)test'
+  -R 'maintoolbaractionstest|sidebarpresentationtest|iconnormalizertest|feature(workspacestack|registry|settingswidget)test'
 ```
 
 CI runs the whole suite with `QT_QPA_PLATFORM=offscreen`:
 
 ```sh
 dbus-run-session -- ctest --output-on-failure --no-tests=error --timeout 300 \
-  -E '^akonadi-sqlite-(kmcomposerwintest|kmcommandstest|archivemailwidgettest)$'
+  -E '^akonadi-sqlite-(kmcomposerwintest|kmcommandstest)$'
 ```
 
 CI runs the suite and the script tests below as an unprivileged `builder` user
@@ -214,13 +305,13 @@ set `QT_FORCE_STDERR_LOGGING`; without a terminal Qt would send those warnings
 to the journal.
 
 The Akonadi-isolated tests run inside `akonaditest`'s isolated directories and
-do not enable `QStandardPaths` test mode. Three of them still fail on every run
-on the CI image and are excluded until
+do not enable `QStandardPaths` test mode. Two of them still fail on every run on
+the CI image and are excluded until
 [#144](https://github.com/mikepadiernos/opus-mc/issues/144) is fixed:
-`kmcommandstest` does not find the composer's crypto indicator labels,
-`kmcomposerwintest` fails crypto cases and times out, and
-`archivemailwidgettest` crashes after its cases pass. The other two
-Akonadi-isolated tests run.
+`kmcommandstest` does not find the composer's crypto indicator labels, and
+`kmcomposerwintest` fails crypto cases and times out. `archivemailwidgettest`
+runs again: it crashed on exit because the archive mail kernel was a static
+destroyed after the application.
 
 CI then runs `tests/install-test.sh`, `tests/test_default_mail.py`, and
 `tests/test_runtime_data.py`. The headless KWin menu smoke test, the
@@ -396,12 +487,12 @@ silently switching session modes.
   any identifier changes.
 - Add application-level tests against the local Dovecot, Stalwart, Radicale, and
   Mailpit fixtures where the inherited client exposes a stable boundary.
-- Add static RSS and Atom test feeds to the [local services](local-services.md)
-  for the M04 feed reader.
+- Use the static RSS and Atom feeds in the [local services](local-services.md)
+  (`dev/feeds`) for manual checks of the M04 feed reader.
 - Check newsgroup reading and posting against the local INN server in the
-  [local services](local-services.md) if M04 adds that optional source; the
-  server and seeded newsgroups exist,
-  but no client check has been run.
+  [local services](local-services.md) if M04 adds that optional source. The
+  server and seeded newsgroups exist, but the inherited client has no news
+  support to check (see the [newsgroup inventory](../parity/newsgroups.md)).
 - Add the planned disposable Nextcloud test server (M08 item 7) for the proposed
   [Nextcloud integration](../integrations/nextcloud.md) to the local services
   under [#43](https://github.com/mikepadiernos/opus-mc/issues/43).

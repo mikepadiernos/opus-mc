@@ -90,6 +90,8 @@ add_executable(
     folderaccordiontest
     folderaccordiontest.cpp
     namedtesticon.h
+    ../accounts/accountcolors.cpp
+    ../accounts/accountcolors.h
     ../widgets/accentfoldericon.cpp
     ../widgets/accentfoldericon.h
     ../widgets/folderaccordion.cpp
@@ -97,6 +99,10 @@ add_executable(
     ../widgets/folderaccordionheader.cpp
     ../widgets/folderaccordionheader_p.h
     ../widgets/folderaccordionmodel_p.h
+    ../widgets/iconnormalizationstyle.cpp
+    ../widgets/iconnormalizationstyle.h
+    ../widgets/iconnormalizer.cpp
+    ../widgets/iconnormalizer.h
 )
 target_link_libraries(
     folderaccordiontest
@@ -162,11 +168,370 @@ add_test(NAME sidebarpresentationtest COMMAND sidebarpresentationtest)
 ecm_mark_as_test(sidebarpresentationtest)
 
 add_executable(
+    messagelisttoolbarlayouttest
+    messagelisttoolbarlayouttest.cpp
+    ../widgets/messagelisttoolbarlayout.cpp
+    ../widgets/messagelisttoolbarlayout.h
+)
+target_link_libraries(
+    messagelisttoolbarlayouttest
+    Qt::Test
+    KF6::ConfigCore
+)
+add_test(NAME messagelisttoolbarlayouttest COMMAND messagelisttoolbarlayouttest)
+ecm_mark_as_test(messagelisttoolbarlayouttest)
+
+add_executable(
+    statusfilteractionstest
+    statusfilteractionstest.cpp
+    ../widgets/messagelisttoolbarlayout.cpp
+    ../widgets/messagelisttoolbarlayout.h
+    ../widgets/statusfilteractions.cpp
+    ../widgets/statusfilteractions.h
+)
+target_link_libraries(
+    statusfilteractionstest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::XmlGui
+    KPim6::AkonadiMime
+    KPim6::MessageList
+)
+add_test(NAME statusfilteractionstest COMMAND statusfilteractionstest)
+ecm_mark_as_test(statusfilteractionstest)
+
+add_executable(
+    messagelistviewtest
+    messagelistviewtest.cpp
+    ../widgets/messagelistview.cpp
+    ../widgets/messagelistview.h
+    ../widgets/classicmessagelist.cpp
+    ../widgets/classicmessagelist.h
+)
+target_link_libraries(
+    messagelistviewtest
+    Qt::Test
+    Qt::Widgets
+    KPim6::AkonadiCore
+    KPim6::AkonadiMime
+    KF6::Mime
+    KPim6::MessageList
+)
+add_test(NAME messagelistviewtest COMMAND messagelistviewtest)
+ecm_mark_as_test(messagelistviewtest)
+
+add_executable(
+    filtertabbartest
+    filtertabbartest.cpp
+    ../widgets/filtertabbar.cpp
+    ../widgets/filtertabbar.h
+    ../widgets/statusfilteractions.cpp
+    ../widgets/statusfilteractions.h
+)
+target_link_libraries(
+    filtertabbartest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::XmlGui
+    KPim6::AkonadiMime
+    KPim6::MessageList
+)
+add_test(NAME filtertabbartest COMMAND filtertabbartest)
+ecm_mark_as_test(filtertabbartest)
+
+add_executable(
+    searchfieldactionstest
+    searchfieldactionstest.cpp
+    ../widgets/messagelisttoolbarlayout.cpp
+    ../widgets/messagelisttoolbarlayout.h
+    ../widgets/searchfieldaction.cpp
+    ../widgets/searchfieldaction.h
+    ../widgets/searchfieldactions.cpp
+    ../widgets/searchfieldactions.h
+)
+target_link_libraries(
+    searchfieldactionstest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::XmlGui
+    KPim6::MessageList
+)
+add_test(NAME searchfieldactionstest COMMAND searchfieldactionstest)
+ecm_mark_as_test(searchfieldactionstest)
+
+add_executable(
+    messagelistspacingtest
+    messagelistspacingtest.cpp
+    ../widgets/messagelistspacing.cpp
+    ../widgets/messagelistspacing.h
+)
+target_link_libraries(
+    messagelistspacingtest
+    Qt::Test
+    Qt::Widgets
+)
+add_test(NAME messagelistspacingtest COMMAND messagelistspacingtest)
+ecm_mark_as_test(messagelistspacingtest)
+
+add_executable(
+    plasmaaccenttest
+    plasmaaccenttest.cpp
+    ../widgets/plasmaaccent.cpp
+    ../widgets/plasmaaccent.h
+)
+target_link_libraries(
+    plasmaaccenttest
+    Qt::Test
+    Qt::Widgets
+    KF6::ColorScheme
+    KF6::ConfigCore
+    KF6::ConfigGui
+    KF6::GuiAddons
+)
+add_test(NAME plasmaaccenttest COMMAND plasmaaccenttest)
+ecm_mark_as_test(plasmaaccenttest)
+
+add_executable(
+    accentselectionstyletest
+    accentselectionstyletest.cpp
+    ../widgets/accentselectionstyle.cpp
+    ../widgets/accentselectionstyle.h
+    ../widgets/plasmaaccent.cpp
+    ../widgets/plasmaaccent.h
+    ../widgets/stylechain.h
+)
+target_link_libraries(
+    accentselectionstyletest
+    Qt::Test
+    Qt::Widgets
+    KF6::ColorScheme
+    KF6::ConfigCore
+    KF6::ConfigGui
+    KF6::GuiAddons
+)
+add_test(NAME accentselectionstyletest COMMAND accentselectionstyletest)
+ecm_mark_as_test(accentselectionstyletest)
+
+add_executable(
+    senderavatartest
+    senderavatartest.cpp
+    ../widgets/senderavatar.cpp
+    ../widgets/senderavatar.h
+)
+target_link_libraries(
+    senderavatartest
+    Qt::Test
+    Qt::Gui
+)
+add_test(NAME senderavatartest COMMAND senderavatartest)
+ecm_mark_as_test(senderavatartest)
+
+add_executable(
+    senderavatarstriptest
+    senderavatarstriptest.cpp
+    ../widgets/senderavatar.cpp
+    ../widgets/senderavatar.h
+    ../widgets/senderavatarstrip.cpp
+    ../widgets/senderavatarstrip.h
+)
+target_link_libraries(
+    senderavatarstriptest
+    Qt::Test
+    Qt::Widgets
+    KF6::I18n
+)
+add_test(NAME senderavatarstriptest COMMAND senderavatarstriptest)
+ecm_mark_as_test(senderavatarstriptest)
+
+add_executable(
+    messagelisttoolbareditortest
+    messagelisttoolbareditortest.cpp
+    ../widgets/messagelisttoolbareditor.cpp
+    ../widgets/messagelisttoolbareditor.h
+    ../widgets/messagelisttoolbarlayout.cpp
+    ../widgets/messagelisttoolbarlayout.h
+)
+target_link_libraries(
+    messagelisttoolbareditortest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+)
+add_test(NAME messagelisttoolbareditortest COMMAND messagelisttoolbareditortest)
+ecm_mark_as_test(messagelisttoolbareditortest)
+
+add_executable(
+    messagelisttoolbartest
+    messagelisttoolbartest.cpp
+    ../widgets/messagelisttoolbareditor.cpp
+    ../widgets/messagelisttoolbareditor.h
+    ../widgets/messagelisttoolbarlayout.cpp
+    ../widgets/messagelisttoolbarlayout.h
+    ../widgets/messagelisttoolbar.cpp
+    ../widgets/messagelisttoolbar.h
+)
+target_link_libraries(
+    messagelisttoolbartest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+)
+add_test(NAME messagelisttoolbartest COMMAND messagelisttoolbartest)
+ecm_mark_as_test(messagelisttoolbartest)
+
+add_executable(
+    searchfilterssettingswidgettest
+    searchfilterssettingswidgettest.cpp
+    ../configuredialog/searchfilterssettingswidget.cpp
+    ../configuredialog/searchfilterssettingswidget.h
+    ../widgets/filtertabbar.cpp
+    ../widgets/filtertabbar.h
+    ../widgets/messagelisttoolbar.cpp
+    ../widgets/messagelisttoolbar.h
+    ../widgets/messagelisttoolbareditor.cpp
+    ../widgets/messagelisttoolbareditor.h
+    ../widgets/messagelisttoolbarlayout.cpp
+    ../widgets/messagelisttoolbarlayout.h
+    ../widgets/statusfilteractions.cpp
+    ../widgets/statusfilteractions.h
+)
+target_include_directories(searchfilterssettingswidgettest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_link_libraries(
+    searchfilterssettingswidgettest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::XmlGui
+    KPim6::AkonadiMime
+    KPim6::MessageList
+)
+add_test(NAME searchfilterssettingswidgettest COMMAND searchfilterssettingswidgettest)
+ecm_mark_as_test(searchfilterssettingswidgettest)
+
+add_executable(
+    searchfieldactiontest
+    searchfieldactiontest.cpp
+    ../widgets/messagelisttoolbarlayout.cpp
+    ../widgets/messagelisttoolbarlayout.h
+    ../widgets/searchfieldaction.cpp
+    ../widgets/searchfieldaction.h
+)
+target_link_libraries(
+    searchfieldactiontest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+)
+add_test(NAME searchfieldactiontest COMMAND searchfieldactiontest)
+ecm_mark_as_test(searchfieldactiontest)
+
+add_executable(
+    areavisibilitytest
+    areavisibilitytest.cpp
+    ../configuredialog/areavisibilitysettingswidget.cpp
+    ../configuredialog/areavisibilitysettingswidget.h
+    ../widgets/areashortcuts.cpp
+    ../widgets/areashortcuts.h
+    ../widgets/sidebarpresentation.cpp
+    ../widgets/sidebarpresentation.h
+)
+target_compile_definitions(
+    areavisibilitytest
+    PRIVATE
+        KMMAINWIN_RC_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../kmmainwin.rc"
+        KMAIL_PART_RC_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../kmail_part.rc"
+)
+target_link_libraries(
+    areavisibilitytest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigWidgets
+    KF6::I18n
+    KF6::WidgetsAddons
+    KF6::XmlGui
+)
+add_test(NAME areavisibilitytest COMMAND areavisibilitytest)
+ecm_mark_as_test(areavisibilitytest)
+
+add_executable(mainmenutest mainmenutest.cpp)
+target_compile_definitions(mainmenutest PRIVATE KMMAINWIN_RC_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../kmmainwin.rc")
+target_link_libraries(mainmenutest Qt::Test)
+add_test(NAME mainmenutest COMMAND mainmenutest)
+ecm_mark_as_test(mainmenutest)
+
+add_executable(
+    iconnormalizertest
+    iconnormalizertest.cpp
+    ../configuredialog/iconnormalizationsettingswidget.cpp
+    ../configuredialog/iconnormalizationsettingswidget.h
+    ../widgets/iconnormalizationstyle.cpp
+    ../widgets/iconnormalizationstyle.h
+    ../widgets/iconnormalizer.cpp
+    ../widgets/iconnormalizer.h
+)
+target_link_libraries(
+    iconnormalizertest
+    Qt::Test
+    Qt::Widgets
+    KF6::I18n
+)
+add_test(NAME iconnormalizertest COMMAND iconnormalizertest)
+ecm_mark_as_test(iconnormalizertest)
+
+add_executable(
+    linevisibilitystyletest
+    linevisibilitystyletest.cpp
+    ../widgets/linevisibilitystyle.cpp
+    ../widgets/linevisibilitystyle.h
+    ../widgets/stylechain.h
+    ../widgets/iconnormalizationstyle.cpp
+    ../widgets/iconnormalizationstyle.h
+    ../widgets/iconnormalizer.cpp
+    ../widgets/iconnormalizer.h
+)
+target_link_libraries(
+    linevisibilitystyletest
+    Qt::Test
+    Qt::Widgets
+)
+add_test(NAME linevisibilitystyletest COMMAND linevisibilitystyletest)
+ecm_mark_as_test(linevisibilitystyletest)
+
+add_executable(
+    foldericonsizetest
+    foldericonsizetest.cpp
+    ../widgets/foldericonsize.cpp
+    ../widgets/foldericonsize.h
+)
+target_link_libraries(
+    foldericonsizetest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+)
+add_test(NAME foldericonsizetest COMMAND foldericonsizetest)
+ecm_mark_as_test(foldericonsizetest)
+
+add_executable(
     settingspagelisttest
     settingspagelisttest.cpp
     ../configuredialog/settingspagelist.cpp
     ../configuredialog/settingspagelist.h
     ../configuredialog/sidebarsettingswidget.cpp
+    ../widgets/iconnormalizationstyle.cpp
+    ../widgets/iconnormalizationstyle.h
+    ../widgets/iconnormalizer.cpp
+    ../widgets/iconnormalizer.h
     ../configuredialog/sidebarsettingswidget.h
     ../widgets/sidebarpresentation.cpp
     ../widgets/sidebarpresentation.h
@@ -225,6 +590,191 @@ target_link_libraries(
 )
 add_test(NAME featureregistrytest COMMAND featureregistrytest)
 ecm_mark_as_test(featureregistrytest)
+
+add_executable(
+    folderrolestest
+    folderrolestest.cpp
+    ../widgets/folderroles.cpp
+    ../widgets/folderroles.h
+)
+target_link_libraries(
+    folderrolestest
+    Qt::Test
+    Qt::Gui
+    KF6::I18n
+    KPim6::AkonadiCore
+)
+add_test(NAME folderrolestest COMMAND folderrolestest)
+ecm_mark_as_test(folderrolestest)
+
+add_executable(
+    temporaryattachmentcleanuptest
+    temporaryattachmentcleanuptest.cpp
+    ../temporaryattachmentcleanup.cpp
+    ../temporaryattachmentcleanup.h
+)
+target_link_libraries(temporaryattachmentcleanuptest Qt::Test)
+add_test(NAME temporaryattachmentcleanuptest COMMAND temporaryattachmentcleanuptest)
+ecm_mark_as_test(temporaryattachmentcleanuptest)
+
+add_executable(
+    accountlistmodeltest
+    accountlistmodeltest.cpp
+    ../accounts/accountcolors.cpp
+    ../accounts/accountcolors.h
+    ../accounts/accountlistmodel.cpp
+    ../accounts/accountlistmodel.h
+    ../widgets/maintoolbaractions.cpp
+    ../widgets/maintoolbaractions.h
+)
+target_include_directories(accountlistmodeltest PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_link_libraries(
+    accountlistmodeltest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::XmlGui
+)
+add_test(NAME accountlistmodeltest COMMAND accountlistmodeltest)
+ecm_mark_as_test(accountlistmodeltest)
+
+add_executable(
+    columnnavigatortest
+    columnnavigatortest.cpp
+    ../widgets/columnnavigator.cpp
+    ../widgets/columnnavigator.h
+)
+target_link_libraries(
+    columnnavigatortest
+    Qt::Test
+    Qt::Widgets
+)
+add_test(NAME columnnavigatortest COMMAND columnnavigatortest)
+ecm_mark_as_test(columnnavigatortest)
+
+add_executable(
+    statusindicatorstest
+    statusindicatorstest.cpp
+    ../widgets/statusindicators.cpp
+    ../widgets/statusindicators.h
+)
+target_link_libraries(
+    statusindicatorstest
+    Qt::Test
+    Qt::Widgets
+    KF6::I18n
+)
+add_test(NAME statusindicatorstest COMMAND statusindicatorstest)
+ecm_mark_as_test(statusindicatorstest)
+
+add_executable(
+    operationlogtest
+    operationlogtest.cpp
+    ../operations/operationlog.cpp
+    ../operations/operationlog.h
+)
+target_link_libraries(
+    operationlogtest
+    Qt::Test
+    Qt::Gui
+    KF6::CoreAddons
+    KF6::I18n
+)
+add_test(NAME operationlogtest COMMAND operationlogtest)
+ecm_mark_as_test(operationlogtest)
+
+add_executable(
+    operationdetailsdialogtest
+    operationdetailsdialogtest.cpp
+    ../operations/operationdetailsdialog.cpp
+    ../operations/operationdetailsdialog.h
+    ../operations/operationlog.cpp
+    ../operations/operationlog.h
+)
+target_link_libraries(
+    operationdetailsdialogtest
+    Qt::Test
+    Qt::Widgets
+    KF6::CoreAddons
+    KF6::I18n
+)
+add_test(NAME operationdetailsdialogtest COMMAND operationdetailsdialogtest)
+ecm_mark_as_test(operationdetailsdialogtest)
+
+add_executable(
+    changejournaltest
+    changejournaltest.cpp
+    ../accounts/changejournal.cpp
+    ../accounts/changejournal.h
+)
+target_link_libraries(
+    changejournaltest
+    Qt::Test
+    KPim6::AkonadiCore
+)
+add_test(NAME changejournaltest COMMAND changejournaltest)
+ecm_mark_as_test(changejournaltest)
+
+add_executable(
+    nextcloudsignintest
+    nextcloudsignintest.cpp
+    ../accounts/nextcloudsignin.cpp
+    ../accounts/nextcloudsignin.h
+)
+target_link_libraries(
+    nextcloudsignintest
+    Qt::Test
+    Qt::Network
+    KF6::I18n
+)
+add_test(NAME nextcloudsignintest COMMAND nextcloudsignintest)
+ecm_mark_as_test(nextcloudsignintest)
+
+add_executable(
+    nextcloudaccountdialogtest
+    nextcloudaccountdialogtest.cpp
+    ../accounts/nextcloudaccountdialog.cpp
+    ../accounts/nextcloudaccountdialog.h
+    ../accounts/nextcloudsignin.cpp
+    ../accounts/nextcloudsignin.h
+)
+target_link_libraries(
+    nextcloudaccountdialogtest
+    Qt::Test
+    Qt::Widgets
+    Qt::Network
+    KF6::I18n
+)
+add_test(NAME nextcloudaccountdialogtest COMMAND nextcloudaccountdialogtest)
+ecm_mark_as_test(nextcloudaccountdialogtest)
+
+add_executable(
+    conflictreporttest
+    conflictreporttest.cpp
+    ../accounts/conflictreport.cpp
+    ../accounts/conflictreport.h
+)
+target_link_libraries(conflictreporttest Qt::Test)
+add_test(NAME conflictreporttest COMMAND conflictreporttest)
+ecm_mark_as_test(conflictreporttest)
+
+add_executable(
+    accountcolorstest
+    accountcolorstest.cpp
+    ../accounts/accountcolors.cpp
+    ../accounts/accountcolors.h
+)
+target_include_directories(accountcolorstest PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/..")
+target_link_libraries(
+    accountcolorstest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+)
+add_test(NAME accountcolorstest COMMAND accountcolorstest)
+ecm_mark_as_test(accountcolorstest)
 
 add_executable(
     featuresettingswidgettest
@@ -452,6 +1002,298 @@ target_link_libraries(
     KF6::XmlGui
 )
 
+if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
+    add_executable(
+        contacthandoffstest
+        contacthandoffstest.cpp
+        ../contacts/contacthandoffs.cpp
+        ../contacts/contacthandoffs.h
+    )
+    target_link_libraries(
+        contacthandoffstest
+        Qt::Test
+        KF6::Contacts
+    )
+    add_test(NAME contacthandoffstest COMMAND contacthandoffstest)
+    ecm_mark_as_test(contacthandoffstest)
+
+    add_executable(
+        vcardtransfertest
+        vcardtransfertest.cpp
+        ../contacts/vcardtransfer.cpp
+        ../contacts/vcardtransfer.h
+    )
+    target_link_libraries(
+        vcardtransfertest
+        Qt::Test
+        KF6::Contacts
+    )
+    add_test(NAME vcardtransfertest COMMAND vcardtransfertest)
+    ecm_mark_as_test(vcardtransfertest)
+endif()
+
+if(OPUS_MC_WITH_CALENDAR OR OPUS_MC_WITH_TASKS)
+    add_executable(
+        sourcelabelmodeltest
+        sourcelabelmodeltest.cpp
+        ../calendar/sourcelabelmodel.cpp
+        ../calendar/sourcelabelmodel.h
+    )
+    target_link_libraries(
+        sourcelabelmodeltest
+        Qt::Test
+        Qt::Gui
+        KF6::I18n
+        KPim6::AkonadiCore
+    )
+    add_test(NAME sourcelabelmodeltest COMMAND sourcelabelmodeltest)
+    ecm_mark_as_test(sourcelabelmodeltest)
+endif()
+
+if(OPUS_MC_WITH_CALENDAR)
+    add_executable(
+        agendamodeltest
+        agendamodeltest.cpp
+        ../calendar/agendamodel.cpp
+        ../calendar/agendamodel.h
+    )
+    target_link_libraries(
+        agendamodeltest
+        Qt::Test
+        Qt::Gui
+        KF6::I18n
+        KF6::CalendarCore
+    )
+    add_test(NAME agendamodeltest COMMAND agendamodeltest)
+    ecm_mark_as_test(agendamodeltest)
+
+    add_executable(
+        eventeditdialogtest
+        eventeditdialogtest.cpp
+        ../calendar/eventeditdialog.cpp
+        ../calendar/eventeditdialog.h
+        ../calendar/eventreminders.cpp
+        ../calendar/eventreminders.h
+    )
+    target_link_libraries(
+        eventeditdialogtest
+        Qt::Test
+        Qt::Widgets
+        KF6::I18n
+        KF6::CalendarCore
+        KPim6::AkonadiCore
+    )
+    add_test(NAME eventeditdialogtest COMMAND eventeditdialogtest)
+    ecm_mark_as_test(eventeditdialogtest)
+
+    add_executable(
+        monthmodeltest
+        monthmodeltest.cpp
+        ../calendar/monthmodel.cpp
+        ../calendar/monthmodel.h
+    )
+    target_link_libraries(
+        monthmodeltest
+        Qt::Test
+        Qt::Gui
+        KF6::I18n
+        KF6::CalendarCore
+    )
+    add_test(NAME monthmodeltest COMMAND monthmodeltest)
+    ecm_mark_as_test(monthmodeltest)
+
+    add_executable(
+        yearviewtest
+        yearviewtest.cpp
+        ../calendar/yearview.cpp
+        ../calendar/yearview.h
+    )
+    target_link_libraries(
+        yearviewtest
+        Qt::Test
+        Qt::Widgets
+        KF6::I18n
+        KF6::CalendarCore
+    )
+    add_test(NAME yearviewtest COMMAND yearviewtest)
+    ecm_mark_as_test(yearviewtest)
+
+    add_executable(
+        dayviewtest
+        dayviewtest.cpp
+        ../calendar/dayview.cpp
+        ../calendar/dayview.h
+    )
+    target_link_libraries(
+        dayviewtest
+        Qt::Test
+        Qt::Widgets
+        KF6::I18n
+        KF6::CalendarCore
+    )
+    add_test(NAME dayviewtest COMMAND dayviewtest)
+    ecm_mark_as_test(dayviewtest)
+
+    add_executable(
+        recurrenceedittest
+        recurrenceedittest.cpp
+        ../calendar/recurrenceedit.cpp
+        ../calendar/recurrenceedit.h
+    )
+    target_link_libraries(
+        recurrenceedittest
+        Qt::Test
+        KF6::CalendarCore
+    )
+    add_test(NAME recurrenceedittest COMMAND recurrenceedittest)
+    ecm_mark_as_test(recurrenceedittest)
+
+    add_executable(
+        meetinglinkstest
+        meetinglinkstest.cpp
+        ../calendar/meetinglinks.cpp
+        ../calendar/meetinglinks.h
+    )
+    target_link_libraries(
+        meetinglinkstest
+        Qt::Test
+        Qt::Core
+    )
+    add_test(NAME meetinglinkstest COMMAND meetinglinkstest)
+    ecm_mark_as_test(meetinglinkstest)
+
+    add_executable(
+        eventreminderstest
+        eventreminderstest.cpp
+        ../calendar/eventreminders.cpp
+        ../calendar/eventreminders.h
+    )
+    target_link_libraries(
+        eventreminderstest
+        Qt::Test
+        KF6::I18n
+        KF6::CalendarCore
+    )
+    add_test(NAME eventreminderstest COMMAND eventreminderstest)
+    ecm_mark_as_test(eventreminderstest)
+endif()
+
+if(OPUS_MC_WITH_TASKS)
+    add_executable(
+        taskmodeltest
+        taskmodeltest.cpp
+        ../calendar/eventreminders.cpp
+        ../calendar/eventreminders.h
+        ../tasks/taskeditdialog.cpp
+        ../tasks/taskeditdialog.h
+        ../tasks/taskmodel.cpp
+        ../tasks/taskmodel.h
+    )
+    target_link_libraries(
+        taskmodeltest
+        Qt::Test
+        Qt::Widgets
+        KF6::I18n
+        KF6::CalendarCore
+    )
+    add_test(NAME taskmodeltest COMMAND taskmodeltest)
+    ecm_mark_as_test(taskmodeltest)
+
+    add_executable(
+        taskquickentrytest
+        taskquickentrytest.cpp
+        ../tasks/taskquickentry.cpp
+        ../tasks/taskquickentry.h
+    )
+    target_link_libraries(
+        taskquickentrytest
+        Qt::Test
+        Qt::Core
+    )
+    add_test(NAME taskquickentrytest COMMAND taskquickentrytest)
+    ecm_mark_as_test(taskquickentrytest)
+endif()
+
+if(OPUS_MC_WITH_NOTES)
+    add_executable(
+        notelistmodeltest
+        notelistmodeltest.cpp
+        ../notes/notelistmodel.cpp
+        ../notes/notelistmodel.h
+        ../notes/notetags.cpp
+        ../notes/notetags.h
+    )
+    target_link_libraries(
+        notelistmodeltest
+        opusmcnotecore
+        Qt::Test
+        Qt::Gui
+        KF6::I18n
+        KPim6::AkonadiCore
+    )
+    add_test(NAME notelistmodeltest COMMAND notelistmodeltest)
+    ecm_mark_as_test(notelistmodeltest)
+
+    add_executable(
+        notepreviewtest
+        notepreviewtest.cpp
+        ../notes/notelinks.cpp
+        ../notes/notelinks.h
+        ../notes/notepreview.cpp
+        ../notes/notepreview.h
+    )
+    target_link_libraries(
+        notepreviewtest
+        Qt::Test
+        Qt::Widgets
+    )
+    add_test(NAME notepreviewtest COMMAND notepreviewtest)
+    ecm_mark_as_test(notepreviewtest)
+
+    add_executable(
+        notetagstest
+        notetagstest.cpp
+        ../notes/notetags.cpp
+        ../notes/notetags.h
+    )
+    target_link_libraries(
+        notetagstest
+        Qt::Test
+        Qt::Core
+    )
+    add_test(NAME notetagstest COMMAND notetagstest)
+    ecm_mark_as_test(notetagstest)
+
+    add_executable(
+        notelinkstest
+        notelinkstest.cpp
+        ../notes/notelinks.cpp
+        ../notes/notelinks.h
+    )
+    target_link_libraries(
+        notelinkstest
+        Qt::Test
+        Qt::Core
+    )
+    add_test(NAME notelinkstest COMMAND notelinkstest)
+    ecm_mark_as_test(notelinkstest)
+
+    add_executable(
+        notejournaltest
+        notejournaltest.cpp
+        ../notes/notejournal.cpp
+        ../notes/notejournal.h
+    )
+    target_link_libraries(
+        notejournaltest
+        opusmcnotecore
+        Qt::Test
+        KF6::I18n
+    )
+    add_test(NAME notejournaltest COMMAND notejournaltest)
+    ecm_mark_as_test(notejournaltest)
+endif()
+
 if(OPUS_MC_WITH_NEWS)
     foreach(_test newsarticlebrowsertest newsarticlefiltermodeltest newssubscribedialogtest)
         add_executable(
@@ -476,6 +1318,37 @@ if(OPUS_MC_WITH_NEWS)
         add_test(NAME ${_test} COMMAND ${_test})
         ecm_mark_as_test(${_test})
     endforeach()
+
+    add_executable(
+        nextcloudnewsaccountdialogtest
+        nextcloudnewsaccountdialogtest.cpp
+        ../news/nextcloudnewsaccountdialog.cpp
+        ../news/nextcloudnewsaccountdialog.h
+    )
+    target_link_libraries(
+        nextcloudnewsaccountdialogtest
+        opusmcnextcloudnews
+        Qt::Test
+        Qt::Widgets
+        KF6::I18n
+    )
+    add_test(NAME nextcloudnewsaccountdialogtest COMMAND nextcloudnewsaccountdialogtest)
+    ecm_mark_as_test(nextcloudnewsaccountdialogtest)
+
+    add_executable(
+        newspinstest
+        newspinstest.cpp
+        ../news/newspins.cpp
+        ../news/newspins.h
+    )
+    target_link_libraries(
+        newspinstest
+        Qt::Test
+        KF6::ConfigCore
+        KPim6::AkonadiCore
+    )
+    add_test(NAME newspinstest COMMAND newspinstest)
+    ecm_mark_as_test(newspinstest)
 
     add_executable(
         newssourcestest
@@ -508,4 +1381,47 @@ if(OPUS_MC_WITH_NEWS)
     )
     add_test(NAME opmltest COMMAND opmltest)
     ecm_mark_as_test(opmltest)
+
+    add_executable(
+        newsnavigationtest
+        newsnavigationtest.cpp
+        ../news/newsnavigation.cpp
+        ../news/newsnavigation.h
+    )
+    target_link_libraries(
+        newsnavigationtest
+        Qt::Test
+        Qt::Gui
+    )
+    add_test(NAME newsnavigationtest COMMAND newsnavigationtest)
+    ecm_mark_as_test(newsnavigationtest)
 endif()
+
+add_executable(
+    messagelistselectiontest
+    messagelistselectiontest.cpp
+    ../widgets/messagelistselection.cpp
+    ../widgets/messagelistselection.h
+)
+target_link_libraries(
+    messagelistselectiontest
+    Qt::Test
+    Qt::Widgets
+)
+add_test(NAME messagelistselectiontest COMMAND messagelistselectiontest)
+ecm_mark_as_test(messagelistselectiontest)
+
+add_executable(aboutdatatest aboutdatatest.cpp)
+target_link_libraries(
+    aboutdatatest
+    Qt::Test
+    KF6::CoreAddons
+    KF6::I18n
+    kmailprivate
+)
+add_test(NAME aboutdatatest COMMAND aboutdatatest)
+ecm_mark_as_test(aboutdatatest)
+
+# Opt-in offline scenario checks against local test servers.
+add_subdirectory(offlinescenario)
+add_subdirectory(localsources)

@@ -30,6 +30,9 @@ class ConfigureWidget;
 
 namespace KMail
 {
+class AreaVisibilitySettingsWidget;
+class IconNormalizationSettingsWidget;
+class SearchFiltersSettingsWidget;
 class SidebarSettingsWidget;
 }
 
@@ -82,8 +85,12 @@ private:
     void doLoadOther() override;
     void doResetToDefaultsOther() override;
     void loadColor(bool loadFromConfig);
+    void loadColorScheme();
+    void updatePlasmaAccentState();
 
 private:
+    QComboBox *mColorScheme = nullptr;
+    QCheckBox *mUsePlasmaAccent = nullptr;
     QCheckBox *const mCustomColorCheck;
     ColorListBox *const mColorList;
     QCheckBox *const mRecycleColorCheck;
@@ -110,8 +117,12 @@ private: // data
     QButtonGroup *mFolderToolTipsGroup = nullptr;
     QButtonGroup *mFavoriteFoldersViewGroup = nullptr;
     QCheckBox *mFolderQuickSearchCB = nullptr;
+    QCheckBox *mHideHtmlTabCB = nullptr;
+    QCheckBox *mShowLinesCB = nullptr;
     KMail::SidebarSettingsWidget *mSidebarSettings = nullptr;
     KMail::SidebarSettingsWidget *mSettingsPageListSettings = nullptr;
+    KMail::AreaVisibilitySettingsWidget *mAreaVisibility = nullptr;
+    KMail::IconNormalizationSettingsWidget *mIconNormalizationSettings = nullptr;
     QCheckBox *mSettingsPageListClassic = nullptr;
     bool mSidebarChanged = false;
     bool mSettingsPageListChanged = false;
@@ -130,7 +141,9 @@ public:
 private: // methods
     void doLoadFromGlobalSettings() override;
     void doLoadOther() override;
-    // virtual void doResetToDefaultsOther();
+    void doResetToDefaultsOther() override;
+    void loadSearchFilters();
+    void loadSenderAvatars();
     void setDateDisplay(int id, const QString &format);
     void slotLinkClicked(const QString &link);
     void slotSelectDefaultAggregation();
@@ -138,6 +151,12 @@ private: // methods
 
 private: // data
     QCheckBox *mDisplayMessageToolTips = nullptr;
+    QComboBox *mRowSpacing = nullptr;
+    QComboBox *mSelectedRows = nullptr;
+    QCheckBox *mStripedRows = nullptr;
+    QCheckBox *mShowSenderAvatars = nullptr;
+    QComboBox *mSenderAvatarShape = nullptr;
+    KMail::SearchFiltersSettingsWidget *mSearchFilters = nullptr;
     MessageList::Utils::AggregationComboBox *mAggregationComboBox = nullptr;
     MessageList::Utils::ThemeComboBox *mThemeComboBox = nullptr;
     QButtonGroup *mDateDisplay = nullptr;

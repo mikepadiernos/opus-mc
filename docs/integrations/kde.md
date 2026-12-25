@@ -92,9 +92,8 @@ them stay optional at run time.
 ## KDE Plasma
 
 - **Panel calendar:** show Opus MC's events and due tasks in the panel clock's
-  calendar. The inherited plugin reads the default Akonadi instance, so either
-  propose an instance setting to the plugin upstream or ship an Opus MC plugin
-  that reads the active profile through a documented interface.
+  calendar. The inherited plugin reads the default Akonadi instance, so ship an
+  Opus MC plugin that reads the active profile through a documented interface.
 - **Notifications:** group new-mail notifications per account with actions bound
   to the announced messages (**Open**, **Mark as Read**, **Archive**, and
   **Reply**, which opens a composer). Respect Do Not Disturb and the privacy
@@ -139,17 +138,27 @@ standard handler when it is not.
 
 ## Identity and KDE services
 
-Two inherited identities send data to KDE as KMail, and must change before any
-deeper integration:
+Two inherited identities sent data to KDE as KMail. Both now identify Opus MC
+([#243](https://github.com/mikepadiernos/opus-mc/issues/243)):
 
-- **Crash reports:** the about data still uses the component name `kmail2` and
-  sets no bug address, so KDE's crash reporter would file Opus MC crashes as
-  KMail crashes at `bugs.kde.org`. Set Opus MC's own component name and bug
-  address (the project's issue tracker), keeping KCrash's emergency draft save.
-- **Telemetry:** the inherited KUserFeedback provider reports as `org.kde.kmail`
-  to KDE's telemetry server. It is opt-in, but agreeing would file Opus MC's
-  data under KMail. Turn it off, or give Opus MC its own product identifier and
-  server, before offering it.
+- **Crash reports:** the about data sets the bug address to the project's
+  [issue tracker](https://github.com/mikepadiernos/opus-mc/issues) and the
+  product name to `opus-mc`. KCrash passes both to KDE's crash reporter, and
+  **Help → Report Bug** opens the tracker, so a crash is no longer filed as a
+  KMail crash at `bugs.kde.org`. The component name stays `kmail2`, because
+  configuration, data, and XMLGUI paths derive from it; renaming it is part of
+  the configuration-identity migration. KCrash's emergency draft save is
+  unchanged.
+- **Telemetry:** KUserFeedback is compiled out by default, which removes the
+  **User Feedback** settings tab, the prompt to take part, and the `--feedback`
+  option. A build turns it on only with `-DOPUS_MC_WITH_TELEMETRY=ON` and
+  `-DOPUS_MC_TELEMETRY_SERVER=https://…` naming Opus MC's own server;
+  configuration fails without a server or with a `kde.org` one. The provider
+  then reports as `io.github.mikepadiernos.opus-mc`. No Opus MC server exists
+  yet.
+
+The crash-report identity is covered by `aboutdatatest`. Neither path has been
+checked with DrKonqi or a telemetry server in a real Plasma session.
 
 Other KDE services, each used under Opus MC's own identity:
 
@@ -164,7 +173,8 @@ Other KDE services, each used under Opus MC's own identity:
 
 ## Delivery and verification
 
-1. **Identity first:** crash reporting and telemetry under Opus MC's identity.
+1. **Identity first:** crash reporting and telemetry under Opus MC's identity
+   (delivered; DrKonqi check pending).
 2. **Inherited baseline:** verify each item in
    [Inherited baseline](#inherited-baseline) in an Opus MC profile, including
    which message add-ons load and whether the travel plugin's actions work.
@@ -177,8 +187,9 @@ Other KDE services, each used under Opus MC's own identity:
 
 Check each integration with the service or application installed, missing, and
 failing, in a real Plasma session, and in a non-Plasma session through portals.
-Confirm that crash reports and telemetry, when enabled, identify Opus MC.
-Nothing in this document has been verified.
+Confirm that crash reports and telemetry, when enabled, identify Opus MC. Apart
+from the crash-report identity test above, nothing in this document has been
+verified.
 
 ## Related documentation
 

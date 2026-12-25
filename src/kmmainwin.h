@@ -11,6 +11,9 @@
 
 #include <kxmlguiwindow.h>
 
+#include <QByteArray>
+#include <QPointer>
+
 class KMMainWidget;
 class KToggleAction;
 class QLabel;
@@ -18,8 +21,12 @@ class KHamburgerMenu;
 class KToggleFullScreenAction;
 namespace KMail
 {
+class AccountsWindow;
+class OperationLog;
+class OperationsWindow;
 class FeatureRegistry;
 class FeatureWorkspaceStack;
+class StatusIndicators;
 class MainToolBarActions;
 }
 namespace KPIM
@@ -54,16 +61,23 @@ protected:
     void saveProperties(KConfigGroup &) override;
 
     bool queryClose() override;
+    /// Wraps a replaced widget style again, so icon normalization and line visibility survive a style change.
+    void changeEvent(QEvent *event) override;
 
 protected Q_SLOTS:
     void slotQuit();
 
 private:
+    KMAIL_NO_EXPORT void applyStyleOptions();
     KMAIL_NO_EXPORT void slotConfigureShortcuts();
     KMAIL_NO_EXPORT void slotToggleMenubar(bool dontShowWarning);
     KMAIL_NO_EXPORT void updateHamburgerMenu();
     KMAIL_NO_EXPORT void applyDefaultMainToolBarPlacement();
     KMAIL_NO_EXPORT void setupMainToolBarActions();
+    KMAIL_NO_EXPORT void showAccountsWindow();
+    KMAIL_NO_EXPORT void showOperationsWindow();
+    KMAIL_NO_EXPORT void setupStatusIndicators();
+    KMAIL_NO_EXPORT void showOutbox();
     KMAIL_NO_EXPORT void slotShortcutSaved();
     KMAIL_NO_EXPORT void slotFullScreen(bool t);
     KPIM::ProgressStatusBarWidget *mProgressBar = nullptr;
@@ -75,6 +89,12 @@ private:
     KMail::MainToolBarActions *mMainToolBarActions = nullptr;
     KMail::FeatureWorkspaceStack *mWorkspaceStack = nullptr;
     KMail::FeatureRegistry *mFeatureRegistry = nullptr;
+    QPointer<KMail::AccountsWindow> mAccountsWindow;
+    KMail::OperationLog *mOperationLog = nullptr;
+    QPointer<KMail::OperationsWindow> mOperationsWindow;
     int mActiveOperationCount = 0;
+    KMail::StatusIndicators *mStatusIndicators = nullptr;
+    /** The failed operations as last saved, so unchanged ones are not written again. */
+    QByteArray mSavedOperationFailures;
     bool mReallyClose = false;
 };

@@ -48,7 +48,9 @@ this contract appears in it as a section of its own ([#186]).
   While offline, reading, starring, subscribing, renaming, moving, and deleting
   still apply locally at once and are recorded; when the connection returns, the
   source sends the recorded changes in order, then updates. This is the
-  [offline scenario](../philosophy/scope.md#offline-scenario).
+  [offline scenario](../philosophy/scope.md#offline-scenario). The feed tree
+  marks a source "(offline)" or "(needs attention)" from its resource's online
+  state and status ([#224]), so the user knows changes are waiting.
 
 The shared pieces, `FeedAttribute`, the article type, and its payload, are in
 `agents/feedresource` (`opusmcfeedcore`), which every source links.
@@ -57,9 +59,22 @@ The shared pieces, `FeedAttribute`, the article type, and its payload, are in
 
 - **Local Feeds** (`akonadi_opusmc_feed_resource`): needs no server. It is the
   default source, created the first time News is opened.
-- **Nextcloud News** (planned): needs the user's Nextcloud server, and only when
-  the user adds the account. Its API client is in `agents/nextcloudnews`
-  ([#182]); the resource that follows this contract comes next.
+- **Nextcloud News** (`akonadi_opusmc_nextcloud_news_resource`, [#189]): needs
+  the user's Nextcloud server, and only when the user adds the account. It
+  downloads every article on the first update and only changes afterwards, keeps
+  everything locally, and sends changes made offline in order when the server is
+  reachable again. **Add Account > Nextcloud Account…** in the Accounts window
+  ([#57], [#374]) signs in with Login Flow v2 and, when News is chosen, hands
+  the server, user, and app password to the resource's `configureAccount` D-Bus
+  method, reusing an account with the same `ServerUrl` and `UserName`.
+  **Settings…** ([#297]) asks for them by hand. The app password goes to the
+  system keychain, and an empty one keeps the stored password. It talks to the
+  server through the API client in `agents/nextcloudnews` ([#182]).
 
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#186]: https://github.com/mikepadiernos/opus-mc/issues/186
+[#297]: https://github.com/mikepadiernos/opus-mc/issues/297
+[#374]: https://github.com/mikepadiernos/opus-mc/issues/374
+[#57]: https://github.com/mikepadiernos/opus-mc/issues/57
+[#189]: https://github.com/mikepadiernos/opus-mc/issues/189
+[#224]: https://github.com/mikepadiernos/opus-mc/issues/224

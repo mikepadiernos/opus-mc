@@ -19,12 +19,28 @@
 #include "kmundoredomanager.h"
 #include "searchdialog/searchwindowdialog.h"
 #include "util.h"
+#include "widgets/accentselectionstyle.h"
+#include "widgets/addressbookphotos.h"
+#include "widgets/areashortcuts.h"
+#include "widgets/columnnavigator.h"
+#include "widgets/filtertabbar.h"
+#include "widgets/iconnormalizer.h"
+#include "widgets/maintoolbaractions.h"
+#include "widgets/messagelistselection.h"
+#include "widgets/messagelistspacing.h"
+#include "widgets/messagelisttoolbar.h"
+#include "widgets/messagelisttoolbarlayout.h"
+#include "widgets/searchfieldaction.h"
+#include "widgets/searchfieldactions.h"
+#include "widgets/senderavatarstrip.h"
+#include "widgets/statusfilteractions.h"
 #include "widgets/vacationscriptindicatorwidget.h"
 #include "widgets/zoomlabelwidget.h"
 #include <MailCommon/FolderSelectionDialog>
 #include <TemplateParser/CustomTemplatesMenu>
 #include <TextAddonsWidgets/ExecutableUtils>
 
+#include "accounts/accountcolors.h"
 #include "dialog/archivefolderdialog.h"
 #include "foldershortcutactionmanager.h"
 #include "job/markallmessagesasreadinfolderandsubfolderjob.h"
@@ -36,6 +52,8 @@
 #include "tag/tagactionmanager.h"
 #include "widgets/collectionpane.h"
 #include "widgets/folderaccordion.h"
+#include "widgets/foldericonsize.h"
+#include "widgets/folderroles.h"
 #include "widgets/kactionmenuaccount.h"
 #include "widgets/kactionmenutransport.h"
 #include <KActionCollection>
@@ -51,6 +69,7 @@
 #include "collectionpage/collectionshortcutpage.h"
 #include "collectionpage/collectiontemplatespage.h"
 #include "collectionpage/collectionviewpage.h"
+#include "folderarchive/folderarchiveaccountinfo.h"
 #include "folderarchive/folderarchivemanager.h"
 #include "folderarchive/folderarchiveutil.h"
 #include "job/createnewcontactjob.h"
@@ -82,6 +101,11 @@
 
 #include <MessageComposer/MessageHelper>
 #include <MessageComposer/MessageSender>
+#include <MessageList/QuickSearchLine>
+#include <MessageList/StorageModel>
+#include <MessageList/WidgetBase>
+#include <QTreeView>
+#include <messagelist/messagelistsettings.h>
 
 #include <MessageCore/MessageCoreSettings>
 
@@ -131,20 +155,28 @@
 #include <KStandardShortcut>
 #include <KWindowSystem>
 
+#include <KConfig>
 #include <KConfigGroup>
+#include <KLocalizedString>
 #include <KNotification>
 #include <KRecentFilesMenu>
+#include <KSelectAction>
 #include <KStringHandler>
 #include <KToggleAction>
+#include <KXMLGUIFactory>
 
+#include <QAbstractItemView>
 #include <QAction>
+#include <QApplication>
 #include <QByteArray>
 #include <QKeyCombination>
 #include <QList>
 #include <QMenu>
 #include <QProcess>
+#include <QSignalBlocker>
 #include <QSplitter>
 #include <QStatusBar>
+#include <QToolButton>
 #include <QVBoxLayout>
 #include <WebEngineViewer/WebHitTestResult>
 #if KMAIL_HAVE_ACTIVITY_SUPPORT
@@ -175,6 +207,7 @@
 #endif
 
 using namespace std::chrono_literals;
+#include <algorithm>
 #include <chrono>
 
 using namespace KMime;
@@ -184,10 +217,70 @@ using namespace KMail;
 
 using namespace Qt::Literals::StringLiterals;
 
+namespace
+{
+/** Returns the message list view of the folder shown in @p pane, or nullptr. */
+QTreeView *messageListView(QTabWidget *pane)
+{
+    auto widget = pane ? qobject_cast<MessageList::Core::Widget *>(pane->currentWidget()) : nullptr;
+    return widget ? widget->view() : nullptr;
+}
+
+/** Returns the subject of the message at @p index from the headers the list already loaded. */
+QString messageSubject(const QModelIndex &index)
+{
+    // EntityTreeModel::ItemRole, which message-list rows answer.
+    const auto item = index.data(Qt::UserRole + 2).value<Akonadi::Item>();
+    if (item.hasPayload<std::shared_ptr<KMime::Message>>()) {
+        if (auto subject = item.payload<std::shared_ptr<KMime::Message>>()->subject(KMime::CreatePolicy::DontCreate)) {
+            return subject->asUnicodeString();
+        }
+    }
+    return {};
+}
+
+/**
+ * Returns who the row at @p index is from, or when @p outgoing to, from the
+ * headers the list already loaded; nothing for rows that are not messages.
+ */
+KMail::SenderAvatarStrip::Sender messageSender(const QModelIndex &index, bool outgoing)
+{
+    const auto item = index.data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
+    if (!item.hasPayload<std::shared_ptr<KMime::Message>>()) {
+        return {};
+    }
+    const auto message = item.payload<std::shared_ptr<KMime::Message>>();
+    const KMime::Message &headers = std::as_const(*message);
+    QList<KMime::Types::Mailbox> mailboxes;
+    if (outgoing) {
+        if (const auto to = headers.to()) {
+            mailboxes = to->mailboxes();
+        }
+    }
+    if (mailboxes.isEmpty()) {
+        if (const auto from = headers.from()) {
+            mailboxes = from->mailboxes();
+        }
+    }
+    if (mailboxes.isEmpty()) {
+        return {};
+    }
+    const KMime::Types::Mailbox &mailbox = mailboxes.constFirst();
+    return {mailbox.name(), QString::fromLatin1(mailbox.address())};
+}
+
+QString messageListToolBarGroup(KMail::MessageListToolBarLayout::Kind kind);
+} // namespace
+
 using KPIM::ProgressManager;
 using PimCommon::BroadcastStatus;
 
 static KMMainWidget *myMainWidget = nullptr;
+
+static KConfigGroup folderIconSizeGroup()
+{
+    return KConfigGroup(KMKernel::self()->config(), u"MainFolderView"_s);
+}
 //-----------------------------------------------------------------------------
 KMMainWidget::KMMainWidget(QWidget *parent, KXMLGUIClient *aGUIClient, KActionCollection *actionCollection, const KSharedConfig::Ptr &config)
     : QWidget(parent)
@@ -338,6 +431,12 @@ KMMainWidget::KMMainWidget(QWidget *parent, KXMLGUIClient *aGUIClient, KActionCo
         } else {
             mLaunchExternalComponent->slotAccountWizard();
         }
+        // The Accounts window then shows what is set up and adds calendars, contacts, and feeds beside mail.
+        QTimer::singleShot(0, this, [this]() {
+            if (auto action = window()->findChild<QAction *>(QLatin1StringView(KMail::MainToolBarActions::accountsActionName))) {
+                action->trigger();
+            }
+        });
     }
 
     mCheckMailTimer.setInterval(3s);
@@ -696,7 +795,7 @@ void KMMainWidget::layoutSplitters()
         } else {
             mSplitter2->setOrientation(Qt::Vertical);
         }
-        mSplitter2->addWidget(mMessagePane);
+        mSplitter2->addWidget(mMessageListColumn);
 
         // add the preview window, if there is one
         if (mMsgView) {
@@ -716,7 +815,7 @@ void KMMainWidget::layoutSplitters()
         // add folder tree
         mSplitter2->addWidget(folderTreeWidget);
         // add message list to splitter 2
-        mSplitter2->addWidget(mMessagePane);
+        mSplitter2->addWidget(mMessageListColumn);
 
         // add the preview window, if there is one
         if (mMsgView) {
@@ -814,6 +913,7 @@ void KMMainWidget::layoutSplitters()
     // Now add the splitters to the main layout
     //
     mTopLayout->addWidget(mSplitter1);
+    applyFolderListVisibility();
 
     // Make sure the focus is on the view, and not on the quick search line edit, because otherwise
     // shortcuts like + or j go to the wrong place.
@@ -898,7 +998,12 @@ void KMMainWidget::readConfig()
             mMsgView->readConfig();
         }
         mMessagePane->reloadGlobalConfiguration();
+        applyMessageListSpacing();
+        applyMessageListStripes();
+        applySenderAvatars();
+        markMessageLists();
         mFolderTreeWidget->readConfig();
+        applyFolderIconSize();
         mFolderAccordion->refresh();
         if (mFavoriteCollectionsView) {
             mFavoriteCollectionsView->readConfig();
@@ -917,6 +1022,11 @@ void KMMainWidget::readConfig()
 
     if (layoutChanged) {
         layoutSplitters();
+    }
+
+    if (auto action = actionCollection()->action(u"view_show_message_preview"_s)) {
+        const QSignalBlocker blocker(action);
+        action->setChecked(mReaderWindowActive);
     }
 
     updateMessageMenu();
@@ -952,7 +1062,10 @@ void KMMainWidget::writeConfig(bool force)
         if (!mLongFolderList || (mReaderWindowActive && !mReaderWindowBelow)) {
             KMailSettings::self()->setSearchAndHeaderWidth(mMessagePane->width());
         }
-        if (mFavoriteCollectionsView) {
+        // A hidden folder list has no size; keep the sizes it had when shown.
+        const bool folderListShown = KMailSettings::self()->showFolderList();
+        if (!folderListShown) {
+        } else if (mFavoriteCollectionsView) {
             KMKernel::self()->mailCommonSettings()->setFavoriteCollectionViewHeight(mFavoriteCollectionsView->height());
             KMailSettings::self()->setFolderTreeHeight(mFolderTreeWidget->height());
             if (!mLongFolderList) {
@@ -962,7 +1075,9 @@ void KMMainWidget::writeConfig(bool force)
             KMailSettings::self()->setFolderTreeHeight(mFolderTreeWidget->height());
         }
         if (mFolderTreeWidget) {
-            KMailSettings::self()->setFolderViewWidth(mFolderTreeWidget->width());
+            if (folderListShown) {
+                KMailSettings::self()->setFolderViewWidth(mFolderTreeWidget->width());
+            }
             KSharedConfig::Ptr config = KMKernel::self()->config();
             KConfigGroup group(config, u"CollectionFolderView"_s);
 
@@ -1058,7 +1173,11 @@ void KMMainWidget::createWidgets()
     opt |= FolderTreeWidget::ShowCollectionStatisticAnimation;
     opt |= FolderTreeWidget::DontKeyFilter;
     mFolderTreeWidget = new FolderTreeWidget(this, mGUIClient, opt);
+    // The accordion places its section headers in the folder tree widget too.
+    KMail::IconNormalizer::setArea(mFolderTreeWidget, KMail::IconNormalizer::Area::FolderList);
     mFolderAccordion = new KMail::FolderAccordion(mFolderTreeWidget->folderTreeView(), KConfigGroup(mConfig, u"FolderAccordion"_s));
+    mAccountColors = new KMail::AccountColors(mConfig, this);
+    mFolderAccordion->setAccountColors(mAccountColors);
     connect(mFolderAccordion, &KMail::FolderAccordion::enabledChanged, this, [this](bool enabled) {
         if (auto action = actionCollection()->action(u"view_folder_accordion"_s)) {
             action->setChecked(enabled);
@@ -1069,6 +1188,8 @@ void KMMainWidget::createWidgets()
             action->setChecked(visible);
         }
     });
+    connect(mFolderAccordion, &KMail::FolderAccordion::sectionsChanged, this, &KMMainWidget::updateFolderSectionActions);
+    connect(mFolderAccordion, &KMail::FolderAccordion::enabledChanged, this, &KMMainWidget::updateFolderSectionActions);
 #if KMAIL_HAVE_ACTIVITY_SUPPORT
     mFolderTreeWidget->setAccountActivities(ActivitiesManager::self()->accountActivities());
 #endif
@@ -1081,6 +1202,18 @@ void KMMainWidget::createWidgets()
     //
     // Create the message pane
     //
+    // Show Search Toolbar is the one setting for the search field (#237). messagelib's Show Quick Search Bar hid the
+    // field's contents instead: its last state carries over once, and it stays on so the rows are never empty.
+    {
+        KConfigGroup searchGroup(mConfig, messageListToolBarGroup(KMail::MessageListToolBarLayout::Kind::Search));
+        if (KMail::MessageListToolBarLayout::mergeQuickSearchSetting(searchGroup, MessageList::MessageListSettings::self()->showQuickSearch())) {
+            searchGroup.syncNow();
+        }
+        if (!MessageList::MessageListSettings::self()->showQuickSearch()) {
+            MessageList::MessageListSettings::self()->setShowQuickSearch(true);
+            MessageList::MessageListSettings::self()->save();
+        }
+    }
     mMessagePane = new CollectionPane(!KMailSettings::self()->startSpecificFolderAtStartup(),
                                       KMKernel::self()->entityTreeModel(),
                                       mFolderTreeWidget->folderTreeView()->selectionModel(),
@@ -1098,6 +1231,10 @@ void KMMainWidget::createWidgets()
     connect(KMKernel::self()->entityTreeModel(), &Akonadi::EntityTreeModel::collectionFetched, this, &KMMainWidget::slotCollectionFetched);
 
     mMessagePane->setXmlGuiClient(mGUIClient);
+    // messagelib adds Show Quick Search Bar each time; Show Search Toolbar replaces it, with its Ctrl+H.
+    if (QAction *quickSearch = mGUIClient->actionCollection()->action(u"show_quick_search"_s)) {
+        mGUIClient->actionCollection()->removeAction(quickSearch);
+    }
     connect(mMessagePane, &MessageList::Pane::messageSelected, this, &KMMainWidget::slotMessageSelected);
     connect(mMessagePane, &MessageList::Pane::selectionChanged, this, &KMMainWidget::startUpdateMessageActionsTimer);
     connect(mMessagePane, &MessageList::Pane::messageCollapsed, this, &KMMainWidget::startUpdateMessageActionsTimer);
@@ -1109,6 +1246,32 @@ void KMMainWidget::createWidgets()
     connect(mMessagePane, &MessageList::Pane::statusMessage, this, &KMMainWidget::showMessageActivities);
 
     connect(mMessagePane, &MessageList::Pane::forceLostFocus, this, &KMMainWidget::slotSetFocusToViewer);
+
+    // The message list sits in a column with the toolbars that go above or below it (#237).
+    mMessageListColumn = new QWidget(this);
+    mMessageListColumn->setObjectName(u"messageListColumn"_s);
+    auto columnLayout = new QVBoxLayout(mMessageListColumn);
+    columnLayout->setContentsMargins({});
+    columnLayout->setSpacing(0);
+    columnLayout->addWidget(mMessagePane, 1);
+    // Each tab has its own search row; the status filters follow the current one.
+    connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::bindStatusFilters);
+    // A new tab has its own list, which needs the spacing too.
+    connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::applyMessageListSpacing);
+    applyMessageListSpacing();
+    // A new tab's list gets the striped rows setting too; messagelib turns stripes on for each new list.
+    connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::applyMessageListStripes);
+    applyMessageListStripes();
+    // A new tab's list gets the sender pictures too.
+    connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::applySenderAvatars);
+    applySenderAvatars();
+    // A new tab's list gets the accent selection too.
+    connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::markMessageLists);
+    markMessageLists();
+    if (mStatusFilters) {
+        createMessageListToolBars();
+        bindStatusFilters();
+    }
 
     //
     // Create the reader window
@@ -1150,6 +1313,7 @@ void KMMainWidget::createWidgets()
 
     if (mEnableFavoriteFolderView) {
         mFavoriteCollectionsView = new FavoriteCollectionWidget(KMKernel::self()->mailCommonSettings(), mGUIClient, this);
+        KMail::IconNormalizer::setArea(mFavoriteCollectionsView, KMail::IconNormalizer::Area::FolderList);
         refreshFavoriteFoldersViewProperties();
         connect(mFavoriteCollectionsView, qOverload<const Akonadi::Collection &>(&EntityListView::currentChanged), this, &KMMainWidget::slotFolderChanged);
         connect(mFavoriteCollectionsView, &FavoriteCollectionWidget::newTabRequested, this, &KMMainWidget::slotCreateNewTab);
@@ -1256,6 +1420,28 @@ void KMMainWidget::createWidgets()
             &KMMainWidget::slotCollectionChanged);
 
     connect(kmkernel->folderCollectionMonitor(), &Monitor::collectionStatisticsChanged, this, &KMMainWidget::slotCollectionStatisticsChanged);
+
+    // Folders > messages > preview, for Left and Right (roadmap M00 item 7).
+    if (!mColumnNavigator) {
+        mColumnNavigator = new KMail::ColumnNavigator(this);
+        KMail::ColumnNavigator::setLetterKeys(KMKernel::self()->config()->group(u"Navigation"_s).readEntry("LetterKeys", false));
+    }
+    QList<KMail::ColumnNavigator::Column> columns{
+        {mFolderTreeWidget,
+         [this]() {
+             mFolderTreeWidget->folderTreeView()->setFocus(Qt::OtherFocusReason);
+         }},
+        {mMessageListColumn,
+         [this]() {
+             mMessagePane->focusView();
+         }},
+    };
+    if (mMsgView) {
+        columns.append(KMail::ColumnNavigator::Column{mMsgView, [this]() {
+                                                          mMsgView->viewer()->setFocus(Qt::OtherFocusReason);
+                                                      }});
+    }
+    mColumnNavigator->setColumns(columns);
 }
 
 void KMMainWidget::updateMoveAction(const Akonadi::CollectionStatistics &statistic)
@@ -1348,6 +1534,13 @@ void KMMainWidget::slotItemMoved(const Akonadi::Item &item, const Akonadi::Colle
 //-------------------------------------------------------------------------
 void KMMainWidget::slotFocusQuickSearch()
 {
+    // A hidden search field is shown first, so the shortcut always reaches it.
+    if (QAction *searchToggle = actionCollection()->action(u"view_search_toolbar"_s); searchToggle && !searchToggle->isChecked()) {
+        searchToggle->setChecked(true);
+        if (mSearchField) {
+            mSearchField->placeNow();
+        }
+    }
     const QString text = mMsgView ? mMsgView->copyText() : QString();
     mMessagePane->focusQuickSearch(text);
 }
@@ -1540,13 +1733,19 @@ void KMMainWidget::slotEmptyFolder()
     if (!mCurrentCollection.isValid()) {
         return;
     }
-    const bool isTrash = CommonKernel->folderIsTrash(mCurrentCollection);
-    const QString title = (isTrash) ? i18nc("@title:window", "Empty Trash") : i18nc("@title:window", "Move to Trash");
-    const QString text = (isTrash) ? i18n("Are you sure you want to empty the trash folder?")
-                                   : i18n(
-                                         "<qt>Are you sure you want to move all messages from "
-                                         "folder <b>%1</b> to the trash?</qt>",
-                                         mCurrentCollection.name().toHtmlEscaped());
+    const bool isJunk = mCurrentFolderIsJunk && !CommonKernel->folderIsTrash(mCurrentCollection);
+    // Junk empties like Trash: its messages are deleted, not moved to the trash.
+    const bool isTrash = CommonKernel->folderIsTrash(mCurrentCollection) || isJunk;
+    QString title = (isTrash) ? i18nc("@title:window", "Empty Trash") : i18nc("@title:window", "Move to Trash");
+    QString text = (isTrash) ? i18n("Are you sure you want to empty the trash folder?")
+                             : i18n(
+                                   "<qt>Are you sure you want to move all messages from "
+                                   "folder <b>%1</b> to the trash?</qt>",
+                                   mCurrentCollection.name().toHtmlEscaped());
+    if (isJunk) {
+        title = i18nc("@title:window", "Empty Junk");
+        text = i18nc("@info", "Permanently delete every message in the junk folder?");
+    }
     const QString icon = (isTrash) ? u"edit-delete-shred"_s : u"edit-delete"_s;
 
     if (KMessageBox::warningContinueCancel(this, text, title, KGuiItem(title, icon)) != KMessageBox::Continue) {
@@ -2275,6 +2474,7 @@ void KMMainWidget::slotJumpToFolder()
     if (dialog->exec() && dialog) {
         if (Akonadi::Collection collection = dialog->selectedCollection(); collection.isValid()) {
             slotSelectCollectionFolder(collection);
+            mMessagePane->focusView();
         }
     }
 }
@@ -2959,8 +3159,390 @@ void KMMainWidget::setZoomChanged(qreal zoomFactor)
     }
 }
 
+void KMMainWidget::applyFolderIconSize()
+{
+    const KConfigGroup group = folderIconSizeGroup();
+    KMail::FolderIconSize::apply(mFolderTreeWidget->folderTreeView(), group);
+    if (auto action = qobject_cast<KSelectAction *>(actionCollection()->action(u"view_folder_icon_size"_s))) {
+        action->setCurrentItem(KMail::FolderIconSize::iconSizes().indexOf(KMail::FolderIconSize::savedIconSize(group)));
+    }
+}
+
+namespace
+{
+/** Whether the search row is in its Classic placement, as in KMail, instead of the toolbars and tabs (#237). */
+bool classicSearch(const KSharedConfig::Ptr &config)
+{
+    return KConfigGroup(config, u"MessageListSearch"_s).readEntry("Classic", false);
+}
+
+/** The settings group of a message-list toolbar; the names are kept from before the toolbars shared a class. */
+QString messageListToolBarGroup(KMail::MessageListToolBarLayout::Kind kind)
+{
+    return kind == KMail::MessageListToolBarLayout::Kind::Search ? u"SearchToolBar"_s : u"StatusFiltersToolBar"_s;
+}
+
+/** The View menu action that shows or hides a message-list toolbar. */
+QString messageListToolBarToggle(KMail::MessageListToolBarLayout::Kind kind)
+{
+    return kind == KMail::MessageListToolBarLayout::Kind::Search ? u"view_search_toolbar"_s : u"view_status_filters_toolbar"_s;
+}
+}
+
+KMail::MessageListToolBar *KMMainWidget::searchToolBar() const
+{
+    return mSearchToolBar;
+}
+
+KMail::MessageListToolBar *KMMainWidget::statusFiltersToolBar() const
+{
+    return mStatusFiltersToolBar;
+}
+
+KMail::FilterTabBar *KMMainWidget::filterTabBar() const
+{
+    return mFilterTabs;
+}
+
+void KMMainWidget::createMessageListToolBars()
+{
+    if (!mMessageListColumn || !mStatusFilters || !mSearchField) {
+        return;
+    }
+    delete mSearchToolBar;
+    delete mStatusFiltersToolBar;
+    const auto make = [this](KMail::MessageListToolBarLayout::Kind kind) {
+        KMail::MessageListToolBarLayout layout(kind);
+        layout.load(KConfigGroup(mConfig, messageListToolBarGroup(kind)));
+        auto toolBar = new KMail::MessageListToolBar(
+            layout,
+            [this](const QString &name) {
+                return actionCollection()->action(name);
+            },
+            mMessageListColumn);
+        // The editor offers the search field, the status filters, and the search field's actions first, then every other named action.
+        toolBar->setAvailableActions([this]() {
+            QList<QAction *> available{mSearchField};
+            available += mStatusFilters->actions() + mSearchFieldActions->actions();
+            QList<QAction *> others;
+            const QList<QAction *> all = actionCollection()->actions();
+            for (QAction *action : all) {
+                const QString name = action->objectName();
+                if (available.contains(action) || name.isEmpty() || name.startsWith(u"view_status_filters"_s) || name.startsWith(u"view_search_toolbar"_s)
+                    || action->text().isEmpty()) {
+                    continue;
+                }
+                others.append(action);
+            }
+            std::sort(others.begin(), others.end(), [](const QAction *first, const QAction *second) {
+                return KLocalizedString::removeAcceleratorMarker(first->text()).localeAwareCompare(KLocalizedString::removeAcceleratorMarker(second->text()))
+                    < 0;
+            });
+            return available + others;
+        });
+        connect(toolBar, &KMail::MessageListToolBar::layoutChanged, this, [this, kind](const KMail::MessageListToolBarLayout &changed) {
+            KConfigGroup group(mConfig, messageListToolBarGroup(kind));
+            changed.save(group);
+            group.sync();
+            placeMessageListToolBars();
+        });
+        return toolBar;
+    };
+    mSearchToolBar = make(KMail::MessageListToolBarLayout::Kind::Search);
+    mStatusFiltersToolBar = make(KMail::MessageListToolBarLayout::Kind::StatusFilters);
+    delete mFilterTabs;
+    mFilterTabs = new KMail::FilterTabBar(mStatusFilters, mMessageListColumn);
+    mFilterTabs->load(KConfigGroup(mConfig, u"FilterTabs"_s));
+    connect(mFilterTabs, &KMail::FilterTabBar::settingsChanged, this, [this]() {
+        KConfigGroup group(mConfig, u"FilterTabs"_s);
+        mFilterTabs->save(group);
+        group.sync();
+        placeMessageListToolBars();
+    });
+    placeMessageListToolBars();
+}
+
+void KMMainWidget::placeMessageListToolBars()
+{
+    if (!mMessageListColumn) {
+        return;
+    }
+    auto columnLayout = qobject_cast<QVBoxLayout *>(mMessageListColumn->layout());
+    const QList<KMail::MessageListToolBar *> toolBars{mSearchToolBar, mStatusFiltersToolBar};
+    // Outermost first: the Search toolbar, the Status filters toolbar, then the filter tabs.
+    QList<std::pair<QWidget *, bool>> strips;
+    for (KMail::MessageListToolBar *toolBar : toolBars) {
+        if (toolBar) {
+            strips.append({toolBar, toolBar->toolBarLayout().placement() == KMail::MessageListToolBarLayout::Placement::Above});
+        }
+    }
+    if (mFilterTabs) {
+        strips.append({mFilterTabs, mFilterTabs->placement() == KMail::FilterTabBar::Placement::Above});
+    }
+    for (const auto &strip : std::as_const(strips)) {
+        columnLayout->removeWidget(strip.first);
+    }
+    // Above the list in that order; below it mirrored, so the tabs and filters stay next to the list.
+    int top = 0;
+    for (const auto &strip : std::as_const(strips)) {
+        if (strip.second) {
+            columnLayout->insertWidget(top++, strip.first);
+        }
+    }
+    for (auto it = strips.crbegin(); it != strips.crend(); ++it) {
+        if (!it->second) {
+            columnLayout->addWidget(it->first);
+        }
+    }
+    // The tabs replace the Status filters toolbar while they are on; its own setting is kept for when they go.
+    const bool tabsOn = mFilterTabs && mFilterTabs->isOn();
+    // The Classic placement keeps everything in messagelib's row; the toolbars and tabs keep their settings meanwhile.
+    const bool classic = classicSearch(mConfig);
+    if (mSearchToolBar) {
+        mSearchToolBar->setVisible(mSearchToolBar->toolBarLayout().visible() && !classic);
+    }
+    if (mStatusFiltersToolBar) {
+        mStatusFiltersToolBar->setVisible(mStatusFiltersToolBar->toolBarLayout().visible() && !tabsOn && !classic);
+    }
+    if (mFilterTabs) {
+        mFilterTabs->setVisible(tabsOn && !classic);
+    }
+    // Show Search Toolbar stays: it shows and hides the Classic row too.
+    for (const auto &name : {u"view_filter_tabs"_s, u"view_filter_tabs_save"_s}) {
+        if (auto action = actionCollection()->action(name)) {
+            action->setEnabled(!classic);
+        }
+    }
+    if (auto toggle = actionCollection()->action(u"view_status_filters_toolbar"_s)) {
+        toggle->setEnabled(!tabsOn && !classic);
+    }
+    if (auto toggle = actionCollection()->action(u"view_filter_tabs"_s)) {
+        const QSignalBlocker blocker(toggle);
+        toggle->setChecked(tabsOn);
+    }
+    for (KMail::MessageListToolBar *toolBar : toolBars) {
+        if (!toolBar) {
+            continue;
+        }
+        if (auto toggle = actionCollection()->action(messageListToolBarToggle(toolBar->toolBarLayout().kind()))) {
+            const QSignalBlocker blocker(toggle);
+            toggle->setChecked(toolBar->toolBarLayout().visible());
+        }
+    }
+    if (mSearchField) {
+        // With no toolbar holding it, the field falls back to its tab; Show Search Toolbar still decides there.
+        mSearchField->setShownAtHome(!mSearchToolBar || mSearchToolBar->toolBarLayout().visible());
+        mSearchField->updatePlacement();
+    }
+}
+
+void KMMainWidget::applyMessageListSpacing()
+{
+    if (!mMessagePane) {
+        return;
+    }
+    const int extraHeight = KMail::MessageListSpacing::extraHeight(static_cast<KMail::MessageListSpacing::Choice>(KMailSettings::self()->messageListSpacing()));
+    // messagelib names each tab's list so.
+    const QList<QAbstractItemView *> lists = mMessagePane->findChildren<QAbstractItemView *>(u"messagealistview"_s);
+    for (QAbstractItemView *list : lists) {
+        KMail::MessageListSpacing::apply(list, extraHeight);
+    }
+}
+
+void KMMainWidget::applyMessageListStripes()
+{
+    if (!mMessagePane) {
+        return;
+    }
+    const bool striped = KMailSettings::self()->messageListStripes();
+    const QList<QAbstractItemView *> lists = mMessagePane->findChildren<QAbstractItemView *>(u"messagealistview"_s);
+    for (QAbstractItemView *list : lists) {
+        list->setAlternatingRowColors(striped);
+    }
+}
+
+void KMMainWidget::markMessageLists()
+{
+    if (!mMessagePane) {
+        return;
+    }
+    const QList<QAbstractItemView *> lists = mMessagePane->findChildren<QAbstractItemView *>(u"messagealistview"_s);
+    for (QAbstractItemView *list : lists) {
+        KMail::AccentSelectionStyle::mark(list);
+    }
+}
+
+void KMMainWidget::applySenderAvatars()
+{
+    if (!mMessagePane) {
+        return;
+    }
+    const bool show = KMailSettings::self()->showSenderAvatars();
+    const auto shape = static_cast<KMail::SenderAvatar::Shape>(KMailSettings::self()->senderAvatarShape());
+    for (int i = 0; i < mMessagePane->count(); ++i) {
+        QPointer<MessageList::Core::Widget> widget = qobject_cast<MessageList::Core::Widget *>(mMessagePane->widget(i));
+        if (!widget || !widget->view()) {
+            continue;
+        }
+        auto strip = KMail::SenderAvatarStrip::of(widget->view());
+        if (!strip) {
+            if (!show) {
+                continue;
+            }
+            if (!mAddressBookPhotos) {
+                mAddressBookPhotos = new KMail::AddressBookPhotos(this);
+            }
+            strip = KMail::SenderAvatarStrip::install(widget->view(), messageSender, mAddressBookPhotos);
+            // Sent, Drafts and Outbox show whom the message went to.
+            strip->setOutgoing([widget]() {
+                return widget && widget->storageModel() && widget->storageModel()->containsOutboundMessages();
+            });
+        }
+        strip->setShape(shape);
+        strip->setVisible(show);
+    }
+}
+
+void KMMainWidget::bindStatusFilters()
+{
+    if (!mMessagePane || !mStatusFilters || !mSearchField) {
+        return;
+    }
+    // The current tab's row may be in a toolbar, where it is no longer the tab's child.
+    QWidget *tab = mMessagePane->currentWidget();
+    QWidget *row = KMail::SearchFieldAction::searchRowOf(tab);
+    if (!row && tab) {
+        row = tab->findChild<MessageList::Core::QuickSearchLine *>();
+    }
+    // The filters are the actions now, in the toolbars and the View menu; the rows keep the search field. The Classic
+    // placement puts them back in the rows, and the row stays in its tab.
+    const bool classic = classicSearch(mConfig);
+    QList<QWidget *> rows;
+    const QList<MessageList::Core::QuickSearchLine *> found = mMessagePane->findChildren<MessageList::Core::QuickSearchLine *>();
+    for (MessageList::Core::QuickSearchLine *other : found) {
+        rows.append(other);
+    }
+    if (row && !rows.contains(row)) {
+        rows.append(row);
+    }
+    for (QWidget *each : std::as_const(rows)) {
+        KMail::StatusFilterActions::setInlineButtonsVisible(each, classic);
+        KMail::SearchFieldActions::setInlineButtonsVisible(each, classic);
+    }
+    mStatusFilters->setSearchRow(row);
+    mSearchFieldActions->setSearchRow(row);
+    mSearchField->setSearchRow(classic ? nullptr : row);
+    if (classic) {
+        // The Classic row stays in its tab, so Show Search Toolbar shows and hides it there.
+        const bool shown = !mSearchToolBar || mSearchToolBar->toolBarLayout().visible();
+        for (QWidget *each : std::as_const(rows)) {
+            each->setVisible(shown);
+        }
+    }
+    if (mFilterTabs) {
+        mFilterTabs->setSearchRow(row);
+    }
+}
+
 void KMMainWidget::setupActions()
 {
+    // The search field, Lock search, the saved filters, and the status filters as actions, and the toolbars that show them (#237).
+    mStatusFilters = new KMail::StatusFilterActions(actionCollection(), this);
+    mSearchFieldActions = new KMail::SearchFieldActions(actionCollection(), this);
+    mSearchField = new KMail::SearchFieldAction(this);
+    actionCollection()->addAction(mSearchField->objectName(), mSearchField);
+    {
+        auto menu = new KActionMenu(QIcon::fromTheme(u"view-filter-symbolic"_s), i18nc("@title:menu", "Search and Filters"), this);
+        menu->setPopupMode(QToolButton::InstantPopup);
+        actionCollection()->addAction(u"view_status_filters"_s, menu);
+        // Each toolbar's position, icon size, labels, and buttons are in its context menu and in Settings, their two places (#408).
+        const auto addToolBarEntries = [this, menu](KMail::MessageListToolBarLayout::Kind kind, const QString &showText) {
+            auto toggle = new KToggleAction(showText, this);
+            actionCollection()->addAction(messageListToolBarToggle(kind), toggle);
+            connect(toggle, &QAction::toggled, this, [this, kind](bool show) {
+                KMail::MessageListToolBar *toolBar =
+                    kind == KMail::MessageListToolBarLayout::Kind::Search ? mSearchToolBar.data() : mStatusFiltersToolBar.data();
+                if (!toolBar) {
+                    return;
+                }
+                KMail::MessageListToolBarLayout layout = toolBar->toolBarLayout();
+                layout.setVisible(show);
+                toolBar->applyLayout(layout);
+                KConfigGroup group(mConfig, messageListToolBarGroup(kind));
+                layout.save(group);
+                group.sync();
+                if (kind == KMail::MessageListToolBarLayout::Kind::Search) {
+                    bindStatusFilters();
+                }
+                placeMessageListToolBars();
+            });
+            menu->addAction(toggle);
+        };
+        addToolBarEntries(KMail::MessageListToolBarLayout::Kind::Search, i18nc("@action:inmenu", "Show Search Toolbar"));
+        // The one setting for the search field, also in Settings; it keeps the shortcut of messagelib's Show Quick Search Bar.
+        if (QAction *searchToggle = actionCollection()->action(messageListToolBarToggle(KMail::MessageListToolBarLayout::Kind::Search))) {
+            searchToggle->setToolTip(i18nc("@info:tooltip", "Show the search field above or below the message list"));
+            actionCollection()->setDefaultShortcut(searchToggle, QKeySequence(Qt::CTRL | Qt::Key_H));
+        }
+        addToolBarEntries(KMail::MessageListToolBarLayout::Kind::StatusFilters, i18nc("@action:inmenu", "Show Status Filters Toolbar"));
+        menu->addSeparator();
+        auto tabsToggle = new KToggleAction(QIcon::fromTheme(u"tab-new-background-symbolic"_s), i18nc("@action:inmenu", "Show Filter Tabs"), this);
+        tabsToggle->setToolTip(i18nc("@info:tooltip", "Tabs that set the status filters: All, Unread, Flagged, and With Attachments"));
+        actionCollection()->addAction(u"view_filter_tabs"_s, tabsToggle);
+        connect(tabsToggle, &QAction::toggled, this, [this](bool on) {
+            if (!mFilterTabs) {
+                return;
+            }
+            mFilterTabs->setOn(on);
+            KConfigGroup group(mConfig, u"FilterTabs"_s);
+            mFilterTabs->save(group);
+            group.sync();
+            placeMessageListToolBars();
+        });
+        menu->addAction(tabsToggle);
+        auto saveAsTab = new QAction(QIcon::fromTheme(u"tab-new-symbolic"_s), i18nc("@action:inmenu", "Save Current Filter as Tab…"), this);
+        saveAsTab->setToolTip(i18nc("@info:tooltip", "Keep the current search and status filters as a filter tab"));
+        actionCollection()->addAction(u"view_filter_tabs_save"_s, saveAsTab);
+        connect(saveAsTab, &QAction::triggered, this, [this]() {
+            if (!mFilterTabs) {
+                return;
+            }
+            // The tab is shown once saved, so the tabs are turned on.
+            if (!mFilterTabs->isOn()) {
+                if (auto toggle = actionCollection()->action(u"view_filter_tabs"_s)) {
+                    toggle->setChecked(true);
+                }
+            }
+            mFilterTabs->askSaveAsTab();
+        });
+        menu->addAction(saveAsTab);
+        menu->addSeparator();
+        auto classicToggle = new KToggleAction(i18nc("@action:inmenu", "Classic Search Row"), this);
+        classicToggle->setToolTip(
+            i18nc("@info:tooltip", "Show the search field, Lock Search, saved filters, and status buttons together above the list, as in KMail"));
+        classicToggle->setChecked(classicSearch(mConfig));
+        actionCollection()->addAction(u"view_classic_search"_s, classicToggle);
+        connect(classicToggle, &QAction::toggled, this, [this](bool classic) {
+            KConfigGroup group(mConfig, u"MessageListSearch"_s);
+            group.writeEntry("Classic", classic);
+            group.sync();
+            bindStatusFilters();
+            placeMessageListToolBars();
+        });
+        menu->addAction(classicToggle);
+        menu->addSeparator();
+        // Lock search and the saved filters leave the search field for here, and any toolbar they are added to.
+        menu->addAction(mSearchFieldActions->lockSearch());
+        menu->addAction(mSearchFieldActions->savedFilters());
+        menu->addSeparator();
+        const QList<QAction *> filters = mStatusFilters->actions();
+        for (QAction *filter : filters) {
+            menu->addAction(filter);
+        }
+    }
+    createMessageListToolBars();
+    bindStatusFilters();
+
     auto accordionAction = new QAction(i18nc("@action:inmenu", "Accordion Folder List"), this);
     accordionAction->setCheckable(true);
     accordionAction->setChecked(mFolderAccordion->isEnabled());
@@ -2977,6 +3559,56 @@ void KMMainWidget::setupActions()
     connect(localSectionAction, &QAction::toggled, this, [this](bool visible) {
         mFolderAccordion->setLocalFoldersVisible(visible);
     });
+    const auto addSectionAction = [this, accordionAction](const QString &name, const QString &text, const char *id) {
+        auto action = new KToggleAction(text, this);
+        action->setChecked(mFolderAccordion->isSectionVisible(QLatin1StringView(id)));
+        action->setEnabled(mFolderAccordion->isEnabled());
+        actionCollection()->addAction(name, action);
+        connect(accordionAction, &QAction::toggled, action, &QAction::setEnabled);
+        connect(action, &QAction::toggled, this, [this, id](bool visible) {
+            mFolderAccordion->setSectionVisible(QLatin1StringView(id), visible);
+        });
+    };
+    addSectionAction(u"view_show_unified_section"_s, i18nc("@action:inmenu", "Show Unified Mailboxes Section"), KMail::FolderAccordion::unifiedSectionId);
+    addSectionAction(u"view_show_snoozed_section"_s, i18nc("@action:inmenu", "Show Snoozed Section"), KMail::FolderAccordion::snoozedSectionId);
+
+    auto folderListAction = new KToggleAction(i18nc("@action:inmenu", "Show Folder List"), this);
+    folderListAction->setChecked(KMailSettings::self()->showFolderList());
+    actionCollection()->addAction(u"view_show_folder_list"_s, folderListAction);
+    connect(folderListAction, &QAction::toggled, this, [this](bool shown) {
+        KMailSettings::self()->setShowFolderList(shown);
+        KMailSettings::self()->save();
+        applyFolderListVisibility();
+    });
+    auto previewAction = new KToggleAction(i18nc("@action:inmenu", "Show Message Preview Pane"), this);
+    previewAction->setChecked(mReaderWindowActive);
+    actionCollection()->addAction(u"view_show_message_preview"_s, previewAction);
+    connect(previewAction, &QAction::toggled, this, [this](bool shown) {
+        // Relaying out replaces the widgets and the GUI, so leave the menu that triggered this first.
+        QMetaObject::invokeMethod(
+            this,
+            [this, shown]() {
+                setMessagePreviewShown(shown);
+            },
+            Qt::QueuedConnection);
+    });
+    // Kontact's mail part has no KMMainWin to assign these.
+    KMail::AreaShortcuts::assignDefaults(actionCollection());
+
+    const QList<int> iconSizes = KMail::FolderIconSize::iconSizes();
+    auto iconSizeAction = new KSelectAction(i18nc("@action:inmenu", "Folder Icon Size"), this);
+    QStringList iconSizeItems;
+    for (const int size : iconSizes) {
+        iconSizeItems << (size == KMail::FolderIconSize::defaultIconSize ? i18nc("@item:inmenu icon size in pixels", "%1 px (default)", size)
+                                                                         : i18nc("@item:inmenu icon size in pixels", "%1 px", size));
+    }
+    iconSizeAction->setItems(iconSizeItems);
+    actionCollection()->addAction(u"view_folder_icon_size"_s, iconSizeAction);
+    connect(iconSizeAction, &KSelectAction::indexTriggered, this, [this, iconSizes](int index) {
+        KMail::FolderIconSize::save(folderIconSizeGroup(), iconSizes.at(index));
+        applyFolderIconSize();
+    });
+    applyFolderIconSize();
 
     KMailPluginInterface::self()->setParentWidget(this);
     KMailPluginInterface::self()->createPluginInterface();
@@ -3153,6 +3785,38 @@ void KMMainWidget::setupActions()
     connect(mSearchMessages, &QAction::triggered, this, &KMMainWidget::slotRequestFullSearchFromQuickSearch);
     actionCollection()->setDefaultShortcut(mSearchMessages, QKeySequence(Qt::Key_S));
 #endif
+
+    {
+        // Selection commands on the shown message list; remappable, no default shortcuts.
+        auto selectThread = new QAction(i18nc("@action", "Select &Thread"), this);
+        actionCollection()->addAction(u"select_thread"_s, selectThread);
+        KMail::Util::addQActionHelpText(selectThread, i18n("Select every message in the current thread"));
+        connect(selectThread, &QAction::triggered, this, [this]() {
+            if (QTreeView *view = messageListView(mMessagePane)) {
+                const QModelIndex root = KMail::MessageListSelection::threadRoot(view->currentIndex());
+                KMail::MessageListSelection::select(view, KMail::MessageListSelection::threadMessages(root), view->currentIndex());
+            }
+        });
+
+        auto selectSimilar = new QAction(i18nc("@action", "Select &Similar Messages"), this);
+        actionCollection()->addAction(u"select_similar"_s, selectSimilar);
+        KMail::Util::addQActionHelpText(selectSimilar, i18n("Select every message with the same subject, ignoring Re: and Fwd:"));
+        connect(selectSimilar, &QAction::triggered, this, [this]() {
+            if (QTreeView *view = messageListView(mMessagePane)) {
+                const QModelIndex current = view->currentIndex().siblingAtColumn(0);
+                KMail::MessageListSelection::select(view, KMail::MessageListSelection::similarMessages(current, messageSubject), current);
+            }
+        });
+
+        auto invertSelection = new QAction(i18nc("@action", "&Invert Selection"), this);
+        actionCollection()->addAction(u"invert_selection"_s, invertSelection);
+        KMail::Util::addQActionHelpText(invertSelection, i18n("Select the visible messages that are not selected, and deselect the others"));
+        connect(invertSelection, &QAction::triggered, this, [this]() {
+            if (QTreeView *view = messageListView(mMessagePane)) {
+                KMail::MessageListSelection::invertSelection(view);
+            }
+        });
+    }
 
     mSelectAllMessages = new QAction(i18nc("@action", "Select &All Messages"), this);
     actionCollection()->addAction(u"mark_all_messages"_s, mSelectAllMessages);
@@ -3461,6 +4125,22 @@ void KMMainWidget::setupActions()
         KMail::Util::addQActionHelpText(action, i18n("Go to the previous unread message"));
         connect(action, &QAction::triggered, this, &KMMainWidget::slotSelectPreviousUnreadMessage);
     }
+    for (const bool forward : {true, false}) {
+        // Step between threads; in a flat list, between messages.
+        auto action = new QAction(forward ? i18nc("@action", "Next T&hread") : i18nc("@action", "Previous Th&read"), this);
+        actionCollection()->addAction(forward ? u"go_next_thread"_s : u"go_prev_thread"_s, action);
+        actionCollection()->setDefaultShortcut(action, QKeySequence(Qt::ALT | (forward ? Qt::Key_Down : Qt::Key_Up)));
+        KMail::Util::addQActionHelpText(action,
+                                        forward ? i18n("Go to the first message of the next thread") : i18n("Go to the first message of the previous thread"));
+        connect(action, &QAction::triggered, this, [this, forward]() {
+            if (QTreeView *view = messageListView(mMessagePane)) {
+                const QModelIndex target = KMail::MessageListSelection::adjacentThread(view->currentIndex(), forward);
+                if (target.isValid()) {
+                    KMail::MessageListSelection::select(view, {target}, target);
+                }
+            }
+        });
+    }
     {
         auto action = new QAction(i18nc("@action", "Next Unread &Folder"), this);
         actionCollection()->addAction(u"go_next_unread_folder"_s, action);
@@ -3617,10 +4297,40 @@ void KMMainWidget::setupActions()
         actionCollection()->setDefaultShortcut(action, QKeySequence(Qt::Key_C));
     }
     {
-        auto action = new QAction(QIcon::fromTheme(u"go-jump"_s), i18n("Jump to Folder…"), this);
+        auto action = new QAction(QIcon::fromTheme(u"go-jump"_s), i18nc("@action", "Go to Folder…"), this);
+        action->setToolTip(i18nc("@info:tooltip", "Search the folders and open one"));
         actionCollection()->addAction(u"jump_to_folder"_s, action);
         connect(action, &QAction::triggered, this, &KMMainWidget::slotJumpToFolder);
         actionCollection()->setDefaultShortcut(action, QKeySequence(Qt::Key_J));
+    }
+    {
+        // h, j, k, and l move between and within the columns, as Left, Down, Up, and Right do.
+        // Off by default: they replace single-key shortcuts such as J while a list has focus.
+        auto action = new KToggleAction(i18nc("@action", "Vim-Style Navigation Keys"), this);
+        action->setToolTip(i18nc("@info:tooltip", "Use h, j, k, and l like the arrow keys in folder and message lists"));
+        action->setChecked(KMKernel::self()->config()->group(u"Navigation"_s).readEntry("LetterKeys", false));
+        actionCollection()->addAction(u"opus_letter_navigation"_s, action);
+        connect(action, &QAction::toggled, this, [this](bool enabled) {
+            KConfigGroup group = KMKernel::self()->config()->group(u"Navigation"_s);
+            group.writeEntry("LetterKeys", enabled);
+            group.sync();
+            KMail::ColumnNavigator::setLetterKeys(enabled);
+        });
+    }
+    // Folder roles of the current folder's account (docs/philosophy/design.md, "Folder roles and navigation").
+    for (const KMail::FolderRoles::Role role : KMail::FolderRoles::allRoles()) {
+        auto action = new QAction(QIcon::fromTheme(KMail::FolderRoles::iconName(role)), KMail::FolderRoles::name(role), this);
+        static const QStringList names{u"go_to_inbox"_s, u"go_to_drafts"_s, u"go_to_sent"_s, u"go_to_archive"_s, u"go_to_junk"_s, u"go_to_trash"_s};
+        actionCollection()->addAction(names.at(static_cast<int>(role)), action);
+        action->setEnabled(false);
+        connect(action, &QAction::triggered, this, [this, action]() {
+            const Akonadi::Collection target = CommonKernel->collectionFromId(action->data().toLongLong());
+            if (target.isValid()) {
+                slotSelectCollectionFolder(target);
+                mMessagePane->focusView();
+            }
+        });
+        mFolderRoleActions.append(action);
     }
     {
         auto action = new QAction(i18nc("@action", "Abort Current Operation"), this);
@@ -3811,9 +4521,20 @@ void KMMainWidget::slotNextUnreadFolder()
     if (!mFolderTreeWidget) {
         return;
     }
+    const Akonadi::Collection before = mCurrentCollection;
     mGoToFirstUnreadMessageInSelectedFolder = true;
+    // Wraps around to the first folder when none follows.
     mFolderTreeWidget->folderTreeView()->selectNextUnreadFolder();
     mGoToFirstUnreadMessageInSelectedFolder = false;
+    focusMessageListAfterFolderJump(before);
+}
+
+void KMMainWidget::focusMessageListAfterFolderJump(const Akonadi::Collection &before)
+{
+    // Continue reading where the unread mail is, not in the folder list.
+    if (mCurrentCollection != before && mMessagePane) {
+        mMessagePane->focusView();
+    }
 }
 
 void KMMainWidget::slotPrevUnreadFolder()
@@ -3821,9 +4542,12 @@ void KMMainWidget::slotPrevUnreadFolder()
     if (!mFolderTreeWidget) {
         return;
     }
+    const Akonadi::Collection before = mCurrentCollection;
     mGoToFirstUnreadMessageInSelectedFolder = true;
+    // Wraps around to the last folder when none comes before.
     mFolderTreeWidget->folderTreeView()->selectPrevUnreadFolder();
     mGoToFirstUnreadMessageInSelectedFolder = false;
+    focusMessageListAfterFolderJump(before);
 }
 
 void KMMainWidget::slotExpandThread()
@@ -4161,8 +4885,71 @@ void KMMainWidget::updateHtmlMenuEntry()
 }
 
 //-----------------------------------------------------------------------------
+void KMMainWidget::updateFolderRoleActions()
+{
+    using KMail::FolderRoles::Role;
+    const QAbstractItemModel *model = KMKernel::self()->collectionModel();
+    const QModelIndex current = mCurrentCollection.isValid() ? Akonadi::EntityTreeModel::modelIndexForCollection(model, mCurrentCollection) : QModelIndex();
+    const QModelIndex root = KMail::FolderRoles::accountRoot(current);
+    const Akonadi::Collection account = root.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+
+    // The account's configured folders: its identity's drafts and sent mail, its trash, and its archive.
+    QHash<Role, Akonadi::Collection::Id> configured;
+    if (account.isValid()) {
+        const uint identityId = mCurrentFolderSettings ? mCurrentFolderSettings->identity() : 0;
+        const KIdentityManagementCore::Identity &identity = kmkernel->identityManager()->identityForUoidOrDefault(identityId);
+        bool ok = false;
+        if (const Akonadi::Collection::Id drafts = identity.drafts().toLongLong(&ok); ok) {
+            configured.insert(Role::Drafts, drafts);
+        }
+        if (const Akonadi::Collection::Id sent = identity.fcc().toLongLong(&ok); ok) {
+            configured.insert(Role::Sent, sent);
+        }
+        if (const Akonadi::Collection trash = CommonKernel->trashCollectionFromResource(account); trash.isValid()) {
+            configured.insert(Role::Trash, trash.id());
+        }
+        // The archive settings, as the folder archive manager reads them.
+        const KConfig archiveConfig(FolderArchive::FolderArchiveUtil::configFileName());
+        const QString archiveGroup = FolderArchive::FolderArchiveUtil::groupConfigPattern() + account.resource();
+        if (archiveConfig.hasGroup(archiveGroup)) {
+            const FolderArchiveAccountInfo archive(archiveConfig.group(archiveGroup));
+            if (archive.enabled()) {
+                configured.insert(Role::Archive, archive.archiveTopLevel());
+            }
+        }
+    }
+
+    mCurrentFolderIsJunk = false;
+    for (const Role role : KMail::FolderRoles::allRoles()) {
+        const Akonadi::Collection target = account.isValid() ? KMail::FolderRoles::find(model, root, role, configured) : Akonadi::Collection();
+        if (role == Role::Junk && target.isValid() && target.id() == mCurrentCollection.id()) {
+            mCurrentFolderIsJunk = true;
+        }
+        QAction *action = mFolderRoleActions.value(static_cast<int>(role));
+        if (!action) {
+            continue;
+        }
+        action->setData(target.isValid() ? target.id() : -1);
+        action->setEnabled(target.isValid());
+        const QString roleName = KMail::FolderRoles::name(role);
+        if (target.isValid()) {
+            action->setToolTip(
+                i18nc("@info:tooltip %1 is a folder role such as Sent, %2 an account", "Open the %1 folder of %2", roleName, account.displayName()));
+        } else if (!account.isValid()) {
+            action->setToolTip(i18nc("@info:tooltip", "Open a folder of an account first"));
+        } else if (role == Role::Drafts || role == Role::Sent) {
+            action->setToolTip(i18nc("@info:tooltip %1 is a folder role", "This account has no %1 folder; choose one in the identity's settings", roleName));
+        } else if (role == Role::Archive) {
+            action->setToolTip(i18nc("@info:tooltip", "This account has no archive folder; set one up in the archive settings"));
+        } else {
+            action->setToolTip(i18nc("@info:tooltip %1 is a folder role", "This account has no %1 folder", roleName));
+        }
+    }
+}
+
 void KMMainWidget::updateFolderMenu()
 {
+    updateFolderRoleActions();
     if (!mFolderMailingListPropertiesAction) {
         return;
     }
@@ -4244,7 +5031,13 @@ void KMMainWidget::updateMoveAllToTrash()
     if (QAction *act = mAkonadiStandardActionManager->action(Akonadi::StandardMailActionManager::MoveAllToTrash)) {
         const bool folderWithContent = mCurrentFolderSettings && !mCurrentFolderSettings->isStructural();
         act->setEnabled(folderWithContent && (mCurrentFolderSettings->count() > 0) && mCurrentFolderSettings->canDeleteMessages());
-        act->setText((mCurrentFolderSettings && CommonKernel->folderIsTrash(mCurrentCollection)) ? i18n("E&mpty Trash") : i18n("&Move All Messages to Trash"));
+        if (mCurrentFolderSettings && CommonKernel->folderIsTrash(mCurrentCollection)) {
+            act->setText(i18n("E&mpty Trash"));
+        } else if (mCurrentFolderSettings && mCurrentFolderIsJunk) {
+            act->setText(i18nc("@action", "E&mpty Junk"));
+        } else {
+            act->setText(i18n("&Move All Messages to Trash"));
+        }
     }
 }
 
@@ -4354,6 +5147,91 @@ void KMMainWidget::clearFilterActions()
 void KMMainWidget::clearPluginActions()
 {
     KMailPluginInterface::self()->clearPluginActions(u"kmail"_s, mGUIClient);
+}
+
+void KMMainWidget::updateFolderSectionActions()
+{
+    if (!mFolderAccordion) {
+        return;
+    }
+    const bool enabled = mFolderAccordion->isEnabled();
+    QList<QAction *> accountActions;
+    QHash<QString, QAction *> current;
+    bool added = false;
+    for (const auto &section : mFolderAccordion->sections()) {
+        if (!section.id.startsWith(u"account:"_s)) {
+            const auto name = section.id == QLatin1StringView(KMail::FolderAccordion::unifiedSectionId) ? u"view_show_unified_section"_s
+                : section.id == QLatin1StringView(KMail::FolderAccordion::snoozedSectionId)             ? u"view_show_snoozed_section"_s
+                                                                                                        : u"view_local_folder_section"_s;
+            if (auto action = actionCollection()->action(name)) {
+                const QSignalBlocker blocker(action);
+                action->setChecked(section.visible);
+            }
+            continue;
+        }
+        QAction *action = mAccountSectionActions.take(section.id);
+        if (!action) {
+            added = true;
+            action = new KToggleAction(this);
+            // The collection ID keeps an assigned shortcut with the account across renames.
+            actionCollection()->addAction(u"view_show_folder_section_"_s + QString(section.id).replace(u':', u'_'), action);
+            const QString id = section.id;
+            connect(action, &QAction::toggled, this, [this, id](bool visible) {
+                mFolderAccordion->setSectionVisible(id, visible);
+            });
+        }
+        action->setText(i18nc("@action:inmenu %1 is an account name", "Show %1 Section", section.name));
+        action->setEnabled(enabled);
+        {
+            const QSignalBlocker blocker(action);
+            action->setChecked(section.visible);
+        }
+        current.insert(section.id, action);
+        accountActions.append(action);
+    }
+    // Accounts that were removed lose their actions.
+    qDeleteAll(mAccountSectionActions);
+    mAccountSectionActions = current;
+    if (mGUIClient && mGUIClient->factory()) {
+        mGUIClient->unplugActionList(u"view_account_sections"_s);
+        mGUIClient->plugActionList(u"view_account_sections"_s, accountActions);
+        if (added) {
+            // Shortcuts the user assigned are applied only to actions that existed when the GUI was built.
+            mGUIClient->factory()->refreshActionProperties();
+        }
+    }
+}
+
+void KMMainWidget::applyFolderListVisibility()
+{
+    QWidget *folderPane = mFolderViewSplitter ? static_cast<QWidget *>(mFolderViewSplitter) : mFolderTreeWidget;
+    if (!folderPane) {
+        return;
+    }
+    const bool shown = KMailSettings::self()->showFolderList();
+    if (!shown && folderPane->isAncestorOf(QApplication::focusWidget())) {
+        mMessagePane->focusView();
+    }
+    folderPane->setVisible(shown);
+}
+
+void KMMainWidget::setMessagePreviewShown(bool shown)
+{
+    auto settings = KMailSettings::self();
+    const int mode = settings->readerWindowMode();
+    if (shown == (mode != KMailSettings::EnumReaderWindowMode::hide)) {
+        return;
+    }
+    if (shown) {
+        const int last = settings->lastShownReaderWindowMode();
+        settings->setReaderWindowMode(last == KMailSettings::EnumReaderWindowMode::right ? KMailSettings::EnumReaderWindowMode::right
+                                                                                         : KMailSettings::EnumReaderWindowMode::below);
+    } else {
+        settings->setLastShownReaderWindowMode(mode);
+        settings->setReaderWindowMode(KMailSettings::EnumReaderWindowMode::hide);
+    }
+    settings->save();
+    KMKernel::self()->slotConfigChanged();
 }
 
 void KMMainWidget::initializePluginActions()
@@ -4707,6 +5585,11 @@ QWidget *KMMainWidget::vacationScriptIndicator() const
 QWidget *KMMainWidget::zoomLabelIndicator() const
 {
     return mZoomLabelIndicator;
+}
+
+KMail::AccountColors *KMMainWidget::accountColors() const
+{
+    return mAccountColors;
 }
 
 FolderTreeView *KMMainWidget::folderTreeView() const

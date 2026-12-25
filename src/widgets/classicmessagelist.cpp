@@ -1,0 +1,273 @@
+/*
+    SPDX-FileCopyrightText: 2026 Mike Padiernos <mike@padiernos.me>
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#include "classicmessagelist.h"
+
+#include <Akonadi/MessageStatus>
+#include <KMime/Message>
+#include <MessageList/Pane>
+
+using namespace KMail;
+namespace Core = MessageList::Core;
+
+namespace
+{
+Core::MessageTypeFilter toCore(MessageListView::Messages messages)
+{
+    switch (messages) {
+    case MessageListView::Messages::Any:
+        return Core::MessageTypeAny;
+    case MessageListView::Messages::UnreadOnly:
+        return Core::MessageTypeUnreadOnly;
+    }
+    return Core::MessageTypeAny;
+}
+
+Core::ExistingSelectionBehaviour toCore(MessageListView::ExistingSelection existing)
+{
+    switch (existing) {
+    case MessageListView::ExistingSelection::Clear:
+        return Core::ClearExistingSelection;
+    case MessageListView::ExistingSelection::Expand:
+        return Core::ExpandExistingSelection;
+    case MessageListView::ExistingSelection::GrowOrShrink:
+        return Core::GrowOrShrinkExistingSelection;
+    }
+    return Core::ClearExistingSelection;
+}
+
+Core::PreSelectionMode toCore(MessageListView::PreSelection preSelection)
+{
+    switch (preSelection) {
+    case MessageListView::PreSelection::None:
+        return Core::PreSelectNone;
+    case MessageListView::PreSelection::LastSelected:
+        return Core::PreSelectLastSelected;
+    case MessageListView::PreSelection::FirstUnreadCentered:
+        return Core::PreSelectFirstUnreadCentered;
+    case MessageListView::PreSelection::NewestCentered:
+        return Core::PreSelectNewestCentered;
+    case MessageListView::PreSelection::OldestCentered:
+        return Core::PreSelectOldestCentered;
+    }
+    return Core::PreSelectLastSelected;
+}
+
+// messagelib's "no set" is -1, the same as noMessageSet.
+static_assert(MessageListView::noMessageSet == -1);
+}
+
+ClassicMessageList::ClassicMessageList(MessageList::Pane *pane, QObject *parent)
+    : MessageListView(parent)
+    , mPane(pane)
+{
+    if (!pane) {
+        return;
+    }
+    connect(pane, &MessageList::Pane::messageSelected, this, &MessageListView::messageSelected);
+    connect(pane, &MessageList::Pane::messageActivated, this, &MessageListView::messageActivated);
+    connect(pane, &MessageList::Pane::selectionChanged, this, &MessageListView::selectionChanged);
+    connect(pane, &MessageList::Pane::messageExpanded, this, &MessageListView::messageExpanded);
+    connect(pane, &MessageList::Pane::messageCollapsed, this, &MessageListView::messageCollapsed);
+    connect(pane, &MessageList::Pane::messageStatusChangeRequest, this, &MessageListView::messageStatusChangeRequest);
+    connect(pane, &MessageList::Pane::statusMessage, this, &MessageListView::statusMessage);
+    connect(pane, &MessageList::Pane::currentTabChanged, this, &MessageListView::currentFolderChanged);
+    connect(pane, &MessageList::Pane::forceLostFocus, this, &MessageListView::focusLeft);
+}
+
+ClassicMessageList::~ClassicMessageList() = default;
+
+MessageList::Pane *ClassicMessageList::pane() const
+{
+    return mPane;
+}
+
+QWidget *ClassicMessageList::widget() const
+{
+    return mPane;
+}
+
+Akonadi::Collection ClassicMessageList::currentFolder() const
+{
+    return mPane ? mPane->currentFolder() : Akonadi::Collection();
+}
+
+void ClassicMessageList::setCurrentFolder(const Akonadi::Collection &folder, const QModelIndex &folderIndex, PreSelection preSelection)
+{
+    if (mPane) {
+        mPane->setCurrentFolder(folder, folderIndex, toCore(preSelection));
+    }
+}
+
+void ClassicMessageList::resetModelStorage()
+{
+    if (mPane) {
+        mPane->resetModelStorage();
+    }
+}
+
+void ClassicMessageList::reloadGlobalConfiguration()
+{
+    if (mPane) {
+        mPane->reloadGlobalConfiguration();
+    }
+}
+
+void ClassicMessageList::saveCurrentSelection()
+{
+    if (mPane) {
+        mPane->saveCurrentSelection();
+    }
+}
+
+Akonadi::Item ClassicMessageList::currentItem() const
+{
+    return mPane ? mPane->currentItem() : Akonadi::Item();
+}
+
+std::shared_ptr<KMime::Message> ClassicMessageList::currentMessage() const
+{
+    return mPane ? mPane->currentMessage() : nullptr;
+}
+
+Akonadi::Item::List ClassicMessageList::selectedItems(bool includeCollapsedChildren) const
+{
+    return mPane ? mPane->selectionAsMessageItemList(includeCollapsedChildren) : Akonadi::Item::List();
+}
+
+Akonadi::Item::List ClassicMessageList::currentThreadItems() const
+{
+    return mPane ? mPane->currentThreadAsMessageList() : Akonadi::Item::List();
+}
+
+std::optional<MessageListView::SelectionStats> ClassicMessageList::selectionStats(bool includeCollapsedChildren) const
+{
+    SelectionStats stats;
+    if (!mPane || !mPane->getSelectionStats(stats.selected, stats.selectedVisible, &stats.allInOneThread, includeCollapsedChildren)) {
+        return std::nullopt;
+    }
+    return stats;
+}
+
+QItemSelectionModel *ClassicMessageList::itemSelectionModel() const
+{
+    return mPane ? mPane->currentItemSelectionModel() : nullptr;
+}
+
+void ClassicMessageList::selectAll()
+{
+    if (mPane) {
+        mPane->selectAll();
+    }
+}
+
+bool ClassicMessageList::isThreaded() const
+{
+    return mPane && mPane->isThreaded();
+}
+
+MessageListView::MessageSet ClassicMessageList::selectionAsMessageSet(bool includeCollapsedChildren) const
+{
+    return mPane ? mPane->selectionAsPersistentSet(includeCollapsedChildren) : noMessageSet;
+}
+
+MessageListView::MessageSet ClassicMessageList::currentThreadAsMessageSet() const
+{
+    return mPane ? mPane->currentThreadAsPersistentSet() : noMessageSet;
+}
+
+Akonadi::Item::List ClassicMessageList::itemsOf(MessageSet set) const
+{
+    if (!mPane || set == noMessageSet) {
+        return {};
+    }
+    return mPane->itemListFromPersistentSet(set);
+}
+
+void ClassicMessageList::markAboutToBeRemoved(MessageSet set, bool mark)
+{
+    if (mPane && set != noMessageSet) {
+        mPane->markMessageItemsAsAboutToBeRemoved(set, mark);
+    }
+}
+
+void ClassicMessageList::deleteMessageSet(MessageSet set)
+{
+    if (mPane && set != noMessageSet) {
+        mPane->deletePersistentSet(set);
+    }
+}
+
+bool ClassicMessageList::selectNext(Messages messages, ExistingSelection existing, bool centerItem, bool loop)
+{
+    return mPane && mPane->selectNextMessageItem(toCore(messages), toCore(existing), centerItem, loop);
+}
+
+bool ClassicMessageList::selectPrevious(Messages messages, ExistingSelection existing, bool centerItem, bool loop)
+{
+    return mPane && mPane->selectPreviousMessageItem(toCore(messages), toCore(existing), centerItem, loop);
+}
+
+bool ClassicMessageList::focusNext(Messages messages, bool centerItem, bool loop)
+{
+    return mPane && mPane->focusNextMessageItem(toCore(messages), centerItem, loop);
+}
+
+bool ClassicMessageList::focusPrevious(Messages messages, bool centerItem, bool loop)
+{
+    return mPane && mPane->focusPreviousMessageItem(toCore(messages), centerItem, loop);
+}
+
+void ClassicMessageList::selectFocused(bool centerItem)
+{
+    if (mPane) {
+        mPane->selectFocusedMessageItem(centerItem);
+    }
+}
+
+bool ClassicMessageList::selectFirst(Messages messages, bool centerItem)
+{
+    return mPane && mPane->selectFirstMessageItem(toCore(messages), centerItem);
+}
+
+bool ClassicMessageList::selectLast(Messages messages, bool centerItem)
+{
+    return mPane && mPane->selectLastMessageItem(toCore(messages), centerItem);
+}
+
+void ClassicMessageList::focusView()
+{
+    if (mPane) {
+        mPane->focusView();
+    }
+}
+
+void ClassicMessageList::setCurrentThreadExpanded(bool expand)
+{
+    if (mPane) {
+        mPane->setCurrentThreadExpanded(expand);
+    }
+}
+
+void ClassicMessageList::setAllThreadsExpanded(bool expand)
+{
+    if (mPane) {
+        mPane->setAllThreadsExpanded(expand);
+    }
+}
+
+void ClassicMessageList::focusSearch(const QString &selectedText)
+{
+    if (mPane) {
+        mPane->focusQuickSearch(selectedText);
+    }
+}
+
+bool ClassicMessageList::searchHasFocus() const
+{
+    return mPane && mPane->searchEditHasFocus();
+}
+
+#include "moc_classicmessagelist.cpp"

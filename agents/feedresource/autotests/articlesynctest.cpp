@@ -103,6 +103,78 @@ private Q_SLOTS:
         QVERIFY(changes.at(1).flags().isEmpty());
     }
 
+    void filtersMarkNewArticlesReadAndFiltered()
+    {
+        Feed feed;
+        Article sponsored = article(u"ad"_s, u"Sponsored: buy now"_s);
+        Article tracked = article(u"tracked"_s, u"Plain title"_s);
+        tracked.link = QUrl(u"https://ads.example.test/tracked"_s);
+        feed.articles = {article(u"news"_s, u"Release notes"_s), sponsored, tracked};
+        FeedSettings settings;
+        settings.filters = {u"sponsored"_s, u"ADS.example"_s};
+        const Akonadi::Item::List changes = articleChanges({}, feed, settings, QDateTime(QDate(2026, 12, 20), QTime(), QTimeZone::UTC));
+        QCOMPARE(changes.size(), 3);
+        QVERIFY(changes.at(0).flags().isEmpty());
+        for (const int filtered : {1, 2}) {
+            QVERIFY(changes.at(filtered).hasFlag(seenFlag));
+            QVERIFY(changes.at(filtered).hasFlag(QByteArrayLiteral("$FILTERED")));
+        }
+        QVERIFY(matchesFilters(sponsored, {u"BUY"_s}));
+        QVERIFY(!matchesFilters(sponsored, {u""_s, u"other"_s}));
+    }
+
+    void oldNewArticlesArriveRead()
+    {
+        Feed feed;
+        Article old = article(u"old"_s, u"Old"_s);
+        old.published = QDateTime(QDate(2026, 11, 1), QTime(), QTimeZone::UTC);
+        Article recent = article(u"recent"_s, u"Recent"_s);
+        recent.published = QDateTime(QDate(2026, 12, 19), QTime(), QTimeZone::UTC);
+        Article undated = article(u"undated"_s, u"Undated"_s);
+        undated.published = QDateTime();
+        feed.articles = {old, recent, undated};
+        FeedSettings settings;
+        settings.markReadAfterDays = 14;
+        const Akonadi::Item::List changes = articleChanges({}, feed, settings, QDateTime(QDate(2026, 12, 20), QTime(), QTimeZone::UTC));
+        QVERIFY(changes.at(0).hasFlag(seenFlag));
+        QVERIFY(!changes.at(1).hasFlag(seenFlag));
+        // Without a date there is nothing to compare, so it stays unread.
+        QVERIFY(!changes.at(2).hasFlag(seenFlag));
+        QVERIFY(!changes.at(0).hasFlag(QByteArrayLiteral("$FILTERED")));
+    }
+
+    void changedArticlesCanBecomeUnreadAgain()
+    {
+        const Article before = article(u"a"_s, u"Before"_s);
+        const Akonadi::Item stored = storedItem(7, before, {seenFlag, starredFlag});
+        Feed feed;
+        feed.articles = {article(u"a"_s, u"After"_s)};
+        const QDateTime now = QDateTime::currentDateTimeUtc();
+        QVERIFY(articleChanges({stored}, feed, FeedSettings(), now).constFirst().hasFlag(seenFlag));
+        FeedSettings settings;
+        settings.updatedBecomesUnread = true;
+        const Akonadi::Item changed = articleChanges({stored}, feed, settings, now).constFirst();
+        QVERIFY(!changed.hasFlag(seenFlag));
+        QVERIFY(changed.hasFlag(starredFlag));
+        QCOMPARE(changed.id(), 7);
+    }
+
+    void settingsRoundTripAndLeaveDefaultsOut()
+    {
+        QVERIFY(FeedSettings().toJson().isEmpty());
+        FeedSettings settings;
+        settings.updates = false;
+        settings.updatedBecomesUnread = true;
+        settings.markReadAfterDays = 30;
+        settings.filters = {u"one"_s, u"two"_s};
+        settings.order = OpusMC::Feeds::FeedOrder::OldestFirst;
+        QCOMPARE(FeedSettings::fromJson(settings.toJson()), settings);
+        settings.order = OpusMC::Feeds::FeedOrder::NewestFirst;
+        QCOMPARE(FeedSettings::fromJson(settings.toJson()), settings);
+        QCOMPARE(FeedSettings::fromJson(QJsonObject{{u"order"_s, u"sideways"_s}}).order, OpusMC::Feeds::FeedOrder::Default);
+        QCOMPARE(FeedSettings::fromJson({}), FeedSettings());
+    }
+
     void purgeKeepsTheNewestReadArticles()
     {
         Akonadi::Item::List stored;

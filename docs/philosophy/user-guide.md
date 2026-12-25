@@ -1,9 +1,13 @@
 # Current user guidance
 
 This page records user-facing behavior verified in the current source. It is not
-a complete KMail handbook. Account-provider instructions and detailed workflows
-should be added only after verification against the current implementation and a
-live KDE session.
+a complete KMail handbook.
+
+Every section is verified against the current source only. None has been tested
+in a live KDE session, so the steps describe what the code does, not tested
+instructions. Account-provider instructions are not documented yet. Add them
+only after verification against the current implementation and a live KDE
+session.
 
 ## Account and identity setup
 
@@ -22,6 +26,11 @@ account-add flow instead. This repository does not provide provider-specific
 server settings, OAuth steps, or presets. They cannot be verified from source,
 so use your provider's documentation and the wizard's own help. See the
 [launcher](../../src/util.cpp).
+
+On the first start, the app offers to import from another mail program it
+finds, or starts the mail account wizard, and then opens the Accounts window,
+where calendar, contact, and feed accounts can be added too. **Accounts…** on
+the **Settings > Misc > Features** page opens the same window.
 
 ### Identities
 
@@ -195,6 +204,55 @@ starts or calls. Its behavior has not been verified in a live session.
   name is **Last Search**. Choosing an existing search folder updates it as a
   persistent search. See the
   [search dialog](../../src/searchdialog/searchwindowdialog.cpp).
+- The **Search** toolbar above the message list holds the search field, with its
+  clear button and **Show or Hide search command line**; the field searches the
+  current folder, or the current tab's when tabs are on, as before. Every
+  search and filter setting is in **Settings > Configure KMail… > Appearance >
+  Message List > Search and Filters**, and in one menu besides: right-click a
+  toolbar to move it below the list, change its icon size, show labels, edit
+  its items with **Configure Toolbar…**, or restore its default; showing and
+  hiding is in **View > Search and Filters**. **Show Search Toolbar**
+  (**Ctrl+H**) is the one setting that shows and hides the search field;
+  changing it in the menu or in Settings updates the other. It replaces KMail's
+  **Show Quick Search Bar**: a quick search bar you had hidden stays hidden, and
+  **Ctrl+H** moves to this setting, though a different shortcut you had given
+  the old entry must be set again. Hiding the toolbar hides the field, and
+  **Set Focus to Quick Search** (**Alt+Q**) shows it again. Removing the field
+  from every toolbar puts it back above the list, where the same setting still
+  hides it. The field can also be added to another toolbar, such as the Status
+  Filters toolbar, which then shows it. **Lock Search**, which
+  keeps the search when you change folders (also Alt+Shift+Q in the field), and
+  **Saved Filters**, which applies, saves, or configures saved searches, are in
+  **View > Search and Filters**. The status filters, **Unread** through **Ham**,
+  are there too, and from there in a **Status Filters** toolbar, which is off by
+  default: **Show Status Filters Toolbar** in that menu turns it on, between the
+  Search toolbar and the list. Its menu offers the same choices. Moving,
+  editing, or hiding either toolbar does not change the active search or
+  filters. **Configure Toolbar…**, in a toolbar's menu or next to it in
+  Settings, also while it is hidden, edits its items: add any action, a
+  separator, or a spacer before the selected item, remove items, move them up or
+  down, or choose **Restore Default**.
+  See the [search field](../../src/widgets/searchfieldaction.cpp) and the
+  [status filters](../../src/widgets/statusfilteractions.cpp).
+- **View > Search and Filters > Show Filter Tabs** adds tabs below the message
+  list: **All**, **Unread**, **Flagged**, and **With Attachments**. Choosing a
+  tab sets the status filters to its own, so it only narrows the folder shown;
+  it never moves mail or changes flags, and the tab follows when you set filters
+  another way. While the tabs are on, they replace the Status Filters toolbar,
+  which comes back as it was when you turn them off. Right-click the tabs, or
+  use Settings, to move them above the list or hide their labels to show icons
+  only; hiding the tabs keeps the active filter. **Save Current Filter as
+  Tab…**, in that menu or in **View > Search and Filters**, keeps the current
+  search text and status filters as a new tab; choosing it later puts both
+  back. Right-click a tab other than **All** to rename or close it, drag tabs
+  into another order, and choose **Restore Default Tabs** for the original
+  four. Closing a tab does not change the list or any mail.
+- **View > Search and Filters > Classic Search Row** puts the search field,
+  **Lock Search**, **Saved Filters**, and the status buttons back together in
+  one row above the list, as in KMail. The Search and Status Filters toolbars
+  and the filter tabs are hidden meanwhile and their entries disabled, except
+  **Show Search Toolbar**, which shows and hides the row; turning it off brings
+  them back as they were. The menu's filters work either way.
 - Remote search is disabled in this dialog.
 - The dialog warns when no folders are selected, when no condition is defined,
   when the selected folders are empty or not indexed, and when a **Contains**
@@ -203,6 +261,22 @@ starts or calls. Its behavior has not been verified in a live session.
   **Reindex** waits for the indexer to finish. **Search Anyway** continues
   without reindexing. See the
   [incomplete index dialog](../../src/searchdialog/incompleteindexdialog.cpp).
+
+### Threads and selection
+
+- **Go > Next Thread** (**Alt+Down**) and **Go > Previous Thread** (**Alt+Up**)
+  select the first message of the next or previous thread, across date groups.
+  In a list without threading they step by message. While an account header in
+  the folder list has focus, **Alt+Up/Down** still reorders accounts.
+- **Edit > Select Thread** selects every message of the current thread. **Edit >
+  Select Similar Messages** selects every message with the current subject,
+  ignoring **Re:**, **Fwd:**, and their common translations. **Edit > Invert
+  Selection** flips the selection of the messages you can see; collapsed
+  replies are left alone. These have no default shortcuts; set them in
+  **Configure Keyboard Shortcuts**.
+- See the [selection commands](../../src/widgets/messagelistselection.cpp).
+  They are covered offscreen by `messagelistselectiontest` and not yet run in a
+  live session.
 
 ## Message safety
 
@@ -220,6 +294,12 @@ vertical format control. The effective default format is first and initially
 selected; folder preferences take precedence over the global setting. Switching
 tabs keeps their order and does not save a new default. Opening another message
 returns to its default. Messages with a calendar part also offer **Calendar**.
+
+When a message has no HTML part, the **HTML** tab is hidden and only
+**Plain Text** (and **Calendar**, if present) is shown. This is on by default.
+To keep the **HTML** tab for every message, turn off **Hide the HTML tab for
+plain-text messages** in **Settings > Appearance > Layout**, in the Reader
+section. Messages that may gain HTML after decryption keep the tab.
 
 The tabs use flat, centered labels with a darkened theme accent in dark themes,
 and native styling in light or high-contrast themes. They support keyboard
@@ -264,43 +344,590 @@ open at a time. Focus a header and press **Enter** or **Space** to open or close
 it. Reorder accounts by dragging an account header onto another, with
 **Alt+Up/Down**, or with **Move Account Up/Down** in the header's context menu.
 Disable **View > Accordion Folder List** to return to the Classic folder tree;
-the choice is saved. **View > Show Local Folder Section** hides Local Folders in
-accordion mode. See the
-[folder accordion implementation](../../src/widgets/folderaccordion.cpp).
+the choice is saved. **View > Folder Sections** shows or hides **Unified
+Mailboxes**, **Snoozed**, **Local Folders**, and each account section in
+accordion mode; hiding the open section opens the next shown one. Hidden
+sections keep their mail, folders, and counts, and stay hidden after a restart.
+**Account Color** in an account header's context menu fills the header with a
+color from the palette or a custom one, with black or white text, whichever is
+easier to read; **None**, the default, follows the theme. With high contrast
+turned on in System Settings, the color shows as a stripe at the header's edge.
+See the [folder accordion implementation](../../src/widgets/folderaccordion.cpp).
+
+### Going to folders
+
+**Go > Go to Folder…** (**J**) searches all folders and opens one. Below it,
+**Inbox**, **Drafts**, **Sent**, **Archive**, **Junk**, and **Trash** open that
+folder of the current folder's account. The folders come from the account's
+settings: the identity's drafts and sent-mail folders, the account's trash, its
+archive settings, and folders the server marks, never from folder names alone.
+An entry the account has no folder for is disabled, and its tooltip says where
+to set it up. **Go > Next Unread Folder** and **Previous Unread Folder** wrap
+around the folder list. Each of these moves the focus to the message list. Give
+any of them a shortcut in **Settings > Configure Keyboard Shortcuts…**.
+
+### Moving between columns
+
+The folder list, the message list, and the preview are columns. **Right** moves
+to the next column and **Left** back, once the selected entry has nothing to
+open or close in place: a folder or thread with children still opens first and
+closes last. Each column keeps its selection and scroll position. Calendar
+(calendars, agenda or month, and details), Tasks (lists, tasks, and details),
+Notes (folders, notes, and the editor), News (feeds, articles, and the reader),
+and Contacts (address books, contacts, and the viewer) work the same way. With
+**Go > Vim-Style Navigation Keys** on, **h**, **j**, **k**, and **l** act as
+Left, Down, Up, and Right in these columns; while a list has focus they replace
+single-key shortcuts such as **J**. Search fields and other text keep every key.
+**F6** and **Shift+F6** go to the next and previous column from anywhere in
+them, also from a search field, and wrap around from the last to the first.
+**Escape** in the preview or details returns to the list.
+**Settings > Configure Keyboard Shortcuts…** lists every shortcut, with a
+search field.
+
+In an account's Trash or Junk folder, **Folder > Move All Messages to Trash**
+becomes **Empty Trash** or **Empty Junk**: after asking, it deletes the folder's
+messages instead of moving them.
+
+### Showing and hiding main window areas
+
+The **View** menu shows or hides the **Menubar**, the **Main Toolbar** (the
+sidebar), the **Folder List** with any favourite folders, the **Message
+Preview**, and the **Statusbar**; every area is shown by default and choices
+survive a restart. Hiding the message preview sets **Settings > Configure
+KMail… > Appearance > Layout > Message preview pane** to hidden, and showing it
+again restores the position it had. The same page's **Show** group lists the
+menu bar, main toolbar, folder list, status bar, and folder sections, applied on
+**Apply** or **OK**. With the menu bar hidden, use the hamburger menu or
+**Ctrl+M** to show it again.
+
+| Area | Default shortcut |
+| --- | --- |
+| Main toolbar (sidebar) | Ctrl+Alt+1 |
+| Folder list | Ctrl+Alt+2 |
+| Message preview | Ctrl+Alt+3 |
+| Status bar | Ctrl+Alt+4 |
+| Unified Mailboxes section | Ctrl+Alt+5 |
+| Snoozed section | Ctrl+Alt+6 |
+| Local Folders section | Ctrl+Alt+7 |
+| Menu bar | Ctrl+M |
+
+Each shortcut shows a hidden area or hides a shown one. Change them, or give an
+account section its own shortcut, in **Settings > Configure Keyboard
+Shortcuts…**.
+
+### Finding actions
+
+**Help > Find Action…** (Ctrl+Alt+I) lists the window's actions by name with
+their shortcuts; type part of a name and press Enter to run it.
 
 ### Main toolbar
 
 The main toolbar's default buttons are the hamburger menu, **Mail**,
 **Calendar**, **Contacts**, **News**, **Tasks**, **Notes**, **Sync**, and the
-**Application** menu. **Mail** and **Contacts** are available; the other feature
-buttons are disabled with a tooltip saying the feature is not available yet.
+**Application** menu. **Mail**, **Calendar**, **Contacts**, **News**,
+**Tasks**, and **Notes** are available.
 **Contacts** replaces the mail view with the address book: address books on the
 left, a searchable list of contacts and groups, and the selected entry on the
-right. **Mail** returns to your mail as you left it. The address book here is
-read-only; **Address Book** in the menus still opens the separate address book
-application for editing. While Contacts is shown, mail keyboard shortcuts do
-nothing, so they cannot act on mail you cannot see. **Sync** checks mail in
-every account. The **Application** menu holds **Network**, **Activities**,
-**Folder History…**, and, while debug logging is on, **Logs…**. The inherited
-buttons, such as New Message, Reply, and Forward, are no longer on the toolbar
-by default; add them back with **Settings > Configure Toolbars…**. See the
-[toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
+right. **Mail** returns to your mail as you left it. **New Contact…** and **New
+Group…** add an entry to the chosen address book, and **Edit…** (or a
+double-click) and **Delete…** change the chosen one; changes are saved on this
+computer at once and sent when the account is online again. **Write Email…**
+opens a message to the chosen contact, or to everyone in the chosen group, and
+right-clicking a contact also copies its email address or phone number.
+**More > Import vCard…** adds the contacts of a `.vcf` file to the chosen
+address book, and **Export vCard…** saves the listed contacts to one.
+**Address Book** in
+the menus still opens the separate address book application. While Contacts
+is shown, mail keyboard shortcuts do nothing, so they cannot act on mail you
+cannot see. **Sync** checks mail in
+every account. The **Application** menu holds **Accounts…**, **Network**,
+**Activities**, **Folder History…**, and, while debug logging is on, **Logs…**.
+**Accounts…** opens the Accounts window, as do **File > Accounts…** and
+**Settings > Accounts…**. Accounts are added there, with **Add Account**; the
+Settings menu no longer has an **Add Account…** entry. The window lists every
+account, the areas it serves, such as Mail or Calendar, and whether it is ready,
+syncing, offline, or needs attention, with how many changes made on this
+computer still wait to be sent and how many conflicts it had.
+Areas that are off are marked, and their accounts stay listed. A calendar
+account that keeps only recent events says so, with **Keep Everything Offline**
+to download the whole calendar. For the selected account, **Sync Now** syncs it
+at once, **Work Offline** or **Work Online** stops or resumes its syncing while
+its changes wait on this computer, **Settings…** (or a double-click) opens its
+settings, **Color** sets its account color, and **Remove…** removes it after
+asking; the server is not changed. **Local Folders**, **Local Feeds**, **Local
+Calendar**, **Local Address Book**, and **Local Notes** need no account and
+cannot be removed: they are where mail, feeds, events, tasks, contacts, and
+notes go when no account is chosen. Local Calendar and Local Address Book are
+made the first time Calendar, Tasks, or Contacts opens, keep their data on this
+computer, and take over an existing local calendar file or Personal Contacts
+instead of making a second one. **Add Account** starts the mail account wizard,
+adds a Nextcloud account, or adds another kind of account. The window stays open
+beside the main window and follows changes as they happen.
+
+**Add Account > Nextcloud Account…** signs in to your Nextcloud once for every
+service. Enter the server address and choose **Sign In in Browser…**; grant
+access on the page that opens. The window then lists what the server offers,
+all selected: **Calendar and Tasks**, **Contacts**, and **News**. Untick any
+you do not want, then choose **Add Account**. Calendars, task lists, and
+address books become one account that keeps every event offline, and News
+becomes its own account; a News account you already have for the same user and
+server is kept and takes the new sign-in. The password Nextcloud creates for
+Opus MC is kept in the system keychain. **Notes** and **Deck** are listed but
+cannot be chosen yet. Nothing is downloaded until you add the account (see
+[Nextcloud](../integrations/nextcloud.md)). Removing the last account that uses
+a sign-in offers **Remove and Revoke Access**, which also stops its password
+working on the server; **Remove Only** leaves that to you in Nextcloud under
+Personal settings › Security.
+**Activities** opens Mail Operations: syncing, sending, and filtering jobs,
+newest first, with their account, progress, and outcome. A failed job keeps its
+error until you choose **Dismiss**, also after a restart; **Retry** syncs the
+account or sends the outbox again, **Sign In…** opens the account's settings,
+and **Review Rule…** opens the filter log. **Cancel** stops a running job that
+can be stopped; work already done on the server is kept. **Clear Finished**
+removes the jobs that are done. **Details…**, a double-click, or the job's
+context menu opens its details: what it does, its account, state and progress,
+its full status or error, when it started and ended, and how long it took. The
+details follow a running job, stay readable after the job leaves the list, and
+**Copy** puts them on the clipboard, such as to report a problem. The menu entry
+says how many jobs run or failed. This is unrelated to Plasma Activities. The
+inherited buttons, such as New Message, Reply, and Forward, are no longer on the
+toolbar by default; add them back with **Settings > Configure Toolbars…**. See
+the [toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
 [toolbar definition](../../src/kmmainwin.rc).
 
 **Settings > Configure KMail… > Appearance > Layout > Sidebar** sets the
 toolbar's icon size (16 to 64 px), **Show labels beside icons**, and **Restore
-Default** (32 px icons without labels). Changes survive a restart; the toolbar's
+Default** (22 px icons without labels). Changes survive a restart; the toolbar's
 position is not changed. See the
 [sidebar settings](../../src/configuredialog/sidebarsettingswidget.cpp).
 
-The Settings window's page list shows small symbolic icons without names by
-default; hover over an icon to see the page name. Right-click the list, or use
-**Appearance > Layout > Settings Sidebar**, to choose 16, 22, or 32 px icons,
-show names beside the icons, or switch to the **Classic page list** with large
-icons and names below them. **Restore Default** returns to 16 px icons without
-names. Changing the list keeps the open page, the search text, and unsaved
-changes, and right-clicking a page does not open it. See the
+Icons of the same size are drawn at the same visible size, whichever icon theme
+draws them, so a toolbar's icons line up even where the theme draws some of
+them larger. **Settings > Configure KMail… > Appearance > Layout > Icons**
+turns this off with **Normalize icon sizes**, so every icon is drawn at its
+native size, or limits it to the main toolbar and sidebar, other toolbars, the
+status bar, menus, the folder list, the Settings page list, or everywhere else.
+The message list's own icons are not changed. See the
+[icon settings](../../src/configuredialog/iconnormalizationsettingswidget.cpp).
+
+**Settings > Configure KMail… > Appearance > Colors > Color scheme** is
+**Plasma (automatic)** by default: the app uses the color scheme and accent
+color set for the whole desktop in System Settings, and follows them when they
+change. Outside Plasma the same entry is called **Automatic** and picks Breeze
+or Breeze Dark to match the system's light or dark preference. Choose any
+installed scheme to give the app its own colors; this is the same choice as
+**Settings > Window Color Scheme**, and each shows what the other chose. With a
+chosen scheme, **Use the Plasma accent color**, on by default, keeps Plasma's
+accent for the selection, focus and hover outlines, and links, as Plasma's own
+color settings do, made lighter or darker where a link would be hard to read.
+Turn it off for the scheme's own colors. When Plasma takes its accent from the
+color scheme, or from the wallpaper, the app follows that too. See the
+[accent](../../src/widgets/plasmaaccent.cpp).
+
+**Settings > Configure KMail… > Appearance > Layout > Show > Lines, dividers,
+and borders** is on by default. Turned off, the app stops drawing the lines that
+separate and frame areas in every window: the calendar's month grid, the frames
+around lists and panels, separator lines, splitter lines, and the frames of
+group boxes, tabs, and the status bar. Only the drawing stops, so nothing moves
+or changes size. Text fields, editable text such as the composer, buttons, focus
+outlines, menus, and tooltips keep their borders. It works with any widget style
+and stays applied when the Plasma style changes. See the
+[line style](../../src/widgets/linevisibilitystyle.cpp).
+
+**Appearance > Message List > Row spacing** sets the space added to each
+message in the list: **Classic** as in KMail, **Default** with 2 pixels more,
+and **Comfort** with 5 pixels more, split above and below the text with any
+odd pixel below. **Default** is chosen until you change it,
+and **OK** or **Apply** updates every open list. The space is added inside each
+row: its color and selection fill it, and clicking anywhere in a row, including
+its star and thread toggle, works as before. Only vertical space is added. See
+the [row spacing](../../src/widgets/messagelistspacing.cpp).
+
+Selected messages are filled with the accent color, the same on every row
+whichever stripe it falls on, from the left edge, including a thread's
+indentation, to the right edge, also while the window is not focused. Their
+text is black on a bright accent and white on a dark one, whichever reads
+better, and the thread arrows follow it. The accent is Plasma's, or the focus
+color of a color scheme chosen for the app; see **Appearance > Colors**.
+**Appearance > Message List > Selected rows** is **Accent** by default;
+**Classic** draws the selection as the widget style does. See the
+[selection style](../../src/widgets/accentselectionstyle.cpp).
+
+**Appearance > Message List > Striped rows** shades every other message, as
+KMail does, and is on by default. Turn it off to give every row the same
+background; **OK** or **Apply** updates every open list, and new tabs follow.
+
+Each message shows its sender's picture at the very left of the list: the photo
+stored in the sender's contact in your address book, or else the sender's
+initials on a color of their own. A person gets the first letters of the first
+and last names, also when the name is written last name first, such as "Lima,
+Ana"; a company, a role address such as noreply@, or a one-word name gets one
+letter. In Sent, Drafts, and Outbox the first recipient is shown. Hover a
+picture for the name and address, or click it to select the message. Photos are
+never fetched from the network. **Appearance > Message List > Show sender
+pictures** turns them off, and **Picture shape** chooses **Circle** (the
+default), **Square**, or **Squircle**, a square with smoothly rounded sides. See
+the [sender pictures](../../src/widgets/senderavatarstrip.cpp).
+
+The Settings window's page list shows small symbolic icons with each page's
+name beside its icon by default. Right-click the list, or use **Appearance >
+Layout > Settings Sidebar**, to choose 16, 22, or 32 px icons, hide the names
+(each name then shows as a tooltip), or switch to the **Classic page list**
+with large icons and names below them. **Restore Default** returns to 16 px
+icons with names beside them. Changing the list keeps the open page, the
+search text, and unsaved changes, and right-clicking a page does not open
+it. See the
 [page list](../../src/configuredialog/settingspagelist.cpp).
+
+### Status bar
+
+The right side of the status bar shows these items only while they apply:
+
+- **Offline** while the app is set to work offline. Everything stays readable,
+  and changes are kept on this computer; click it to go online. **No network**
+  shows instead while the computer has no connection.
+- **N accounts need attention** while an account is not set up, or reports a
+  problem such as a refused password while the app is online; its tooltip
+  names them, and clicking it opens **Accounts**.
+- **N changes to sync** while changes made on this computer, such as edited
+  events, tasks, contacts, or mail flags, wait to be sent to their accounts.
+  They are sent in order when the accounts are online; click it to open
+  **Accounts**, which lists them per account.
+- **N messages to send** while mail waits in the outbox; click it to open the
+  outbox.
+- **N failed**, or **N running** while background jobs run; click it to open
+  Mail Operations, as **Application > Activities** does.
+
+See the [status bar items](../../src/widgets/statusindicators.cpp).
+
+## Calendar
+
+**Calendar** shows the calendars Akonadi keeps on this computer, from every
+source, such as local calendar files and CalDAV accounts like Nextcloud. It
+works from the local copy, so events can be read, added, changed, and deleted
+offline; the changes are sent when the account is online again.
+
+- **Calendars:** the left column lists them by source. Uncheck one to hide its
+  events; the choice is kept. A calendar you can only read, such as a
+  subscribed holiday calendar, reads "(read-only)", and its tooltip names its
+  account.
+- **Views:** **Agenda**, **Day**, **Month**, **Week**, **Work Week**, a custom
+  view, such as **3 Days**, and **Year** above the middle column switch between
+  the views; the last one used is kept. The settings button beside them sets the
+  **First Day of the Week**, your region's by default or any day, and the custom
+  view's length: 2 to 14 days, or 2 to 6 weeks.
+- **Agenda:** lists the next 60 days from today, grouped as **Today**,
+  **Tomorrow**, **This Week**, and **Later**, each with how many events it
+  has. Recurring events appear once per occurrence, all-day events come first
+  in a day, and an event that began earlier but goes on today is listed under
+  Today.
+- **Month:** shows a month as six weeks, starting on the first day of the
+  week your language uses. Each day lists its events, all-day ones first and
+  then by time, with "+N more" when they do not fit; an event that lasts
+  several days appears on each of them. **Previous Month**, **Today**, and
+  **Next Month** move between months, as do Page Up and Page Down. The right
+  column lists the chosen day's events.
+- **Week:** shows the chosen day's week as a row of seven tall days, with the
+  same lists, buttons, and keys as the month view, moving a week at a time.
+  **Work Week** shows only its working days, Monday to Friday unless your
+  region says otherwise. The custom view shows that many days from the chosen
+  day, or that many weeks, and moves by its own length.
+- **Day:** shows the chosen day hour by hour: whole-day events in a row at the
+  top, and each timed event as a block from its start to its end, with events at
+  the same time side by side. Click an event, or move to it with Tab, to see its
+  details on the right; double-click it or press Enter to edit it. Double-click
+  an empty hour to add an event there. **Previous Day**, **Today**, and **Next
+  Day**, or Page Up and Page Down, move between days.
+- **Year:** shows the twelve months of a year. Days with events are bold and
+  underlined, and their tooltip says how many events they have. Click a day, or
+  move to it with the arrow keys and press Enter, to open it in **Day**.
+  **Previous Year**, **This Year**, and **Next Year** move between years.
+- **First day of the week:** the month grid, the weeks, and the agenda's **This
+  Week** all follow it, and so do the date pickers when you add or edit an event
+  or a task.
+- **Details:** the right column shows the chosen event's title, time, place,
+  calendar, and description, as plain text. When the event is an online
+  meeting, such as Nextcloud Talk, Jitsi, Zoom, Google Meet, Teams, Webex, or
+  BigBlueButton, **Join** opens it.
+- **Changing events:** **New Event…** below the view opens a dialog for the
+  title, all-day, start and end, place, reminder, description, and calendar; it
+  starts at the next whole hour today, or at 09:00 on another day. In the agenda
+  that day is the chosen event's later day; in the month view it is the chosen
+  day, and Enter or a double-click on a day starts there too. **Edit…** (or a
+  double-click) and **Delete…** act on the chosen event. For a repeating event
+  they ask whether to change or delete **This Occurrence** or **All
+  Occurrences**: a changed occurrence is kept on its own and the rest of the
+  series stays as it was, and a deleted one leaves that date out of the series.
+- **Reminders:** **Reminder** in the dialog sets when you are reminded: at
+  the start, or minutes, hours, or days before; for an all-day event, at
+  09:00 on the day or days before. The reminder is kept with the event, so
+  KDE's reminders show it even while the app is closed or offline, and the
+  details say when it is. Reminders set elsewhere that the dialog cannot show
+  are kept unless you choose another.
+
+Left and Right move between the columns, as in Mail.
+
+Add a calendar account in **Application > Accounts…**. Turn Calendar off in
+**Settings → Misc → Features** to hide it. See the
+[Calendar workspace](../../src/calendar/calendarworkspace.cpp).
+
+## Tasks
+
+**Tasks** shows the to-do lists Akonadi keeps on this computer, such as local
+calendar files and CalDAV task lists like Nextcloud Tasks. Every change is saved
+on this computer at once and sent when the account is online again, so tasks
+can be added, edited, and completed offline.
+
+- **Lists:** the left column lists them by source. Uncheck one to hide its
+  tasks; the choice is kept.
+- **Tasks:** the middle column groups them as **Overdue**, **Today**,
+  **Upcoming**, **No Due Date**, and **Completed**, which starts closed. A
+  task's check box completes it, or reopens it; a repeating task moves on to
+  its next due date instead. Type in the line above the tasks and press Enter
+  to add one to the chosen list, or to the first list that takes tasks. End it
+  with a due date, such as `today`, `tomorrow`, `friday`, `next friday`,
+  `next week`, or a date, and a priority, `!1` high, `!2` medium, or `!3` low:
+  "Call Ada tomorrow !1" adds "Call Ada", due tomorrow, with high priority.
+- **Details:** the right column shows the chosen task. **Edit…** (or a
+  double-click) changes its title, due date, priority, tags, reminder, and
+  notes, and **Delete…** removes it after asking.
+- **Tags and reminders:** **Tags** takes words separated by commas, such as
+  `home, errands`; they are saved in the task, so Nextcloud Tasks and other
+  apps show them too. With a due date, **Reminder** reminds you at 09:00 on
+  the day or days before; KDE's reminders show it even while the app is
+  closed or offline.
+
+Turn Tasks off in **Settings → Misc → Features** to hide it. See the
+[Tasks workspace](../../src/tasks/tasksworkspace.cpp).
+
+## Notes
+
+**Notes** keeps notes as Markdown files in a folder on this computer, by
+default **Notes** in your documents folder, so they work offline and other
+Markdown editors can open them. **Folder…** chooses another folder, such as
+one a sync program keeps up to date.
+
+- **Folders:** the left column shows the folder and its subfolders.
+- **Tags:** below the folders, **Tags** lists the tags written in the notes,
+  such as `#idea`, nested ones such as `#project/opus` under `project`, and
+  those in a `tags:` line at the top of a note, each with how many notes carry
+  it. Choosing a tag lists those notes from every folder; choosing a folder
+  lists its notes again. **New Note** while a tag is chosen adds the tag to
+  the note. Headings, code, and numbers such as `#1984` are not tags.
+  Right-click a tag and choose **Rename Tag…** to rename it, and the tags
+  below it, in every note; the notes that will change are listed first.
+- **Notes:** the middle column lists the chosen folder's notes, newest first,
+  titled by their first heading. Type in **Search notes…** to find words in
+  titles and text. **New Note** starts one in the chosen folder. **Today**
+  opens today's journal note, named for the date such as `2026-12-23`, or
+  starts it in a folder called **Journal**, or in the notes folder when there
+  is none.
+- **Editor:** the right column shows the note's Markdown text. It saves by
+  itself a moment after you stop typing, when you choose another note, and
+  when the window closes; the line below it says whether it is saved.
+  **Source**, **Preview**, and **Split** above it show the Markdown text, the
+  formatted note, or both side by side, and the choice is kept. The preview
+  shows images that are files in the notes folder and loads nothing from the
+  internet; a link opens in your browser only when you click it. **Delete…**
+  moves the note's file to the trash after asking.
+- **Links:** write `[[Plan]]`, `[[Plan|label]]`, or `[[Plan#Heading]]` to link
+  to the note whose file name or title is Plan, in any folder. In the preview,
+  clicking the link opens it; a link to a note that does not exist yet offers
+  to create it. `![[image.png]]` shows the image. **Linked from** below the
+  note lists the notes that link to it; choose one to open it.
+
+A note changed by another program while you typed is not overwritten: your
+text is kept as a conflict copy beside it, and the editor shows the other
+version. See the [Notes workspace](../../src/notes/notesworkspace.cpp).
+
+## News
+
+**News** reads RSS and Atom feeds. It needs no server: feeds are downloaded to
+this computer, and every article stays readable offline. A Nextcloud News
+account can be another source: in **Application > Accounts…**, choose **Add
+Account > Nextcloud Account…**, sign in in the browser, and keep **News**
+selected. The password is kept in the system keychain, and the account's feeds
+and articles stay readable offline after the first sync. **Settings…** on the
+account changes the address, user, or app password; leave the password empty to
+keep it (see [Nextcloud](../integrations/nextcloud.md)).
+
+- **Subscribe:** **Add Feed…** takes the address of a feed, or of a web page
+  that links to feeds, and finds them. Choose a name and a folder. For a feed
+  that needs a password, check **This feed needs a user name and password**; the
+  password is kept in the system keychain and only sent over a secure
+  connection.
+- **Read:** **All Unread** and **Starred** collect articles from every feed, and
+  the tree lists each source with its folders and feeds and their unread counts.
+  Opening an article marks it read; **Keep Unread**, **Star**, and **Open in
+  Browser** act on it. The reader shows the article without scripts and loads no
+  remote content.
+- **Organize:** the feed tree's context menu adds folders, renames, moves, and
+  deletes feeds, marks a feed or folder read, updates it, and changes a feed's
+  **Credentials…**. **Pin to Top** lists a feed under All Unread and Starred.
+  **Feed Settings…** pauses a feed's updates, marks changed articles unread
+  again, marks new articles older than a number of days read, and sets filter
+  words: new articles that contain one arrive read and are shown in italics as
+  filtered. These apply to the next updates. Its **Article order** lists the
+  feed newest or oldest first whatever the View menu says; a Nextcloud News
+  feed follows the order set on the server.
+  **Mark All Read** above the article list marks the list read.
+- **View:** **View** above the article list chooses **Default Rows**, with a
+  short preview, or **Compact Rows**, **Newest First** or **Oldest First**,
+  **Unread Only**, and **Mark Read When Scrolled Past**, which marks unread
+  articles read as they scroll above the list. The choices are kept.
+- **OPML:** **More > Import OPML…** and **Export OPML…** move a subscription
+  list from and to Nextcloud News, Akregator, and other feed readers.
+- **Keeping articles:** after each update, read articles the feed no longer
+  lists are removed beyond the newest 200 of the feed. Unread and starred
+  articles are always kept.
+- **Keyboard:** while News has focus, **N** and **P** choose the next and
+  previous article, **+** and **-** the next and previous unread one, and **F**
+  and **D** the next and previous feed. **S** stars, **U** keeps unread, **O**
+  opens in the browser, **Shift+A** marks the list read, and **F5** updates
+  the feeds. **Space** in the article list or reader scrolls the article a
+  page and, at its end, goes to the next unread article. **More > Configure
+  Shortcuts…** changes them.
+
+Turn News off in **Settings → Misc → Features** to hide it; its feeds and
+articles are kept. See the [News workspace](../../src/news/newsworkspace.cpp).
+
+## Sync conflicts
+
+When an event, task, or contact is changed on this computer while offline and
+also changed elsewhere before the change is sent, the server keeps its version.
+Your version is not lost: it is saved next to the server's as a separate item
+with "(conflict copy)" after its title, it is uploaded like any new item, and a
+**Sync conflict** notification names it. **Application > Accounts…** also lists
+it for the account until you choose **Dismiss**. Compare the two, keep what you
+need, and delete the other. This covers calendar and contact accounts that use
+CalDAV and CardDAV, such as Nextcloud. Turn the notification off or on in
+**Settings > Configure Notifications…** under Opus MC Conflict Guard. See the
+[conflict guard](../../agents/conflictguard/conflictguardagent.h).
+
+## Troubleshooting
+
+This section covers launcher startup errors and the mail filter log. It comes
+from the current source. None of these steps have been run in a live KDE
+session, so treat them as source-verified only.
+
+### Debug logging and the mail filter log
+
+KMail's logging category is `org.kde.pim.kmail`, declared in
+[the CMake file](../../src/CMakeLists.txt). Qt logging rules choose which
+categories print debug output. This repository does not document how to set
+them, so use Qt's logging documentation for your environment.
+
+The **Logs...** entry in the application menu opens the mail filter log. It
+appears only when debug logging is enabled, and the window reads that setting
+once at startup. Enable debug logging, then restart `opus-mc`. The filter log
+is also available from **Filter Log Viewer**. See
+[the toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
+[the window setup](../../src/kmmainwin.cpp).
+
+Notification history calls the external `akonadi_newmailnotifier_agent` over
+D-Bus. If that agent is not installed, a debug message reports that it was not
+found.
+
+### Launcher startup errors
+
+The launcher prints each error to standard error with an `opus-mc:` prefix.
+When you start from the application menu, it also shows the error in a
+`kdialog` dialog. Run `opus-mc` from a terminal to see the full message.
+
+The messages are grouped by cause below.
+
+**Missing tools.** `required runtime tool is missing: <tool>` means one of
+`dbus-run-session`, `dbus-send`, `flock`, `akonadictl`, `sha256sum`, or
+`python3` is not on `PATH`. An application-menu start also needs `kdialog`.
+Without it, the launcher fails with `application-menu startup requires kdialog;
+install it or run opus-mc from a terminal`.
+
+**Invalid settings.** `OPUS_MC_SESSION_MODE must be desktop or private` and
+`OPUS_MC_PROFILE_ROOT must be an absolute path` mean an environment variable
+has a value the launcher does not accept.
+
+**Desktop session.** `the desktop session bus is unavailable` means the launcher
+found no session D-Bus address. `the isolated desktop runtime is missing;
+reinstall opus-mc` means packaged runtime files are missing. Preflight checks
+can print their own message, which the launcher shows unchanged.
+
+**Profile lock and a running copy.** The launcher locks
+`state/launcher.lock` inside the profile. Copies that use the same profile
+contend for this lock.
+
+- `could not lock the profile` means the lock failed for a reason other than
+  another running copy.
+- `already running but not ready; retry after the opus-mc window opens` means
+  a copy is starting and has not published its session bus yet.
+- `already running in <mode> session mode; close it before changing modes`
+  means a copy in the other session mode is still open. Close it first.
+- `already running but its session is unavailable; retry after restarting
+opus-mc` means the running copy's session no longer answers on D-Bus.
+
+If the running copy is ready, a new launch opens its window instead.
+
+**Backend stopped.** `The application or its backend stopped with status <n>.`
+The number is the exit status. Run `opus-mc` from a terminal for details.
+
+**Akonadi helper.** The session helper stops and starts the named Akonadi
+instance, and it refuses to act on any instance whose name does not start with
+`opus-mc-`. It reports:
+
+- `could not inspect the named Akonadi instance`
+- `could not stop the private Akonadi instance cleanly`
+- `the named backend is already running outside this launcher; stop only
+instance <name> before retrying`
+- `could not start the isolated desktop backend`
+- `the isolated desktop backend did not become available`
+
+### Checking the Akonadi instance by hand
+
+The launcher names the Akonadi instance `opus-mc-` followed by the first 16
+hexadecimal characters of the SHA-256 hash of the profile root path. The
+profile root is `OPUS_MC_PROFILE_ROOT` when set. Otherwise it is
+`${XDG_DATA_HOME:-$HOME/.local/share}/opus-mc`. The launcher resolves it to a
+full path with `realpath -m` before hashing.
+
+To compute the name for a profile root, resolve the path the same way:
+
+```sh
+profile_root="$(realpath -m -- "/absolute/path/to/profile")"
+instance="opus-mc-$(printf '%s' "$profile_root" | sha256sum | cut -c1-16)"
+akonadictl --instance "$instance" status
+```
+
+Use only `akonadictl --instance <name>` with `status`, `stop`, or `start`.
+Do not run bare `akonadictl stop` or `start`. Without `--instance`, it acts on
+the default Akonadi instance, which may belong to another setup. Close
+opus-mc before you stop the instance.
+
+### Profile adoption and reauthentication
+
+A profile that has `config/kmail2rc` or `config/akonadi/`, but no
+`state/desktop-session-v1` marker for it, was created before desktop mode. In
+desktop mode, the launcher then requires adoption. From the application menu,
+it shows a dialog. From a terminal, run:
+
+```sh
+opus-mc --adopt-desktop-session
+```
+
+Adoption moves the profile to the desktop session. The launcher's dialog
+lists the effects:
+
+- Accounts must reauthenticate, because credentials are stored in a new
+  private namespace.
+- Old wallet entries remain untouched. They are not copied or deleted.
+- The legacy migration and the new-mail notifier agents stay disabled.
+
+To keep the old session, use `OPUS_MC_SESSION_MODE=private opus-mc`. A copy
+running in one session mode must be closed before you start the other mode.
+
+### Not run in a live session
+
+Every message and step in this section was checked against the source. A
+message may change in a later release, so check the source for your version if
+a message differs.
 
 ## Documentation status
 

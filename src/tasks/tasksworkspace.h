@@ -1,0 +1,78 @@
+/*
+    SPDX-FileCopyrightText: 2026 Mike Padiernos <mike@padiernos.me>
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#pragma once
+
+#include <Akonadi/Collection>
+#include <Akonadi/ETMCalendar>
+
+#include <KCalendarCore/Todo>
+
+#include <QWidget>
+
+class KMessageWidget;
+class QLineEdit;
+class QModelIndex;
+class QPushButton;
+class QTextBrowser;
+class QTreeView;
+
+namespace Akonadi
+{
+class IncidenceChanger;
+}
+
+namespace KMail
+{
+class CalendarSources;
+class TaskModel;
+
+/**
+ * The Tasks area of the main window (roadmap M06 item 2, #303).
+ *
+ * Task lists from every source are listed with a checkbox that shows or hides
+ * them. Tasks are grouped by when they are due; a task's check box completes
+ * or reopens it, the entry line adds one, and Edit and Delete act on the
+ * chosen one. Every change goes through Akonadi, so it applies at once offline
+ * and reaches the server when the account is online again.
+ */
+class TasksWorkspace final : public QWidget
+{
+    Q_OBJECT
+public:
+    explicit TasksWorkspace(QWidget *parent = nullptr);
+    ~TasksWorkspace() override;
+
+    /** Moves keyboard focus to the task list column, the workspace's primary column. */
+    void focusPrimaryColumn();
+
+    /** Returns the details of @p todo as HTML, with the name of its list. */
+    [[nodiscard]] static QString detailsHtml(const KCalendarCore::Todo::Ptr &todo, const QString &listName);
+
+private:
+    /** The list new tasks go to: the chosen one when it takes tasks, else the first that does. */
+    [[nodiscard]] Akonadi::Collection targetList() const;
+    [[nodiscard]] KCalendarCore::Todo::Ptr currentTodo() const;
+    void addTask();
+    void setCompleted(const KCalendarCore::Todo::Ptr &todo, bool completed);
+    void editCurrent();
+    void deleteCurrent();
+    void showTask(const QModelIndex &index);
+    void updateEntry();
+    void showError(const QString &message);
+
+    const Akonadi::ETMCalendar::Ptr mCalendar;
+    Akonadi::IncidenceChanger *const mChanger;
+    CalendarSources *mSources = nullptr;
+    TaskModel *mTasks = nullptr;
+    QTreeView *const mListView;
+    QLineEdit *const mEntry;
+    QTreeView *const mTaskView;
+    QTextBrowser *const mDetails;
+    QPushButton *const mEditButton;
+    QPushButton *const mDeleteButton;
+    KMessageWidget *const mMessage;
+};
+} // namespace KMail

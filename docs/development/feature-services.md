@@ -82,25 +82,48 @@ keeps the hidden workspace, so unsaved edits survive and reappear if the feature
 is turned back on. Workspace factories still run only on first use, so a
 disabled feature creates no widgets, models, or jobs at startup.
 
-| Feature  | Build switch                                | Default           |
-| -------- | ------------------------------------------- | ----------------- |
-| Mail     | Always built                                | Always on         |
-| Contacts | `OPUS_MC_WITH_CONTACTS_WORKSPACE`           | On when available |
-| Calendar | Not implemented                             | On when available |
-| News     | `OPUS_MC_WITH_NEWS` (needs KF6 Syndication) | On when available |
-| Tasks    | Not implemented                             | On when available |
-| Notes    | Not implemented                             | On when available |
+| Feature  | Build switch                      | Default           |
+| -------- | --------------------------------- | ----------------- |
+| Mail     | Always built                      | Always on         |
+| Contacts | `OPUS_MC_WITH_CONTACTS_WORKSPACE` | On when available |
+| Calendar | `OPUS_MC_WITH_CALENDAR`           | On when available |
+| News     | `OPUS_MC_WITH_NEWS`               | On when available |
+| Tasks    | `OPUS_MC_WITH_TASKS`              | On when available |
+| Notes    | `OPUS_MC_WITH_NOTES`              | On when available |
+
+Calendar and Tasks need KPim6 AkonadiCalendar, and News needs KF6
+Syndication; without them, their switch turns off.
 
 Because choices equal to the default are not stored, an area added in a later
 build, or whose service is installed later, starts on without any setting.
 Turning Contacts off hides only the in-window workspace; the inherited **Address
 Book** command and recipient completion stay available because Mail uses them.
 
-News reports its backend: it is unavailable when Akonadi does not list the local
-feed resource type, and it updates as agent types are installed or removed.
-Still to do under [#59]: deferring a disable while a workspace reports pending
-writes. The Contacts workspace only reads address books, so hiding it cannot
-lose data.
+News and Notes report their backends: each is unavailable when Akonadi does not
+list its resource type (the local feed resource or the Markdown notes
+resource), and it updates as agent types are installed or removed.
+Turning a feature off is safe with unsaved work or pending writes, so it is never
+deferred:
+
+- **Nothing is torn down.** Turning a feature off hides its workspace and
+  disables its button; the workspace widget, its selection, and any text typed
+  into it stay in memory and come back unchanged when the feature is turned on
+  again (`featureregistrytest` covers this). Nothing is discarded until the
+  application quits, and quitting goes through the usual close handling.
+- **Writes go through Akonadi.** Workspaces save changes, such as a News read
+  flag or a new subscription, to Akonadi at once. Akonadi keeps them and the
+  resources replay them, whether the feature is shown, hidden, or off, and
+  across restarts; see the
+  [offline scenario](../philosophy/scope.md#offline-scenario).
+- **Resources keep running.** Turning a feature off does not stop its Akonadi
+  resources, revoke credentials, or remove bindings, so queued changes still
+  reach their server. Removing an account is a separate, confirmed action in the
+  Accounts window ([#57]).
+
+The Contacts workspace only reads address books, and News writes every change to
+Akonadi as it is made, so neither holds unsaved state that a disable could lose.
+A future workspace with an editor of its own must keep its draft in the hidden
+widget the same way, or save it to Akonadi, before this holds for it.
 
 Retain account bindings and saved data when disabling a feature. Resolve dirty
 editors and pending writes explicitly before disabling, deferring until restart
@@ -302,7 +325,7 @@ editing on a verified collection before rich content or attachments.
 Unsupported storage must appear unavailable with an explanation. Do not silently
 substitute a private SQLite database, filesystem vault, or cloud service to make
 the view appear functional. The planned provider path for Nextcloud Notes is a
-new Akonadi resource for the Notes API, proposed to KDE PIM first, as in the
+new Opus MC Akonadi resource for the Notes API, as in the
 [Nextcloud plan](../integrations/nextcloud.md).
 
 ## Typed commands and asynchronous lifecycle

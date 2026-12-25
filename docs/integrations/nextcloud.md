@@ -1,10 +1,11 @@
 # Nextcloud integration
 
 Make a Nextcloud server a native source for Opus MC's mail, calendar, tasks,
-contacts, notes, and news workflows. Data is managed locally, with an offline
-copy, per-service sync state, and explicit management of server collections. It
-stays in step with the user's Nextcloud on the same computer, on the local
-network, or over the internet.
+Deck boards, contacts, notes, and news workflows, all set up from one account
+([#374](https://github.com/mikepadiernos/opus-mc/issues/374)). Data is managed
+locally, with an offline copy, per-service sync state, and explicit management
+of server collections. It stays in step with the user's Nextcloud on the same
+computer, on the local network, or over the internet.
 
 > [!IMPORTANT]
 >
@@ -23,8 +24,8 @@ and notes editing to the suite's PIM client. Opus MC is that client:
 
 - **opus-fm** owns Nextcloud files: browsing, previews, shares, and the desktop
   client's folders.
-- **Opus MC** owns Nextcloud PIM data: calendars, tasks, address books, notes,
-  and news, and the mail workflows that use them.
+- **Opus MC** owns Nextcloud PIM data: calendars, tasks, Deck boards, address
+  books, notes, and news, and the mail workflows that use them.
 - Neither app reads the other's settings or private data. Each app has its own
   account entry, or both read the same KDE Online Accounts entry.
 
@@ -36,10 +37,13 @@ and notes editing to the suite's PIM client. Opus MC is that client:
 - **Local-first through Akonadi:** every service syncs through an Akonadi
   resource, which keeps the local copy, offline changes, and change tracking.
   Opus MC adds no second sync engine, database, or queue. Where no resource
-  exists, build one in KDE PIM rather than in the Opus MC interface.
-- **Per-service consent:** the user picks the services for each account. A
-  calendar grant is not consent for notes or news, and no service is enabled
-  because the server offers it.
+  exists, Opus MC builds its own Akonadi resource rather than syncing in the
+  interface.
+- **One account, every service:** one Nextcloud account sets up every service
+  the server offers that Opus MC has a feature for. Sign-in lists them all,
+  selected, and nothing syncs until the user confirms. Any service can be
+  unticked then or turned off later, and a service the server adds later is
+  offered, never turned on silently.
 - **App ownership:** each Nextcloud app owns its data. Creating, renaming, or
   deleting a calendar, address book, note category, or news feed needs an
   explicit, confirmed action that names the server-side effect.
@@ -53,26 +57,52 @@ and notes editing to the suite's PIM client. Opus MC is that client:
 
 ## Accounts and addresses
 
+**Current state:** **Add Account > Nextcloud Account…** in the Accounts window
+replaces the per-service **Nextcloud News Account…** entry
+([#374](https://github.com/mikepadiernos/opus-mc/issues/374)). Adding an account
+stays the user's choice, as the integration is off by default.
+`KMail::NextcloudSignIn` runs Login Flow v2 to an app password, refuses
+addresses without https except on this computer, and checks the server's
+version and services from its capabilities, probing News, which publishes none.
+The dialog lists Calendar and Tasks, Contacts, News, Notes, and Deck; the ones
+Opus MC can sync start selected, and the others say why they cannot be chosen.
+For calendars, tasks, and contacts the window writes the app password to the
+system keychain under the keys KDE's DAV resource reads (`url,CalDav,user` and
+`url,CardDav,user`), creates one DAV resource, and sets its name, user, and
+`/remote.php/dav` addresses over D-Bus, keeping every event offline. For News it
+creates the News resource, or hands the new app password to the one that
+already syncs the same server and user. Removing an account keeps the sign-in
+while another account for the same server and user uses it; removing the last
+one offers to revoke the app password on the server, and deletes the keychain
+entries the window wrote. Revoking needs a connection; when it fails, the
+account is still removed and the message says how to revoke it in Nextcloud.
+KDE Online Accounts and the second address remain.
+
 1. **Add an account** in the M00 Global Accounts window: enter the server
    address, then sign in through Nextcloud
    [Login Flow v2](https://docs.nextcloud.com/server/latest/developer_manual/client_apis/LoginFlow/index.html)
    in the browser. Nextcloud and ownCloud accounts from KDE Online Accounts are
    listed too, after the user opts in.
 2. **Check the server:** show the product version, the signed-in user, and which
-   apps are available (Calendar, Tasks, Contacts, Notes, News), with their
+   apps are available (Calendar, Tasks, Contacts, Deck, Notes, News), with their
    versions, from the
    [capabilities API](https://docs.nextcloud.com/server/latest/developer_manual/client_apis/OCS/ocs-api-overview.html#capabilities-api).
    Report expired or revoked access, maintenance mode, unreachable servers, and
    certificate problems as separate states.
-3. **Choose services:** turn each available service on or off for the account.
-   Turning one off asks whether to keep or remove its local copy; it never
-   deletes server data.
-4. **Local and remote addresses:** an account may add an optional second address
+3. **Confirm services:** every available service is selected. The user can
+   untick any before syncing starts, and turn each on or off later in the
+   Accounts window. Turning one off asks whether to keep or remove its local
+   copy; it never deletes server data.
+4. **Existing accounts:** a Nextcloud News account added before the Nextcloud
+   account existed ([#297](https://github.com/mikepadiernos/opus-mc/issues/297))
+   is adopted into the Nextcloud account for the same server and user, keeping
+   its local copy, instead of being duplicated.
+5. **Local and remote addresses:** an account may add an optional second address
    for the same server, such as a local network address at home and a public
    address elsewhere. Use whichever responds, after confirming it is the same
    server and user. Show which address is in use. A private address never
    replaces HTTPS for a remote one.
-5. **Remove the account:** ask first, and offer to revoke the app password on
+6. **Remove the account:** ask first, and offer to revoke the app password on
    the server. Local copies are removed with the account; server data is not.
 
 ## Services
@@ -106,16 +136,32 @@ milestone.
   reported instead of followed, and errors that separate an unreachable server,
   rejected credentials, a missing News app, and refused changes. Item queries
   took about 40 seconds on a real server, so the client waits up to two minutes
-  and the resource should sync changed items with `/items/updated` rather than
-  listing everything.
+  and the resource syncs changed items with `/items/updated` rather than listing
+  everything. The resource is `akonadi_opusmc_nextcloud_news_resource` ([#189]);
+  it follows the [News source contract](../development/news-sources.md) and the
+  [offline scenario](../philosophy/scope.md#offline-scenario): it declares that
+  it needs the network, keeps every article locally, and replays changes made
+  offline in order. Its isolated Akonadi test runs it against an in-process News
+  server. `akonadi-sqlite-nextcloudnewsresourcelivetest` is an opt-in, read-only
+  check of the resource against a real server with the same variables as the
+  client's live check: it mirrors every feed and compares one feed's unread
+  count with the server's. It has not been run yet.
 - **Mail** (IMAP and SMTP; M01): Nextcloud's Mail app is a web client, and
   mailboxes stay on an IMAP server. Opus MC keeps its own IMAP and SMTP
   accounts. Nextcloud adds contacts for completion, calendars for invitations,
   and files for attaching, linking, and saving.
 - **Files** (Files app; WebDAV through KIO; M08): attach, link, and save only.
   Browsing and managing files stays in opus-fm.
-- **Out of scope for now:** Deck, Talk, Bookmarks, and Photos. opus-fm already
-  covers Photos and Files.
+- **Deck** (Deck app; Deck REST API; M06): boards are task lists, shown in the
+  Tasks workspace's Kanban view with the board's stacks as its columns and its
+  cards as tasks. A card's title, Markdown description, due date, labels (as
+  tags), assignees, and done state map onto the task, and moving a card between
+  stacks moves it on the server. No Akonadi resource exists, so build one on the
+  [Deck API](https://deck.readthedocs.io/en/latest/API/), as for News. Deck can
+  also publish boards to CalDAV; check
+  what that carries before relying on it instead.
+- **Not mapped yet:** Talk and Bookmarks have no Opus MC feature to show them.
+  Photos and Files stay in opus-fm.
 
 ## Local management
 
@@ -128,10 +174,10 @@ milestone.
 - **Cache control:** show the local storage each account uses. **Clear Local
   Copy** removes cached data and downloads it again; it never touches the
   server.
-- **Server collections:** create, rename, and delete calendars, task lists,
-  address books, note categories, and news folders and feeds, where the server's
-  permissions and the resource allow. Each change is confirmed and names who
-  else sees it when the collection is shared.
+- **Server collections:** create, rename, and delete calendars, task lists, Deck
+  boards and stacks, address books, note categories, and news folders and feeds,
+  where the server's permissions and the resource allow. Each change is
+  confirmed and names who else sees it when the collection is shared.
 - **Sync control:** sync each account or service on demand, through M07's Sync
   button, or on a schedule where the resource supports one. Pause a service
   without removing it.
@@ -194,15 +240,16 @@ connection. Changes and new items made offline are kept and synced when the
 connection returns.
 
 - **What is pulled:** every event and task with its recurrences, reminders, and
-  attachments; every contact with its photo; every note with its attachments;
-  and news items with their article text. Remote images in news and notes are
-  not downloaded unless the user's remote-content choice allows it.
-- **Defaults:** on for calendar, tasks, contacts, and notes, which are small.
-  For calendar, tasks, and contacts this matches the DAV resource, which already
-  mirrors everything (see [Local storage](#local-storage)). For news, it keeps
-  items from the last 30 days and every starred item, and the period can be
-  changed or removed. News retention removes old items in the resource; a cache
-  policy only drops content, not the items themselves.
+  attachments; every Deck card with its stack, labels, and attachments; every
+  contact with its photo; every note with its attachments; and news items with
+  their article text. Remote images in news and notes are not downloaded unless
+  the user's remote-content choice allows it.
+- **Defaults:** on for calendar, tasks, Deck, contacts, and notes, which are
+  small. For calendar, tasks, and contacts this matches the DAV resource, which
+  already mirrors everything (see [Local storage](#local-storage)). For news, it
+  keeps items from the last 30 days and every starred item, and the period can
+  be changed or removed. News retention removes old items in the resource; a
+  cache policy only drops content, not the items themselves.
 - **How it is kept:** the collection's Akonadi cache policy keeps all parts
   locally without expiry and syncs on a schedule rather than only on demand. The
   DAV resource already sets this; the new Notes and News resources set it too.
@@ -251,9 +298,9 @@ connection returns.
 ## Delivery and verification
 
 1. **Test server:** add a disposable Nextcloud server with Calendar, Contacts,
-   Tasks, Notes, and News to the [local services](../testing/local-services.md),
-   with synthetic accounts and data. Never use a real account in automated
-   tests.
+   Tasks, Deck, Notes, and News to the
+   [local services](../testing/local-services.md), with synthetic accounts and
+   data. Never use a real account in automated tests.
    - **Opt-in live check:** `nextcloudnewslivetest` runs against a real server
      only when `OPUS_MC_NEXTCLOUD_URL`, `OPUS_MC_NEXTCLOUD_USER`, and
      `OPUS_MC_NEXTCLOUD_PASSWORD` (an app password) are set, so CI skips it. It
@@ -267,14 +314,16 @@ connection returns.
      revoke. On 2026-12-21 it passed read-only and with writes against Nextcloud
      34.0.7 with News 30.0.0-beta.2, leaving the account's folders, feeds, and
      starred count unchanged.
-2. **Account:** Login Flow v2, the capability check, service choice, removal
-   with revoke, and the optional second address.
+2. **Account:** Login Flow v2, the capability check, every available service
+   selected for confirmation, adopting an existing News account, removal with
+   revoke, and the optional second address.
 3. **Calendar, tasks, and contacts:** configure the DAV resource for an account,
    then verify each workspace, recipient completion, offline edits, conflicts,
    and shared collections.
-4. **Notes and news:** propose Akonadi resources for the Notes and News APIs to
-   KDE PIM first; carry them in this project only if upstream cannot take them.
-   Verify API version negotiation, ETag conflicts, and read-state sync.
+4. **Notes, news, and Deck:** build Opus MC Akonadi resources for the Notes,
+   News, and Deck APIs, as the News resource already is. Verify API version
+   negotiation, ETag conflicts, read-state sync, and moving Deck cards between
+   stacks.
 5. **Local management:** status, cache control, server collection changes, and
    pause or resume.
 6. **Available offline:** pull everything, then disconnect and create, edit, and
@@ -299,3 +348,4 @@ service's support claim. Nothing in this document has been verified.
   https://github.com/mikepadiernos/plasma-opus/blob/b004bc035a306fc1443feb543b0d7e5c9fd06775/docs/integrations/nextcloud.md
 [#36]: https://github.com/mikepadiernos/opus-mc/issues/36
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
+[#189]: https://github.com/mikepadiernos/opus-mc/issues/189

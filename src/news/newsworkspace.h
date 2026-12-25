@@ -12,8 +12,11 @@
 
 #include <QWidget>
 
+#include <memory>
+
 #include <functional>
 
+class KActionCollection;
 class KDescendantsProxyModel;
 class KMessageWidget;
 class QItemSelection;
@@ -31,6 +34,7 @@ class Monitor;
 
 namespace KMail
 {
+class NewsPins;
 class FeatureRegistry;
 class NewsArticleBrowser;
 class NewsArticleFilterModel;
@@ -45,7 +49,8 @@ struct OpmlDocument;
  * column lists the chosen source's articles, newest first, and the right
  * column shows the selected article. Selecting an article marks it read;
  * Keep Unread and Star change its state, and links open in the default
- * browser.
+ * browser. Keyboard shortcuts step through articles and feeds (#323); More >
+ * Configure Shortcuts… changes them.
  *
  * Nothing here runs at application startup. The workspace is created the first
  * time News is shown, and only then creates the local feed resource if the
@@ -79,6 +84,9 @@ public:
      */
     static void trackBackend(FeatureRegistry *registry);
 
+    /** The workspace's keyboard actions, such as Next Unread Article, with the shortcuts in use. */
+    [[nodiscard]] KActionCollection *actionCollection() const;
+
 private:
     enum class Shortcut {
         AllUnread,
@@ -87,11 +95,29 @@ private:
 
     void setupModels();
     void setupWidgets();
+    void setupActions();
+    /** Chooses the next (@p step 1) or previous (-1) article, or unread article. */
+    void stepArticle(int step, bool unreadOnly);
+    /** Chooses the next or previous feed in the feed tree. */
+    void stepFeed(int step);
+    /** Scrolls the article a page, and at its end goes to the next unread article. */
+    void readOn();
+    /** Marks the unread articles that scrolled above the list read, when chosen in View (#341). */
+    void markScrolledPastRead();
+    void configureShortcuts();
+    /** Lists the pinned feeds under All Unread and Starred, keeping the current choice. */
+    void updatePinnedFeeds();
+    void schedulePinnedFeedsUpdate();
+    void showPinnedFeedMenu(const QPoint &position);
+    /** Adds the article list's display options to @p menu and applies the saved choices. */
+    void setupListOptions(QMenu *menu);
     void ensureResourceInstance();
     /** Finds the resource's Local Feeds collection, then runs @p then if it was found. */
     void fetchRootCollection(const std::function<void()> &then = {});
     void showShortcut(Shortcut shortcut);
     void showCollection(const QModelIndex &index);
+    /** Sorts the list by the shown feed's own order, or else by the View menu's. */
+    void applyOrder();
     void showCurrentArticle();
     void updateArticleActions();
     void setFlag(const Akonadi::Item &item, QByteArrayView flag, bool set);
@@ -107,6 +133,12 @@ private:
     void newFolder(const Akonadi::Collection &source);
     void renameCollection(const Akonadi::Collection &collection);
     void deleteCollection(const Akonadi::Collection &collection);
+    /** Sets, changes, or removes the user name and password of a Local Feeds feed. */
+    void editCredentials(const Akonadi::Collection &collection);
+    /** Changes whether a Local Feeds feed updates, how its articles arrive, and its filters. */
+    void editFeedSettings(const Akonadi::Collection &collection);
+    /** Saves @p user in the feed's settings; the resource then updates it again. */
+    void setFeedUser(const Akonadi::Collection &collection, const QString &user);
     void moveFeed(const Akonadi::Collection &feed, const Akonadi::Collection &destination);
     /** Marks every unread article of @p feeds read. */
     void markFeedsRead(const QSet<Akonadi::Collection::Id> &feeds);
@@ -129,6 +161,8 @@ private:
 
     KMessageWidget *mMessage = nullptr;
     QListWidget *mShortcuts = nullptr;
+    std::unique_ptr<NewsPins> mPins;
+    bool mPinnedFeedsUpdateScheduled = false;
     QTreeView *mFeedTree = nullptr;
     QListView *mArticleList = nullptr;
     NewsArticleBrowser *mReader = nullptr;
@@ -136,6 +170,17 @@ private:
     QToolButton *mKeepUnreadButton = nullptr;
     QToolButton *mOpenButton = nullptr;
     QToolButton *mMarkAllReadButton = nullptr;
+    QToolButton *mListOptionsButton = nullptr;
+    QAction *mNewestFirstAction = nullptr;
+    KActionCollection *mActions = nullptr;
+    bool mMarkReadOnScroll = false;
+    /** The article list's first visible row when it was last looked at, or -1. */
+    int mListTop = -1;
+    QAction *mOldestFirstAction = nullptr;
+    /** The View menu's order, which feeds without their own follow. */
+    bool mDefaultNewestFirst = true;
+    /** The feed whose articles are listed, or -1 for a folder, a source, or a shortcut. */
+    Akonadi::Collection::Id mShownFeed = -1;
 
     Akonadi::AgentInstance mInstance;
     Akonadi::Collection mRoot;

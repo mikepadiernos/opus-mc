@@ -53,6 +53,7 @@ public:
     static constexpr const char *syncActionName = "opus_sync";
     static constexpr const char *applicationMenuActionName = "opus_application_menu";
     static constexpr const char *networkMenuActionName = "opus_network";
+    static constexpr const char *accountsActionName = "opus_accounts";
     static constexpr const char *activitiesActionName = "opus_activities";
     static constexpr const char *historyActionName = "opus_history";
     static constexpr const char *logsActionName = "opus_logs";
@@ -76,6 +77,7 @@ public:
     [[nodiscard]] QAction *syncAction() const;
     [[nodiscard]] KActionMenu *applicationMenu() const;
     [[nodiscard]] QAction *networkAction() const;
+    [[nodiscard]] QAction *accountsAction() const;
     [[nodiscard]] QAction *activitiesAction() const;
     [[nodiscard]] QAction *historyAction() const;
     [[nodiscard]] QAction *logsAction() const;
@@ -91,8 +93,14 @@ public:
      */
     void setFeatureAvailable(Feature feature, bool available, const QString &unavailableReason = {});
 
+    /** Returns the translated name of @p feature, as its toolbar button shows it. */
+    [[nodiscard]] static QString featureName(Feature feature);
+
     /** Reports background work for the Activities entry; zero means idle. */
     void setActiveOperationCount(int count);
+
+    /** Reports failed operations not yet dismissed; shown while nothing runs. */
+    void setFailedOperationCount(int count);
 
     /** Shows Logs only while debug logging is on, as layout.md requires. */
     void setDebugLoggingEnabled(bool enabled);
@@ -106,6 +114,8 @@ public:
 Q_SIGNALS:
     /** Requests a switch to an available feature. */
     void featureRequested(KMail::MainToolBarActions::Feature feature);
+    /** Requests the Accounts window. */
+    void accountsRequested();
     /** Requests the background-operation view behind Activities. */
     void activitiesRequested();
 
@@ -120,7 +130,6 @@ private:
     void updateLogsAction();
     void followAction(QAction *wrapper, QAction *wrapped);
     [[nodiscard]] QAction *existingAction(const char *name) const;
-    [[nodiscard]] static QString featureName(Feature feature);
     [[nodiscard]] static constexpr std::size_t index(Feature feature)
     {
         return static_cast<std::size_t>(feature);
@@ -135,6 +144,7 @@ private:
     QAction *mSyncAction = nullptr;
     KActionMenu *mApplicationMenu = nullptr;
     QAction *mNetworkAction = nullptr;
+    QAction *mAccountsAction = nullptr;
     QAction *mActivitiesAction = nullptr;
     QAction *mHistoryAction = nullptr;
     QAction *mLogsAction = nullptr;
@@ -143,6 +153,7 @@ private:
     QMetaObject::Connection mNetworkConnection;
     QPointer<QAction> mFilterLogAction;
     int mActiveOperations = 0;
+    int mFailedOperations = 0;
     bool mDebugLoggingEnabled = false;
 };
 } // namespace KMail

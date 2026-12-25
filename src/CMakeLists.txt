@@ -65,7 +65,7 @@ if(ENABLE_PCH)
             <memory>
     )
 endif()
-if(TARGET KF6::UserFeedbackWidgets)
+if(KMAIL_WITH_KUSERFEEDBACK)
     target_sources(
         kmailprivate
         PRIVATE
@@ -110,7 +110,11 @@ target_sources(
         configuredialog/colorlistbox.cpp
         configuredialog/settingspagelist.cpp
         configuredialog/featuresettingswidget.cpp
+        configuredialog/areavisibilitysettingswidget.cpp
+        configuredialog/searchfilterssettingswidget.cpp
         configuredialog/sidebarsettingswidget.cpp
+        configuredialog/iconnormalizationsettingswidget.cpp
+        configuredialog/iconnormalizationsettings.cpp
         configuredialog/configureplugins/configurepluginslistwidget.cpp
         searchdialog/kmsearchmessagemodel.cpp
         searchdialog/searchpatternwarning.cpp
@@ -192,11 +196,48 @@ target_sources(
         widgets/messageformattabbar.cpp
         widgets/accentfoldericon.cpp
         widgets/folderaccordion.cpp
+        widgets/folderroles.cpp
         widgets/folderaccordionheader.cpp
         widgets/maintoolbaractions.cpp
         widgets/featureworkspacestack.cpp
         features/featureregistry.cpp
+        accounts/accountcolors.cpp
+        accounts/changejournal.cpp
+        accounts/nextcloudaccountdialog.cpp
+        accounts/nextcloudsignin.cpp
+        accounts/conflictreport.cpp
+        accounts/accountlistmodel.cpp
+        temporaryattachmentcleanup.cpp
+        accounts/accountswindow.cpp
+        accounts/localsources.cpp
+        operations/operationdetailsdialog.cpp
+        operations/operationlog.cpp
+        operations/operationswindow.cpp
+        operations/operationtracker.cpp
         widgets/sidebarpresentation.cpp
+        widgets/areashortcuts.cpp
+        widgets/columnnavigator.cpp
+        widgets/messagelistspacing.cpp
+        widgets/plasmaaccent.cpp
+        widgets/senderavatar.cpp
+        widgets/senderavatarstrip.cpp
+        widgets/addressbookphotos.cpp
+        widgets/messagelistview.cpp
+        widgets/classicmessagelist.cpp
+        widgets/messagelisttoolbareditor.cpp
+        widgets/messagelisttoolbarlayout.cpp
+        widgets/filtertabbar.cpp
+        widgets/searchfieldaction.cpp
+        widgets/searchfieldactions.cpp
+        widgets/statusfilteractions.cpp
+        widgets/messagelisttoolbar.cpp
+        widgets/statusindicators.cpp
+        widgets/messagelistselection.cpp
+        widgets/foldericonsize.cpp
+        widgets/iconnormalizer.cpp
+        widgets/iconnormalizationstyle.cpp
+        widgets/linevisibilitystyle.cpp
+        widgets/accentselectionstyle.cpp
         widgets/kactionmenutransport.cpp
         widgets/kactionmenuaccount.cpp
         widgets/zoomlabelwidget.cpp
@@ -332,12 +373,44 @@ target_sources(
         widgets/messageformattabbar.h
         widgets/accentfoldericon.h
         widgets/folderaccordion.h
+        widgets/folderroles.h
         widgets/folderaccordionheader_p.h
         widgets/folderaccordionmodel_p.h
         widgets/maintoolbaractions.h
+        widgets/columnnavigator.h
+        widgets/messagelistspacing.h
+        widgets/accentselectionstyle.h
+        widgets/plasmaaccent.h
+        widgets/senderavatar.h
+        widgets/senderavatarstrip.h
+        widgets/addressbookphotos.h
+        widgets/messagelistview.h
+        widgets/classicmessagelist.h
+        widgets/messagelisttoolbareditor.h
+        widgets/messagelisttoolbarlayout.h
+        widgets/filtertabbar.h
+        widgets/searchfieldaction.h
+        widgets/searchfieldactions.h
+        widgets/statusfilteractions.h
+        widgets/messagelisttoolbar.h
+        widgets/statusindicators.h
         widgets/featureworkspacestack.h
         features/featureregistry.h
+        accounts/accountcolors.h
+        accounts/changejournal.h
+        accounts/nextcloudaccountdialog.h
+        accounts/nextcloudsignin.h
+        accounts/conflictreport.h
+        accounts/accountlistmodel.h
+        temporaryattachmentcleanup.h
+        accounts/accountswindow.h
+        accounts/localsources.h
+        operations/operationdetailsdialog.h
+        operations/operationlog.h
+        operations/operationswindow.h
+        operations/operationtracker.h
         widgets/sidebarpresentation.h
+        widgets/foldericonsize.h
         widgets/kactionmenutransport.h
         widgets/kactionmenuaccount.h
         widgets/zoomlabelwidget.h
@@ -490,7 +563,7 @@ kconfig_add_kcfg_files(kmailprivate_LIB_SRCS
 )
 
 set(kmail_userfeedback_LIB)
-if(TARGET KF6::UserFeedbackWidgets)
+if(KMAIL_WITH_KUSERFEEDBACK)
     set(kmail_userfeedback_LIB KF6::UserFeedbackWidgets)
 endif()
 
@@ -499,9 +572,85 @@ if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
     target_sources(
         kmailprivate
         PRIVATE
+            contacts/contacthandoffs.cpp
+            contacts/contacthandoffs.h
             contacts/contactsworkspace.cpp
             contacts/contactsworkspace.h
+            contacts/vcardtransfer.cpp
+            contacts/vcardtransfer.h
     )
+endif()
+if(OPUS_MC_WITH_CALENDAR OR OPUS_MC_WITH_TASKS)
+    target_sources(
+        kmailprivate
+        PRIVATE
+            calendar/calendarsources.cpp
+            calendar/calendarsources.h
+            calendar/eventreminders.cpp
+            calendar/eventreminders.h
+            calendar/sourcelabelmodel.cpp
+            calendar/sourcelabelmodel.h
+    )
+    target_link_libraries(kmailprivate PRIVATE KPim6::AkonadiCalendar)
+endif()
+if(OPUS_MC_WITH_CALENDAR)
+    target_sources(
+        kmailprivate
+        PRIVATE
+            calendar/agendamodel.cpp
+            calendar/agendamodel.h
+            calendar/calendarworkspace.cpp
+            calendar/calendarworkspace.h
+            calendar/eventeditdialog.cpp
+            calendar/eventeditdialog.h
+            calendar/meetinglinks.cpp
+            calendar/meetinglinks.h
+            calendar/monthdelegate.cpp
+            calendar/monthdelegate.h
+            calendar/monthmodel.cpp
+            calendar/monthmodel.h
+            calendar/yearview.cpp
+            calendar/yearview.h
+            calendar/dayview.cpp
+            calendar/dayview.h
+            calendar/firstdayofweek.h
+            calendar/recurrenceedit.cpp
+            calendar/recurrenceedit.h
+    )
+endif()
+if(OPUS_MC_WITH_TASKS)
+    target_sources(
+        kmailprivate
+        PRIVATE
+            tasks/taskeditdialog.cpp
+            tasks/taskeditdialog.h
+            tasks/taskmodel.cpp
+            tasks/taskmodel.h
+            tasks/taskquickentry.cpp
+            tasks/taskquickentry.h
+            tasks/tasksworkspace.cpp
+            tasks/tasksworkspace.h
+    )
+endif()
+if(OPUS_MC_WITH_NOTES)
+    target_sources(
+        kmailprivate
+        PRIVATE
+            notes/notejournal.cpp
+            notes/notejournal.h
+            notes/notelinks.cpp
+            notes/notelinks.h
+            notes/notelistmodel.cpp
+            notes/notelistmodel.h
+            notes/notepreview.cpp
+            notes/notepreview.h
+            notes/notesworkspace.cpp
+            notes/notesworkspace.h
+            notes/notetags.cpp
+            notes/notetags.h
+    )
+    # Defined in agents/markdownnotes, which is configured after src.
+    target_link_libraries(kmailprivate PRIVATE opusmcnotecore)
 endif()
 if(OPUS_MC_WITH_NEWS)
     target_sources(
@@ -511,17 +660,28 @@ if(OPUS_MC_WITH_NEWS)
             news/newsarticlebrowser.h
             news/newsarticlefiltermodel.cpp
             news/newsarticlefiltermodel.h
+            news/newspins.cpp
+            news/newspins.h
             news/newssources.cpp
             news/newssources.h
             news/newssubscribedialog.cpp
             news/newssubscribedialog.h
+            news/nextcloudnewsaccountdialog.cpp
+            news/nextcloudnewsaccountdialog.h
+            news/newsnavigation.cpp
+            news/newsnavigation.h
             news/newsworkspace.cpp
             news/newsworkspace.h
             news/opml.cpp
             news/opml.h
     )
-    # Defined in agents/feedresource, which is configured after src.
-    target_link_libraries(kmailprivate PRIVATE opusmcfeedcore)
+    # Defined in agents/feedresource and agents/nextcloudnews, which are configured after src.
+    target_link_libraries(
+        kmailprivate
+        PRIVATE
+            opusmcfeedcore
+            opusmcnextcloudnews
+    )
 endif()
 
 if(COMPILE_WITH_UNITY_CMAKE_SUPPORT)
@@ -537,6 +697,7 @@ generate_export_header(kmailprivate BASE_NAME kmail)
 target_link_libraries(
     kmailprivate
     PRIVATE
+        Qt::Network
         KF6::KCMUtils
         KF6::I18n
         KF6::WidgetsAddons

@@ -7,6 +7,7 @@
 
 #include <QByteArray>
 #include <QDateTime>
+#include <QJsonObject>
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -29,13 +30,45 @@ struct FeedStatus {
     bool operator==(const FeedStatus &) const = default;
 };
 
+/** How a feed lists its articles; the default follows the News View menu. */
+enum class FeedOrder {
+    Default,
+    NewestFirst,
+    OldestFirst,
+};
+
 /** One subscribed feed. */
+/**
+ * Per-feed choices (roadmap M04 item 5). They apply to the next updates; articles
+ * already stored keep their state. The order applies at once.
+ */
+struct FeedSettings {
+    /** Whether the feed is downloaded; a paused feed keeps its articles. */
+    bool updates = true;
+    /** Whether an article that changes becomes unread again. */
+    bool updatedBecomesUnread = false;
+    /** New articles older than this many days arrive read; 0 for none. */
+    int markReadAfterDays = 0;
+    /** Words that mark a new article read and filtered when its title, text, or address contains one, ignoring case. */
+    QStringList filters;
+    FeedOrder order = FeedOrder::Default;
+
+    bool operator==(const FeedSettings &) const = default;
+
+    /** The settings as JSON, leaving out the defaults. */
+    [[nodiscard]] QJsonObject toJson() const;
+    [[nodiscard]] static FeedSettings fromJson(const QJsonObject &object);
+};
+
 struct Subscription {
     QUrl address;
     QString title;
     /** Folder name, or empty for a feed at the top level. */
     QString folder;
     FeedStatus status;
+    /** User name for a protected feed, or empty. Its password is only in the system keychain. */
+    QString user;
+    FeedSettings settings;
 };
 
 /**
@@ -86,6 +119,10 @@ public:
     bool removeSubscription(const QUrl &address);
     /** @return false when @p address is not subscribed. */
     bool setStatus(const QUrl &address, const FeedStatus &status);
+    /** Sets the user name of a protected feed; empty for none. @return false when @p address is not subscribed. */
+    bool setUser(const QUrl &address, const QString &user);
+    /** @return false when @p address is not subscribed. */
+    bool setSettings(const QUrl &address, const FeedSettings &settings);
 
 private:
     Subscription *findMutable(const QUrl &address);

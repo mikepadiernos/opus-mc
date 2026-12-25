@@ -5,6 +5,9 @@
 #include "job/newmessagejob.h"
 #include "job/opencomposerhiddenjob.h"
 #include "job/opencomposerjob.h"
+#include "temporaryattachmentcleanup.h"
+#include "widgets/plasmaaccent.h"
+#include <KColorSchemeManager>
 #include <PimCommon/BroadcastStatus>
 #include <PimCommonAkonadi/ProgressManagerAkonadi>
 using PimCommon::BroadcastStatus;
@@ -1046,6 +1049,10 @@ void KMKernel::init()
 
     KCrash::setEmergencySaveFunction(kmCrashHandler);
 
+    // A color scheme chosen for the app keeps the Plasma accent (#430). The manager loads the saved scheme first.
+    KColorSchemeManager::instance();
+    KMail::PlasmaAccentFollower::instance()->setEnabled(KMailSettings::self()->usePlasmaAccent());
+
     qCDebug(KMAIL_LOG) << "KMail init with akonadi server state:" << int(Akonadi::ServerManager::state());
     if (Akonadi::ServerManager::state() == Akonadi::ServerManager::Running) {
         CommonKernel->initFolders();
@@ -1411,6 +1418,8 @@ KMMainWidget *KMKernel::getKMMainWidget() const
 
 void KMKernel::slotRunBackgroundTasks() // called regularly by timer
 {
+    // Temporary copies of opened attachments left behind, for example by a crash.
+    KMail::TemporaryAttachmentCleanup::removeStale(QDir::tempPath(), QDateTime::currentDateTime().addDays(-1));
     // Hidden KConfig keys. Not meant to be used, but a nice fallback in case
     // a stable kmail release goes out with a nasty bug in CompactionJob...
     if (KMailSettings::self()->autoExpiring()) {

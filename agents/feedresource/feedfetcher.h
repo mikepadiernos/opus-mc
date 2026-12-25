@@ -35,6 +35,18 @@ struct FetchResult {
     QUrl finalAddress;
     /** User-facing reason for a failure. */
     QString error;
+    /** The server asked for a user name and password (HTTP 401), or refused the ones sent. */
+    bool authenticationRequired = false;
+};
+
+/** A user name and password for a protected feed; empty when the feed needs none. */
+struct Credentials {
+    QString user;
+    QString password;
+    [[nodiscard]] bool isEmpty() const
+    {
+        return user.isEmpty();
+    }
 };
 
 /**
@@ -59,6 +71,24 @@ public:
      * @p done once with the result. Several downloads may run at once.
      */
     void fetch(const QUrl &address, const QByteArray &etag, const QByteArray &lastModified, std::function<void(const FetchResult &)> done);
+
+    /**
+     * As fetch() above, and sends @p credentials with HTTP Basic
+     * authentication when they are not empty. They are only sent where
+     * mayCarryCredentials() allows; elsewhere the download fails without
+     * connecting. Redirects are then followed only to the same origin.
+     */
+    void fetch(const QUrl &address,
+               const QByteArray &etag,
+               const QByteArray &lastModified,
+               const Credentials &credentials,
+               std::function<void(const FetchResult &)> done);
+
+    /**
+     * Returns whether a password may be sent to @p address: over HTTPS, or
+     * over HTTP to this computer only.
+     */
+    [[nodiscard]] static bool mayCarryCredentials(const QUrl &address);
 
 private:
     QNetworkAccessManager *const mNetwork;

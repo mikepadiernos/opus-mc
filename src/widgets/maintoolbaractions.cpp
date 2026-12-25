@@ -193,7 +193,7 @@ void MainToolBarActions::createApplicationMenu()
 {
     mApplicationMenu = new KActionMenu(QIcon::fromTheme(u"applications-system-symbolic"_s), i18nc("@action", "Application"), this);
     mApplicationMenu->setPopupMode(QToolButton::InstantPopup);
-    const QString menuTip = i18nc("@info:tooltip", "Network, activities, history, and logs");
+    const QString menuTip = i18nc("@info:tooltip", "Accounts, network, activities, history, and logs");
     mApplicationMenu->setToolTip(menuTip);
     mApplicationMenu->setStatusTip(menuTip);
     mCollection->addAction(QLatin1StringView(applicationMenuActionName), mApplicationMenu);
@@ -208,6 +208,14 @@ void MainToolBarActions::createApplicationMenu()
             mWrappedNetworkAction->trigger();
         }
     });
+
+    mAccountsAction = new QAction(QIcon::fromTheme(u"system-users-symbolic"_s), i18nc("@action", "Accounts…"), this);
+    const QString accountsTip = i18nc("@info:tooltip", "Show every account and whether it is online");
+    mAccountsAction->setToolTip(accountsTip);
+    mAccountsAction->setStatusTip(accountsTip);
+    mCollection->addAction(QLatin1StringView(accountsActionName), mAccountsAction);
+    connect(mAccountsAction, &QAction::triggered, this, &MainToolBarActions::accountsRequested);
+    mApplicationMenu->addAction(mAccountsAction);
     mApplicationMenu->addAction(mNetworkAction);
 
     mActivitiesAction = new QAction(QIcon::fromTheme(u"view-process-system-symbolic"_s), QString(), this);
@@ -273,14 +281,18 @@ void MainToolBarActions::updateNetworkAction()
 void MainToolBarActions::updateActivitiesAction()
 {
     QString text;
+    QString tip;
     if (mActiveOperations > 0) {
         text = i18ncp("@action", "Activities (%1 running)", "Activities (%1 running)", mActiveOperations);
+        tip = i18nc("@info:tooltip", "Show background mail operations and their progress");
+    } else if (mFailedOperations > 0) {
+        text = i18ncp("@action", "Activities (%1 failed)", "Activities (%1 failed)", mFailedOperations);
+        tip = i18nc("@info:tooltip", "Some background mail operations failed; show what happened and retry");
     } else {
         text = i18nc("@action", "Activities (idle)");
+        tip = i18nc("@info:tooltip", "No background mail operations are running; show recent ones");
     }
     mActivitiesAction->setText(text);
-    const QString tip = mActiveOperations > 0 ? i18nc("@info:tooltip", "Show background mail operations and their progress")
-                                              : i18nc("@info:tooltip", "No background mail operations are running");
     mActivitiesAction->setToolTip(tip);
     mActivitiesAction->setStatusTip(tip);
 }
@@ -310,6 +322,11 @@ KActionMenu *MainToolBarActions::applicationMenu() const
 QAction *MainToolBarActions::networkAction() const
 {
     return mNetworkAction;
+}
+
+QAction *MainToolBarActions::accountsAction() const
+{
+    return mAccountsAction;
 }
 
 QAction *MainToolBarActions::activitiesAction() const
@@ -371,6 +388,16 @@ void MainToolBarActions::setActiveOperationCount(int count)
         return;
     }
     mActiveOperations = count;
+    updateActivitiesAction();
+}
+
+void MainToolBarActions::setFailedOperationCount(int count)
+{
+    count = std::max(0, count);
+    if (count == mFailedOperations) {
+        return;
+    }
+    mFailedOperations = count;
     updateActivitiesAction();
 }
 

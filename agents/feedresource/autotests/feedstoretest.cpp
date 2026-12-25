@@ -4,6 +4,7 @@
 */
 
 #include "../feedstore.h"
+#include "../feedattribute.h"
 
 #include <QFile>
 #include <QTemporaryDir>
@@ -103,6 +104,8 @@ private Q_SLOTS:
             store.addFolder(u"Tech"_s);
             store.addSubscription(blog, u"Blog"_s, u"Tech"_s);
             store.setStatus(blog, status);
+            QVERIFY(store.setUser(blog, u"alice"_s));
+            QVERIFY(!store.setUser(QUrl(u"https://example.org/unknown.xml"_s), u"bob"_s));
             QVERIFY(store.save());
         }
         FeedStore reloaded(path);
@@ -112,6 +115,27 @@ private Q_SLOTS:
         QCOMPARE(reloaded.find(blog)->title, u"Blog"_s);
         QCOMPARE(reloaded.find(blog)->folder, u"Tech"_s);
         QCOMPARE(reloaded.find(blog)->status, status);
+        QCOMPARE(reloaded.find(blog)->user, u"alice"_s);
+
+        // Only the user name is saved; there is no password to leak.
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QByteArray saved = file.readAll();
+        QVERIFY(saved.contains("alice"));
+        QVERIFY(!saved.contains("password"));
+    }
+
+    void feedAttributeCarriesTheUserName()
+    {
+        const FeedStatus status{QDateTime(QDate(2026, 12, 20), QTime(10, 0), QTimeZone::UTC), 0, QString(), {}, {}};
+        const OpusMC::Feeds::FeedAttribute original(blog, status, u"alice"_s);
+        OpusMC::Feeds::FeedAttribute copy;
+        copy.deserialize(original.serialized());
+        QCOMPARE(copy.address(), blog);
+        QCOMPARE(copy.user(), u"alice"_s);
+        std::unique_ptr<Akonadi::Attribute> cloned(original.clone());
+        QCOMPARE(static_cast<OpusMC::Feeds::FeedAttribute *>(cloned.get())->user(), u"alice"_s);
+        QVERIFY(OpusMC::Feeds::FeedAttribute(blog).user().isEmpty());
     }
 
     void unreadableFileIsReported()

@@ -1,0 +1,883 @@
+/*
+    SPDX-FileCopyrightText: 2026 Mike Padiernos <mike@padiernos.me>
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#include "notesworkspace.h"
+#include "features/featureregistry.h"
+#include "notefiles.h"
+#include "notejournal.h"
+#include "notelinks.h"
+#include "notelistmodel.h"
+#include "notepreview.h"
+#include "notetags.h"
+#include "widgets/columnnavigator.h"
+
+#include <Akonadi/AgentInstanceCreateJob>
+#include <Akonadi/AgentManager>
+#include <Akonadi/AgentType>
+#include <Akonadi/CollectionFetchScope>
+#include <Akonadi/EntityMimeTypeFilterModel>
+#include <Akonadi/EntityTreeModel>
+#include <Akonadi/ItemCreateJob>
+#include <Akonadi/ItemDeleteJob>
+#include <Akonadi/ItemFetchScope>
+#include <Akonadi/ItemModifyJob>
+#include <Akonadi/Monitor>
+#include <Akonadi/SelectionProxyModel>
+#include <Akonadi/ServerManager>
+
+#include <KConfigGroup>
+#include <KDescendantsProxyModel>
+#include <KLocalizedString>
+#include <KMessageBox>
+#include <KMessageWidget>
+#include <KSharedConfig>
+#include <KStandardGuiItem>
+
+#include <QButtonGroup>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#include <QFileDialog>
+#include <QHBoxLayout>
+#include <QHash>
+#include <QHeaderView>
+#include <QInputDialog>
+#include <QItemSelectionModel>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListView>
+#include <QListWidget>
+#include <QMenu>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QSignalBlocker>
+#include <QSplitter>
+#include <QTextCursor>
+#include <QToolButton>
+#include <QTreeView>
+#include <QTreeWidget>
+#include <QVBoxLayout>
+
+#include <algorithm>
+#include <memory>
+#include <utility>
+
+using namespace Qt::Literals::StringLiterals;
+
+namespace KMail
+{
+namespace
+{
+constexpr auto resourceType = "akonadi_opusmc_markdown_notes_resource"_L1;
+
+QDBusMessage notesCall(const QString &identifier, const QString &method)
+{
+    return QDBusMessage::createMethodCall(Akonadi::ServerManager::agentServiceName(Akonadi::ServerManager::Resource, identifier),
+                                          u"/MarkdownNotes"_s,
+                                          u"org.kde.opusmc.MarkdownNotes"_s,
+                                          method);
+}
+}
+
+NotesWorkspace::NotesWorkspace(QWidget *parent)
+    : QWidget(parent)
+    , mMonitor(new Akonadi::Monitor(this))
+    , mFolderView(new QTreeView(this))
+    , mSearch(new QLineEdit(this))
+    , mNoteView(new QListView(this))
+    , mEditor(new QPlainTextEdit(this))
+    , mPreview(new NotePreview(this))
+    , mModes(new QButtonGroup(this))
+    , mStatus(new QLabel(this))
+    , mNewButton(new QPushButton(QIcon::fromTheme(u"document-new-symbolic"_s), i18nc("@action:button", "New Note"), this))
+    , mDeleteButton(new QPushButton(QIcon::fromTheme(u"edit-delete-symbolic"_s), i18nc("@action:button", "Delete…"), this))
+    , mFolderButton(new QPushButton(QIcon::fromTheme(u"folder-open-symbolic"_s), i18nc("@action:button", "Folder…"), this))
+    , mMessage(new KMessageWidget(this))
+{
+    setObjectName(u"notesWorkspace"_s);
+    mMonitor->setObjectName(u"notesWorkspaceMonitor"_s);
+    mMonitor->setMimeTypeMonitored(QString(OpusMC::Notes::noteMimeType));
+    mMonitor->fetchCollection(true);
+    mMonitor->itemFetchScope().fetchFullPayload(true);
+    connect(mMonitor, &Akonadi::Monitor::itemChanged, this, &NotesWorkspace::noteChanged);
+    mEntities = new Akonadi::EntityTreeModel(mMonitor, this);
+
+    auto folders = new Akonadi::EntityMimeTypeFilterModel(this);
+    folders->setSourceModel(mEntities);
+    folders->addMimeTypeInclusionFilter(Akonadi::Collection::mimeType());
+    folders->setHeaderGroup(Akonadi::EntityTreeModel::CollectionTreeHeaders);
+    mFolderView->setObjectName(u"noteFolders"_s);
+    mFolderView->setAccessibleName(i18nc("@info:whatsthis", "Note folders"));
+    mFolderView->setModel(folders);
+    mFolderView->header()->setVisible(false);
+    connect(folders, &QAbstractItemModel::rowsInserted, this, [this]() {
+        mFolderView->expandAll();
+        // Start in the notes folder itself.
+        if (!mFolderView->currentIndex().isValid() && mFolderView->model()->rowCount() > 0) {
+            mFolderView->setCurrentIndex(mFolderView->model()->index(0, 0));
+        }
+    });
+
+    // The chosen folder's notes.
+    auto selection = new Akonadi::SelectionProxyModel(mFolderView->selectionModel(), this);
+    selection->setSourceModel(mEntities);
+    selection->setFilterBehavior(KSelectionProxyModel::ChildrenOfExactSelection);
+    mNotes = new NoteListModel(this);
+    mNotes->setSourceModel(selection);
+    mFolderNotes = selection;
+    connect(mFolderView->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this](const QItemSelection &selected) {
+        if (!selected.isEmpty()) {
+            showFolderNotes();
+        }
+    });
+
+    // Tags from every note, whatever its folder (#327).
+    mAllNotes = new KDescendantsProxyModel(this);
+    mAllNotes->setSourceModel(mEntities);
+    mTagView = new QTreeWidget(this);
+    mTagView->setObjectName(u"noteTags"_s);
+    mTagView->setAccessibleName(i18nc("@info:whatsthis", "Tags"));
+    mTagView->setHeaderHidden(true);
+    mTagView->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(mTagView, &QWidget::customContextMenuRequested, this, [this](const QPoint &position) {
+        const QTreeWidgetItem *item = mTagView->itemAt(position);
+        if (!item) {
+            return;
+        }
+        const QString tag = item->data(0, Qt::UserRole).toString();
+        QMenu menu(this);
+        menu.addAction(QIcon::fromTheme(u"edit-rename-symbolic"_s), i18nc("@action:inmenu", "Rename Tag…"), this, [this, tag]() {
+            renameTag(tag);
+        });
+        menu.exec(mTagView->viewport()->mapToGlobal(position));
+    });
+    connect(mTagView, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem *current) {
+        if (current) {
+            showTag(current->data(0, Qt::UserRole).toString());
+        }
+    });
+    mTagTimer.setSingleShot(true);
+    mTagTimer.setInterval(500);
+    connect(&mTagTimer, &QTimer::timeout, this, &NotesWorkspace::updateTags);
+    connect(&mTagTimer, &QTimer::timeout, this, &NotesWorkspace::updateBacklinks);
+    connect(mEntities, &QAbstractItemModel::rowsInserted, &mTagTimer, qOverload<>(&QTimer::start));
+    connect(mEntities, &QAbstractItemModel::rowsRemoved, &mTagTimer, qOverload<>(&QTimer::start));
+    connect(mEntities, &QAbstractItemModel::dataChanged, &mTagTimer, qOverload<>(&QTimer::start));
+    connect(mEntities, &QAbstractItemModel::modelReset, &mTagTimer, qOverload<>(&QTimer::start));
+    mNoteView->setObjectName(u"noteList"_s);
+    mNoteView->setAccessibleName(i18nc("@info:whatsthis", "Notes"));
+    mNoteView->setModel(mNotes);
+    mNoteView->setUniformItemSizes(true);
+    connect(mNoteView->selectionModel(), &QItemSelectionModel::currentChanged, this, &NotesWorkspace::showNote);
+    mSearch->setObjectName(u"noteSearch"_s);
+    mSearch->setPlaceholderText(i18nc("@info:placeholder", "Search notes…"));
+    mSearch->setClearButtonEnabled(true);
+    connect(mSearch, &QLineEdit::textChanged, mNotes, &NoteListModel::setSearchText);
+
+    mEditor->setObjectName(u"noteEditor"_s);
+    mEditor->setAccessibleName(i18nc("@info:whatsthis", "Note text in Markdown"));
+    mEditor->setPlaceholderText(i18nc("@info:placeholder", "Choose a note, or start a new one."));
+    mEditor->setEnabled(false);
+    mSaveTimer.setSingleShot(true);
+    mSaveTimer.setInterval(saveDelayMs);
+    connect(&mSaveTimer, &QTimer::timeout, this, &NotesWorkspace::save);
+    connect(mEditor, &QPlainTextEdit::textChanged, this, [this]() {
+        if (mLoading || !mCurrent.isValid()) {
+            return;
+        }
+        mDirty = true;
+        setStatus(i18nc("@info:status", "Not saved yet"));
+        mSaveTimer.start();
+    });
+    // The preview follows typing a moment later.
+    mPreview->setObjectName(u"notePreview"_s);
+    mPreview->setAccessibleName(i18nc("@info:whatsthis", "Formatted note"));
+    mPreviewTimer.setSingleShot(true);
+    mPreviewTimer.setInterval(300);
+    connect(&mPreviewTimer, &QTimer::timeout, this, &NotesWorkspace::updatePreview);
+    connect(mEditor, &QPlainTextEdit::textChanged, &mPreviewTimer, qOverload<>(&QTimer::start));
+
+    mNewButton->setObjectName(u"noteNew"_s);
+    mDeleteButton->setObjectName(u"noteDelete"_s);
+    mFolderButton->setObjectName(u"noteFolder"_s);
+    mFolderButton->setToolTip(i18nc("@info:tooltip", "Choose the folder of Markdown files the notes are kept in"));
+    connect(mNewButton, &QPushButton::clicked, this, &NotesWorkspace::newNote);
+    connect(mDeleteButton, &QPushButton::clicked, this, &NotesWorkspace::deleteNote);
+    connect(mFolderButton, &QPushButton::clicked, this, &NotesWorkspace::chooseFolder);
+    mDeleteButton->setEnabled(false);
+    mStatus->setObjectName(u"noteStatus"_s);
+
+    auto folderColumn = new QWidget(this);
+    auto folderLayout = new QVBoxLayout(folderColumn);
+    folderLayout->setContentsMargins({});
+    folderLayout->addWidget(mFolderView, 2);
+    auto tagsLabel = new QLabel(i18nc("@title:group", "Tags"), folderColumn);
+    tagsLabel->setToolTip(i18nc("@info:tooltip", "Tags written in the notes, such as #idea or #project/opus, or in their tags: line"));
+    tagsLabel->setBuddy(mTagView);
+    folderLayout->addWidget(tagsLabel);
+    folderLayout->addWidget(mTagView, 1);
+    folderLayout->addWidget(mFolderButton);
+
+    auto noteColumn = new QWidget(this);
+    auto noteLayout = new QVBoxLayout(noteColumn);
+    noteLayout->setContentsMargins({});
+    noteLayout->addWidget(mSearch);
+    noteLayout->addWidget(mNoteView, 1);
+    mTodayButton = new QPushButton(QIcon::fromTheme(u"view-calendar-day-symbolic"_s), i18nc("@action:button today's journal note", "Today"), this);
+    mTodayButton->setObjectName(u"noteToday"_s);
+    mTodayButton->setToolTip(i18nc("@info:tooltip", "Open today's journal note, or start it"));
+    connect(mTodayButton, &QPushButton::clicked, this, &NotesWorkspace::openToday);
+    auto newRow = new QHBoxLayout;
+    newRow->addWidget(mNewButton, 1);
+    newRow->addWidget(mTodayButton);
+    noteLayout->addLayout(newRow);
+
+    auto editorColumn = new QWidget(this);
+    auto editorLayout = new QVBoxLayout(editorColumn);
+    editorLayout->setContentsMargins({});
+    auto modeRow = new QHBoxLayout;
+    const auto addMode = [this, modeRow](Mode mode, const QString &text, const QString &icon) {
+        auto button = new QToolButton(this);
+        button->setText(text);
+        button->setIcon(QIcon::fromTheme(icon));
+        button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        button->setCheckable(true);
+        button->setAutoRaise(true);
+        mModes->addButton(button, static_cast<int>(mode));
+        modeRow->addWidget(button);
+    };
+    addMode(Mode::Source, i18nc("@option:radio note view", "Source"), u"text-x-generic-symbolic"_s);
+    addMode(Mode::Preview, i18nc("@option:radio note view", "Preview"), u"document-preview-symbolic"_s);
+    addMode(Mode::Split, i18nc("@option:radio note view, source and preview side by side", "Split"), u"view-split-left-right-symbolic"_s);
+    modeRow->addStretch(1);
+    editorLayout->addLayout(modeRow);
+    auto editorSplitter = new QSplitter(Qt::Horizontal, editorColumn);
+    editorSplitter->setObjectName(u"noteEditorSplitter"_s);
+    editorSplitter->addWidget(mEditor);
+    editorSplitter->addWidget(mPreview);
+    editorLayout->addWidget(editorSplitter, 1);
+    // Notes that link to this one (#329), shown while there are any.
+    mBacklinksLabel = new QLabel(i18nc("@title:group notes that link to the open note", "Linked from"), editorColumn);
+    mBacklinks = new QListWidget(editorColumn);
+    mBacklinks->setObjectName(u"noteBacklinks"_s);
+    mBacklinks->setAccessibleName(i18nc("@info:whatsthis", "Notes that link to this note"));
+    mBacklinks->setMaximumHeight(mBacklinks->fontMetrics().height() * 6);
+    mBacklinksLabel->setBuddy(mBacklinks);
+    mBacklinksLabel->hide();
+    mBacklinks->hide();
+    connect(mBacklinks, &QListWidget::itemActivated, this, [this](QListWidgetItem *item) {
+        openNote(item->data(Qt::UserRole).toLongLong());
+    });
+    editorLayout->addWidget(mBacklinksLabel);
+    editorLayout->addWidget(mBacklinks);
+    connect(mPreview, &NotePreview::noteLinkActivated, this, [this](const QString &target) {
+        openLink(target);
+    });
+    connect(mModes, &QButtonGroup::idClicked, this, [this](int id) {
+        setMode(static_cast<Mode>(id));
+        KConfigGroup group(KSharedConfig::openConfig(), u"Notes"_s);
+        group.writeEntry("Mode", id);
+        group.sync();
+    });
+    setMode(static_cast<Mode>(std::clamp(KSharedConfig::openConfig()->group(u"Notes"_s).readEntry("Mode", 0), 0, 2)));
+    auto editorRow = new QHBoxLayout;
+    editorRow->addWidget(mStatus, 1);
+    editorRow->addWidget(mDeleteButton);
+    editorLayout->addLayout(editorRow);
+
+    auto splitter = new QSplitter(Qt::Horizontal, this);
+    splitter->setObjectName(u"notesSplitter"_s);
+    splitter->addWidget(folderColumn);
+    splitter->addWidget(noteColumn);
+    splitter->addWidget(editorColumn);
+    splitter->setStretchFactor(0, 1);
+    splitter->setStretchFactor(1, 2);
+    splitter->setStretchFactor(2, 4);
+
+    mMessage->setObjectName(u"notesMessage"_s);
+    mMessage->setWordWrap(true);
+    mMessage->hide();
+    auto layout = new QVBoxLayout(this);
+    layout->setContentsMargins({});
+    layout->addWidget(mMessage);
+    layout->addWidget(splitter, 1);
+
+    // Folders > notes > editor, for Left and Right (roadmap M00 item 7).
+    auto navigator = new ColumnNavigator(this);
+    navigator->setColumns({
+        {folderColumn,
+         [this]() {
+             mFolderView->setFocus(Qt::OtherFocusReason);
+         }},
+        {noteColumn,
+         [this]() {
+             mNoteView->setFocus(Qt::OtherFocusReason);
+         }},
+        {editorColumn,
+         [this]() {
+             mEditor->setFocus(Qt::OtherFocusReason);
+         }},
+    });
+
+    ensureResourceInstance();
+}
+
+NotesWorkspace::~NotesWorkspace()
+{
+    // Nothing typed is lost when the window closes.
+    if (mDirty) {
+        save();
+    }
+}
+
+void NotesWorkspace::focusPrimaryColumn()
+{
+    mFolderView->setFocus(Qt::ShortcutFocusReason);
+}
+
+bool NotesWorkspace::isBackendInstalled()
+{
+    return Akonadi::AgentManager::self()->type(QString(resourceType)).isValid();
+}
+
+void NotesWorkspace::trackBackend(FeatureRegistry *registry)
+{
+    const auto update = [registry]() {
+        registry->setBackendAvailable(FeatureRegistry::Feature::Notes, isBackendInstalled());
+    };
+    update();
+    auto manager = Akonadi::AgentManager::self();
+    QObject::connect(manager, &Akonadi::AgentManager::typeAdded, registry, update);
+    QObject::connect(manager, &Akonadi::AgentManager::typeRemoved, registry, update);
+}
+
+void NotesWorkspace::hideEvent(QHideEvent *event)
+{
+    if (mDirty) {
+        save();
+    }
+    QWidget::hideEvent(event);
+}
+
+void NotesWorkspace::ensureResourceInstance()
+{
+    const auto instances = Akonadi::AgentManager::self()->instances();
+    for (const Akonadi::AgentInstance &instance : instances) {
+        if (instance.type().identifier() == resourceType) {
+            mInstance = instance;
+            // Local Notes (#373), unless the user named it.
+            const QString name = mInstance.name();
+            if (name.isEmpty() || name == mInstance.type().name() || name == mInstance.identifier() || name == i18nc("@item account name", "Notes")) {
+                mInstance.setName(i18nc("@item account name", "Local Notes"));
+            }
+            readVaultPath();
+            return;
+        }
+    }
+    if (!isBackendInstalled()) {
+        showError(i18nc("@info", "The notes folder service is not installed, so notes cannot be shown."));
+        return;
+    }
+    auto job = new Akonadi::AgentInstanceCreateJob(QString(resourceType), this);
+    connect(job, &KJob::result, this, [this, job]() {
+        if (job->error()) {
+            showError(i18nc("@info %1 is the error message", "Cannot start the notes folder service: %1", job->errorString()));
+            return;
+        }
+        mInstance = job->instance();
+        mInstance.setName(i18nc("@item account name", "Local Notes"));
+        mInstance.synchronize();
+        readVaultPath();
+    });
+    job->start();
+}
+
+void NotesWorkspace::readVaultPath()
+{
+    if (!mInstance.isValid()) {
+        return;
+    }
+    auto call = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(notesCall(mInstance.identifier(), u"vaultPath"_s)), this);
+    connect(call, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *watcher) {
+        watcher->deleteLater();
+        const QDBusPendingReply<QString> reply = *watcher;
+        if (!reply.isError()) {
+            mVaultPath = reply.value();
+            updatePreview();
+        }
+    });
+}
+
+void NotesWorkspace::setMode(Mode mode)
+{
+    if (QAbstractButton *button = mModes->button(static_cast<int>(mode))) {
+        button->setChecked(true);
+    }
+    mEditor->setVisible(mode != Mode::Preview);
+    mPreview->setVisible(mode != Mode::Source);
+    updatePreview();
+}
+
+void NotesWorkspace::updatePreview()
+{
+    if (mPreview->isHidden()) {
+        return;
+    }
+    // Images are looked up next to the note, inside the notes folder.
+    QString folder = mVaultPath;
+    if (!folder.isEmpty() && mCurrent.isValid() && mCurrent.remoteId().contains(u'/')) {
+        folder += u'/' + mCurrent.remoteId().section(u'/', 0, -2);
+    }
+    mPreview->setNote(mEditor->toPlainText(), folder);
+}
+
+void NotesWorkspace::chooseFolder()
+{
+    if (!mInstance.isValid()) {
+        return;
+    }
+    const QString identifier = mInstance.identifier();
+    auto current = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(notesCall(identifier, u"vaultPath"_s)), this);
+    connect(current, &QDBusPendingCallWatcher::finished, this, [this, identifier](QDBusPendingCallWatcher *call) {
+        call->deleteLater();
+        const QDBusPendingReply<QString> reply = *call;
+        const QString chosen = QFileDialog::getExistingDirectory(this, i18nc("@title:window", "Folder for Notes"), reply.isError() ? QString() : reply.value());
+        if (chosen.isEmpty()) {
+            return;
+        }
+        if (mDirty) {
+            save();
+        }
+        QDBusMessage message = notesCall(identifier, u"setVaultPath"_s);
+        message << chosen;
+        QDBusConnection::sessionBus().asyncCall(message);
+        mVaultPath = chosen;
+    });
+}
+
+void NotesWorkspace::newNote()
+{
+    QByteArray text = i18nc("@item the first line of a new note, a Markdown heading", "# New note").toUtf8() + "\n\n";
+    // A note added while a tag is chosen carries it, so it is listed.
+    if (const QString tag = mNotes->tag(); !tag.isEmpty()) {
+        text += QByteArray("#") + tag.toUtf8() + "\n";
+    }
+    createNote(text);
+}
+
+void NotesWorkspace::createNote(const QByteArray &text)
+{
+    auto folder = mFolderView->currentIndex().data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+    if (!folder.isValid() && mFolderView->model()->rowCount() > 0) {
+        folder = mFolderView->model()->index(0, 0).data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+    }
+    if (!folder.isValid()) {
+        showError(i18nc("@info", "The notes folder is still loading. Try again in a moment."));
+        return;
+    }
+    if (mDirty) {
+        save();
+    }
+    Akonadi::Item note{QString(OpusMC::Notes::noteMimeType)};
+    note.setPayloadFromData(text);
+    auto job = new Akonadi::ItemCreateJob(note, folder, this);
+    connect(job, &KJob::result, this, [this, job]() {
+        if (job->error()) {
+            showError(i18nc("@info %1 is the error message", "The note could not be created: %1", job->errorString()));
+            return;
+        }
+        // Open it as soon as the list shows it.
+        const Akonadi::Item::Id id = job->item().id();
+        const auto select = [this, id]() {
+            for (int row = 0; row < mNotes->rowCount(); ++row) {
+                const QModelIndex index = mNotes->index(row, 0);
+                if (index.data(Akonadi::EntityTreeModel::ItemIdRole).toLongLong() == id) {
+                    mNoteView->setCurrentIndex(index);
+                    mEditor->setFocus(Qt::OtherFocusReason);
+                    mEditor->selectAll();
+                    return true;
+                }
+            }
+            return false;
+        };
+        if (!select()) {
+            auto connection = std::make_shared<QMetaObject::Connection>();
+            *connection = connect(mNotes, &QAbstractItemModel::rowsInserted, this, [select, connection]() {
+                if (select()) {
+                    QObject::disconnect(*connection);
+                }
+            });
+        }
+    });
+}
+
+void NotesWorkspace::deleteNote()
+{
+    if (!mCurrent.isValid()) {
+        return;
+    }
+    const QString title = OpusMC::Notes::titleOf(mEditor->toPlainText().toUtf8(), mCurrent.remoteId());
+    if (KMessageBox::warningContinueCancel(this,
+                                           i18nc("@info %1 is a note title", "Delete the note “%1”? Its file goes to the trash.", title),
+                                           i18nc("@title:window", "Delete Note"),
+                                           KStandardGuiItem::del())
+        != KMessageBox::Continue) {
+        return;
+    }
+    mSaveTimer.stop();
+    mDirty = false;
+    auto job = new Akonadi::ItemDeleteJob(mCurrent, this);
+    connect(job, &KJob::result, this, [this, job]() {
+        if (job->error()) {
+            showError(i18nc("@info %1 is the error message", "The note could not be deleted: %1", job->errorString()));
+        }
+    });
+}
+
+void NotesWorkspace::showNote(const QModelIndex &index)
+{
+    if (mDirty) {
+        save();
+    }
+    mCurrent = index.data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
+    mNotes->keepVisible(mCurrent.isValid() ? mCurrent.id() : -1);
+    mLoading = true;
+    if (mCurrent.isValid() && mCurrent.hasPayload()) {
+        mEditor->setPlainText(QString::fromUtf8(mCurrent.payloadData()));
+        mEditor->setEnabled(true);
+        setStatus(QString());
+    } else {
+        mEditor->clear();
+        mEditor->setEnabled(false);
+    }
+    mLoading = false;
+    mDeleteButton->setEnabled(mCurrent.isValid());
+    updateBacklinks();
+}
+
+void NotesWorkspace::noteChanged(const Akonadi::Item &item)
+{
+    if (!mCurrent.isValid() || item.id() != mCurrent.id() || mSavesRunning > 0) {
+        return;
+    }
+    if (mDirty) {
+        // Typed here meanwhile: the next save keeps both versions.
+        return;
+    }
+    // Changed elsewhere, such as in another editor: show the new text.
+    mCurrent = item;
+    if (item.hasPayload() && QString::fromUtf8(item.payloadData()) != mEditor->toPlainText()) {
+        mLoading = true;
+        const int position = mEditor->textCursor().position();
+        mEditor->setPlainText(QString::fromUtf8(item.payloadData()));
+        QTextCursor cursor = mEditor->textCursor();
+        cursor.setPosition(std::min(position, int(mEditor->toPlainText().size())));
+        mEditor->setTextCursor(cursor);
+        mLoading = false;
+        setStatus(i18nc("@info:status", "Updated from the file"));
+    }
+}
+
+void NotesWorkspace::save()
+{
+    mSaveTimer.stop();
+    if (!mDirty || !mCurrent.isValid()) {
+        return;
+    }
+    mDirty = false;
+    const QByteArray content = mEditor->toPlainText().toUtf8();
+    Akonadi::Item changed = mCurrent;
+    changed.setPayloadFromData(content);
+    const Akonadi::Item::Id id = mCurrent.id();
+    ++mSavesRunning;
+    setStatus(i18nc("@info:status", "Saving…"));
+    // The folder service compares with the file itself: if another program changed it
+    // meanwhile, this text is kept as a conflict copy beside it, never written over it.
+    // Without a parent, a save started as the window closes still finishes.
+    auto job = new Akonadi::ItemModifyJob(changed);
+    job->disableRevisionCheck();
+    connect(job, &KJob::result, this, [this, job, id]() {
+        --mSavesRunning;
+        if (job->error()) {
+            // The text stays in the editor and is saved again with the next change.
+            if (mCurrent.id() == id) {
+                mDirty = true;
+            }
+            showError(i18nc("@info %1 is the error message", "The note could not be saved: %1", job->errorString()));
+            return;
+        }
+        if (mCurrent.id() == id) {
+            mCurrent = job->item();
+            if (!mDirty) {
+                setStatus(i18nc("@info:status", "Saved"));
+            }
+        }
+    });
+}
+
+void NotesWorkspace::updateTags()
+{
+    QList<QStringList> notes;
+    for (int row = 0, rows = mAllNotes->rowCount(); row < rows; ++row) {
+        const auto item = mAllNotes->index(row, 0).data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
+        if (item.isValid() && item.mimeType() == QLatin1StringView(OpusMC::Notes::noteMimeType) && item.hasPayload()) {
+            notes.append(NoteTags::extract(QString::fromUtf8(item.payloadData())));
+        }
+    }
+    const QString chosen = mNotes->tag();
+    const QSignalBlocker blocker(mTagView);
+    mTagView->clear();
+    QHash<QString, QTreeWidgetItem *> items;
+    QTreeWidgetItem *chosenItem = nullptr;
+    const QList<NoteTags::Count> counts = NoteTags::count(notes);
+    for (const NoteTags::Count &count : counts) {
+        // A nested tag goes under the tag above it, which sorts first.
+        const qsizetype slash = count.tag.lastIndexOf(u'/');
+        QTreeWidgetItem *parent = slash > 0 ? items.value(count.tag.left(slash).toLower()) : nullptr;
+        auto item = parent ? new QTreeWidgetItem(parent) : new QTreeWidgetItem(mTagView);
+        item->setText(0, i18nc("@item tag name and how many notes carry it", "%1 (%2)", count.tag.mid(slash + 1), count.notes));
+        item->setToolTip(0, u"#"_s + count.tag);
+        item->setData(0, Qt::UserRole, count.tag);
+        items.insert(count.tag.toLower(), item);
+        if (count.tag.compare(chosen, Qt::CaseInsensitive) == 0) {
+            chosenItem = item;
+        }
+    }
+    mTagView->expandAll();
+    if (chosenItem) {
+        mTagView->setCurrentItem(chosenItem);
+    }
+}
+
+void NotesWorkspace::updateBacklinks()
+{
+    mBacklinks->clear();
+    if (mCurrent.isValid()) {
+        const QString remoteId = mCurrent.remoteId();
+        const QString title = OpusMC::Notes::titleOf(mCurrent.hasPayload() ? mCurrent.payloadData() : QByteArray(), remoteId);
+        for (int row = 0, rows = mAllNotes->rowCount(); row < rows; ++row) {
+            const auto item = mAllNotes->index(row, 0).data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
+            if (!item.isValid() || item.id() == mCurrent.id() || item.mimeType() != QLatin1StringView(OpusMC::Notes::noteMimeType) || !item.hasPayload()) {
+                continue;
+            }
+            const QList<NoteLinks::Link> links = NoteLinks::extract(QString::fromUtf8(item.payloadData()));
+            const bool linksHere = std::any_of(links.cbegin(), links.cend(), [&remoteId, &title](const NoteLinks::Link &link) {
+                return NoteLinks::refersTo(link, remoteId, title);
+            });
+            if (linksHere) {
+                auto entry = new QListWidgetItem(OpusMC::Notes::titleOf(item.payloadData(), item.remoteId()), mBacklinks);
+                entry->setData(Qt::UserRole, item.id());
+                entry->setToolTip(item.remoteId());
+            }
+        }
+        mBacklinks->sortItems();
+    }
+    const bool any = mBacklinks->count() > 0;
+    mBacklinksLabel->setVisible(any);
+    mBacklinks->setVisible(any);
+}
+
+bool NotesWorkspace::openNote(Akonadi::Item::Id id)
+{
+    const auto select = [this, id]() {
+        for (int row = 0; row < mNotes->rowCount(); ++row) {
+            const QModelIndex index = mNotes->index(row, 0);
+            if (index.data(Akonadi::EntityTreeModel::ItemIdRole).toLongLong() == id) {
+                mNoteView->setCurrentIndex(index);
+                mNoteView->scrollTo(index);
+                return true;
+            }
+        }
+        return false;
+    };
+    if (select()) {
+        return true;
+    }
+    // Otherwise in its folder.
+    for (int row = 0, rows = mAllNotes->rowCount(); row < rows; ++row) {
+        const QModelIndex index = mAllNotes->index(row, 0);
+        if (index.data(Akonadi::EntityTreeModel::ItemIdRole).toLongLong() != id) {
+            continue;
+        }
+        const auto folder = index.data(Akonadi::EntityTreeModel::ParentCollectionRole).value<Akonadi::Collection>();
+        const QModelIndex folderIndex = Akonadi::EntityTreeModel::modelIndexForCollection(mFolderView->model(), folder);
+        if (folderIndex.isValid()) {
+            mFolderView->setCurrentIndex(folderIndex);
+            showFolderNotes();
+        }
+        break;
+    }
+    return select();
+}
+
+void NotesWorkspace::openLink(const QString &target)
+{
+    NoteLinks::Link link;
+    link.target = target;
+    for (int row = 0, rows = mAllNotes->rowCount(); row < rows; ++row) {
+        const auto item = mAllNotes->index(row, 0).data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
+        if (item.isValid() && item.mimeType() == QLatin1StringView(OpusMC::Notes::noteMimeType)
+            && NoteLinks::refersTo(link, item.remoteId(), OpusMC::Notes::titleOf(item.hasPayload() ? item.payloadData() : QByteArray(), item.remoteId()))) {
+            openNote(item.id());
+            return;
+        }
+    }
+    // A link to a note that does not exist yet, as in Obsidian.
+    QString name = target.section(u'/', -1);
+    if (name.endsWith(u".md"_s, Qt::CaseInsensitive)) {
+        name.chop(3);
+    }
+    if (KMessageBox::questionTwoActions(this,
+                                        i18nc("@info %1 is a note name", "There is no note “%1” yet. Create it?", name),
+                                        i18nc("@title:window", "Linked Note"),
+                                        KGuiItem(i18nc("@action:button", "Create Note"), u"document-new-symbolic"_s),
+                                        KStandardGuiItem::cancel())
+        != KMessageBox::PrimaryAction) {
+        return;
+    }
+    // Listed in its folder, so it opens once created.
+    showFolderNotes();
+    createNote(QByteArray("# ") + name.toUtf8() + "\n\n");
+}
+
+void NotesWorkspace::openToday()
+{
+    const QDate today = QDate::currentDate();
+    NoteLinks::Link link;
+    link.target = NoteJournal::name(today);
+    for (int row = 0, rows = mAllNotes->rowCount(); row < rows; ++row) {
+        const auto item = mAllNotes->index(row, 0).data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
+        if (item.isValid() && item.mimeType() == QLatin1StringView(OpusMC::Notes::noteMimeType)
+            && NoteLinks::refersTo(link, item.remoteId(), OpusMC::Notes::titleOf(item.hasPayload() ? item.payloadData() : QByteArray(), item.remoteId()))) {
+            openNote(item.id());
+            return;
+        }
+    }
+    // A new day's note goes into the Journal folder when there is one.
+    const QAbstractItemModel *folders = mFolderView->model();
+    if (folders->rowCount() == 0) {
+        showError(i18nc("@info", "The notes folder is still loading. Try again in a moment."));
+        return;
+    }
+    const QModelIndex root = folders->index(0, 0);
+    QModelIndex target = root;
+    for (int row = 0, rows = folders->rowCount(root); row < rows; ++row) {
+        const QModelIndex folder = folders->index(row, 0, root);
+        if (NoteJournal::isJournalFolder(folder.data(Qt::DisplayRole).toString())) {
+            target = folder;
+            break;
+        }
+    }
+    mFolderView->setCurrentIndex(target);
+    showFolderNotes();
+    createNote(NoteJournal::text(today));
+}
+
+void NotesWorkspace::renameTag(const QString &tag)
+{
+    bool accepted = false;
+    const QString entered = QInputDialog::getText(this,
+                                                  i18nc("@title:window", "Rename Tag"),
+                                                  i18nc("@label:textbox %1 is a tag", "Rename #%1, and the tags below it, to:", tag),
+                                                  QLineEdit::Normal,
+                                                  tag,
+                                                  &accepted);
+    if (!accepted) {
+        return;
+    }
+    const QString newTag = NoteTags::cleaned(entered);
+    if (newTag.isEmpty()) {
+        showError(i18nc("@info %1 is what was typed", "“%1” cannot be a tag: use letters, digits, -, _, and / without spaces.", entered.trimmed()));
+        return;
+    }
+    if (newTag == tag) {
+        return;
+    }
+    if (mDirty) {
+        save();
+    }
+    // The notes that change, shown before anything is written.
+    QList<Akonadi::Item> changed;
+    QStringList titles;
+    for (int row = 0, rows = mAllNotes->rowCount(); row < rows; ++row) {
+        const auto item = mAllNotes->index(row, 0).data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
+        if (!item.isValid() || item.mimeType() != QLatin1StringView(OpusMC::Notes::noteMimeType) || !item.hasPayload()) {
+            continue;
+        }
+        const QString text = QString::fromUtf8(item.payloadData());
+        const QString renamed = NoteTags::renamed(text, tag, newTag);
+        if (renamed == text) {
+            continue;
+        }
+        Akonadi::Item update = item;
+        update.setPayloadFromData(renamed.toUtf8());
+        changed.append(update);
+        titles.append(OpusMC::Notes::titleOf(item.payloadData(), item.remoteId()));
+    }
+    if (changed.isEmpty()) {
+        return;
+    }
+    if (KMessageBox::warningContinueCancelList(
+            this,
+            i18ncp("@info %2 and %3 are tags", "Rename #%2 to #%3 in this note?", "Rename #%2 to #%3 in these %1 notes?", changed.size(), tag, newTag),
+            titles,
+            i18nc("@title:window", "Rename Tag"),
+            KGuiItem(i18nc("@action:button", "Rename"), u"edit-rename-symbolic"_s))
+        != KMessageBox::Continue) {
+        return;
+    }
+    // Keep the renamed tag chosen once the list follows the change.
+    if (mNotes->tag().compare(tag, Qt::CaseInsensitive) == 0) {
+        mNotes->setTag(newTag);
+    }
+    for (const Akonadi::Item &item : std::as_const(changed)) {
+        auto job = new Akonadi::ItemModifyJob(item, this);
+        // The notes folder keeps both versions when a file changed meanwhile.
+        job->disableRevisionCheck();
+        connect(job, &KJob::result, this, [this, job]() {
+            if (job->error()) {
+                showError(i18nc("@info %1 is the error message", "A note could not be changed: %1", job->errorString()));
+            }
+        });
+    }
+}
+
+void NotesWorkspace::showTag(const QString &tag)
+{
+    mFolderView->selectionModel()->clearSelection();
+    if (mNotes->sourceModel() != mAllNotes) {
+        mNotes->setSourceModel(mAllNotes);
+    }
+    mNotes->setTag(tag);
+}
+
+void NotesWorkspace::showFolderNotes()
+{
+    {
+        const QSignalBlocker blocker(mTagView);
+        mTagView->setCurrentItem(nullptr);
+        mTagView->clearSelection();
+    }
+    if (mNotes->sourceModel() != mFolderNotes) {
+        mNotes->setSourceModel(mFolderNotes);
+    }
+    mNotes->setTag(QString());
+}
+
+void NotesWorkspace::setStatus(const QString &text)
+{
+    mStatus->setText(text);
+}
+
+void NotesWorkspace::showError(const QString &message)
+{
+    mMessage->setMessageType(KMessageWidget::Error);
+    mMessage->setText(message);
+    mMessage->animatedShow();
+}
+} // namespace KMail
+
+#include "moc_notesworkspace.cpp"

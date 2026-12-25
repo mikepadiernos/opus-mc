@@ -2,7 +2,7 @@
      the same menu entries at the same place in KMail and Kontact  -->
 
 <!DOCTYPE gui>
-<gui version="568" name="kmmainwin" translationDomain="kmail">
+<gui version="579" name="kmmainwin" translationDomain="kmail">
  <MenuBar>
   <Menu noMerge="1" name="file" >
    <text>&amp;File</text>
@@ -30,6 +30,7 @@
    <Action name="expire_all_folders" />
    <Action name="akonadi_empty_all_trash"/>
    <Separator/>
+   <Action name="opus_accounts" />
    <Action name="akonadi_work_offline" />
    <Separator/>
    <Action name="check_mail" />
@@ -66,6 +67,9 @@
    <Action name="find_in_messages" />
    <Separator/>
    <Action name="mark_all_messages" />
+   <Action name="select_thread" />
+   <Action name="select_similar" />
+   <Action name="invert_selection" />
    <Action name="mark_all_text" />
    <Separator/>
    <ActionList name="kmail_plugins_edit"/>
@@ -73,9 +77,24 @@
   <Menu noMerge="1" name="view">
    <text>&amp;View</text>
    <Action name="view_folder_accordion"/>
-   <Action name="view_local_folder_section"/>
+   <Menu name="view_folder_sections">
+    <text>Folder Sections</text>
+    <Action name="view_show_unified_section"/>
+    <Action name="view_show_snoozed_section"/>
+    <Action name="view_local_folder_section"/>
+    <Separator/>
+    <ActionList name="view_account_sections"/>
+   </Menu>
+   <Separator/>
+   <Action name="options_show_menubar"/>
+   <Action name="view_show_main_toolbar"/>
+   <Action name="view_show_folder_list"/>
+   <Action name="view_show_message_preview"/>
+   <Action name="options_show_statusbar"/>
+   <Action name="view_folder_icon_size"/>
    <Separator/>
    <Action name="view_message_list"/>
+   <Action name="view_status_filters"/>
    <Action name="view_headers"/>
    <Action name="view_attachments"/>
    <Separator/>
@@ -100,16 +119,26 @@
   <Menu noMerge="1" name="go">
    <text>&amp;Go</text>
    <Action name="jump_to_folder"/>
+   <Action name="go_to_inbox"/>
+   <Action name="go_to_drafts"/>
+   <Action name="go_to_sent"/>
+   <Action name="go_to_archive"/>
+   <Action name="go_to_junk"/>
+   <Action name="go_to_trash"/>
    <Separator/>
    <Action name="go_next_message"/>
    <Action name="go_next_unread_message"/>
    <Action name="go_prev_message"/>
    <Action name="go_prev_unread_message"/>
+   <Action name="go_next_thread"/>
+   <Action name="go_prev_thread"/>
    <Separator/>
    <Action name="go_next_unread_folder"/>
    <Action name="go_prev_unread_folder"/>
    <Separator/>
    <Action name="go_next_unread_text"/>
+   <Separator/>
+   <Action name="opus_letter_navigation"/>
   </Menu>
   <Menu noMerge="1" name="folder" >
    <text>F&amp;older</text>
@@ -228,15 +257,10 @@
   </Menu>
   <Menu noMerge="1" name="settings">
    <text>&amp;Settings</text>
-   <Merge name="StandardToolBarMenuHandler"/>
-   <Separator/>
    <Action name="colorscheme_menu" />
    <Separator/>
-   <Action name="options_show_menubar" group="settings_configure" />
-   <Action name="show_quick_search"/>
    <Action name="filter" append="save_merge"/>
    <Action name="sieveFilters" append="save_merge"/>
-   <Action name="accountWizard"/>
    <Separator/>
    <Action name="tools_automatic_archiving"/>
    <Separator/>
@@ -244,6 +268,7 @@
    <Action name="options_configure_keybinding" group="settings_configure"/>
    <Action name="kmail_configure_notifications" group="settings_configure"/>
    <Action name="options_configure_toolbars" group="settings_configure" />
+   <Action name="opus_accounts" group="settings_configure"/>
    <Action name="kmail_configure_kmail" group="settings_configure"/>
   </Menu>
   <Menu name="help">
@@ -354,9 +379,9 @@
       Move to Trash, Create To-do, and others) are still registered actions:
       Settings > Configure Toolbars lists them under Available actions. The
       action lists below hold only buttons the user opted into. Icon size
-      and labels default to 32 px icons only; the toolbar context menu
+      and labels default to 22 px icons only; the toolbar context menu
       changes both. -->
- <ToolBar noMerge="1" name="mainToolBar" fullWidth="true" iconSize="32" iconText="icononly" >
+ <ToolBar noMerge="1" name="mainToolBar" fullWidth="true" iconSize="22" iconText="icononly" >
   <text>Main Toolbar</text>
   <Action name="hamburger_menu"/>
   <Separator/>

@@ -41,8 +41,7 @@ with their existing source and installation rules.
 
 The application uses KDE and PIM/Akonadi interfaces supplied by the dependency
 stack declared in `CMakeLists.txt`. Desktop, D-Bus, plugin, settings, and
-Akonadi integration remain inherited from upstream until fork-specific changes
-are introduced.
+Akonadi integration remain as inherited from KMail until Opus MC changes them.
 
 The [Qt model and typed-service implementation plan](feature-services.md)
 defines the proposed Mail, Calendar, Contacts, News, Tasks, and Notes
@@ -54,7 +53,15 @@ another PIM store or API server.
 
 ## Decisions and constraints
 
-- Preserve upstream synchronization unless a fork-specific change is explicit.
+- Opus MC is a separate application from KMail. It does not track upstream
+  KMail or contribute to messagelib or KDE PIM; it builds what it needs on the
+  KDE libraries it links, with a fallback to inherited behavior where it relies
+  on their internals.
+- Where Opus MC replaces an inherited view or function, keep the original as
+  the Classic version behind one interface that both versions implement, over
+  the same data, and move callers onto the interface before building the Opus
+  MC version. See
+  [Opus MC and Classic versions](../philosophy/design.md#opus-mc-and-classic-versions).
 - Preserve compatible backend and data contracts where useful; do not preserve
   application identity collisions as a permanent requirement.
 - Migrate application-specific identities and lifecycle deliberately, with
@@ -118,12 +125,13 @@ The shared `agents.json` policy gates metadata discovery through a curated
 `XDG_DATA_DIRS` view while preserving theme and other desktop resources.
 Profile-local agent metadata, unscoped `akonadi/agentsrc` overrides, and
 persisted unsupported agent types are refused. EWS/InTune can use the shared
-Microsoft Identity Broker, so EWS and unverified Graph/DAV/custom providers are
-not enabled. The planned M08 [Nextcloud services](../integrations/nextcloud.md)
-need the DAV resource enabled here and verified first. Migration and native
-new-mail notification agents are also excluded. Opus-owned agent descriptors use
-absolute payload executable paths: Akonadi otherwise searches its own executable
-directory before `PATH`.
+Microsoft Identity Broker, so EWS and unverified Graph/custom providers are not
+enabled. The DAV resource is allowed for the M08
+[Nextcloud services](../integrations/nextcloud.md) ([#374]); it stores
+passwords through QtKeychain, which the scoped build covers. Migration and
+native new-mail notification agents are also excluded. Opus-owned agent
+descriptors use absolute payload executable paths: Akonadi otherwise searches
+its own executable directory before `PATH`.
 
 An existing profile requires `--adopt-desktop-session`; old credentials are not
 copied, read as fallback, or deleted. Reauthentication creates new namespaced
@@ -236,12 +244,13 @@ implemented architecture.
 
 Akonadi stays the local store for every feature; Opus MC adds no database or
 sync engine of its own. Missing backends, such as the Nextcloud Notes and News
-resources in the [Nextcloud plan](../integrations/nextcloud.md), are planned as
-new Akonadi resources proposed to KDE PIM first.
+resources in the [Nextcloud plan](../integrations/nextcloud.md), are built as
+Opus MC's own Akonadi resources, like Local Feeds and Nextcloud News.
 
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47
 [#111]: https://github.com/mikepadiernos/opus-mc/issues/111
 [#117]: https://github.com/mikepadiernos/opus-mc/issues/117
+[#374]: https://github.com/mikepadiernos/opus-mc/issues/374
 [pop3-secrets]:
   https://github.com/KDE/kdepim-runtime/blob/v26.12.0/resources/pop3/pop3resource.cpp#L236-L242
 [gmail-secrets]:

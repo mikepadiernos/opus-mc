@@ -8,23 +8,53 @@
 
 #include "kmmainwin.h"
 #include "config-kmail.h"
+
+#include "accounts/accountswindow.h"
+#include "accounts/changejournal.h"
+#include "operations/operationlog.h"
+#include "operations/operationswindow.h"
+#include "operations/operationtracker.h"
+#if OPUS_MC_WITH_CALENDAR
+#include "calendar/calendarworkspace.h"
+#endif
 #if OPUS_MC_WITH_CONTACTS_WORKSPACE
 #include "contacts/contactsworkspace.h"
 #endif
+#if OPUS_MC_WITH_TASKS
+#include "tasks/tasksworkspace.h"
+#endif
 #include "features/featureregistry.h"
+#if OPUS_MC_WITH_NOTES
+#include "notes/notesworkspace.h"
+#endif
 #if OPUS_MC_WITH_NEWS
 #include "news/newsworkspace.h"
 #endif
+#include "configuredialog/iconnormalizationsettings.h"
 #include "kmail_debug.h"
 #include "kmmainwidget.h"
+#include "settings/kmailsettings.h"
 #include "tag/tagactionmanager.h"
 #include "util.h"
+#include "widgets/accentselectionstyle.h"
+#include "widgets/areashortcuts.h"
 #include "widgets/featureworkspacestack.h"
+#include "widgets/linevisibilitystyle.h"
 #include "widgets/maintoolbaractions.h"
+#include "widgets/sidebarpresentation.h"
+#include "widgets/statusindicators.h"
+#include "widgets/stylechain.h"
+#include <Akonadi/AgentManager>
+#include <Akonadi/AgentType>
+#include <Akonadi/CollectionStatistics>
+#include <Akonadi/CollectionStatisticsJob>
+#include <Akonadi/Monitor>
+#include <Akonadi/SpecialMailCollections>
 #include <Libkdepim/ProgressManager>
 #include <Libkdepim/ProgressStatusBarWidget>
 #include <Libkdepim/StatusbarProgressWidget>
 #include <PimCommon/BroadcastStatus>
+#include <PimCommon/NetworkManager>
 
 #include <TextAddonsWidgets/NeedUpdateVersionUtils>
 #include <TextAddonsWidgets/NeedUpdateVersionWidget>
@@ -32,6 +62,7 @@
 #include <KConfig>
 #include <KConfigGroup>
 #include <KToolBar>
+#include <QApplication>
 #include <QStatusBar>
 #include <QTimer>
 
@@ -45,13 +76,18 @@
 #include <KToggleFullScreenAction>
 #include <KXMLGUIFactory>
 #include <MailCommon/FolderTreeView>
+#include <MailCommon/MailKernel>
 #include <QMenuBar>
 
 #include <QDate>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QFontDatabase>
 #include <QLabel>
 #include <QMenu>
 #include <QPointer>
+#include <QSaveFile>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -111,12 +147,34 @@ KMMainWin::KMMainWin(QWidget *)
     mFeatureRegistry = new KMail::FeatureRegistry(kmkernel->config(), KMail::FeatureRegistry::compiledFeatures(), this);
     // The Settings window saves feature choices; apply them when it closes.
     connect(kmkernel, &KMKernel::configChanged, mFeatureRegistry, &KMail::FeatureRegistry::reload);
+    connect(kmkernel, &KMKernel::configChanged, this, &KMMainWin::applyStyleOptions);
     mWorkspaceStack = new KMail::FeatureWorkspaceStack(mainWidget);
     mWorkspaceStack->setObjectName(u"featureWorkspaceStack"_s);
     mWorkspaceStack->setWorkspace(KMail::MainToolBarActions::Feature::Mail, mKMMainWidget);
+#if OPUS_MC_WITH_CALENDAR
+    mWorkspaceStack->setWorkspaceFactory(KMail::MainToolBarActions::Feature::Calendar, [](QWidget *parent) {
+        return new KMail::CalendarWorkspace(parent);
+    });
+#endif
 #if OPUS_MC_WITH_CONTACTS_WORKSPACE
     mWorkspaceStack->setWorkspaceFactory(KMail::MainToolBarActions::Feature::Contacts, [](QWidget *parent) {
-        return new KMail::ContactsWorkspace(parent);
+        auto contacts = new KMail::ContactsWorkspace(parent);
+        // Write Email… opens the composer; the message waits in the outbox while offline (#345).
+        QObject::connect(contacts, &KMail::ContactsWorkspace::composeRequested, contacts, [](const QStringList &recipients) {
+            KMKernel::self()->openComposer(recipients.join(u", "_s), QString(), QString(), QString(), QString(), false);
+        });
+        return contacts;
+    });
+#endif
+#if OPUS_MC_WITH_TASKS
+    mWorkspaceStack->setWorkspaceFactory(KMail::MainToolBarActions::Feature::Tasks, [](QWidget *parent) {
+        return new KMail::TasksWorkspace(parent);
+    });
+#endif
+#if OPUS_MC_WITH_NOTES
+    KMail::NotesWorkspace::trackBackend(mFeatureRegistry);
+    mWorkspaceStack->setWorkspaceFactory(KMail::MainToolBarActions::Feature::Notes, [](QWidget *parent) {
+        return new KMail::NotesWorkspace(parent);
     });
 #endif
 #if OPUS_MC_WITH_NEWS
@@ -136,7 +194,8 @@ KMMainWin::KMMainWin(QWidget *)
     if (!kmkernel->xmlGuiInstanceName().isEmpty()) {
         setComponentName(kmkernel->xmlGuiInstanceName(), i18n("KMail2"));
     }
-    setStandardToolBarMenuEnabled(true);
+    // View > Show Main Toolbar and Settings show and hide the toolbar; a Settings > Show Toolbar would be a third place (#408).
+    setStandardToolBarMenuEnabled(false);
 
     KStandardActions::configureToolbars(this, &KMMainWin::slotEditToolbars, actionCollection());
 
@@ -157,7 +216,14 @@ KMMainWin::KMMainWin(QWidget *)
     }
 
     KStandardActions::quit(this, &KMMainWin::slotQuit, actionCollection());
+    // KMainWindow saves the status bar's and toolbars' visibility with the window state.
+    createStandardStatusBarAction();
+    actionCollection()->addAction(QLatin1StringView(KMail::SidebarPresentation::visibilityActionName),
+                                  KMail::SidebarPresentation::createVisibilityAction(this));
     setupMainToolBarActions();
+    setupStatusIndicators();
+    // Before createGUI(), which applies the shortcuts the user saved over these defaults.
+    KMail::AreaShortcuts::assignDefaults(actionCollection());
     createGUI(u"kmmainwin.rc"_s);
 
     // must be after createGUI, otherwise e.g toolbar settings are not loaded
@@ -165,6 +231,7 @@ KMMainWin::KMMainWin(QWidget *)
     // The next line implicitly calls applyMainWindowSettings(stateConfigGroup())
     setAutoSaveSettings(stateConfigGroup(), true);
     applyDefaultMainToolBarPlacement();
+    KMail::SidebarPresentation::syncVisibilityAction(this, actionCollection()->action(QLatin1StringView(KMail::SidebarPresentation::visibilityActionName)));
 
     connect(PimCommon::BroadcastStatus::instance(), &PimCommon::BroadcastStatus::statusMsg, this, &KMMainWin::displayStatusMessage);
 
@@ -179,6 +246,28 @@ KMMainWin::KMMainWin(QWidget *)
     actionCollection()->setDefaultShortcut(mShowFullScreenAction, Qt::Key_F11);
     connect(mShowFullScreenAction, &QAction::toggled, this, &KMMainWin::slotFullScreen);
     KMKernel::self()->setSystemTryAssociatedWindow(windowHandle());
+    applyStyleOptions();
+}
+
+void KMMainWin::applyStyleOptions()
+{
+    KMail::IconNormalizationStyle::apply(KMail::IconNormalizationSettings::load());
+    KMail::LineVisibilityStyle::apply(KMailSettings::self()->showLines());
+    KMail::AccentSelectionStyle::apply(KMailSettings::self()->messageListSelection() == static_cast<int>(KMail::AccentSelectionStyle::Choice::Accent));
+}
+
+void KMMainWin::changeEvent(QEvent *event)
+{
+    KXmlGuiWindow::changeEvent(event);
+    // A new Plasma widget style replaces the application style, including the
+    // icon normalization, line visibility, and accent selection wrappers; wrap the new style once
+    // every widget has it. Each apply wraps only when its option needs it.
+    if (event->type() == QEvent::StyleChange
+        && (!KMail::StyleChain::find<KMail::IconNormalizationStyle>(QApplication::style())
+            || !KMail::StyleChain::find<KMail::LineVisibilityStyle>(QApplication::style())
+            || !KMail::StyleChain::find<KMail::AccentSelectionStyle>(QApplication::style()))) {
+        QMetaObject::invokeMethod(this, &KMMainWin::applyStyleOptions, Qt::QueuedConnection);
+    }
 }
 
 KMMainWin::~KMMainWin()
@@ -223,6 +312,7 @@ void KMMainWin::updateHamburgerMenu()
     menu->addAction(actionCollection()->action(u"send_queued_via"_s));
     menu->addSeparator();
 
+    menu->addAction(actionCollection()->action(QLatin1StringView(KMail::MainToolBarActions::accountsActionName)));
     menu->addAction(actionCollection()->action(u"kmail_configure_kmail"_s));
     menu->addAction(actionCollection()->action(u"kmail_configure_notifications"_s));
     menu->addSeparator();
@@ -298,12 +388,14 @@ void KMMainWin::slotUpdateGui()
 
     createGUI(u"kmmainwin.rc"_s);
     applyMainWindowSettings(stateConfigGroup());
+    KMail::SidebarPresentation::syncVisibilityAction(this, actionCollection()->action(QLatin1StringView(KMail::SidebarPresentation::visibilityActionName)));
     if (mMainToolBarActions) {
         mMainToolBarActions->refreshWrappedActions();
     }
 
     // plug dynamically created actions again
     mKMMainWidget->initializeFilterActions(false);
+    mKMMainWidget->updateFolderSectionActions();
     mKMMainWidget->tagActionManager()->createActions();
     // FIXME mKMMainWidget->initializePluginActions();
 }
@@ -337,9 +429,24 @@ void KMMainWin::setupMainToolBarActions()
             }
             return;
         }
+#if OPUS_MC_WITH_CALENDAR
+        if (auto calendar = qobject_cast<KMail::CalendarWorkspace *>(workspace)) {
+            calendar->focusPrimaryColumn();
+        }
+#endif
 #if OPUS_MC_WITH_CONTACTS_WORKSPACE
         if (auto contacts = qobject_cast<KMail::ContactsWorkspace *>(workspace)) {
             contacts->focusPrimaryColumn();
+        }
+#endif
+#if OPUS_MC_WITH_TASKS
+        if (auto tasks = qobject_cast<KMail::TasksWorkspace *>(workspace)) {
+            tasks->focusPrimaryColumn();
+        }
+#endif
+#if OPUS_MC_WITH_NOTES
+        if (auto notes = qobject_cast<KMail::NotesWorkspace *>(workspace)) {
+            notes->focusPrimaryColumn();
         }
 #endif
 #if OPUS_MC_WITH_NEWS
@@ -349,9 +456,32 @@ void KMMainWin::setupMainToolBarActions()
 #endif
         Q_UNUSED(workspace)
     });
-    connect(mMainToolBarActions, &KMail::MainToolBarActions::activitiesRequested, this, []() {
-        KPIM::ProgressManager::emitShowProgressDialog();
+    connect(mMainToolBarActions, &KMail::MainToolBarActions::accountsRequested, this, &KMMainWin::showAccountsWindow);
+    // The operations center records jobs from the start, whether or not it is open.
+    mOperationLog = new KMail::OperationLog(this);
+    // Failures stay listed across restarts until dismissed (#325).
+    if (QFile failures(KMail::OperationLog::failuresPath()); failures.open(QIODevice::ReadOnly)) {
+        mOperationLog->restoreFailures(failures.readAll());
+    }
+    mSavedOperationFailures = mOperationLog->saveFailures();
+    new KMail::OperationTracker(mOperationLog, mOperationLog);
+    mMainToolBarActions->setFailedOperationCount(mOperationLog->failedCount());
+    connect(mOperationLog, &KMail::OperationLog::countsChanged, this, [this]() {
+        mMainToolBarActions->setFailedOperationCount(mOperationLog->failedCount());
+        const QByteArray failures = mOperationLog->saveFailures();
+        if (failures == mSavedOperationFailures) {
+            return;
+        }
+        const QString path = KMail::OperationLog::failuresPath();
+        QDir().mkpath(QFileInfo(path).absolutePath());
+        QSaveFile file(path);
+        if (file.open(QIODevice::WriteOnly) && file.write(failures) == failures.size() && file.commit()) {
+            mSavedOperationFailures = failures;
+        } else {
+            qCWarning(KMAIL_LOG) << "Cannot save the failed operations to" << path << file.errorString();
+        }
     });
+    connect(mMainToolBarActions, &KMail::MainToolBarActions::activitiesRequested, this, &KMMainWin::showOperationsWindow);
 
     // Count top-level operations for the Activities entry; children belong to
     // an operation already counted.
@@ -369,6 +499,151 @@ void KMMainWin::setupMainToolBarActions()
             mMainToolBarActions->setActiveOperationCount(mActiveOperationCount);
         }
     });
+}
+
+void KMMainWin::showOperationsWindow()
+{
+    // One window, raised again when asked for a second time; closing deletes it.
+    if (!mOperationsWindow) {
+        mOperationsWindow = new KMail::OperationsWindow(mOperationLog, this);
+        mOperationsWindow->setAttribute(Qt::WA_DeleteOnClose);
+        connect(mOperationsWindow, &KMail::OperationsWindow::filterLogRequested, this, [this]() {
+            if (QAction *filterLog = actionCollection()->action(QLatin1StringView(KMail::MainToolBarActions::filterLogActionName))) {
+                filterLog->trigger();
+            }
+        });
+    }
+    mOperationsWindow->show();
+    mOperationsWindow->raise();
+    mOperationsWindow->activateWindow();
+}
+
+void KMMainWin::setupStatusIndicators()
+{
+    // Status bar items (#320), each shown only while it applies.
+    mStatusIndicators = new KMail::StatusIndicators(statusBar());
+    statusBar()->insertPermanentWidget(0, mStatusIndicators);
+
+    const auto updateConnection = [this]() {
+        using Connection = KMail::StatusIndicators::Connection;
+        if (KMailSettings::self()->networkState() == KMailSettings::EnumNetworkState::Offline) {
+            mStatusIndicators->setConnection(Connection::WorkingOffline);
+        } else {
+            mStatusIndicators->setConnection(PimCommon::NetworkManager::self()->isOnline() ? Connection::Online : Connection::NoNetwork);
+        }
+    };
+    connect(kmkernel, &KMKernel::onlineStatusChanged, this, updateConnection);
+    connect(PimCommon::NetworkManager::self(), &PimCommon::NetworkManager::networkStatusChanged, this, updateConnection);
+    connect(mStatusIndicators, &KMail::StatusIndicators::goOnlineRequested, kmkernel, &KMKernel::resumeNetworkJobs);
+    updateConnection();
+
+    // Accounts that are not set up, or report a problem while the app is online (#339).
+    const auto updateAttention = [this]() {
+        const bool online = mStatusIndicators->connection() == KMail::StatusIndicators::Connection::Online;
+        QStringList details;
+        const Akonadi::AgentInstance::List instances = Akonadi::AgentManager::self()->instances();
+        for (const Akonadi::AgentInstance &instance : instances) {
+            if (!instance.type().capabilities().contains(u"Resource"_s)) {
+                continue;
+            }
+            if (instance.status() == Akonadi::AgentInstance::NotConfigured) {
+                details.append(i18nc("@info:tooltip %1 is an account name", "%1: not set up", instance.name()));
+            } else if (online && instance.status() == Akonadi::AgentInstance::Broken) {
+                details.append(instance.statusMessage().isEmpty()
+                                   ? instance.name()
+                                   : i18nc("@info:tooltip %1 is an account name, %2 its problem", "%1: %2", instance.name(), instance.statusMessage()));
+            }
+        }
+        mStatusIndicators->setAttention(int(details.size()), details.join(u'\n'));
+    };
+    connect(Akonadi::AgentManager::self(), &Akonadi::AgentManager::instanceStatusChanged, this, updateAttention);
+    connect(Akonadi::AgentManager::self(), &Akonadi::AgentManager::instanceAdded, this, updateAttention);
+    connect(Akonadi::AgentManager::self(), &Akonadi::AgentManager::instanceRemoved, this, updateAttention);
+    connect(Akonadi::AgentManager::self(), &Akonadi::AgentManager::instanceOnline, this, updateAttention);
+    connect(kmkernel, &KMKernel::onlineStatusChanged, this, updateAttention);
+    connect(PimCommon::NetworkManager::self(), &PimCommon::NetworkManager::networkStatusChanged, this, updateAttention);
+    updateAttention();
+
+    // Changes recorded while accounts are offline or busy, read from the resources' journals.
+    const auto updatePendingChanges = [this]() {
+        qint64 pending = 0;
+        const Akonadi::AgentInstance::List instances = Akonadi::AgentManager::self()->instances();
+        for (const Akonadi::AgentInstance &instance : instances) {
+            pending += KMail::ChangeJournal::pendingChanges(KMail::ChangeJournal::path(instance.identifier())).value_or(0);
+        }
+        mStatusIndicators->setPendingChanges(pending);
+    };
+    auto pendingTimer = new QTimer(mStatusIndicators);
+    connect(pendingTimer, &QTimer::timeout, this, updatePendingChanges);
+    pendingTimer->start(5s);
+    updatePendingChanges();
+    connect(mStatusIndicators, &KMail::StatusIndicators::accountsRequested, this, &KMMainWin::showAccountsWindow);
+
+    // The outbox's message count, from Akonadi's statistics as messages are queued and sent.
+    auto outboxMonitor = new Akonadi::Monitor(mStatusIndicators);
+    outboxMonitor->setObjectName(u"StatusOutboxMonitor"_s);
+    outboxMonitor->fetchCollectionStatistics(true);
+    auto outboxTimer = new QTimer(mStatusIndicators);
+    outboxTimer->setSingleShot(true);
+    outboxTimer->setInterval(250ms);
+    connect(outboxTimer, &QTimer::timeout, this, [this, outboxMonitor]() {
+        const Akonadi::Collection outbox = CommonKernel->outboxCollectionFolder();
+        if (!outbox.isValid()) {
+            mStatusIndicators->setOutboxCount(0);
+            return;
+        }
+        if (!outboxMonitor->collectionsMonitored().contains(outbox)) {
+            outboxMonitor->setCollectionMonitored(outbox);
+        }
+        auto job = new Akonadi::CollectionStatisticsJob(outbox, mStatusIndicators);
+        connect(job, &KJob::result, mStatusIndicators, [this, job]() {
+            mStatusIndicators->setOutboxCount(job->error() ? 0 : job->statistics().count());
+        });
+    });
+    const auto updateOutbox = [outboxTimer]() {
+        outboxTimer->start();
+    };
+    connect(Akonadi::SpecialMailCollections::self(), &Akonadi::SpecialMailCollections::defaultCollectionsChanged, this, updateOutbox);
+    connect(outboxMonitor, &Akonadi::Monitor::collectionStatisticsChanged, this, updateOutbox);
+    connect(outboxMonitor, &Akonadi::Monitor::itemAdded, this, updateOutbox);
+    connect(outboxMonitor, &Akonadi::Monitor::itemRemoved, this, updateOutbox);
+    connect(outboxMonitor, &Akonadi::Monitor::itemsMoved, this, updateOutbox);
+    updateOutbox();
+    connect(mStatusIndicators, &KMail::StatusIndicators::outboxRequested, this, &KMMainWin::showOutbox);
+
+    const auto updateOperations = [this]() {
+        mStatusIndicators->setOperationCounts(mOperationLog->runningCount(), mOperationLog->failedCount());
+    };
+    connect(mOperationLog, &KMail::OperationLog::countsChanged, this, updateOperations);
+    updateOperations();
+    connect(mStatusIndicators, &KMail::StatusIndicators::operationsRequested, this, &KMMainWin::showOperationsWindow);
+}
+
+void KMMainWin::showOutbox()
+{
+    const Akonadi::Collection outbox = CommonKernel->outboxCollectionFolder();
+    if (!outbox.isValid()) {
+        return;
+    }
+    if (QAction *mail = actionCollection()->action(QLatin1StringView(KMail::MainToolBarActions::mailActionName))) {
+        mail->trigger();
+    }
+    mKMMainWidget->slotSelectCollectionFolder(outbox);
+}
+
+void KMMainWin::showAccountsWindow()
+{
+    // One window, raised again when asked for a second time; closing deletes it.
+    if (!mAccountsWindow) {
+        mAccountsWindow = new KMail::AccountsWindow(mFeatureRegistry, mKMMainWidget->accountColors(), this);
+        mAccountsWindow->setAttribute(Qt::WA_DeleteOnClose);
+        connect(mAccountsWindow, &KMail::AccountsWindow::mailAccountRequested, mAccountsWindow, [window = mAccountsWindow.data()]() {
+            KMail::Util::executeAccountWizard(window);
+        });
+    }
+    mAccountsWindow->show();
+    mAccountsWindow->raise();
+    mAccountsWindow->activateWindow();
 }
 
 void KMMainWin::applyDefaultMainToolBarPlacement()

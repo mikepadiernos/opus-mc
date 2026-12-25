@@ -11,6 +11,9 @@ option(OPUS_MC_ENABLE_CROSS_PLATFORM_SUPPORT "Allow building on platforms outsid
 # Feature areas compiled into the application. A compiled-out feature cannot be
 # turned on at runtime; see docs/development/feature-services.md.
 option(OPUS_MC_WITH_CONTACTS_WORKSPACE "Build the Contacts workspace shown in the main window" ON)
+option(OPUS_MC_WITH_CALENDAR "Build the Calendar workspace shown in the main window" ON)
+option(OPUS_MC_WITH_TASKS "Build the Tasks workspace shown in the main window" ON)
+option(OPUS_MC_WITH_NOTES "Build the Notes workspace shown in the main window" ON)
 if(NOT OPUS_MC_ENABLE_CROSS_PLATFORM_SUPPORT)
     if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
         message(FATAL_ERROR "opus-mc supports Linux targets only by default.")
@@ -288,6 +291,15 @@ find_package(KF6StatusNotifierItem ${KF_MIN_VERSION} CONFIG REQUIRED)
 
 find_package(KPim6Akonadi ${AKONADI_VERSION} CONFIG REQUIRED)
 find_package(KPim6AkonadiContactWidgets ${AKONADI_CONTACT_VERSION} CONFIG REQUIRED)
+# The Calendar and Tasks workspaces read calendars through Akonadi's calendar library.
+if(OPUS_MC_WITH_CALENDAR OR OPUS_MC_WITH_TASKS)
+    find_package(KPim6AkonadiCalendar ${AKONADI_VERSION} CONFIG)
+    if(NOT KPim6AkonadiCalendar_FOUND)
+        message(STATUS "Akonadi Calendar not found: building without the Calendar and Tasks workspaces.")
+        set(OPUS_MC_WITH_CALENDAR OFF)
+        set(OPUS_MC_WITH_TASKS OFF)
+    endif()
+endif()
 find_package(KPim6AkonadiMime ${AKONADI_MIMELIB_VERSION} CONFIG REQUIRED)
 find_package(KPim6IdentityManagementCore ${IDENTITYMANAGEMENT_LIB_VERSION} CONFIG REQUIRED)
 find_package(KPim6LdapWidgets ${KLDAP_LIB_VERSION} CONFIG REQUIRED)
@@ -411,19 +423,26 @@ endif()
 ecm_set_disabled_deprecation_versions(QT 6.12.0
     KF 6.33.0
 )
-find_package(KF6UserFeedback ${KF_MIN_VERSION} CONFIG)
-set_package_properties(
-    KF6UserFeedback
-    PROPERTIES
-        DESCRIPTION
-            "User Feedback lib"
-        TYPE
-            OPTIONAL
-        PURPOSE
-            "Allow to send Telemetry Information (optional)."
-)
-
-if(TARGET KF6::UserFeedbackWidgets)
+# Telemetry is off unless a build supplies Opus MC's own KUserFeedback server,
+# so the inherited provider never reports to KDE's server as KMail.
+option(OPUS_MC_WITH_TELEMETRY "Offer opt-in KUserFeedback telemetry sent to OPUS_MC_TELEMETRY_SERVER" OFF)
+set(OPUS_MC_TELEMETRY_SERVER "" CACHE STRING "Opus MC's own KUserFeedback server (https:// URL)")
+if(OPUS_MC_WITH_TELEMETRY)
+    if(NOT OPUS_MC_TELEMETRY_SERVER MATCHES "^https://")
+        message(FATAL_ERROR "OPUS_MC_WITH_TELEMETRY needs OPUS_MC_TELEMETRY_SERVER set to an https:// URL.")
+    endif()
+    if(OPUS_MC_TELEMETRY_SERVER MATCHES "^https://([^/]*\\.)?kde\\.org(/|$)")
+        message(FATAL_ERROR "OPUS_MC_TELEMETRY_SERVER must be Opus MC's own server, not KDE's.")
+    endif()
+    find_package(KF6UserFeedback ${KF_MIN_VERSION} CONFIG REQUIRED)
+    set_package_properties(
+        KF6UserFeedback
+        PROPERTIES
+            DESCRIPTION
+                "User Feedback lib"
+            PURPOSE
+                "Opt-in telemetry sent to OPUS_MC_TELEMETRY_SERVER."
+    )
     set(KMAIL_WITH_KUSERFEEDBACK true)
 endif()
 

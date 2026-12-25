@@ -7,6 +7,8 @@ add_subdirectory(followupreminderagent)
 add_subdirectory(unifiedmailboxagent)
 add_subdirectory(mailmergeagent)
 add_subdirectory(snoozeagent)
+add_subdirectory(conflictguard)
+add_subdirectory(markdownnotes)
 if(KF6Syndication_FOUND)
     add_subdirectory(feedresource)
     # Optional Nextcloud News sync shares the feed reader's article model.

@@ -4,6 +4,8 @@
 */
 
 #include "../widgets/folderaccordion.h"
+#include "../accounts/accountcolors.h"
+#include "../widgets/folderaccordionheader_p.h"
 #include "namedtesticon.h"
 
 #include <Akonadi/Collection>
@@ -233,6 +235,58 @@ private Q_SLOTS:
         QVERIFY(disclosure(view, 4)->shortcut().isEmpty());
     }
 
+    void accountColorsFillOnlyAccountHeaders()
+    {
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
+        KMail::AccountColors colors(KSharedConfig::openConfig(directory.filePath(QStringLiteral("colors")), KConfig::SimpleConfig));
+        const QColor blue(0x3d, 0xae, 0xe9);
+        colors.setColor(QStringLiteral("akonadi_imap_resource_1"), blue);
+        QStandardItemModel source;
+        populate(source);
+        FolderTreePane pane;
+        auto &view = pane.view;
+        view.setModel(&source);
+        KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
+        accordion.setAccountColors(&colors);
+        accordion.refresh();
+        const auto toggle = [&view](qint64 id) {
+            auto section = view.parentWidget()->findChild<QWidget *>(QStringLiteral("folderAccordionSection_%1").arg(id));
+            return section ? section->findChild<QToolButton *>(QStringLiteral("folderAccordionToggle")) : nullptr;
+        };
+        const QColor themeBase = view.palette().color(QPalette::Base);
+        QVERIFY(toggle(4) && toggle(5) && toggle(3));
+
+        // The colored account fills its header, with black or white text that stays readable.
+        QCOMPARE(toggle(4)->palette().color(QPalette::Base), blue);
+        const QColor text = toggle(4)->palette().color(QPalette::Text);
+        QCOMPARE(text, KMail::AccountColors::readableTextColor(blue));
+        QCOMPARE(toggle(4)->palette().color(QPalette::PlaceholderText), text);
+        QVERIFY(KMail::AccountColors::contrastRatio(blue, text) >= 4.5);
+        QCOMPARE(toggle(5)->palette().color(QPalette::Base), themeBase);
+
+        // Local Folders is not an account section, so it keeps the theme.
+        colors.setColor(QStringLiteral("akonadi_maildir_resource_0"), QColor(Qt::red));
+        QCOMPARE(toggle(3)->palette().color(QPalette::Base), themeBase);
+
+        // A change applies at once; None follows the theme again.
+        colors.setColor(QStringLiteral("akonadi_imap_resource_2"), QColor(Qt::black));
+        QCOMPARE(toggle(5)->palette().color(QPalette::Base), QColor(Qt::black));
+        QCOMPARE(toggle(5)->palette().color(QPalette::Text), QColor(Qt::white));
+        colors.setColor(QStringLiteral("akonadi_imap_resource_1"), QColor());
+        QCOMPARE(toggle(4)->palette().color(QPalette::Base), themeBase);
+
+        // High contrast keeps the theme's colors and shows the color as a leading stripe.
+        colors.setColor(QStringLiteral("akonadi_imap_resource_1"), blue);
+        colors.setHighContrastOverride(true);
+        QCOMPARE(toggle(4)->palette().color(QPalette::Base), themeBase);
+        QCOMPARE(static_cast<KMail::FolderAccordionButton *>(toggle(4))->stripe, blue);
+        QVERIFY(!static_cast<KMail::FolderAccordionButton *>(toggle(3))->stripe.isValid());
+        colors.setHighContrastOverride(false);
+        QCOMPARE(toggle(4)->palette().color(QPalette::Base), blue);
+        QVERIFY(!static_cast<KMail::FolderAccordionButton *>(toggle(4))->stripe.isValid());
+    }
+
     void flatTopAlignedHeaders_data()
     {
         QTest::addColumn<bool>("rightToLeft");
@@ -412,6 +466,15 @@ private Q_SLOTS:
         QCOMPARE(view.currentIndex(), QModelIndex(selected));
         QTest::keyClick(button, Qt::Key_Down);
         QCOMPARE(view.currentIndex(), QModelIndex(selected));
+        // The header keeps Alt+Up/Down ahead of window shortcuts such as thread stepping.
+        QKeyEvent overrideUp(QEvent::ShortcutOverride, Qt::Key_Up, Qt::AltModifier);
+        overrideUp.ignore();
+        QCoreApplication::sendEvent(button, &overrideUp);
+        QVERIFY(overrideUp.isAccepted());
+        QKeyEvent overridePlain(QEvent::ShortcutOverride, Qt::Key_Up, Qt::NoModifier);
+        overridePlain.ignore();
+        QCoreApplication::sendEvent(button, &overridePlain);
+        QVERIFY(!overridePlain.isAccepted());
         QTest::keyClick(button, Qt::Key_Up, Qt::AltModifier);
         QCOMPARE(rootIds(view), (QList<qint64>{1, 4, 5}));
 
@@ -699,6 +762,95 @@ private Q_SLOTS:
             QVERIFY(view.isRowHidden(2, {}));
             QVERIFY(!disclosure(view, 4)->isChecked());
         }
+    }
+
+    void sectionsCanBeHiddenIndividually()
+    {
+        QTemporaryDir directory;
+        const QString path = directory.filePath(QStringLiteral("settings"));
+        QStandardItemModel source;
+        populate(source);
+        using Section = KMail::FolderAccordion::Section;
+        {
+            KConfig config(path, KConfig::SimpleConfig);
+            FolderTreePane pane;
+            auto &view = pane.view;
+            view.setModel(&source);
+            KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
+            QSignalSpy changed(&accordion, &KMail::FolderAccordion::sectionsChanged);
+            accordion.refresh();
+            QCOMPARE(changed.count(), 1);
+            const QList<Section> expected{
+                {QStringLiteral("unified"), QStringLiteral("Localized unified name"), true},
+                {QStringLiteral("snoozed"), QStringLiteral("Localized snoozed name"), true},
+                {QStringLiteral("local"), QStringLiteral("Localized local name"), true},
+                {QStringLiteral("account:5"), QStringLiteral("second@example.org"), true},
+                {QStringLiteral("account:4"), QStringLiteral("first@example.org"), true},
+            };
+            QCOMPARE(accordion.sections().size(), expected.size());
+            for (const auto &section : expected) {
+                QVERIFY2(accordion.sections().contains(section), qPrintable(section.id));
+            }
+            QCOMPARE(view.rootIndex().data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong(), 1);
+
+            accordion.setSectionVisible(QStringLiteral("unified"), false);
+            QVERIFY(view.isRowHidden(0, {}));
+            QCOMPARE(view.rootIndex().data(Akonadi::EntityTreeModel::CollectionIdRole).toLongLong(), 2);
+            QCOMPARE(changed.count(), 2);
+            accordion.setSectionVisible(QStringLiteral("unified"), false);
+            QCOMPARE(changed.count(), 2);
+
+            QSignalSpy local(&accordion, &KMail::FolderAccordion::localFoldersVisibleChanged);
+            accordion.setSectionVisible(QStringLiteral("local"), false);
+            QCOMPARE(local.count(), 1);
+            QVERIFY(!accordion.localFoldersVisible());
+            accordion.setSectionVisible(QStringLiteral("account:5"), false);
+            accordion.setSectionVisible(QStringLiteral("account:99"), false);
+            for (const auto &section : accordion.sections()) {
+                const bool hidden = section.id == u"unified" || section.id == u"local" || section.id == u"account:5";
+                QCOMPARE(section.visible, !hidden);
+                const auto row = rootIds(view).indexOf(section.id.startsWith(u"account:") ? section.id.mid(8).toLongLong()
+                                                           : section.id == u"unified"     ? 1
+                                                           : section.id == u"snoozed"     ? 2
+                                                                                          : 3);
+                QCOMPARE(view.isRowHidden(row, {}), hidden);
+            }
+            accordion.setEnabled(false);
+            QVERIFY(!view.isRowHidden(0, {}));
+        }
+        {
+            KConfig config(path, KConfig::SimpleConfig);
+            KConfigGroup group(&config, QStringLiteral("FolderAccordion"));
+            QCOMPARE(group.readEntry("ShowLocal", true), false);
+            FolderTreePane pane;
+            auto &view = pane.view;
+            view.setModel(&source);
+            KMail::FolderAccordion accordion(&view, group);
+            accordion.refresh();
+            QVERIFY(!accordion.isSectionVisible(QStringLiteral("unified")));
+            QVERIFY(!accordion.isSectionVisible(QStringLiteral("account:99")));
+            QVERIFY(accordion.isSectionVisible(QStringLiteral("snoozed")));
+            accordion.setSectionVisible(QStringLiteral("local"), true);
+            QVERIFY(accordion.localFoldersVisible());
+            QCOMPARE(group.readEntry("ShowLocal", false), true);
+        }
+    }
+
+    void localSectionChoiceIsMigrated()
+    {
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
+        KConfigGroup group(&config, QStringLiteral("FolderAccordion"));
+        group.writeEntry("ShowLocal", false);
+        QStandardItemModel source;
+        populate(source);
+        FolderTreePane pane;
+        pane.view.setModel(&source);
+        KMail::FolderAccordion accordion(&pane.view, group);
+        accordion.refresh();
+        QVERIFY(!accordion.localFoldersVisible());
+        QVERIFY(!accordion.isSectionVisible(QStringLiteral("local")));
+        QVERIFY(accordion.isSectionVisible(QStringLiteral("unified")));
     }
 };
 

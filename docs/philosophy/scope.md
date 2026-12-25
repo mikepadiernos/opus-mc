@@ -207,8 +207,9 @@ XrayOS. Cross-platform builds require the explicit CMake opt-in described in the
   before changes; preserve user choices and plan migrations.
 - **Composable:** Keep account, mailbox, desktop, and cross-app behavior
   separate so integrations stay optional.
-- **Incremental:** Prefer existing KDE PIM facilities and upstream fixes when
-  appropriate, adding fork-specific behavior only where it serves the product.
+- **Incremental:** Prefer existing KDE PIM facilities where they serve the
+  product, and build what is missing in Opus MC rather than waiting on upstream
+  KMail, messagelib, or KDE PIM changes.
 
 ### Offline scenario
 
@@ -229,6 +230,11 @@ Akonadi provides this: each resource keeps the full local copy, records offline
 changes, and replays them when it is online again. Resources declare that they
 need the network, so they go offline and catch up on their own; features never
 work around them with a second queue or cache.
+
+Where a resource settles a conflict by dropping the local change, as KDE's DAV
+groupware resource does for calendars and contacts, Opus MC adds what is
+missing beside it rather than a queue of its own: the conflict guard agent
+keeps the local version as a copy next to the server's (#281).
 
 ## Related decisions
 

@@ -51,7 +51,8 @@ compatibility are separate from the proposed modernization described in the
   upstream.
 - Internal names and identifiers other than the native application identity
   remain upstream.
-- Upstream changes must be reconciled before release or packaging decisions.
+- Opus MC no longer tracks upstream KMail changes. This inventory records the
+  source it started from.
 
 ## Related documentation
 

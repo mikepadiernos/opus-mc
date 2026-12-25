@@ -54,10 +54,14 @@ Where the rule applies:
 - **Main toolbar:** the Opus MC default buttons or the **Classic** button set
   (New Message, Print, Check Mail In, Reply, Forward, Move to Trash, Create
   To-do, and the others it held).
-- **Quick search:** the movable search field and optional toolbar, or the
-  **Classic** row with the field and status buttons together above the list.
-- **Thread rows:** Latest message or **Classic** (the thread's first message
-  leads), as in [thread presentation](#thread-presentation-proposed).
+- **Quick search:** the Search and Status filters toolbars, or the **Classic**
+  row with the field and status buttons together above the list.
+- **Message list:** the Opus MC message list or the **Classic** message list,
+  the inherited one, as in
+  [message list](#message-list-opus-mc-and-classic-proposed).
+- **Thread rows:** in the Opus MC message list, Latest message or **Classic**
+  (the thread's first message leads), as in
+  [thread presentation](#thread-presentation-proposed).
 - **Message list theme:** the inherited **Classic** theme keeps its name.
 - **Window layout:** a **Classic** arrangement preset that restores the
   inherited panes, as in [window regions](#window-regions-and-layouts-proposed).
@@ -65,6 +69,41 @@ Where the rule applies:
   list.
 - **Everything at once:** a **Classic** preset that switches all of the above to
   Classic in one step and can be undone the same way.
+
+### Opus MC and Classic versions
+
+Where Opus MC offers its own version of a KMail view or function, it follows one
+model ([#402](https://github.com/mikepadiernos/opus-mc/issues/402)), first used
+for the [message list](#message-list-opus-mc-and-classic-proposed):
+
+- **Opus MC by default:** the Opus MC version is the default. The original stays
+  available as the **Classic** version, named under
+  [Classic naming](#classic-naming), and receives the same fixes, accessibility,
+  and localization.
+- **One interface:** both versions implement one interface for what the rest of
+  the app asks of them. Menus, shortcuts, toolbars, panels, and commands are
+  written once against it and work with either version; no command is
+  implemented twice.
+- **The same data:** both versions read and write the same Akonadi data and
+  shared settings. Switching never converts, copies, or loses anything. A
+  setting only one version uses says so.
+- **Switching:** one choice per area, in the View menu where it fits and in the
+  Appearance settings, plus the Classic preset. Switching keeps the account,
+  folder, selection, search, focus, and unsaved edits.
+- **Delivery order:** first put the original behind the interface, as the
+  Classic version, with no visible change. Then build the Opus MC version, then
+  the switch.
+- **Release gate:** the Opus MC version becomes the default in a release only
+  when it offers every Classic command or names the ones it lacks, and handles
+  large data, keyboard use, and assistive technology at least as well as the
+  Classic version.
+- **Tests:** one contract test suite runs against both versions.
+
+A setting of one component, such as the Classic toolbar buttons or the Classic
+page list, is a Classic choice and needs only the naming and switching rules. A
+separate component, such as the Classic message list, is a Classic version and
+follows the whole model. When a later plan replaces another inherited component,
+such as the reader, the composer, or account setup, it follows this model.
 
 ## Proposed design
 
@@ -105,8 +144,9 @@ open section fills the remaining pane height, with earlier headers above it and
 later headers at the bottom. Its folders scroll inside that space without
 scrolling the other headers away. Closing the open section leaves all headers
 collapsed. Disable **View > Accordion Folder List** to return to the **Classic**
-folder tree; the choice is saved. **View > Show Local Folder Section** hides
-Local only in accordion mode.
+folder tree; the choice is saved. **View > Folder Sections** hides Unified
+Mailboxes, Snoozed, Local Folders, or any account section, only in accordion
+mode.
 
 The two presentations share the same collection tree, selection model, folder
 delegate, filtering, and folder actions. No accounts, folders, subscriptions, or
@@ -417,6 +457,34 @@ nothing adds placeholder sections for features that are not available.
 - The status line names accounts that are offline or unavailable, and their
   cached messages stay listed.
 
+#### Local sources (proposed)
+
+Every feature has a default local source that needs no account and stays on this
+computer, as Mail has **Local Folders** and News has **Local Feeds**:
+
+| Feature  | Local source       | Stored as                          |
+| -------- | ------------------ | ---------------------------------- |
+| Mail     | Local Folders      | Maildir, as inherited              |
+| Calendar | Local Calendar     | An iCalendar file in the profile   |
+| Tasks    | Local Calendar     | The same file as Calendar          |
+| Contacts | Local Address Book | A vCard folder in the profile      |
+| Notes    | Local Notes        | Markdown files, Notes in Documents |
+| News     | Local Feeds        | Opus MC's feed resource            |
+
+- Calendar and Tasks share **Local Calendar**: KDE's single-file iCalendar
+  resource cannot keep tasks without events, so separate files would each show
+  in both features' lists.
+- A local source is created the first time its feature opens, never for a
+  feature that is turned off. If the profile already has a local resource of
+  that kind, it is adopted and renamed rather than duplicated.
+- It is listed first among the feature's sources and is used when no other
+  source is chosen, so new items always have somewhere to go.
+- Like Local Folders and Local Feeds, it cannot be removed in the Accounts
+  window. It can be renamed, given a color, or hidden from the feature's
+  navigation.
+- Local Notes is the notes resource's default folder. Pointing the vault at
+  opus-fm's vault or another folder keeps the name.
+
 #### Keyboard feature selection
 
 The primary column is the active feature's navigation pane, such as account and
@@ -714,6 +782,39 @@ conversation:
   local index must explain which accounts, folders, and downloaded mail they
   cover. Rules should be inspectable and testable before destructive actions.
 
+#### Message list: Opus MC and Classic (proposed)
+
+Mail has two message lists, and one is shown at a time
+([#401](https://github.com/mikepadiernos/opus-mc/issues/401)). They are the
+first area to follow the
+[Opus MC and Classic versions](#opus-mc-and-classic-versions) model:
+
+- **Opus MC message list**, the default: Opus MC's own view over messagelib's
+  public `MessageList::MessageModel`, a threaded model over Akonadi first
+  shipped in KDE Gear 26.12. It draws the
+  [message rows](#message-rows-and-quick-actions-proposed) and
+  [thread presentation](#thread-presentation-proposed) below, with densities, an
+  optional card layout, and quick actions.
+- **Classic message list:** the inherited messagelib list, with its themes,
+  aggregations, and tabs, unchanged.
+
+How the two fit together:
+
+- **One interface:** the main window asks either list the same things: the
+  current folder and message, the selection, next and previous, threads, search,
+  and filters. Menus, shortcuts, toolbars, the Search and Status filters
+  toolbars, filter tabs, and the preview work with either list.
+- **Switching:** **View > Message List** and the Appearance settings switch
+  between them. Switching keeps the folder, the selected message, the search,
+  and the focus. The Classic preset switches to the Classic list.
+- **Settings:** row spacing, lines, and icon sizes apply to both lists.
+  messagelib's themes and aggregations apply to the Classic list only. The
+  Classic list keeps its inherited tabs; the Opus MC list's tabs follow the
+  [optional mail tabs](#optional-mail-tabs-proposed).
+- **Release gate:** the Opus MC list becomes the default in a release only after
+  it handles large folders and assistive technology at least as well as the
+  Classic list.
+
 #### Message rows and quick actions (proposed)
 
 - Use a readable multi-line row that shows the sender, subject, date, unread
@@ -730,6 +831,15 @@ conversation:
   [R15](inspirations.md#r15-inspectable-mail-operations-and-delivery-recovery).
 - Keep selection, keyboard focus, and unread state visually distinct at every
   density.
+- **Selected rows in the accent** (implemented,
+  [#434](https://github.com/mikepadiernos/opus-mc/issues/434)): a selected row
+  is one solid block of the accent, not the widget style's rounded selection
+  over the alternate-row stripe, and its text is black or white by contrast.
+  The pure accent is used, not Plasma's selection color, which blends it with
+  the view background. In the inherited list an application style wrapper
+  fills the row, since QTreeView paints the thread indentation outside the
+  delegate; the Opus MC list draws it itself. **Classic** keeps the style's
+  selection.
 
 See [R24](inspirations.md#r24-scannable-message-rows-and-quick-actions) for the
 reasoning and boundary.
@@ -786,12 +896,20 @@ account and folder label tinted with the account color, the message size, and a
 sender avatar with initials. Avatars use only local address-book photos unless
 the user turns on a remote image service.
 
+Until the Opus MC message list exists, sender pictures are drawn for the
+inherited list in a strip at its left, one level with each message row
+([#425](https://github.com/mikepadiernos/opus-mc/issues/425)). messagelib's
+hit test lays out a row's items from both edges of its column, so the row's
+content cannot move right to make room inside it. The Opus MC list draws the
+picture inside the row and keeps the same initials, colors, and shapes.
+
 The inherited message list already sorts threads by their latest message
 (`Aggregation::MostRecentMessage`) and can show the folder, size, and most
 recent date in a row. It still shows the thread's first message as the collapsed
 row and has no thread message count. Showing the latest message, the count
-badge, the header row, and the bar needs messagelib theme and delegate work,
-proposed upstream first like the quick-search changes.
+badge, the header row, and the bar is the Opus MC message list's job:
+messagelib's `MessageModel` reports each thread's root and messages, and the
+Opus MC list draws the rows. The Classic list keeps the inherited rows.
 
 #### Folder roles and navigation (proposed)
 
@@ -850,51 +968,83 @@ proposed upstream first like the quick-search changes.
 #### Quick search and filter tabs (proposed)
 
 The message list's quick-search row comes from KDE's `messagelib`
-(`MessageList::Core::QuickSearchLine`). Its search field is followed by fixed
-buttons: **Lock search**, the saved-filters menu, and status toggles for Unread,
-Replied, Forwarded, Important, Action Item, Watched, Ignored, Has Attachment,
-Has Invitation, Spam, and Ham. The toggles are plain buttons rather than toolbar
-actions, so they cannot be moved, removed, or reordered today.
+(`MessageList::Core::QuickSearchLine`). Its search field holds its own buttons:
+the saved-filters menu before the text, and after it the clear button, **Show or
+Hide search command line**, and **Lock search**. The command-line button shows
+or hides a row under the field that builds search commands, such as a sender or
+subject term. Status toggles for Unread, Replied, Forwarded, Important, Action
+Item, Watched, Ignored, Has Attachment, Has Invitation, Spam, and Ham follow the
+field. The toggles are plain buttons rather than toolbar actions, so they cannot
+be moved, removed, or reordered.
 
-Search field:
+**Current state:** the Search toolbar is shown above the message list and holds
+the current tab's search row, moved there from messagelib's tab; the Status
+filters toolbar can be turned on above or below the list
+([#237](https://github.com/mikepadiernos/opus-mc/issues/237)). The status
+toggles, Lock search, and the saved filters are actions in **View > Search and
+Filters** that drive messagelib's own, now hidden, buttons, so searching and
+filtering are unchanged. Each toolbar's editor adds any registered action,
+including the search field, separators, and spacers, and removes and reorders
+them. Filter tabs (All, Unread, Flagged, and With Attachments) can be turned
+on below or above the list and replace the Status filters toolbar while on;
+**Save as Tab** keeps the current search and filters as another tab, and tabs
+can be renamed, closed, and reordered. **Classic Search Row** puts the inherited
+row back. **Show Search Toolbar** is the only control for the search field, in
+the View menu and in Settings, in either placement; messagelib's **Show Quick
+Search Bar** is removed and its last state and Ctrl+H carried over. Every
+search and filter setting is in **Settings > Appearance > Message List > Search
+and Filters**, its primary place, and in one menu besides: showing and hiding
+in View, and position, icon size, labels, and items in the bar's context menu
+(#408). Toolbars in other columns and tab colors are not built yet.
 
-- The search field is a single movable item. It can sit in any region of the
-  window: above or below the message list, in the header or footer, in a side
-  column, or inside any toolbar. By default it sits above the message list.
-  Placement uses the same drag-to-dock, keyboard placement commands, and lock as
-  the [main toolbar](../development/layout.md#movable-editable-toolbar).
-- Wherever it sits, the field searches the current message list, including the
-  current mail tab when tabs are on. It keeps its own typing, Escape,
-  completion, and clear behavior, and Find still focuses it.
-- A **Classic** placement puts the field and the status buttons back together in
-  one row above the message list, as in the inherited interface.
-- **Restore Default** puts the field back above the message list without
-  clearing the current search.
+The row splits into two toolbars. Each is an ordinary
+[column toolbar](#toolbars-and-customization-proposed), edited and moved like
+any other:
 
-Status-filter toolbar:
+- **Search toolbar:** the search field, its clear button, and the **Show or Hide
+  search command line** button, which shows or hides the search-command row
+  under the field. It is shown by default, above the message list.
+- **Status filters toolbar:** Unread, Replied, Forwarded, Important, Action
+  Item, Watched, Ignored, Has Attachment, Has Invitation, Spam, and Ham, in that
+  order. It is off by default. A View setting turns it on, and it then sits
+  above the message list until moved.
 
-- The icon buttons (Lock search, the saved-filters menu, and the status toggles)
-  form a separate toolbar that is off by default. A View setting turns it on,
-  and it can then be placed in any region of the window, like the search field.
+Search toolbar:
+
+- The search field is a single item. Moved to another toolbar or column, it
+  still searches the current message list, including the current mail tab when
+  tabs are on. It keeps its own typing, Escape, completion, and clear behavior,
+  and Find still focuses it.
+- Lock search and the saved-filters menu are in neither default toolbar. They
+  stay in the menus and can be added to any toolbar from the toolbar editor.
+- **Restore Default** puts the toolbar back above the message list with its
+  three items, without clearing the current search.
+
+Status filters toolbar:
+
 - The setting is not offered while [filter tabs](#filter-tabs) are on, because
   the tabs replace the toolbar. Turning filter tabs on hides the toolbar;
   turning them off restores the toolbar as it was. Switching between them keeps
   the active filter.
 - Make Lock search, the saved-filters menu, and each status toggle a registered,
   checkable action. While the toolbar is off, they stay available from the
-  menus, shortcuts, and the command palette, with the same checked state.
+  menus, shortcuts, and the command bar, with the same checked state.
 - The toolbar editor can add, remove, and reorder these actions, along with
   separators, spacers, and other list actions such as Clear filters, Sort, Show
   Related, and Select Similar.
 - Use symbolic icons, as the sidebars do, with an icon size set separately from
   the main toolbar sidebar, and labels that can be shown beside the icons or
   hidden. Every button keeps a tooltip and an accessible name.
-- **Restore Default** brings back the inherited buttons and order and turns the
-  toolbar off. Moving, editing, or hiding the toolbar never changes the active
-  search or filters.
+- **Restore Default** brings back the eleven toggles in their order and turns
+  the toolbar off. Moving, editing, or hiding the toolbar never changes the
+  active search or filters.
 
-Save the field's placement and the toolbar's state, placement, buttons, and
-labels in the app-owned profile.
+A **Classic** placement puts the field, Lock search, the saved-filters menu, and
+the status buttons back together in one row above the message list, as in the
+inherited interface.
+
+Save both toolbars' state, placement, items, and labels in the app-owned
+profile.
 
 ##### Filter tabs
 
@@ -925,12 +1075,12 @@ labels in the app-owned profile.
   Both can be on at once.
 
 `SearchStatusButtons` is private in messagelib, and `QuickSearchLine` builds it
-in a fixed layout. Prefer an upstream messagelib change that exposes the status
-filters as actions and lets the host take the search field out of the row and
-hide the built-in buttons. The app can then host the field as a widget action,
-so it can live in any toolbar or region. Use a small pinned patch, like the
-existing dependency patches, only if upstream cannot take the change; do not
-fork the message list.
+in a fixed layout. The app adapts them without changing messagelib: each status
+action presses messagelib's own button, the row's buttons are hidden, and the
+search row moves into the Search toolbar as a widget action. If a messagelib
+update changes these internals, the actions turn off and the inherited buttons
+stay visible, and a test against messagelib's real search row fails in CI. Adapt
+the row in the app rather than forking messagelib.
 
 #### Deleting, confirmations, and results (proposed)
 
@@ -1146,9 +1296,23 @@ Plasma-native calendar, task, and attendee workflows;
 queued sending, and invitation handling. These are references, not claims of
 implemented behavior or instructions to copy source code.
 
-- Provide day, week, multiweek, month, year, and agenda views, with clear date
-  navigation and configurable event detail. The grid should accommodate
-  overlapping or detailed events without hiding information.
+- Provide these views, switched from the toolbar or by shortcut. Switching keeps
+  the chosen date and the selected event.
+  - **Day:** one day, hour by hour, with all-day events above the hours.
+  - **Work week:** the working days only, Monday to Friday by default. The
+    working days come from the locale and can be changed.
+  - **Week:** seven days, starting on the first day of the week.
+  - **Month:** six weeks with each day's events.
+  - **Year:** twelve small months that mark the days with events. Choosing a day
+    opens it in the Day or Week view.
+  - **Agenda:** upcoming events grouped by date.
+  - **Custom:** a chosen number of days (2 to 14) or weeks (2 to 6), kept
+    between sessions.
+- **First day of the week:** follows the system locale by default, and the user
+  can choose Sunday, Monday, or any other day. Every week-based view, the
+  agenda's This Week group, date pickers, and the Tasks date groups follow it.
+- Offer clear date navigation and configurable event detail. The grid should
+  accommodate overlapping or detailed events without hiding information.
 - Offer inline event creation and editing alongside a keyboard-accessible
   dialog. Show the target calendar, time zone, recurrence, reminders, and save
   errors.
@@ -1204,10 +1368,10 @@ also come from [eM Client's notes](https://www.emclient.com/features-notes).
   pattern and template, matching opus-fm's proposed journal. The daily overview
   opens today's note.
 - **Storage and sync:** the vault reaches Akonadi through a resource for
-  Markdown folders, proposed to KDE PIM first, so notes get Akonadi's local
-  copy, change notifications, offline changes, and search index. Nextcloud Notes
-  stores Markdown files too, so the same vault can be a Nextcloud Notes folder.
-  Show whether a note is local or synced, and never overwrite a note silently.
+  Markdown folders that Opus MC ships, so notes get Akonadi's local copy, change
+  notifications, offline changes, and search index. Nextcloud Notes stores
+  Markdown files too, so the same vault can be a Nextcloud Notes folder. Show
+  whether a note is local or synced, and never overwrite a note silently.
 
 ### Tasks
 
@@ -1389,10 +1553,42 @@ The status bar holds these items, each shown only while it applies:
 
 #### Toolbars and customization (proposed)
 
-- Toolbars can sit in any region, including the top or bottom of a column, and
-  content panes can have toolbars of their own. Items can move between built-in
-  and custom toolbars while keeping the account, folder, message, and pane they
-  act on.
+Every toolbar other than the main toolbar is a column toolbar: it sits at the
+top or bottom of one column, above or below that column's content. The Search
+and Status filters toolbars are column toolbars, and users can create more.
+
+- **Where:** any column of the workspace: the primary column, each folder
+  column, the message list, the reading pane, and the right column, and in other
+  features the columns of their own workspaces, such as the calendar grid or the
+  task list. Toolbars on the same edge of a column stack in a chosen order.
+- **Reading pane:** toolbars above or below the message preview act on the
+  previewed message. The separate reader window keeps its own toolbar and its
+  own settings.
+- **Custom toolbars:** **New Toolbar…** creates a named, empty toolbar in the
+  focused column, edited like a built-in one. Custom toolbars can be renamed,
+  and deleted after a confirmation. Built-in toolbars can be hidden but not
+  deleted.
+- **Contents:** any registered action of the toolbar's workspace, app-wide
+  actions, separators, expanding spacers, and, in Mail, the search field. Each
+  item acts on the account, folder, message, or record of its workspace, so
+  moving it between toolbars or columns keeps what it acts on. An action that is
+  not in the build shows nothing.
+- **Moving:** drag a toolbar to another column or edge in customization mode, or
+  use **Move To** in its context menu, which lists every column and edge so no
+  dragging is needed. Moving never runs a command or changes the search or
+  filters.
+- **Hidden columns:** a toolbar in a column that is hidden, collapsed, or slid
+  off a narrow window is hidden with it and returns with it. Its actions stay in
+  the menus, shortcuts, and command bar. A toolbar whose workspace is turned off
+  keeps its place for when the workspace returns.
+- **Presentation and locking:** each toolbar has its own icon size, labels, and
+  lock, as in the
+  [toolbar contract](../development/layout.md#movable-editable-toolbar).
+- **Saving:** the placement (workspace, column, edge, and order), items,
+  presentation, and lock of every toolbar, custom ones included, are saved in
+  the app-owned profile and survive restarts and toolbar rebuilds. **Restore
+  Default** on one toolbar resets only that toolbar; **Restore Default
+  Toolbars** resets the built-in ones and asks before deleting custom ones.
 - Besides the edge placements in the
   [toolbar contract](../development/layout.md#movable-editable-toolbar), the
   main toolbar has a full-height placement at the left or right window edge,
@@ -1404,6 +1600,24 @@ The status bar holds these items, each shown only while it applies:
 
 #### Theme layers and text (proposed)
 
+- **Lines, dividers, and borders** (implemented,
+  [#376](https://github.com/mikepadiernos/opus-mc/issues/376)): one setting, on
+  by default, turns off the lines that separate and frame areas everywhere in
+  the app, such as the calendar grid, panel and list frames, separators, and
+  splitter lines. Turning it off keeps every size, so nothing moves, and keeps
+  the borders that show where to type or click: text fields, editable text,
+  buttons, focus outlines, and popups. A theme profile can carry the choice
+  later.
+- **Plasma color scheme and accent** (implemented,
+  [#430](https://github.com/mikepadiernos/opus-mc/issues/430)): the first layer
+  follows Plasma automatically. **Appearance > Colors > Color scheme** is
+  **Plasma (automatic)** by default and is the same setting as **Settings >
+  Window Color Scheme**. KColorScheme reads a chosen scheme from its own file,
+  which lacks the accent Plasma writes into the desktop's scheme, so **Use the
+  Plasma accent color** applies the accent to a copy of that file the way
+  Plasma's color settings do and shows the copy, as palette and as the scheme
+  KColorScheme reads. It follows accent changes and puts the plain scheme back
+  when turned off.
 - Apply appearance in layers: Plasma defaults, then a saved theme profile, then
   per-workspace overrides, then an optional custom stylesheet. A layer that a
   workspace does not set keeps the value from the layer below it.

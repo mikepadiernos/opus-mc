@@ -5,6 +5,7 @@
 */
 
 #include "kmailuserfeedbackprovider.h"
+#include "config-kmail.h"
 #include "userfeedback/accountinfosource.h"
 
 #include <KUserFeedback/ApplicationVersionSource>
@@ -19,8 +20,10 @@ using namespace Qt::Literals::StringLiterals;
 KMailUserFeedbackProvider::KMailUserFeedbackProvider(QObject *parent)
     : KUserFeedback::Provider(parent)
 {
-    setProductIdentifier(u"org.kde.kmail"_s);
-    setFeedbackServer(QUrl(u"https://telemetry.kde.org/"_s));
+    // Opus MC's own product on the server the build supplies, never KMail's
+    // product on KDE's server; see OPUS_MC_WITH_TELEMETRY.
+    setProductIdentifier(u"io.github.mikepadiernos.opus-mc"_s);
+    setFeedbackServer(QUrl(QString::fromUtf8(OPUS_MC_TELEMETRY_SERVER)));
     setSubmissionInterval(7);
     setApplicationStartsUntilEncouragement(5);
     setEncouragementDelay(30);

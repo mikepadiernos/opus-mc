@@ -1,0 +1,999 @@
+/*
+    SPDX-FileCopyrightText: 2026 Mike Padiernos <mike@padiernos.me>
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#include "accountswindow.h"
+#include "config-kmail.h"
+
+#include "accountcolors.h"
+#include "accountlistmodel.h"
+#include "changejournal.h"
+#include "conflictreport.h"
+#include "features/featureregistry.h"
+#include "localsources.h"
+#include "nextcloudaccountdialog.h"
+#include "nextcloudsignin.h"
+#if OPUS_MC_WITH_NEWS
+#include "news/nextcloudnewsaccountdialog.h"
+#endif
+
+#include <Akonadi/AgentConfigurationDialog>
+#include <Akonadi/AgentFilterProxyModel>
+#include <Akonadi/AgentInstance>
+#include <Akonadi/AgentInstanceCreateJob>
+#include <Akonadi/AgentManager>
+#include <Akonadi/AgentType>
+#include <Akonadi/AgentTypeDialog>
+#include <Akonadi/ServerManager>
+#include <Akonadi/SpecialMailCollections>
+
+#include <KConfig>
+#include <KConfigGroup>
+#include <KGuiItem>
+#include <KLocalizedString>
+#include <KMessageBox>
+#include <KMessageWidget>
+#include <KSharedConfig>
+#include <KStandardGuiItem>
+#include <KWindowConfig>
+
+#include <QAction>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#include <QHBoxLayout>
+#include <QPointer>
+#include <QToolButton>
+
+#include <QDialogButtonBox>
+#include <QHeaderView>
+#include <QLabel>
+#include <QMenu>
+#include <QNetworkAccessManager>
+#include <QSortFilterProxyModel>
+#include <QTimer>
+#include <QTreeView>
+#include <QVBoxLayout>
+#include <QWindow>
+
+#include <memory>
+
+#include <qt6keychain/keychain.h>
+
+using namespace Qt::Literals::StringLiterals;
+using namespace KMail;
+
+namespace
+{
+constexpr auto configGroupName = "AccountsWindow"_L1;
+// KDE's CalDAV/CardDAV resource. By default it keeps only recent events
+// (limitSyncRange, three months), which the offline scenario cannot accept.
+constexpr auto davResourceType = "akonadi_davgroupware_resource"_L1;
+constexpr auto davSettingsInterface = "org.kde.Akonadi.davGroupware.Settings"_L1;
+// Opus MC's optional Nextcloud News sync (#297), set up through its D-Bus interface.
+constexpr auto nextcloudNewsResourceType = "akonadi_opusmc_nextcloud_news_resource"_L1;
+
+/** The state config key that holds when the conflicts of an account were last dismissed. */
+QString conflictsSeenKey(const QString &identifier)
+{
+    return u"ConflictsSeen "_s + identifier;
+}
+
+/** Calls @p method on the DAV settings of the resource @p identifier without blocking. */
+QDBusPendingCall callDavSettings(const QString &identifier, const QString &method, const QVariantList &arguments = {})
+{
+    QDBusMessage message = QDBusMessage::createMethodCall(Akonadi::ServerManager::agentServiceName(Akonadi::ServerManager::Resource, identifier),
+                                                          u"/Settings"_s,
+                                                          davSettingsInterface,
+                                                          method);
+    message.setArguments(arguments);
+    return QDBusConnection::sessionBus().asyncCall(message);
+}
+
+/** Returns whether the Nextcloud News resource is installed and built in. */
+bool nextcloudNewsInstalled()
+{
+#if OPUS_MC_WITH_NEWS
+    return Akonadi::AgentManager::self()->type(QString(nextcloudNewsResourceType)).isValid();
+#else
+    return false;
+#endif
+}
+
+/** Returns the Nextcloud sign-in of a News or DAV account, from its settings, or an invalid one. */
+NextcloudSignIn::SignIn nextcloudSignIn(const Akonadi::AgentInstance &instance)
+{
+    const QString type = instance.type().identifier();
+    if (type != nextcloudNewsResourceType && type != davResourceType) {
+        return {};
+    }
+    const KConfig settings(Akonadi::ServerManager::addNamespace(instance.identifier()) + u"rc"_s, KConfig::SimpleConfig);
+    const KConfigGroup general(&settings, u"General"_s);
+    if (type == nextcloudNewsResourceType) {
+        return {QUrl(general.readEntry("ServerUrl", QString())), general.readEntry("UserName", QString()), {}};
+    }
+    return NextcloudSignIn::davSignIn(general.readEntry("remoteUrls", QStringList()), general.readEntry("defaultUsername", QString()));
+}
+
+#if OPUS_MC_WITH_NEWS
+/** Returns @p server as written in settings, without a trailing slash, for comparing. */
+QUrl comparableServer(const QUrl &server)
+{
+    return server.adjusted(QUrl::StripTrailingSlash | QUrl::NormalizePathSegments);
+}
+#endif
+} // namespace
+
+AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors, QWidget *parent)
+    : QDialog(parent)
+    , mFeatures(features)
+    , mModel(new AccountListModel(this))
+    , mSortedModel(new QSortFilterProxyModel(this))
+    , mView(new QTreeView(this))
+    , mEmptyLabel(new QLabel(this))
+    , mOfflineLimitMessage(new KMessageWidget(this))
+    , mKeepEverythingAction(new QAction(QIcon::fromTheme(u"folder-download-symbolic"_s), i18nc("@action:button", "Keep Everything Offline"), this))
+    , mConflictMessage(new KMessageWidget(this))
+    , mDismissConflictsAction(new QAction(QIcon::fromTheme(u"dialog-ok-symbolic"_s), i18nc("@action:button", "Dismiss"), this))
+    , mSyncAction(new QAction(QIcon::fromTheme(u"view-refresh-symbolic"_s), i18nc("@action:button", "Sync Now"), this))
+    , mToggleOnlineAction(new QAction(this))
+    , mConfigureAction(new QAction(QIcon::fromTheme(u"configure-symbolic"_s), i18nc("@action:button", "Settings…"), this))
+    , mRemoveAction(new QAction(QIcon::fromTheme(u"list-remove-symbolic"_s), i18nc("@action:button", "Remove…"), this))
+    , mColorAction(new QAction(QIcon::fromTheme(u"color-management-symbolic"_s), i18nc("@action:button account color", "Color"), this))
+    , mColors(colors)
+{
+    setObjectName(u"accountsWindow"_s);
+    setWindowTitle(i18nc("@title:window", "Accounts"));
+    setModal(false);
+
+    auto layout = new QVBoxLayout(this);
+    auto intro = new QLabel(i18nc("@info", "Each account keeps its data on this computer, so it stays available offline, and syncs while it is online."), this);
+    intro->setWordWrap(true);
+    layout->addWidget(intro);
+
+    mSortedModel->setSourceModel(mModel);
+    mSortedModel->setSortCaseSensitivity(Qt::CaseInsensitive);
+    mSortedModel->setSortLocaleAware(true);
+    mView->setObjectName(u"accountList"_s);
+    mView->setModel(mSortedModel);
+    mView->setRootIsDecorated(false);
+    mView->setUniformRowHeights(true);
+    mView->setSortingEnabled(true);
+    mView->sortByColumn(AccountListModel::NameColumn, Qt::AscendingOrder);
+    mView->setAlternatingRowColors(true);
+    mView->setSelectionBehavior(QAbstractItemView::SelectRows);
+    mView->header()->setStretchLastSection(false);
+    mView->header()->setSectionResizeMode(AccountListModel::NameColumn, QHeaderView::Stretch);
+    mView->header()->setSectionResizeMode(AccountListModel::AreasColumn, QHeaderView::ResizeToContents);
+    mView->header()->setSectionResizeMode(AccountListModel::StateColumn, QHeaderView::ResizeToContents);
+    layout->addWidget(mView);
+
+    // Actions for the current account, also in its context menu; double-click opens its settings.
+    mSyncAction->setObjectName(u"syncAccount"_s);
+    mSyncAction->setToolTip(i18nc("@info:tooltip", "Download what changed and send waiting changes now"));
+    mToggleOnlineAction->setObjectName(u"toggleAccountOnline"_s);
+    mConfigureAction->setObjectName(u"configureAccount"_s);
+    mConfigureAction->setToolTip(i18nc("@info:tooltip", "Change the account's server, sign-in, and sync settings"));
+    connect(mSyncAction, &QAction::triggered, this, &AccountsWindow::syncCurrentAccount);
+    connect(mToggleOnlineAction, &QAction::triggered, this, &AccountsWindow::toggleCurrentAccountOnline);
+    connect(mConfigureAction, &QAction::triggered, this, &AccountsWindow::configureCurrentAccount);
+    mRemoveAction->setObjectName(u"removeAccount"_s);
+    mRemoveAction->setToolTip(i18nc("@info:tooltip", "Remove the account and its copy on this computer; the server is not changed"));
+    connect(mRemoveAction, &QAction::triggered, this, &AccountsWindow::removeCurrentAccount);
+    // The color choices of the current account, built when the menu opens.
+    mColorAction->setObjectName(u"accountColor"_s);
+    mColorAction->setToolTip(i18nc("@info:tooltip", "Choose the color of the account's header in the folder list"));
+    auto colorMenu = new QMenu(this);
+    mColorAction->setMenu(colorMenu);
+    connect(colorMenu, &QMenu::aboutToShow, this, [this, colorMenu]() {
+        colorMenu->clear();
+        if (mColors && !currentAccount().isEmpty()) {
+            mColors->addChoices(colorMenu, currentAccount(), this);
+        }
+    });
+    mColorAction->setVisible(mColors != nullptr);
+
+    // Adding: the inherited mail account wizard, or any resource that serves an area.
+    auto addButton = new QToolButton(this);
+    addButton->setObjectName(u"addAccount"_s);
+    addButton->setIcon(QIcon::fromTheme(u"list-add-symbolic"_s));
+    addButton->setText(i18nc("@action:button", "Add Account"));
+    addButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    addButton->setPopupMode(QToolButton::InstantPopup);
+    auto addMenu = new QMenu(addButton);
+    addMenu->addAction(QIcon::fromTheme(u"mail-message-new-symbolic"_s), i18nc("@action:inmenu", "Mail Account…"), this, &AccountsWindow::mailAccountRequested);
+    // One sign-in for every Nextcloud service this installation can sync.
+    if (Akonadi::AgentManager::self()->type(QString(davResourceType)).isValid() || nextcloudNewsInstalled()) {
+        auto nextcloud = addMenu->addAction(QIcon::fromTheme(u"internet-services-symbolic"_s),
+                                            i18nc("@action:inmenu", "Nextcloud Account…"),
+                                            this,
+                                            &AccountsWindow::addNextcloudAccount);
+        nextcloud->setObjectName(u"addNextcloudAccount"_s);
+    }
+    addMenu->addAction(QIcon::fromTheme(u"list-add-symbolic"_s), i18nc("@action:inmenu", "Other Account…"), this, &AccountsWindow::addOtherAccount);
+    addButton->setMenu(addMenu);
+
+    auto actionRow = new QHBoxLayout;
+    actionRow->addWidget(addButton);
+    for (QAction *action : {mSyncAction, mToggleOnlineAction, mConfigureAction, mColorAction, mRemoveAction}) {
+        auto button = new QToolButton(this);
+        button->setDefaultAction(action);
+        button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        if (action == mColorAction) {
+            button->setPopupMode(QToolButton::InstantPopup);
+        }
+        actionRow->addWidget(button);
+        mView->addAction(action);
+    }
+    actionRow->addStretch();
+    layout->addLayout(actionRow);
+    mView->setContextMenuPolicy(Qt::ActionsContextMenu);
+    connect(mView, &QAbstractItemView::doubleClicked, this, [this]() {
+        if (mConfigureAction->isEnabled()) {
+            configureCurrentAccount();
+        }
+    });
+
+    mOfflineLimitMessage->setObjectName(u"offlineLimitMessage"_s);
+    mOfflineLimitMessage->setMessageType(KMessageWidget::Information);
+    mOfflineLimitMessage->setCloseButtonVisible(false);
+    mOfflineLimitMessage->setWordWrap(true);
+    mOfflineLimitMessage->addAction(mKeepEverythingAction);
+    mOfflineLimitMessage->hide();
+    mKeepEverythingAction->setToolTip(i18nc("@info:tooltip", "Download every event of this account and keep it on this computer"));
+    connect(mKeepEverythingAction, &QAction::triggered, this, &AccountsWindow::keepEverythingOffline);
+    layout->addWidget(mOfflineLimitMessage);
+
+    mConflictMessage->setObjectName(u"conflictMessage"_s);
+    mConflictMessage->setMessageType(KMessageWidget::Warning);
+    mConflictMessage->setCloseButtonVisible(false);
+    mConflictMessage->setWordWrap(true);
+    mConflictMessage->addAction(mDismissConflictsAction);
+    mConflictMessage->hide();
+    mDismissConflictsAction->setToolTip(i18nc("@info:tooltip", "Stop showing these conflicts; the items and their copies stay"));
+    connect(mDismissConflictsAction, &QAction::triggered, this, &AccountsWindow::dismissConflicts);
+    layout->addWidget(mConflictMessage);
+
+    mEmptyLabel->setObjectName(u"accountListEmpty"_s);
+    mEmptyLabel->setText(i18nc("@info", "No accounts yet."));
+    mEmptyLabel->setAlignment(Qt::AlignCenter);
+    layout->addWidget(mEmptyLabel);
+
+    auto buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
+    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    layout->addWidget(buttons);
+
+    auto manager = Akonadi::AgentManager::self();
+    connect(manager, &Akonadi::AgentManager::instanceAdded, this, &AccountsWindow::updateAccount);
+    connect(manager, &Akonadi::AgentManager::instanceStatusChanged, this, &AccountsWindow::updateAccount);
+    connect(manager, &Akonadi::AgentManager::instanceNameChanged, this, &AccountsWindow::updateAccount);
+    connect(manager, &Akonadi::AgentManager::instanceOnline, this, [this](const Akonadi::AgentInstance &instance) {
+        updateAccount(instance);
+    });
+    connect(manager, &Akonadi::AgentManager::instanceRemoved, this, [this](const Akonadi::AgentInstance &instance) {
+        mModel->removeAccount(instance.identifier());
+        updateEmptyState();
+    });
+    if (mFeatures) {
+        connect(mFeatures, &FeatureRegistry::stateChanged, this, &AccountsWindow::updateInactiveAreas);
+    }
+    if (mColors) {
+        connect(mColors, &AccountColors::colorChanged, this, &AccountsWindow::updateAccountColor);
+    }
+
+    connect(mModel, &QAbstractItemModel::dataChanged, this, &AccountsWindow::updateOfflineLimitMessage);
+    connect(mView->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &AccountsWindow::updateOfflineLimitMessage);
+    connect(mModel, &QAbstractItemModel::dataChanged, this, &AccountsWindow::updateConflictMessage);
+    connect(mView->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &AccountsWindow::updateConflictMessage);
+    connect(mModel, &QAbstractItemModel::dataChanged, this, &AccountsWindow::updateAccountActions);
+    connect(mModel, &QAbstractItemModel::rowsRemoved, this, &AccountsWindow::updateAccountActions);
+    connect(mView->selectionModel(), &QItemSelectionModel::currentRowChanged, this, &AccountsWindow::updateAccountActions);
+
+    loadAccounts();
+    updateInactiveAreas();
+    // Waiting changes come and go as accounts sync; reading them is a small local file read.
+    updatePendingChanges();
+    auto pendingTimer = new QTimer(this);
+    connect(pendingTimer, &QTimer::timeout, this, &AccountsWindow::updatePendingChanges);
+    pendingTimer->start(5000);
+    if (mSortedModel->rowCount() > 0) {
+        mView->setCurrentIndex(mSortedModel->index(0, AccountListModel::NameColumn));
+    }
+    updateAccountActions();
+    mView->setFocus(Qt::OtherFocusReason);
+
+    resize(560, 340);
+    create();
+    KWindowConfig::restoreWindowSize(windowHandle(), KSharedConfig::openStateConfig()->group(configGroupName));
+}
+
+AccountsWindow::~AccountsWindow()
+{
+    KConfigGroup group = KSharedConfig::openStateConfig()->group(configGroupName);
+    KWindowConfig::saveWindowSize(windowHandle(), group);
+}
+
+AccountRecord AccountsWindow::recordFor(const Akonadi::AgentInstance &instance)
+{
+    AccountRecord record;
+    record.identifier = instance.identifier();
+    record.name = instance.name();
+    record.typeName = instance.type().name();
+    record.icon = instance.type().icon();
+    record.mimeTypes = instance.type().mimeTypes();
+    record.online = instance.isOnline();
+    record.configurable = !instance.type().capabilities().contains(u"NoConfig"_s);
+    // Local Folders holds the outbox, drafts, and sent mail; Local Feeds is the default news source.
+    const auto *specialCollections = Akonadi::SpecialMailCollections::self();
+    record.essential = (specialCollections->hasDefaultCollection(Akonadi::SpecialMailCollections::Root)
+                        && specialCollections->defaultCollection(Akonadi::SpecialMailCollections::Root).resource() == instance.identifier())
+        || instance.type().identifier() == "akonadi_opusmc_feed_resource"_L1
+        || instance.type().identifier() == "akonadi_opusmc_markdown_notes_resource"_L1
+        // Local Calendar and Local Address Book are where new items go when no account is chosen (#373).
+        || LocalSources::isLocalSource(instance.identifier());
+    record.statusMessage = instance.statusMessage();
+    switch (instance.status()) {
+    case Akonadi::AgentInstance::Idle:
+        record.status = AccountRecord::Status::Ready;
+        break;
+    case Akonadi::AgentInstance::Running:
+        record.status = AccountRecord::Status::Syncing;
+        break;
+    case Akonadi::AgentInstance::Broken:
+        record.status = AccountRecord::Status::NeedsAttention;
+        break;
+    case Akonadi::AgentInstance::NotConfigured:
+        record.status = AccountRecord::Status::NotSetUp;
+        break;
+    }
+    return record;
+}
+
+void AccountsWindow::loadAccounts()
+{
+    QList<AccountRecord> accounts;
+    const Akonadi::AgentInstance::List instances = Akonadi::AgentManager::self()->instances();
+    for (const Akonadi::AgentInstance &instance : instances) {
+        if (AccountListModel::isAccount(instance.type().capabilities(), instance.type().mimeTypes())) {
+            accounts.append(recordFor(instance));
+        }
+    }
+    mModel->setAccounts(accounts);
+    updateEmptyState();
+    for (const Akonadi::AgentInstance &instance : instances) {
+        readOfflineLimit(instance);
+        updateAccountColor(instance.identifier());
+    }
+}
+
+void AccountsWindow::updateAccountColor(const QString &identifier)
+{
+    if (mColors) {
+        mModel->setAccountColor(identifier, mColors->color(identifier));
+    }
+}
+
+void AccountsWindow::updateAccount(const Akonadi::AgentInstance &instance)
+{
+    if (AccountListModel::isAccount(instance.type().capabilities(), instance.type().mimeTypes())) {
+        mModel->updateAccount(recordFor(instance));
+        updateEmptyState();
+        updatePendingChanges();
+        // Also after a change in the account's own settings dialog.
+        readOfflineLimit(instance);
+        updateAccountColor(instance.identifier());
+    }
+}
+
+void AccountsWindow::readOfflineLimit(const Akonadi::AgentInstance &instance)
+{
+    if (instance.type().identifier() != davResourceType) {
+        return;
+    }
+    // A local D-Bus read of the resource's settings; it starts no sync.
+    const QString identifier = instance.identifier();
+    auto limited = new QDBusPendingCallWatcher(callDavSettings(identifier, u"limitSyncRange"_s), this);
+    connect(limited, &QDBusPendingCallWatcher::finished, this, [this, identifier](QDBusPendingCallWatcher *call) {
+        call->deleteLater();
+        const QDBusPendingReply<bool> reply = *call;
+        if (reply.isError() || !reply.value()) {
+            mModel->setOfflineLimit(identifier, {});
+            return;
+        }
+        auto count = new QDBusPendingCallWatcher(callDavSettings(identifier, u"syncRangeStartNumber"_s), this);
+        connect(count, &QDBusPendingCallWatcher::finished, this, [this, identifier](QDBusPendingCallWatcher *countCall) {
+            countCall->deleteLater();
+            const QDBusPendingReply<QString> countReply = *countCall;
+            auto unit = new QDBusPendingCallWatcher(callDavSettings(identifier, u"syncRangeStartType"_s), this);
+            const int number = countReply.isError() ? -1 : countReply.value().toInt();
+            connect(unit, &QDBusPendingCallWatcher::finished, this, [this, identifier, number](QDBusPendingCallWatcher *unitCall) {
+                unitCall->deleteLater();
+                const QDBusPendingReply<QString> unitReply = *unitCall;
+                mModel->setOfflineLimit(identifier, unitReply.isError() ? QString() : AccountListModel::eventRangeText(number, unitReply.value()));
+            });
+        });
+    });
+}
+
+void AccountsWindow::updateOfflineLimitMessage()
+{
+    // The selected account when it has a limit, otherwise the first one that has.
+    QString identifier;
+    const QModelIndex current = mView->currentIndex();
+    if (current.isValid() && !current.data(AccountListModel::OfflineLimitRole).toString().isEmpty()) {
+        identifier = current.data(AccountListModel::IdentifierRole).toString();
+    }
+    for (int row = 0; identifier.isEmpty() && row < mSortedModel->rowCount(); ++row) {
+        const QModelIndex index = mSortedModel->index(row, AccountListModel::NameColumn);
+        if (!index.data(AccountListModel::OfflineLimitRole).toString().isEmpty()) {
+            identifier = index.data(AccountListModel::IdentifierRole).toString();
+        }
+    }
+    mOfflineLimitAccount = identifier;
+    if (identifier.isEmpty()) {
+        mOfflineLimitMessage->animatedHide();
+        return;
+    }
+    const QModelIndex row = mModel->index(mModel->rowOf(identifier), AccountListModel::NameColumn);
+    mOfflineLimitMessage->setText(i18nc("@info %1 is an account name, %2 a sentence such as: Events older than 3 months are not kept on this computer.",
+                                        "%1: %2 Keep everything to have the whole calendar available offline.",
+                                        row.data(Qt::DisplayRole).toString(),
+                                        mModel->offlineLimit(identifier)));
+    mKeepEverythingAction->setEnabled(true);
+    mOfflineLimitMessage->animatedShow();
+}
+
+void AccountsWindow::keepEverythingOffline()
+{
+    const QString identifier = mOfflineLimitAccount;
+    if (identifier.isEmpty()) {
+        return;
+    }
+    mKeepEverythingAction->setEnabled(false);
+    auto changed = new QDBusPendingCallWatcher(callDavSettings(identifier, u"setLimitSyncRange"_s, {false}), this);
+    connect(changed, &QDBusPendingCallWatcher::finished, this, [this, identifier](QDBusPendingCallWatcher *call) {
+        call->deleteLater();
+        if (call->isError()) {
+            mKeepEverythingAction->setEnabled(true);
+            return;
+        }
+        auto saved = new QDBusPendingCallWatcher(callDavSettings(identifier, u"save"_s), this);
+        connect(saved, &QDBusPendingCallWatcher::finished, this, [this, identifier](QDBusPendingCallWatcher *saveCall) {
+            saveCall->deleteLater();
+            mModel->setOfflineLimit(identifier, {});
+            // The resource reads the range on every sync; this one fetches the older events.
+            Akonadi::AgentManager::self()->instance(identifier).synchronize();
+        });
+    });
+}
+
+void AccountsWindow::updateInactiveAreas()
+{
+    if (!mFeatures) {
+        return;
+    }
+    QList<AccountListModel::Feature> inactive;
+    for (const AccountListModel::Feature feature : FeatureRegistry::allFeatures()) {
+        if (!mFeatures->isActive(feature)) {
+            inactive.append(feature);
+        }
+    }
+    mModel->setInactiveAreas(inactive);
+}
+
+void AccountsWindow::updateEmptyState()
+{
+    const bool empty = mModel->rowCount() == 0;
+    mView->setVisible(!empty);
+    mEmptyLabel->setVisible(empty);
+}
+
+QString AccountsWindow::currentAccount() const
+{
+    const QModelIndex current = mView->currentIndex();
+    return current.isValid() ? current.data(AccountListModel::IdentifierRole).toString() : QString();
+}
+
+void AccountsWindow::updateAccountActions()
+{
+    const int row = mModel->rowOf(currentAccount());
+    if (row < 0) {
+        for (QAction *action : {mSyncAction, mToggleOnlineAction, mConfigureAction, mColorAction, mRemoveAction}) {
+            action->setEnabled(false);
+        }
+        mToggleOnlineAction->setText(i18nc("@action:button", "Work Offline"));
+        mToggleOnlineAction->setIcon(QIcon::fromTheme(u"network-disconnect-symbolic"_s));
+        return;
+    }
+    const AccountRecord &record = mModel->accountAt(row);
+    const AccountListModel::Actions actions = AccountListModel::availableActions(record);
+    mSyncAction->setEnabled(actions.testFlag(AccountListModel::Action::Sync));
+    mToggleOnlineAction->setEnabled(actions.testFlag(AccountListModel::Action::ToggleOnline));
+    mConfigureAction->setEnabled(actions.testFlag(AccountListModel::Action::Configure));
+    mRemoveAction->setEnabled(actions.testFlag(AccountListModel::Action::Remove));
+    mRemoveAction->setToolTip(record.essential ? i18nc("@info:tooltip", "Opus MC needs this account, so it cannot be removed")
+                                               : i18nc("@info:tooltip", "Remove the account and its copy on this computer; the server is not changed"));
+    mColorAction->setEnabled(true);
+    mToggleOnlineAction->setText(AccountListModel::toggleOnlineText(record));
+    mToggleOnlineAction->setIcon(QIcon::fromTheme(record.online ? u"network-disconnect-symbolic"_s : u"network-connect-symbolic"_s));
+    mToggleOnlineAction->setToolTip(record.online ? i18nc("@info:tooltip", "Stop syncing this account; changes wait on this computer")
+                                                  : i18nc("@info:tooltip", "Sync this account again and send its waiting changes"));
+}
+
+void AccountsWindow::syncCurrentAccount()
+{
+    const QString identifier = currentAccount();
+    if (!identifier.isEmpty()) {
+        Akonadi::AgentManager::self()->instance(identifier).synchronize();
+    }
+}
+
+void AccountsWindow::toggleCurrentAccountOnline()
+{
+    const QString identifier = currentAccount();
+    if (identifier.isEmpty()) {
+        return;
+    }
+    Akonadi::AgentInstance instance = Akonadi::AgentManager::self()->instance(identifier);
+    instance.setIsOnline(!instance.isOnline());
+}
+
+void AccountsWindow::configureCurrentAccount()
+{
+    const QString identifier = currentAccount();
+    if (identifier.isEmpty()) {
+        return;
+    }
+    openSettings(Akonadi::AgentManager::self()->instance(identifier));
+}
+
+void AccountsWindow::openSettings(const Akonadi::AgentInstance &instance)
+{
+#if OPUS_MC_WITH_NEWS
+    if (instance.type().identifier() == nextcloudNewsResourceType) {
+        editNextcloudNewsAccount(instance);
+        return;
+    }
+#endif
+    // The resource's own dialog, as in Settings; the window follows any change it makes.
+    QPointer<Akonadi::AgentConfigurationDialog> dialog = new Akonadi::AgentConfigurationDialog(instance, this);
+    dialog->exec();
+    delete dialog;
+}
+
+void AccountsWindow::addOtherAccount()
+{
+    QPointer<Akonadi::AgentTypeDialog> dialog = new Akonadi::AgentTypeDialog(this);
+    dialog->setWindowTitle(i18nc("@title:window", "Add Account"));
+    dialog->agentFilterProxyModel()->addCapabilityFilter(u"Resource"_s);
+    for (const auto &mimeType : {u"message/rfc822"_s,
+                                 u"text/calendar"_s,
+                                 u"application/x-vnd.akonadi.calendar.event"_s,
+                                 u"application/x-vnd.akonadi.calendar.todo"_s,
+                                 u"text/directory"_s,
+                                 u"application/x-vnd.opus-mc.feed-article"_s,
+                                 u"text/x-vnd.akonadi.note"_s,
+                                 u"text/markdown"_s}) {
+        dialog->agentFilterProxyModel()->addMimeTypeFilter(mimeType);
+    }
+    if (dialog->exec() != QDialog::Accepted || !dialog) {
+        delete dialog;
+        return;
+    }
+    const Akonadi::AgentType type = dialog->agentType();
+    delete dialog;
+    if (!type.isValid()) {
+        return;
+    }
+    // Creates the account and opens its own settings; the list shows it when it appears.
+    auto create = new Akonadi::AgentInstanceCreateJob(type, this);
+    connect(create, &KJob::result, this, [this, create]() {
+        if (create->error()) {
+            KMessageBox::error(this, create->errorString(), i18nc("@title:window", "Cannot Add the Account"));
+            return;
+        }
+        Akonadi::AgentInstance instance = create->instance();
+        if (instance.type().identifier() != davResourceType) {
+            openSettings(instance);
+            return;
+        }
+        // A new calendar account keeps every event offline (#252); its settings can still limit the range.
+        const QString identifier = instance.identifier();
+        auto limit = new QDBusPendingCallWatcher(callDavSettings(identifier, u"setLimitSyncRange"_s, {false}), this);
+        connect(limit, &QDBusPendingCallWatcher::finished, this, [this, identifier](QDBusPendingCallWatcher *call) {
+            call->deleteLater();
+            auto saved = new QDBusPendingCallWatcher(callDavSettings(identifier, u"save"_s), this);
+            connect(saved, &QDBusPendingCallWatcher::finished, this, [this, identifier](QDBusPendingCallWatcher *saveCall) {
+                saveCall->deleteLater();
+                openSettings(Akonadi::AgentManager::self()->instance(identifier));
+            });
+        });
+    });
+    create->start();
+}
+
+void AccountsWindow::addNextcloudAccount()
+{
+    const bool davInstalled = Akonadi::AgentManager::self()->type(QString(davResourceType)).isValid();
+    QPointer<NextcloudAccountDialog> dialog = new NextcloudAccountDialog(this);
+    const QString missing = i18nc("@info a Nextcloud service", "Needs a part of Opus MC that is not installed");
+    if (!davInstalled) {
+        dialog->setUnavailable(NextcloudSignIn::Service::CalendarAndTasks, missing);
+        dialog->setUnavailable(NextcloudSignIn::Service::Contacts, missing);
+    }
+    if (!nextcloudNewsInstalled()) {
+        dialog->setUnavailable(NextcloudSignIn::Service::News, missing);
+    }
+    if (dialog->exec() != QDialog::Accepted || !dialog) {
+        delete dialog;
+        return;
+    }
+    const NextcloudSignIn::Credentials credentials = dialog->credentials();
+    const QSet<NextcloudSignIn::Service> chosen = dialog->chosenServices();
+    delete dialog;
+
+    const bool calendar = chosen.contains(NextcloudSignIn::Service::CalendarAndTasks);
+    const bool contacts = chosen.contains(NextcloudSignIn::Service::Contacts);
+    if (calendar || contacts) {
+        addNextcloudDavAccount(credentials, calendar, contacts);
+    }
+#if OPUS_MC_WITH_NEWS
+    if (chosen.contains(NextcloudSignIn::Service::News)) {
+        // A News account for the same user and server takes the new app password instead of a second copy.
+        const Akonadi::AgentInstance::List instances = Akonadi::AgentManager::self()->instances();
+        for (const Akonadi::AgentInstance &instance : instances) {
+            if (instance.type().identifier() != nextcloudNewsResourceType) {
+                continue;
+            }
+            const KConfig settings(Akonadi::ServerManager::addNamespace(instance.identifier()) + u"rc"_s, KConfig::SimpleConfig);
+            const KConfigGroup general(&settings, u"General"_s);
+            if (comparableServer(QUrl(general.readEntry("ServerUrl", QString()))) == comparableServer(credentials.server)
+                && general.readEntry("UserName", QString()) == credentials.user) {
+                sendNextcloudNewsAccount(instance.identifier(), credentials.server, credentials.user, credentials.appPassword, 0);
+                return;
+            }
+        }
+        createNextcloudNewsAccount(credentials.server, credentials.user, credentials.appPassword);
+    }
+#endif
+}
+
+void AccountsWindow::addNextcloudDavAccount(const NextcloudSignIn::Credentials &credentials, bool calendar, bool contacts)
+{
+    // The DAV resource reads passwords only from the system keychain, one per protocol.
+    const QString url = NextcloudSignIn::davUrl(credentials.server);
+    QStringList protocols;
+    if (calendar) {
+        protocols.append(u"CalDav"_s);
+    }
+    if (contacts) {
+        protocols.append(u"CardDav"_s);
+    }
+    auto remaining = std::make_shared<int>(protocols.size());
+    auto failed = std::make_shared<bool>(false);
+    for (const QString &protocol : std::as_const(protocols)) {
+        auto job = new QKeychain::WritePasswordJob(u"Passwords"_s, this);
+        job->setKey(NextcloudSignIn::davPasswordKey(url, protocol, credentials.user));
+        job->setTextData(credentials.appPassword);
+        connect(job, &QKeychain::Job::finished, this, [this, credentials, calendar, contacts, remaining, failed](QKeychain::Job *finished) {
+            if (*failed) {
+                return;
+            }
+            if (finished->error() != QKeychain::NoError) {
+                *failed = true;
+                KMessageBox::error(this,
+                                   i18nc("@info %1 is the error message",
+                                         "The Nextcloud password could not be stored in the system keychain, so the calendar and contacts account "
+                                         "was not added: %1",
+                                         finished->errorString()),
+                                   i18nc("@title:window", "Cannot Add the Account"));
+                return;
+            }
+            if (--*remaining > 0) {
+                return;
+            }
+            auto create = new Akonadi::AgentInstanceCreateJob(QString(davResourceType), this);
+            connect(create, &KJob::result, this, [this, create, credentials, calendar, contacts]() {
+                if (create->error()) {
+                    KMessageBox::error(this, create->errorString(), i18nc("@title:window", "Cannot Add the Account"));
+                    return;
+                }
+                Akonadi::AgentInstance instance = create->instance();
+                const QString name =
+                    i18nc("@item account name, %1 is the user and %2 the server", "Nextcloud (%1 on %2)", credentials.user, credentials.server.host());
+                instance.setName(name);
+                configureNextcloudDav(instance.identifier(),
+                                      name,
+                                      credentials.user,
+                                      NextcloudSignIn::davRemoteUrls(credentials.server, credentials.user, calendar, contacts),
+                                      0);
+            });
+            create->start();
+        });
+        job->start();
+    }
+}
+
+void AccountsWindow::configureNextcloudDav(const QString &identifier, const QString &name, const QString &user, const QStringList &remoteUrls, int attempt)
+{
+    auto first = new QDBusPendingCallWatcher(callDavSettings(identifier, u"setDisplayName"_s, {name}), this);
+    connect(first, &QDBusPendingCallWatcher::finished, this, [=, this](QDBusPendingCallWatcher *call) {
+        call->deleteLater();
+        if (call->isError()) {
+            // A new resource may still be starting.
+            if (attempt < 20) {
+                QTimer::singleShot(500, this, [=, this]() {
+                    configureNextcloudDav(identifier, name, user, remoteUrls, attempt + 1);
+                });
+                return;
+            }
+            KMessageBox::error(this,
+                               i18nc("@info %1 is the error message", "The Nextcloud account could not be set up: %1", call->error().message()),
+                               i18nc("@title:window", "Cannot Set Up the Account"));
+            return;
+        }
+        // The calls arrive in order; every event stays offline (#252).
+        (void)callDavSettings(identifier, u"setDefaultUsername"_s, {user});
+        (void)callDavSettings(identifier, u"setRemoteUrls"_s, {remoteUrls});
+        (void)callDavSettings(identifier, u"setLimitSyncRange"_s, {false});
+        auto saved = new QDBusPendingCallWatcher(callDavSettings(identifier, u"save"_s), this);
+        connect(saved, &QDBusPendingCallWatcher::finished, this, [this, identifier](QDBusPendingCallWatcher *saveCall) {
+            saveCall->deleteLater();
+            if (saveCall->isError()) {
+                KMessageBox::error(this,
+                                   i18nc("@info %1 is the error message", "The Nextcloud account could not be set up: %1", saveCall->error().message()),
+                                   i18nc("@title:window", "Cannot Set Up the Account"));
+                return;
+            }
+            Akonadi::AgentInstance instance = Akonadi::AgentManager::self()->instance(identifier);
+            instance.reconfigure();
+            instance.synchronize();
+        });
+    });
+}
+
+#if OPUS_MC_WITH_NEWS
+void AccountsWindow::createNextcloudNewsAccount(const QUrl &server, const QString &user, const QString &password)
+{
+    auto create = new Akonadi::AgentInstanceCreateJob(QString(nextcloudNewsResourceType), this);
+    connect(create, &KJob::result, this, [this, create, server, user, password]() {
+        if (create->error()) {
+            KMessageBox::error(this, create->errorString(), i18nc("@title:window", "Cannot Add the Account"));
+            return;
+        }
+        Akonadi::AgentInstance instance = create->instance();
+        instance.setName(i18nc("@item account name, %1 is the user and %2 the server", "Nextcloud News (%1 on %2)", user, server.host()));
+        sendNextcloudNewsAccount(instance.identifier(), server, user, password, 0);
+    });
+    create->start();
+}
+
+void AccountsWindow::editNextcloudNewsAccount(const Akonadi::AgentInstance &instance)
+{
+    // The resource keeps the address and user in its settings; the password stays in the keychain.
+    const KConfig settings(Akonadi::ServerManager::addNamespace(instance.identifier()) + u"rc"_s, KConfig::SimpleConfig);
+    const KConfigGroup general(&settings, u"General"_s);
+    QPointer<NextcloudNewsAccountDialog> dialog =
+        new NextcloudNewsAccountDialog(this, QUrl(general.readEntry("ServerUrl", QString())), general.readEntry("UserName", QString()));
+    if (dialog->exec() == QDialog::Accepted && dialog) {
+        sendNextcloudNewsAccount(instance.identifier(), dialog->server(), dialog->user(), dialog->appPassword(), 0);
+    }
+    delete dialog;
+}
+
+void AccountsWindow::sendNextcloudNewsAccount(const QString &identifier, const QUrl &server, const QString &user, const QString &password, int attempt)
+{
+    const QString service = Akonadi::ServerManager::agentServiceName(Akonadi::ServerManager::Resource, identifier);
+    QDBusMessage message = QDBusMessage::createMethodCall(service, u"/NextcloudNews"_s, u"org.kde.opusmc.NextcloudNews"_s, u"configureAccount"_s);
+    message << server.toString() << user << password;
+    auto watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [=, this](QDBusPendingCallWatcher *call) {
+        call->deleteLater();
+        if (!call->isError()) {
+            return;
+        }
+        // A new resource may still be starting.
+        if (attempt < 20) {
+            QTimer::singleShot(500, this, [=, this]() {
+                sendNextcloudNewsAccount(identifier, server, user, password, attempt + 1);
+            });
+            return;
+        }
+        KMessageBox::error(this,
+                           i18nc("@info %1 is the error message", "The Nextcloud News account could not be set up: %1", call->error().message()),
+                           i18nc("@title:window", "Cannot Set Up the Account"));
+    });
+}
+#endif
+
+void AccountsWindow::removeCurrentAccount()
+{
+    const int row = mModel->rowOf(currentAccount());
+    if (row < 0) {
+        return;
+    }
+    const AccountRecord record = mModel->accountAt(row);
+    if (!AccountListModel::availableActions(record).testFlag(AccountListModel::Action::Remove)) {
+        return;
+    }
+    const Akonadi::AgentInstance instance = Akonadi::AgentManager::self()->instance(record.identifier);
+    const NextcloudSignIn::SignIn signIn = nextcloudSignIn(instance);
+    if (!signIn.isValid()) {
+        if (KMessageBox::warningContinueCancel(this,
+                                               AccountListModel::removalQuestion(record),
+                                               i18nc("@title:window", "Remove Account"),
+                                               KStandardGuiItem::remove(),
+                                               KStandardGuiItem::cancel(),
+                                               QString(),
+                                               KMessageBox::Dangerous)
+            != KMessageBox::Continue) {
+            return;
+        }
+        Akonadi::AgentManager::self()->removeInstance(instance);
+        return;
+    }
+
+    // Another account, such as News beside calendars and contacts, may use the same app password.
+    bool shared = false;
+    const Akonadi::AgentInstance::List instances = Akonadi::AgentManager::self()->instances();
+    for (const Akonadi::AgentInstance &other : instances) {
+        if (other.identifier() != instance.identifier() && nextcloudSignIn(other).sameAs(signIn)) {
+            shared = true;
+            break;
+        }
+    }
+    if (shared) {
+        if (KMessageBox::warningContinueCancel(
+                this,
+                AccountListModel::removalQuestion(record) + u"\n\n"_s
+                    + i18nc("@info %1 is the server", "Its sign-in to %1 stays, as another account still uses it.", signIn.server.host()),
+                i18nc("@title:window", "Remove Account"),
+                KStandardGuiItem::remove(),
+                KStandardGuiItem::cancel(),
+                QString(),
+                KMessageBox::Dangerous)
+            == KMessageBox::Continue) {
+            removeNextcloudAccount(instance, signIn, true, false);
+        }
+        return;
+    }
+    const int choice = KMessageBox::warningTwoActionsCancel(
+        this,
+        AccountListModel::removalQuestion(record) + u"\n\n"_s
+            + i18nc("@info %1 is the server",
+                    "Opus MC can also revoke its access on %1, so its app password stops working there. This needs a connection; you can also "
+                    "revoke it later in Nextcloud under Personal settings, Security.",
+                    signIn.server.host()),
+        i18nc("@title:window", "Remove Account"),
+        KGuiItem(i18nc("@action:button", "Remove and Revoke Access"), u"list-remove-symbolic"_s),
+        KGuiItem(i18nc("@action:button", "Remove Only"), u"list-remove-symbolic"_s),
+        KStandardGuiItem::cancel(),
+        QString(),
+        KMessageBox::Dangerous);
+    if (choice == KMessageBox::Cancel) {
+        return;
+    }
+    removeNextcloudAccount(instance, signIn, false, choice == KMessageBox::PrimaryAction);
+}
+
+void AccountsWindow::removeNextcloudAccount(const Akonadi::AgentInstance &instance, const NextcloudSignIn::SignIn &signIn, bool shared, bool revoke)
+{
+    // Where the account keeps its app password: the DAV resource's keys, or the News resource's own entry.
+    const bool news = instance.type().identifier() == nextcloudNewsResourceType;
+    const QString service = news ? u"opus-mc-nextcloud-news"_s : u"Passwords"_s;
+    QStringList keys = news ? QStringList{instance.identifier()} : signIn.davPasswordKeys;
+    if (shared && !news) {
+        // Another DAV account for the same sign-in reads the same keys.
+        keys.clear();
+    }
+    const QString host = signIn.server.host();
+    const auto forget = [this, service, keys]() {
+        for (const QString &key : keys) {
+            auto job = new QKeychain::DeletePasswordJob(service, this);
+            job->setKey(key);
+            job->start();
+        }
+    };
+    if (!revoke || keys.isEmpty()) {
+        Akonadi::AgentManager::self()->removeInstance(instance);
+        forget();
+        return;
+    }
+    // The password is read before the account goes, then revoked; the account is removed either way.
+    auto read = new QKeychain::ReadPasswordJob(service, this);
+    read->setKey(keys.constFirst());
+    connect(read, &QKeychain::Job::finished, this, [this, read, instance, signIn, host, forget]() {
+        const QString password = read->error() == QKeychain::NoError ? read->textData() : QString();
+        Akonadi::AgentManager::self()->removeInstance(instance);
+        const auto report = [this, host](const QString &error) {
+            KMessageBox::information(this,
+                                     i18nc("@info %1 is the server, %2 the reason",
+                                           "The account was removed, but its access on %1 could not be revoked: %2\nRevoke it in Nextcloud under "
+                                           "Personal settings, Security.",
+                                           host,
+                                           error),
+                                     i18nc("@title:window", "Access Not Revoked"));
+        };
+        if (password.isEmpty()) {
+            forget();
+            report(i18nc("@info", "Its app password was not found in the system keychain."));
+            return;
+        }
+        auto network = new QNetworkAccessManager(this);
+        NextcloudSignIn::revokeAppPassword(network, {signIn.server, signIn.user, password}, this, [network, forget, report](const QString &error) {
+            network->deleteLater();
+            forget();
+            if (!error.isEmpty()) {
+                report(error);
+            }
+        });
+    });
+    read->start();
+}
+
+void AccountsWindow::updatePendingChanges()
+{
+    const QList<ConflictReport::Conflict> conflicts = ConflictReport::read(ConflictReport::path());
+    const KConfigGroup group = KSharedConfig::openStateConfig()->group(configGroupName);
+    for (int row = 0; row < mModel->rowCount(); ++row) {
+        const QString identifier = mModel->accountAt(row).identifier;
+        mModel->setPendingChanges(identifier, ChangeJournal::pendingChanges(ChangeJournal::path(identifier)).value_or(0));
+        const QDateTime seen = QDateTime::fromString(group.readEntry(conflictsSeenKey(identifier), QString()), Qt::ISODate);
+        mModel->setConflicts(identifier, ConflictReport::unseen(conflicts, identifier, seen));
+    }
+}
+
+void AccountsWindow::updateConflictMessage()
+{
+    // The selected account when it had conflicts, otherwise the first one that had.
+    QString identifier;
+    const QModelIndex current = mView->currentIndex();
+    if (current.isValid() && current.data(AccountListModel::ConflictsRole).toInt() > 0) {
+        identifier = current.data(AccountListModel::IdentifierRole).toString();
+    }
+    for (int row = 0; identifier.isEmpty() && row < mSortedModel->rowCount(); ++row) {
+        const QModelIndex index = mSortedModel->index(row, AccountListModel::NameColumn);
+        if (index.data(AccountListModel::ConflictsRole).toInt() > 0) {
+            identifier = index.data(AccountListModel::IdentifierRole).toString();
+        }
+    }
+    mConflictAccount = identifier;
+    if (identifier.isEmpty()) {
+        mConflictMessage->animatedHide();
+        return;
+    }
+    const QModelIndex row = mModel->index(mModel->rowOf(identifier), AccountListModel::NameColumn);
+    const QString text = i18nc("@info %1 is an account name, %2 a sentence that reports conflicts",
+                               "%1: %2",
+                               row.data(Qt::DisplayRole).toString(),
+                               AccountListModel::conflictsReport(mModel->conflicts(identifier)));
+    if (mConflictMessage->text() != text) {
+        mConflictMessage->setText(text);
+    }
+    if (!mConflictMessage->isVisible()) {
+        mConflictMessage->animatedShow();
+    }
+}
+
+void AccountsWindow::dismissConflicts()
+{
+    const QString identifier = mConflictAccount;
+    const QList<ConflictReport::Conflict> conflicts = mModel->conflicts(identifier);
+    if (identifier.isEmpty() || conflicts.isEmpty()) {
+        return;
+    }
+    QDateTime latest;
+    for (const ConflictReport::Conflict &conflict : conflicts) {
+        if (!latest.isValid() || conflict.time > latest) {
+            latest = conflict.time;
+        }
+    }
+    KConfigGroup group = KSharedConfig::openStateConfig()->group(configGroupName);
+    group.writeEntry(conflictsSeenKey(identifier), latest.toString(Qt::ISODate));
+    group.sync();
+    mModel->setConflicts(identifier, {});
+}
+
+#include "moc_accountswindow.cpp"

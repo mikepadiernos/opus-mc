@@ -237,18 +237,30 @@ private Q_SLOTS:
         QVERIFY(!actions.syncAction()->toolTip().isEmpty());
     }
 
-    void applicationMenuListsNetworkActivitiesHistoryAndLogs()
+    void applicationMenuListsAccountsNetworkActivitiesHistoryAndLogs()
     {
         KActionCollection collection(this);
         addWrappedCommands(&collection);
         MainToolBarActions actions(&collection);
         const QList<QAction *> entries = actions.applicationMenu()->menu()->actions();
-        QCOMPARE(entries.size(), 4);
-        QCOMPARE(entries.at(0), actions.networkAction());
-        QCOMPARE(entries.at(1), actions.activitiesAction());
-        QCOMPARE(entries.at(2), actions.historyAction());
-        QCOMPARE(entries.at(3), actions.logsAction());
+        QCOMPARE(entries.size(), 5);
+        QCOMPARE(entries.at(0), actions.accountsAction());
+        QCOMPARE(entries.at(1), actions.networkAction());
+        QCOMPARE(entries.at(2), actions.activitiesAction());
+        QCOMPARE(entries.at(3), actions.historyAction());
+        QCOMPARE(entries.at(4), actions.logsAction());
         QCOMPARE(actions.applicationMenu()->popupMode(), QToolButton::InstantPopup);
+    }
+
+    void accountsRequestsTheAccountsWindow()
+    {
+        KActionCollection collection(this);
+        MainToolBarActions actions(&collection);
+        QCOMPARE(collection.action(QLatin1StringView(MainToolBarActions::accountsActionName)), actions.accountsAction());
+        QVERIFY(actions.accountsAction()->isEnabled());
+        QSignalSpy requested(&actions, &MainToolBarActions::accountsRequested);
+        actions.accountsAction()->trigger();
+        QCOMPARE(requested.count(), 1);
     }
 
     void networkFollowsAndTriggersTheWorkOfflineCommand()
@@ -307,6 +319,14 @@ private Q_SLOTS:
         QVERIFY(actions.activitiesAction()->text().contains(u"2"_s));
         actions.setActiveOperationCount(-3);
         QVERIFY(actions.activitiesAction()->text().contains(u"idle"_s));
+        // Failures show while nothing runs.
+        actions.setFailedOperationCount(1);
+        QVERIFY(actions.activitiesAction()->text().contains(u"1 failed"_s));
+        actions.setActiveOperationCount(1);
+        QVERIFY(actions.activitiesAction()->text().contains(u"running"_s));
+        actions.setActiveOperationCount(0);
+        actions.setFailedOperationCount(0);
+        QVERIFY(actions.activitiesAction()->text().contains(u"idle"_s));
 
         actions.activitiesAction()->trigger();
         QCOMPARE(requested.count(), 1);
@@ -355,6 +375,7 @@ private Q_SLOTS:
         MainToolBarActions actions(&collection);
         QList<QAction *> own = {actions.syncAction(),
                                 actions.applicationMenu(),
+                                actions.accountsAction(),
                                 actions.networkAction(),
                                 actions.activitiesAction(),
                                 actions.historyAction(),
@@ -376,14 +397,15 @@ private Q_SLOTS:
         const QStringList entries = rcToolBarEntries(&version);
         QVERIFY2(!entries.isEmpty(), KMMAINWIN_RC_PATH);
         // Bumped from 567 when News was added, so a saved copy of an older toolbar
-        // cannot hide the new button.
-        QVERIFY(version >= 568);
+        // cannot hide the new button. Bumped from 568 when the default icon size
+        // changed, so a saved copy cannot override it.
+        QVERIFY(version >= 569);
 
-        // 32 px icons with labels off, as the roadmap's sidebar defaults require.
+        // 22 px icons with labels off, as the roadmap's sidebar defaults require.
         QFile file(QStringLiteral(KMMAINWIN_RC_PATH));
         QVERIFY(file.open(QIODevice::ReadOnly));
         const QByteArray rc = file.readAll();
-        QVERIFY(rc.contains(R"(name="mainToolBar" fullWidth="true" iconSize="32" iconText="icononly")"));
+        QVERIFY(rc.contains(R"(name="mainToolBar" fullWidth="true" iconSize="22" iconText="icononly")"));
 
         QStringList actionsOnly;
         for (const QString &entry : entries) {
@@ -414,7 +436,7 @@ private Q_SLOTS:
         QVERIFY(bar);
         QCOMPARE(window.toolBarArea(bar), Qt::LeftToolBarArea);
         QCOMPARE(bar->orientation(), Qt::Vertical);
-        QCOMPARE(bar->iconSize(), QSize(32, 32));
+        QCOMPARE(bar->iconSize(), QSize(22, 22));
         QCOMPARE(bar->toolButtonStyle(), Qt::ToolButtonIconOnly);
 
         QStringList onToolBar;

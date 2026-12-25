@@ -4,6 +4,7 @@
 */
 
 #include "folderaccordionheader_p.h"
+#include "iconnormalizationstyle.h"
 
 #include <KAcceleratorManager>
 #include <QAccessibleWidget>
@@ -100,13 +101,18 @@ void FolderAccordionButton::paintEvent(QPaintEvent *)
 {
     QPainter painter(this);
     painter.fillRect(rect(), palette().base());
+    if (stripe.isValid()) {
+        const int width = qMax(4, style()->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, this));
+        painter.fillRect(QStyle::visualRect(layoutDirection(), rect(), QRect(0, 0, width, height())), stripe);
+    }
     const int padding = qMax(6, style()->pixelMetric(QStyle::PM_LayoutHorizontalSpacing, nullptr, this));
     const int arrowSize = style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, this);
     const int iconTop = 4 + qMax(0, (fontMetrics().height() - arrowSize) / 2);
     const int titlePadding = padding + (icon().isNull() ? 0 : arrowSize + padding);
     if (!icon().isNull()) {
         const auto iconRect = QStyle::visualRect(layoutDirection(), rect(), QRect(padding, iconTop, arrowSize, arrowSize));
-        icon().paint(&painter, iconRect, Qt::AlignCenter, isEnabled() ? QIcon::Normal : QIcon::Disabled, isChecked() ? QIcon::On : QIcon::Off);
+        KMail::IconNormalizationStyle::iconFor(icon(), this)
+            .paint(&painter, iconRect, Qt::AlignCenter, isEnabled() ? QIcon::Normal : QIcon::Disabled, isChecked() ? QIcon::On : QIcon::Off);
     }
     QRect textRect = rect().adjusted(titlePadding, 4, -padding - arrowSize - padding, -4);
     textRect = QStyle::visualRect(layoutDirection(), rect(), textRect);
@@ -131,6 +137,18 @@ void FolderAccordionButton::paintEvent(QPaintEvent *)
         focus.backgroundColor = palette().color(QPalette::Base);
         style()->drawPrimitive(QStyle::PE_FrameFocusRect, &focus, &painter, this);
     }
+}
+
+bool FolderAccordionButton::event(QEvent *event)
+{
+    if (event->type() == QEvent::ShortcutOverride && reorderable) {
+        const auto key = static_cast<QKeyEvent *>(event);
+        if (key->modifiers() == Qt::AltModifier && (key->key() == Qt::Key_Up || key->key() == Qt::Key_Down)) {
+            event->accept();
+            return true;
+        }
+    }
+    return QToolButton::event(event);
 }
 
 void FolderAccordionButton::keyPressEvent(QKeyEvent *event)

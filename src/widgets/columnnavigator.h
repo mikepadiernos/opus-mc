@@ -1,0 +1,96 @@
+/*
+    SPDX-FileCopyrightText: 2026 Mike Padiernos <mike@padiernos.me>
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+
+#pragma once
+
+#include <QList>
+#include <QObject>
+#include <QPointer>
+#include <QWidget>
+
+#include <functional>
+
+namespace KMail
+{
+/**
+ * Moves keyboard focus between the columns of a feature, such as folders,
+ * messages, and preview (roadmap M00 item 7, docs/development/layout.md
+ * #keyboard-workflow).
+ *
+ * Right advances to the next column once the focused entry has nothing to open
+ * in place: an entry of a tree with children still expands or descends first.
+ * Left returns to the previous column once the entry is a closed top-level one.
+ * With letter keys on, h, j, k, and l act as Left, Down, Up, and Right. F6 and
+ * Shift+F6 go to the next and previous column from anywhere inside them,
+ * wrapping around, and Escape in a column after the list returns to the list
+ * (#367). Hidden or disabled columns are skipped. Only focus moves, so each column keeps its
+ * selection and scroll position. Text fields, editors, and item editors keep
+ * every key.
+ */
+class ColumnNavigator : public QObject
+{
+    Q_OBJECT
+public:
+    struct Column {
+        /** The column's widget; key presses anywhere inside it count. */
+        QPointer<QWidget> widget;
+        /** Gives the column focus; by default its widget takes it. */
+        std::function<void()> focus;
+    };
+
+    enum class Move {
+        None,
+        Previous,
+        Next,
+        Down,
+        Up,
+    };
+
+    /** Watches key presses application-wide, acting only inside its columns. */
+    explicit ColumnNavigator(QObject *parent = nullptr);
+    ~ColumnNavigator() override;
+
+    /** Sets the columns in navigation order, replacing earlier ones. */
+    void setColumns(const QList<Column> &columns);
+
+    /** Whether h, j, k, and l navigate; one choice for every feature. */
+    [[nodiscard]] static bool letterKeys();
+    static void setLetterKeys(bool enabled);
+
+    /** Returns what @p key with @p modifiers does; arrows Up and Down are left to the columns. */
+    [[nodiscard]] static Move moveFor(int key, Qt::KeyboardModifiers modifiers, bool letterKeys);
+
+    /** Returns whether keys typed in @p widget are text, which navigation never takes. */
+    [[nodiscard]] static bool isTextEntry(const QWidget *widget);
+
+    /** Returns the column that contains @p widget, or -1. */
+    [[nodiscard]] int columnOf(const QWidget *widget) const;
+
+    /** Focuses the first usable column from @p index in @p step direction; returns whether one took focus. */
+    bool focusColumn(int index, int step = 1);
+
+    /** Focuses the next usable column after @p from in @p step direction, wrapping around; returns whether one took focus. */
+    bool cycleColumn(int from, int step);
+
+    /** The column Escape returns to from the ones after it, such as the message list; 1 by default, -1 for none. */
+    void setListColumn(int column);
+
+Q_SIGNALS:
+    /** Left was pressed in the first column with nothing left to close; the feature selector can open. */
+    void leftFirstColumn();
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
+private:
+    /** Returns whether the key belongs to the focused entry itself, such as expanding a tree entry. */
+    [[nodiscard]] bool entryTakesKey(QWidget *target, Move move) const;
+    void forward(QWidget *target, int key);
+
+    QList<Column> mColumns;
+    int mListColumn = 1;
+    bool mForwarding = false;
+};
+} // namespace KMail

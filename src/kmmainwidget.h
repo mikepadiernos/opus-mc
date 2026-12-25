@@ -21,6 +21,7 @@
 #include <KXMLGUIClient>
 #include <MailCommon/FolderSettings>
 #include <MessageList/View>
+#include <QHash>
 #include <QPointer>
 #include <QTimer>
 
@@ -67,6 +68,14 @@ class WebHitTestResult;
 
 namespace KMail
 {
+class AccountColors;
+class AddressBookPhotos;
+class ColumnNavigator;
+class FilterTabBar;
+class SearchFieldAction;
+class SearchFieldActions;
+class StatusFilterActions;
+class MessageListToolBar;
 class FolderAccordion;
 class SearchWindowDialog;
 class VacationScriptIndicatorWidget;
@@ -145,6 +154,8 @@ public:
     [[nodiscard]] QWidget *vacationScriptIndicator() const;
     [[nodiscard]] QWidget *dkimWidgetInfo() const;
     [[nodiscard]] MailCommon::FolderTreeView *folderTreeView() const;
+    /** The account colors the folder accordion and the Accounts window share. */
+    [[nodiscard]] KMail::AccountColors *accountColors() const;
 
     /** Returns the XML GUI client. */
     KXMLGUIClient *guiClient() const;
@@ -185,6 +196,18 @@ public:
 
     void clearPluginActions();
 
+    /**
+     * Updates the View > Folder Sections actions from the folder accordion and
+     * plugs the account sections into the menu again, also after the GUI is
+     * rebuilt.
+     */
+    void updateFolderSectionActions();
+
+    /** The message list's Search and Status Filters toolbars and filter tabs (#237), for Settings (#408); each may be null. */
+    [[nodiscard]] KMail::MessageListToolBar *searchToolBar() const;
+    [[nodiscard]] KMail::MessageListToolBar *statusFiltersToolBar() const;
+    [[nodiscard]] KMail::FilterTabBar *filterTabBar() const;
+
     void replyMessageTo(const Akonadi::Item &item, bool replyToAll);
 
     void replyMessage(const Akonadi::Item &item,
@@ -222,6 +245,14 @@ protected:
     void showEvent(QShowEvent *event) override;
 
 private:
+    /** Shows or hides the folder list and favourite folders, as View > Show Folder List chooses. */
+    KMAIL_NO_EXPORT void applyFolderListVisibility();
+    /**
+     * Shows the message preview in its last shown position, or hides it, by
+     * changing the Message preview pane setting, and lays out every main
+     * window again.
+     */
+    KMAIL_NO_EXPORT void setMessagePreviewShown(bool shown);
     KMAIL_NO_EXPORT void assignLoadExternalReference();
     KMAIL_NO_EXPORT KMail::MessageActions *messageActions() const;
 
@@ -257,6 +288,7 @@ private:
     KMAIL_NO_EXPORT void slotStartCheckMail();
     KMAIL_NO_EXPORT void slotEndCheckMail();
     KMAIL_NO_EXPORT void restoreCollectionFolderViewConfig();
+    KMAIL_NO_EXPORT void applyFolderIconSize();
     /** Update message actions */
     KMAIL_NO_EXPORT void updateMessageActions(bool fast = false);
     KMAIL_NO_EXPORT void updateMessageActionsDelayed();
@@ -276,6 +308,24 @@ private:
     KMAIL_NO_EXPORT void createWidgets();
     KMAIL_NO_EXPORT void deleteWidgets();
     KMAIL_NO_EXPORT void layoutSplitters();
+    /** Creates the Search and Status filters toolbars in the message-list column, from their saved layouts (#237). */
+    KMAIL_NO_EXPORT void createMessageListToolBars();
+    /**
+     * Puts the message-list toolbars and the filter tabs above or below the
+     * message list, the tabs nearest it, then the status filters. While the
+     * filter tabs are on, the Status filters toolbar is hidden.
+     */
+    KMAIL_NO_EXPORT void placeMessageListToolBars();
+    /** Applies the message list's row spacing (#223) to every tab's list. */
+    KMAIL_NO_EXPORT void applyMessageListSpacing();
+    /** Shades every other row of every tab's list, or none, as set in Settings. */
+    KMAIL_NO_EXPORT void applyMessageListStripes();
+    /** Shows or hides the sender pictures beside every tab's message list, in the chosen shape (#425). */
+    KMAIL_NO_EXPORT void applySenderAvatars();
+    /** Marks every tab's message list, so its selected rows follow the Selected rows setting (#434). */
+    KMAIL_NO_EXPORT void markMessageLists();
+    /** Hides the search rows' own buttons, and follows the current tab's row and search field. */
+    KMAIL_NO_EXPORT void bindStatusFilters();
     KMAIL_NO_EXPORT void newFromTemplate(const Akonadi::Item &);
     KMAIL_NO_EXPORT void moveSelectedMessagesToFolder(const Akonadi::Collection &dest);
     KMAIL_NO_EXPORT void copySelectedMessagesToFolder(const Akonadi::Collection &dest);
@@ -377,6 +427,8 @@ private Q_SLOTS:
     KMAIL_NO_EXPORT void slotSaveAttachments();
     KMAIL_NO_EXPORT void slotDeleteAttachments();
     KMAIL_NO_EXPORT void slotJumpToFolder();
+    /** Enables the Go menu's folder role entries for the current folder's account. */
+    KMAIL_NO_EXPORT void updateFolderRoleActions();
     KMAIL_NO_EXPORT void slotCheckVacation();
     KMAIL_NO_EXPORT void slotDebugSieve();
     KMAIL_NO_EXPORT void slotApplyFilters();
@@ -419,6 +471,8 @@ private Q_SLOTS:
     KMAIL_NO_EXPORT void slotSelectFocusedMessage();
 
     KMAIL_NO_EXPORT void slotNextUnreadFolder();
+    /** Focuses the message list when the current folder is no longer @p before. */
+    KMAIL_NO_EXPORT void focusMessageListAfterFolderJump(const Akonadi::Collection &before);
     KMAIL_NO_EXPORT void slotPrevUnreadFolder();
 
     /** etc. */
@@ -583,6 +637,7 @@ private:
     MailCommon::FavoriteCollectionWidget *mFavoriteCollectionsView = nullptr;
     Akonadi::FavoriteCollectionsModel *mFavoritesModel = nullptr;
     KMReaderWin *mMsgView = nullptr;
+    KMail::ColumnNavigator *mColumnNavigator = nullptr;
     QSplitter *mSplitter1 = nullptr;
     QSplitter *mSplitter2 = nullptr;
     QSplitter *mFolderViewSplitter = nullptr;
@@ -629,10 +684,26 @@ private:
     KMail::MessageActions *mMsgActions = nullptr;
     Akonadi::StandardMailActionManager *mAkonadiStandardActionManager = nullptr;
     CollectionPane *mMessagePane = nullptr;
+    /** The message list with the toolbars above and below it (#237). */
+    QPointer<QWidget> mMessageListColumn;
+    QPointer<KMail::MessageListToolBar> mStatusFiltersToolBar;
+    KMail::StatusFilterActions *mStatusFilters = nullptr;
+    KMail::SearchFieldActions *mSearchFieldActions = nullptr;
+    QPointer<KMail::MessageListToolBar> mSearchToolBar;
+    KMail::SearchFieldAction *mSearchField = nullptr;
+    QPointer<KMail::FilterTabBar> mFilterTabs;
     QSharedPointer<MailCommon::FolderSettings> mCurrentFolderSettings;
 
     MailCommon::FolderTreeWidget *mFolderTreeWidget = nullptr;
     KMail::FolderAccordion *mFolderAccordion = nullptr;
+    KMail::AccountColors *mAccountColors = nullptr;
+    KMail::AddressBookPhotos *mAddressBookPhotos = nullptr;
+    /** Go menu entries for Inbox, Drafts, Sent, Archive, Junk, and Trash, in that order. */
+    QList<QAction *> mFolderRoleActions;
+    /** Whether the current folder is its account's Junk folder, which empties like Trash. */
+    bool mCurrentFolderIsJunk = false;
+    /** View > Folder Sections actions of account sections, keyed by section identifier. */
+    QHash<QString, QAction *> mAccountSectionActions;
 
     KMail::VacationScriptIndicatorWidget *mVacationScriptIndicator = nullptr;
     bool mVacationIndicatorActive = false;

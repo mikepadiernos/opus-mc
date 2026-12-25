@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include <QColor>
 #include <QToolButton>
 
 namespace KMail
@@ -20,6 +21,8 @@ public:
     QString key;
     QString counts;
     bool reorderable = false;
+    /** The account color as a stripe at the leading edge, used instead of a fill in high contrast; invalid for none. */
+    QColor stripe;
 
 Q_SIGNALS:
     void navigate(int direction);
@@ -29,6 +32,8 @@ Q_SIGNALS:
 protected:
     void paintEvent(QPaintEvent *) override;
     void keyPressEvent(QKeyEvent *event) override;
+    /** Keeps Alt+Up/Down for reordering while a reorderable header has focus, ahead of window shortcuts. */
+    bool event(QEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void dragEnterEvent(QDragEnterEvent *event) override;

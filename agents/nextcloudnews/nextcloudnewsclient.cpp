@@ -62,6 +62,7 @@ Feed feedFrom(const QJsonObject &json)
     feed.folderId = json.value("folderId"_L1).toInteger();
     feed.unreadCount = json.value("unreadCount"_L1).toInt();
     feed.pinned = json.value("pinned"_L1).toBool();
+    feed.ordering = json.value("ordering"_L1).toInt();
     feed.updateErrorCount = json.value("updateErrorCount"_L1).toInt();
     feed.lastUpdateError = json.value("lastUpdateError"_L1).toString();
     return feed;

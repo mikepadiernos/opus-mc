@@ -267,7 +267,7 @@ private Q_SLOTS:
     void settingsWidgetReportsUserChanges()
     {
         SidebarSettingsWidget widget;
-        widget.setValues(Sidebar::defaultIconSize, false);
+        widget.setValues(32, false);
         QSignalSpy changed(&widget, &SidebarSettingsWidget::changed);
 
         auto sizes = widget.findChild<QComboBox *>();

@@ -41,12 +41,28 @@
         "id": "akonadi_opusmc_feed_resource",
         "private": true
     },
+    "opusmcnextcloudnewsresource.desktop": {
+        "id": "akonadi_opusmc_nextcloud_news_resource",
+        "private": true
+    },
+    "opusmcconflictguardagent.desktop": {
+        "id": "akonadi_opusmc_conflictguard_agent",
+        "private": true
+    },
+    "opusmcmarkdownnotesresource.desktop": {
+        "id": "akonadi_opusmc_markdown_notes_resource",
+        "private": true
+    },
     "akonadiindexingagent.desktop": {
         "id": "akonadi_indexing_agent",
         "private": false
     },
     "contactsresource.desktop": {
         "id": "akonadi_contacts_resource",
+        "private": false
+    },
+    "davgroupwareresource.desktop": {
+        "id": "akonadi_davgroupware_resource",
         "private": false
     },
     "googleresource.desktop": {

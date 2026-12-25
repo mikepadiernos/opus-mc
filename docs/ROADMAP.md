@@ -46,22 +46,24 @@ The current design direction, detailed in the
 ### At a glance
 
 The status below follows each parent issue on the project board as of
-2026-12-20. M00 precedes the existing M01–M09; all ten parent issues are in
-Backlog, while some of their sub-issues have merged. A board status does not
-establish feature verification or release availability.
+2026-12-23. M00 precedes the existing M01–M09; all ten parent issues are in
+**Backlog** on the board, while some of their sub-issues have merged. **Done**
+counts the checked candidate features and, in parentheses, the checked sub-tasks
+in each milestone, as checked out of total. A board status or a checked box does
+not establish feature verification or release availability.
 
-| Milestone                | Focus        | Board status        | Parent |
-| ------------------------ | ------------ | ------------------- | ------ |
-| [M00](#m00-global)       | Global       | ![Backlog][backlog] | [#58]  |
-| [M01](#m01-mail)         | Mail         | ![Backlog][backlog] | [#4]   |
-| [M02](#m02-calendar)     | Calendar     | ![Backlog][backlog] | [#2]   |
-| [M03](#m03-contacts)     | Contacts     | ![Backlog][backlog] | [#6]   |
-| [M04](#m04-news)         | News         | ![Backlog][backlog] | [#5]   |
-| [M05](#m05-notes)        | Notes        | ![Backlog][backlog] | [#27]  |
-| [M06](#m06-tasks)        | Tasks        | ![Backlog][backlog] | [#26]  |
-| [M07](#m07-workspace)    | Workspace    | ![Backlog][backlog] | [#3]   |
-| [M08](#m08-integrations) | Integrations | ![Backlog][backlog] | [#34]  |
-| [M09](#m09-refinements)  | Refinements  | ![Backlog][backlog] | [#35]  |
+| Milestone                | Focus        | Parent | Done          |
+| ------------------------ | ------------ | ------ | ------------- |
+| [M00](#m00-global)       | Global       | [#58]  | 1/11 (25/63)  |
+| [M01](#m01-mail)         | Mail         | [#4]   | 0/34 (13/150) |
+| [M02](#m02-calendar)     | Calendar     | [#2]   | 0/10 (3/18)   |
+| [M03](#m03-contacts)     | Contacts     | [#6]   | 0/9 (3/12)    |
+| [M04](#m04-news)         | News         | [#5]   | 3/9 (18/20)   |
+| [M05](#m05-notes)        | Notes        | [#27]  | 0/11 (4/10)   |
+| [M06](#m06-tasks)        | Tasks        | [#26]  | 0/9 (5/15)    |
+| [M07](#m07-workspace)    | Workspace    | [#3]   | 0/23 (13/91)  |
+| [M08](#m08-integrations) | Integrations | [#34]  | 0/14 (1/38)   |
+| [M09](#m09-refinements)  | Refinements  | [#35]  | 0/11 (0/7)    |
 
 ### Contents
 
@@ -71,10 +73,18 @@ establish feature verification or release availability.
 ### Feature milestones
 
 Each milestone links to its parent issue and GitHub milestone, followed by its
-scope, tracked work, dependencies, and acceptance criteria. An unchecked item is
-not completed or is still in review; check an item only when its board status is
-Completed or Merged. A checked item does not by itself establish release
-availability or verification.
+scope, tracked work, dependencies, and acceptance criteria. Candidate features,
+their sub-tasks, and tracked work all use checkboxes:
+
+- **Checked:** the work is merged to `main` and its issue is Completed or Merged
+  on the board. Status notes such as "Delivered" or "Implemented" say what still
+  needs verification, such as a real Plasma session.
+- **Unchecked:** not done, or still in review.
+- **Partly done:** a candidate feature with some sub-tasks checked. It is
+  checked only when all its sub-tasks are.
+
+A checked item does not by itself establish release availability or
+verification.
 
 The linked issues are **planning and baseline work**. The implementation
 candidate lists below groom them into testable feature slices; they are not
@@ -106,7 +116,7 @@ are planning estimates, not commitments:
 | **P3** | Enhancement: optional view, preference, or later integration. |
 | **S**  | Small: verify, expose, or present inherited behavior.         |
 | **M**  | Medium: one new workflow slice on existing services.          |
-| **L**  | Large: several slices, new models, or backend/upstream work.  |
+| **L**  | Large: several slices, new models, or backend work.           |
 
 #### M00: Global
 
@@ -121,205 +131,239 @@ are planning estimates, not commitments:
   boundaries, common asynchronous status/error patterns, accessibility and
   localization rules, reproducible baselines, and isolated test tooling.
 - **Implementation candidate features:**
-  1. **Installation and activation plumbing** (P1, S; [#45], [#48]): retain safe
-     install/upgrade/uninstall and opt-in per-user default-handler
-     selection/restoration. Register only enabled, implemented handlers; future
-     format support belongs to its feature milestone, not a default-handler
-     checkbox.
-     - Re-run install, upgrade, and uninstall with KMail absent, installed but
-       closed, and running in both startup orders.
-     - Verify full-client compose delivery and the Plasma default-applications
-       UI in a disposable desktop session.
-     - Verify uninstall restores defaults without overriding later user
-       preferences.
-  2. **Sidebar icons and labels** (P1, S; [#117]): set one presentation for the
-     main toolbar sidebar that every feature shares. Build on `KToolBar`'s
-     existing text-position and icon-size settings rather than a custom control,
-     and save the choices in the app-owned profile.
-     - Symbolic icons are mandatory. Every sidebar action uses a `-symbolic`
-       theme icon at every size and docking position, recolored with the Plasma
-       color scheme. A missing symbolic icon is a defect to fix, not a reason to
-       fall back to a full-color icon.
-     - Default the icon size to 32 px, with labels off.
-     - Let users change the icon size from the toolbar context menu and
-       Settings, with Restore Default.
-     - Offer a setting to show labels to the right of the icons, mirrored to the
-       left in right-to-left layouts. With labels off, every button keeps an
-       accessible name and tooltip.
-     - Keep labels, icon size, and toolbar placement independent, so moving or
-       resizing the sidebar never resets the others.
-     - Test that every sidebar action resolves a symbolic icon, and that labels
-       and size survive restart and XMLGUI rebuilds.
-     - Implemented in [#117] with offscreen tests (`sidebarpresentationtest`): a
-       **Sidebar** group in Settings > Appearance > Layout edits the same
-       `KToolBar` settings as the context menu. Verify in a real Plasma session,
-       with right-to-left and long translated labels.
-  3. **Settings sidebar icons and labels** (P1, S; [#139]): apply the same
-     presentation rules to the Settings window's page sidebar. Reuse the
-     inherited `KCMultiDialog` page view (`ConfigureDialog` and
-     `GpgSettingsDialog`, List face) rather than a custom navigation control,
-     and save the choices in the app-owned profile.
-     - Symbolic icons are mandatory. Every settings page uses a `-symbolic`
-       theme icon at every size, recolored with the Plasma color scheme. Page
-       icons come from KCM plugin metadata, so map any full-color icon to its
-       symbolic name; a missing symbolic icon is a defect to fix, not a reason
-       to fall back to a full-color icon.
-     - Default the icon size to 16 px, with labels off.
-     - Let users change the icon size from the sidebar's context menu and from
-       Settings, with Restore Default.
-     - Offer a setting to show labels to the right of the icons, mirrored to the
-       left in right-to-left layouts. With labels off, every page keeps its
-       accessible name and tooltip.
-     - Keep page selection, search, and unsaved changes in the open dialog when
-       the presentation changes.
-     - Test that every settings page resolves a symbolic icon, that long
-       translated labels stay readable, and that labels and size survive
-       restart.
-     - Keep the inherited page list available as the **Classic** choice.
-     - Implemented in [#139] for `ConfigureDialog` with offscreen tests
-       (`settingspagelisttest`): an item delegate set through the public
-       `KPageView::setItemDelegate()`, a context menu on the list, and a
-       **Settings Sidebar** group in Appearance > Layout. `GpgSettingsDialog`
-       holds one page, so it shows no page list. Verify in a real Plasma
-       session, with right-to-left and long translated labels.
-  4. **Baseline design and verification** (P1, M; [#36], [#40], [#43]):
-     establish shared accessibility, localization, failure/status conventions,
-     reproducible performance and reliability measurements, and opt-in synthetic
-     protocol fixtures. Feature acceptance and M09 refinements consume these
-     foundations.
-     - Expand CI beyond the two offscreen tests: the full `ctest` suite,
-       installer tests, and offscreen runtime and menu tests. [#142] runs the
-       suite, except three inherited Akonadi-isolated tests tracked in [#144],
-       and the installer, default-mail, and runtime-data tests; the headless
-       menu, native-activation smoke, and private runtime build remain local.
-     - Write the shared accessibility, localization, and failure/status criteria
-       [#40].
-     - Record workload budgets for large folders and bulk actions, and add
-       sanitizer runs on the `asan` preset [#36].
-     - Extend the opt-in local services [#43]: add static RSS and Atom test
-       feeds so M04 can verify subscribing and updating without the internet,
-       and an NNTP server for the optional newsgroups source. The INN server and
-       seeded test newsgroups are in the stack; KMail has not yet been checked
-       against them.
-     - Start the workflow-to-test map and scripted AT-SPI scenarios.
-     - Add a versioned settings schema with tests (Impresario #553), so defaults
-       can change without overwriting saved choices.
-  5. **Shared service and operation contracts** (P1, M; [#49]): reuse
-     Qt/KDE/Akonadi models, asynchronous jobs, stable account/item IDs,
-     capability checks, and typed failure/cancellation semantics. Feature
-     adapters remain gated and lazy; each milestone implements its domain
-     behavior rather than adding another queue, index, database, or
-     synchronization engine.
-     - Audit existing models, jobs, payload formats, and collection permissions.
-     - Deliver the first slice: one Mail draft-save command over the existing
-       storage job.
-     - Define typed errors, cancellation, and late-result handling, then wire
-       model updates and shell actions.
-  6. **Shared shell and feature flags** (P1, M; [#59]): define the feature
-     registry, action and focus contracts, build/runtime availability, and
-     capability checks. Keep Mail and essential Global services available.
-     Optional Calendar, Contacts workspace, News, Notes, and Tasks turn on as
-     soon as they are built and their services are present, and users can turn
-     them off ([#180]); saved-workspace extensions and external integrations
-     default off. Preserve shipped mail views, recipient completion, and core
-     shell behavior.
-     - Add the feature registry with build-time and runtime availability
-       (registry, toolbar binding, Settings → Misc → Features, and the Contacts
-       build switch are in place).
-     - Define the shared action, focus, and capability-check contracts.
-     - Gate feature-only dependencies, adapters, UI, handlers, and startup jobs,
-       not just their visible controls.
-     - Handle disabling and re-enabling a feature with dirty state or pending
-       writes.
-  7. **Miller/Yazi-style column navigation** (P1, L): provide one shared
-     column-navigation framework, built on the action and focus contracts above,
-     for every feature's navigation. Mail uses it first (primary unified
-     mailbox/accounts > folders > messages > thread/message preview); Contacts,
-     News, Notes, and Tasks reuse it for their list workflows. Specialized views
-     such as the calendar grid need not use columns. Each feature owns the
-     actions behind Enter and Space; M01 owns the mail actions and M07 the
-     feature-selector control. See the
-     [column contract](philosophy/design.md#milleryazi-style-mail-columns) and
-     [keyboard contract](development/layout.md#keyboard-workflow).
-     - Column focus: Right/l advances, Left/h returns, and Up/Down or j/k
-       chooses within the focused column. Restore each level's selection and
-       scroll position.
-     - Scoped key routing: arrows and h/j/k/l apply only in navigation focus;
-       Enter and Space go to the owning feature's actions. Never intercept text
-       entry or embedded controls, and keep bindings remappable.
-     - Left from the primary column opens the feature selector; Escape or Right
-       returns without switching.
-     - Nested columns to any backend-supported depth, built from stable
-       collection IDs, with a parent's own items reachable by Tab.
-     - Slide columns on narrow windows while keeping the full path visible.
-       One-at-a-time is the narrowest arrangement.
-     - Replace stale descendant columns and previews when an ancestor changes;
-       discard late results for an old selection.
-     - Test at least three descendant levels, narrow-window sliding, and
-       backtracking without reaching feature choice early.
-  8. **Native application foundation** (P1, L; [#47]): own executable, package,
-     desktop, activation, D-Bus, profile, and agent identities. Preserve safe
-     KMail coexistence and independently packaged KDE PIM backends.
-     - Complete package and configuration identities, and add AppStream metainfo
-       for the native identity.
-     - Finish the rebrand: translation domain, application metadata, and the
-       remaining KMail tray, agent, and splash icons, plus a logo. Add
-       compatibility tests for user-facing rebranding.
-     - Resolve the remaining shared transport and credential namespace
-       collisions.
-     - Map `--profile` to the runtime profile namespace and raise the running
-       window with activation tokens.
-     - Pass the normal-session gates: theme, Plasma global menu, notifications,
-       wallet, token refresh, native Wayland, and Plasma-panel integration.
-     - Start through the background portal after login where available
-       (Impresario #371).
-     - Decide whether to modernize, replace, or drop the inherited Snap recipe,
-       and which distribution packages to support.
-     - Report crashes and opt-in telemetry as Opus MC: set its own crash
-       component name and bug address instead of `kmail2` and `bugs.kde.org`,
-       and give KUserFeedback its own product and server or turn it off. See
-       [KDE integration](integrations/kde.md#identity-and-kde-services).
-     - Retire the private-session rollback only after the gates above pass.
-  9. **Global Accounts window** (P2, L; [#57]): provide a dedicated app-owned
-     manager outside Settings. Reuse one stable account model across features,
-     with explicit service bindings, capabilities, authorization, state, and
-     recovery; retain feature-specific identities, collections, and sync
-     semantics.
-     - Show a read-only account list with service bindings and state.
-     - Open it from a global Accounts action, from feature setup, and from
-       first-run setup.
-     - Add authorization state and recovery actions without activating disabled
-       features or requesting new scopes on inspection.
-     - Preserve drafts and navigation while the window is open.
-     - Let each account have a color, also set from its accordion header, that
-       M07's accordion appearance uses.
-  10. **Shared credential access** (P2, M): support explicit manual setup and
-      optional KDE Online Accounts/KAccounts linking using authorized
-      provider/broker APIs. Store credential references, not secrets, in
-      settings/workspaces; preserve namespaced wallet access, manual fallback,
-      and other apps' accounts.
-      - Keep manual setup with namespaced wallet references as the baseline.
-      - Add optional KAccounts linking with service-specific consent; do not
-        infer mail access from a calendar grant (Impresario #428, #429).
-      - Evaluate an optional password-store (`pass`) credential backend
-        (Impresario #533) (P3).
-      - Support Nextcloud Login Flow v2 app passwords for the M08 Nextcloud
-        services, and list Nextcloud entries from KDE Online Accounts.
-  11. **Shared accordion component** (P2, M;
-      [accordions across features](philosophy/design.md#accordions-across-features-proposed)):
-      turn the mail folder accordion into a feature-neutral component that every
-      feature with grouped navigation uses: pinned views, sections with color,
-      status line, count, and problem banner, and rows with icon, name, count,
-      and color mark.
-      - Separate the presentation from mail collections, keeping the current
-        mail behavior and tests unchanged.
-      - A per-feature description of pinned views, section grouping, count
-        meaning, and row color source.
-      - Date sections (Overdue, Today, Tomorrow, This week, Later, No date,
-        Completed) for time-ordered lists, with several open at once.
-      - Shared appearance settings with a per-feature override, and account
-        colors shared across features.
-      - Features adopt it as their workspaces ship; no placeholder sections.
+  1. [ ] **Installation and activation plumbing** (P1, S; [#45], [#48]): retain
+         safe install/upgrade/uninstall and opt-in per-user default-handler
+         selection/restoration. Register only enabled, implemented handlers;
+         future format support belongs to its feature milestone, not a
+         default-handler checkbox.
+     - [ ] Re-run install, upgrade, and uninstall with KMail absent, installed
+           but closed, and running in both startup orders.
+     - [ ] Verify full-client compose delivery and the Plasma
+           default-applications UI in a disposable desktop session.
+     - [ ] Verify uninstall restores defaults without overriding later user
+           preferences.
+  2. [x] **Sidebar icons and labels** (P1, S; [#117]): set one presentation for
+         the main toolbar sidebar that every feature shares. Build on
+         `KToolBar`'s existing text-position and icon-size settings rather than
+         a custom control, and save the choices in the app-owned profile.
+     - [x] Symbolic icons are mandatory. Every sidebar action uses a `-symbolic`
+           theme icon at every size and docking position, recolored with the
+           Plasma color scheme. A missing symbolic icon is a defect to fix, not
+           a reason to fall back to a full-color icon.
+     - [x] Default the icon size to 22 px, with labels off.
+     - [x] Let users change the icon size from the toolbar context menu and
+           Settings, with Restore Default.
+     - [x] Offer a setting to show labels to the right of the icons, mirrored to
+           the left in right-to-left layouts. With labels off, every button
+           keeps an accessible name and tooltip.
+     - [x] Keep labels, icon size, and toolbar placement independent, so moving
+           or resizing the sidebar never resets the others.
+     - [x] Test that every sidebar action resolves a symbolic icon, and that
+           labels and size survive restart and XMLGUI rebuilds.
+     - [x] Implemented in [#117] with offscreen tests
+           (`sidebarpresentationtest`): a **Sidebar** group in Settings >
+           Appearance > Layout edits the same `KToolBar` settings as the context
+           menu. Verify in a real Plasma session, with right-to-left and long
+           translated labels.
+  3. [ ] **Settings sidebar icons and labels** (P1, S; [#139]; partly done):
+         apply the same presentation rules to the Settings window's page
+         sidebar. Reuse the inherited `KCMultiDialog` page view
+         (`ConfigureDialog` and `GpgSettingsDialog`, List face) rather than a
+         custom navigation control, and save the choices in the app-owned
+         profile.
+     - [x] Symbolic icons are mandatory. Every settings page uses a `-symbolic`
+           theme icon at every size, recolored with the Plasma color scheme.
+           Page icons come from KCM plugin metadata, so map any full-color icon
+           to its symbolic name; a missing symbolic icon is a defect to fix, not
+           a reason to fall back to a full-color icon.
+     - [x] Default the icon size to 16 px, with labels beside the icons.
+     - [x] Let users change the icon size from the sidebar's context menu and
+           from Settings, with Restore Default.
+     - [x] Offer a setting to show labels to the right of the icons, mirrored to
+           the left in right-to-left layouts. With labels off, every page keeps
+           its accessible name and tooltip.
+     - [x] Keep page selection, search, and unsaved changes in the open dialog
+           when the presentation changes.
+     - [x] Test that every settings page resolves a symbolic icon, that long
+           translated labels stay readable, and that labels and size survive
+           restart (`settingspagelisttest`).
+     - [x] Keep the inherited page list available as the **Classic** choice.
+     - [x] Implemented in [#139] for `ConfigureDialog` with offscreen tests
+           (`settingspagelisttest`): an item delegate set through the public
+           `KPageView::setItemDelegate()`, a context menu on the list, and a
+           **Settings Sidebar** group in Appearance > Layout.
+           `GpgSettingsDialog` holds one page, so it shows no page list. Verify
+           in a real Plasma session, with right-to-left and long translated
+           labels.
+  4. [ ] **Baseline design and verification** (P1, M; [#36], [#40], [#43];
+         partly done): establish shared accessibility, localization,
+         failure/status conventions, reproducible performance and reliability
+         measurements, and opt-in synthetic protocol fixtures. Feature
+         acceptance and M09 refinements consume these foundations.
+     - [ ] Expand CI beyond the two offscreen tests: the full `ctest` suite,
+           installer tests, and offscreen runtime and menu tests. [#142] runs
+           the suite, except three inherited Akonadi-isolated tests tracked in
+           [#144], and the installer, default-mail, and runtime-data tests; the
+           headless menu, native-activation smoke, and private runtime build
+           remain local.
+     - [ ] Write the shared accessibility, localization, and failure/status
+           criteria [#40].
+     - [ ] Record workload budgets for large folders and bulk actions, and add
+           sanitizer runs on the `asan` preset [#36].
+     - [x] Extend the opt-in local services [#43]: add static RSS and Atom test
+           feeds so M04 can verify subscribing and updating without the
+           internet, and an NNTP server for the optional newsgroups source. The
+           INN server and seeded test newsgroups are in the stack; KMail has not
+           yet been checked against them.
+     - [ ] Start the workflow-to-test map and scripted AT-SPI scenarios.
+     - [ ] Add a versioned settings schema with tests (Impresario #553), so
+           defaults can change without overwriting saved choices.
+  5. [ ] **Shared service and operation contracts** (P1, M; [#49]): reuse
+         Qt/KDE/Akonadi models, asynchronous jobs, stable account/item IDs,
+         capability checks, and typed failure/cancellation semantics. Feature
+         adapters remain gated and lazy; each milestone implements its domain
+         behavior rather than adding another queue, index, database, or
+         synchronization engine.
+     - [ ] Audit existing models, jobs, payload formats, and collection
+           permissions.
+     - [ ] Deliver the first slice: one Mail draft-save command over the
+           existing storage job.
+     - [ ] Define typed errors, cancellation, and late-result handling, then
+           wire model updates and shell actions.
+  6. [ ] **Shared shell and feature flags** (P1, M; [#59]; partly done): define
+         the feature registry, action and focus contracts, build/runtime
+         availability, and capability checks. Keep Mail and essential Global
+         services available. Optional Calendar, Contacts workspace, News, Notes,
+         and Tasks turn on as soon as they are built and their services are
+         present, and users can turn them off ([#180]); saved-workspace
+         extensions and external integrations default off. Preserve shipped mail
+         views, recipient completion, and core shell behavior.
+     - [x] Add the feature registry with build-time and runtime availability
+           (registry, toolbar binding, Settings → Misc → Features, and the
+           Contacts build switch are in place).
+     - [ ] Define the shared action, focus, and capability-check contracts.
+     - [ ] Gate feature-only dependencies, adapters, UI, handlers, and startup
+           jobs, not just their visible controls.
+     - [x] Handle disabling and re-enabling a feature with dirty state or
+           pending writes (done in [#59]: a disable hides the workspace without
+           discarding it, and writes go through Akonadi).
+  7. [ ] **Miller/Yazi-style column navigation** (P1, L): provide one shared
+         column-navigation framework, built on the action and focus contracts
+         above, for every feature's navigation. Mail uses it first (primary
+         unified mailbox/accounts > folders > messages > thread/message
+         preview); Contacts, News, Notes, and Tasks reuse it for their list
+         workflows. Specialized views such as the calendar grid need not use
+         columns. Each feature owns the actions behind Enter and Space; M01 owns
+         the mail actions and M07 the feature-selector control. See the
+         [column contract](philosophy/design.md#milleryazi-style-mail-columns)
+         and [keyboard contract](development/layout.md#keyboard-workflow).
+     - [x] Column focus: Right/l advances, Left/h returns, and Up/Down or j/k
+           chooses within the focused column. Restore each level's selection and
+           scroll position. `KMail::ColumnNavigator` ([#294]) serves Mail,
+           News, and Contacts; h/j/k/l follow **Go > Vim-Style Navigation
+           Keys**, off by default.
+     - [ ] Scoped key routing: arrows and h/j/k/l apply only in navigation
+           focus; Enter and Space go to the owning feature's actions. Never
+           intercept text entry or embedded controls, and keep bindings
+           remappable. Text entry and item editors keep their keys ([#294]);
+           remappable letters and Enter/Space actions remain.
+     - [ ] Left from the primary column opens the feature selector; Escape or
+           Right returns without switching.
+     - [ ] Nested columns to any backend-supported depth, built from stable
+           collection IDs, with a parent's own items reachable by Tab.
+     - [ ] Slide columns on narrow windows while keeping the full path visible.
+           One-at-a-time is the narrowest arrangement.
+     - [ ] Replace stale descendant columns and previews when an ancestor
+           changes; discard late results for an old selection.
+     - [ ] Test at least three descendant levels, narrow-window sliding, and
+           backtracking without reaching feature choice early.
+  8. [ ] **Native application foundation** (P1, L; [#47]; partly done): own
+         executable, package, desktop, activation, D-Bus, profile, and agent
+         identities. Preserve safe KMail coexistence and independently packaged
+         KDE PIM backends.
+     - [ ] Complete package and configuration identities, and add AppStream
+           metainfo for the native identity.
+     - [ ] Finish the rebrand: translation domain, application metadata, and the
+           remaining KMail tray, agent, and splash icons, plus a logo. Add
+           compatibility tests for user-facing rebranding.
+     - [ ] Resolve the remaining shared transport and credential namespace
+           collisions.
+     - [ ] Map `--profile` to the runtime profile namespace and raise the
+           running window with activation tokens.
+     - [ ] Pass the normal-session gates: theme, Plasma global menu,
+           notifications, wallet, token refresh, native Wayland, and
+           Plasma-panel integration.
+     - [ ] Start through the background portal after login where available
+           (Impresario #371).
+     - [ ] Decide whether to modernize, replace, or drop the inherited Snap
+           recipe, and which distribution packages to support.
+     - [x] Report crashes and opt-in telemetry as Opus MC. Delivered ([#243]):
+           crash reports name the product `opus-mc` and the project's issue
+           tracker instead of `bugs.kde.org`, keeping the `kmail2` component
+           name that configuration paths derive from. Telemetry is compiled out
+           unless a build supplies its own server, and then reports as Opus MC.
+           Not yet checked with DrKonqi in a real Plasma session. See
+           [KDE integration](integrations/kde.md#identity-and-kde-services).
+     - [ ] Retire the private-session rollback only after the gates above pass.
+  9. [ ] **Global Accounts window** (P2, L; [#57]): provide a dedicated
+         app-owned manager outside Settings. Reuse one stable account model
+         across features, with explicit service bindings, capabilities,
+         authorization, state, and recovery; retain feature-specific identities,
+         collections, and sync semantics.
+     - [x] Show a read-only account list with service bindings and state:
+           **Application > Accounts…** lists every account with the areas it
+           serves and whether it is ready, syncing, offline, or needs
+           attention, and marks areas that are off.
+     - [x] Open it from a global Accounts action, from feature setup
+           (**Accounts…** on the Features settings page), and from first-run
+           setup (it opens after the mail account wizard or import is
+           offered).
+     - [ ] Open it from **File > Accounts…**, and drop **Add Account…** from
+           the Settings menu, since accounts are added in the window
+           ([#413]).
+     - [ ] Add authorization state and recovery actions without activating
+           disabled features or requesting new scopes on inspection. Sync Now,
+           Work Offline/Online, and Settings… per account are done;
+           authorization state and reauthentication remain.
+     - [x] Add accounts (the mail account wizard, or any resource that serves
+           an area) and remove them after a confirmation that says what is
+           lost; Local Folders and Local Feeds cannot be removed.
+     - [x] Preserve drafts and navigation while the window is open: it is not
+           modal, and opening or using it changes no view or draft in the main
+           window.
+     - [x] Let each account have a color, also set from its accordion header,
+           that M07's accordion appearance uses. Done for the accordion
+           header (**Account Color** in its context menu) and the Accounts
+           window (**Color**). With the system's high-contrast preference
+           (Qt 6.10 and later), the color is a leading-edge stripe instead of a
+           fill.
+  10. [ ] **Shared credential access** (P2, M): support explicit manual setup
+          and optional KDE Online Accounts/KAccounts linking using authorized
+          provider/broker APIs. Store credential references, not secrets, in
+          settings/workspaces; preserve namespaced wallet access, manual
+          fallback, and other apps' accounts.
+      - [ ] Keep manual setup with namespaced wallet references as the baseline.
+      - [ ] Add optional KAccounts linking with service-specific consent; do not
+            infer mail access from a calendar grant (Impresario #428, #429).
+      - [ ] Evaluate an optional password-store (`pass`) credential backend
+            (Impresario #533) (P3).
+      - [ ] Support Nextcloud Login Flow v2 app passwords for the M08 Nextcloud
+            services, and list Nextcloud entries from KDE Online Accounts.
+  11. [ ] **Shared accordion component** (P2, M;
+          [accordions across features](philosophy/design.md#accordions-across-features-proposed)):
+          turn the mail folder accordion into a feature-neutral component that
+          every feature with grouped navigation uses: pinned views, sections
+          with color, status line, count, and problem banner, and rows with
+          icon, name, count, and color mark.
+      - [ ] Separate the presentation from mail collections, keeping the current
+            mail behavior and tests unchanged.
+      - [ ] A per-feature description of pinned views, section grouping, count
+            meaning, and row color source.
+      - [ ] Date sections (Overdue, Today, Tomorrow, This week, Later, No date,
+            Completed) for time-ordered lists, with several open at once.
+      - [ ] Shared appearance settings with a per-feature override, and account
+            colors shared across features.
+      - [ ] Features adopt it as their workspaces ship; no placeholder sections.
 
   Impresario's quality documents are templates, not results. See the
   [reliability carryover](parity/plasma-impresario.md#reliability-and-release-quality).
@@ -332,13 +376,20 @@ are planning estimates, not commitments:
   - [ ] Establish native identity and suite runtime [#47]
   - [ ] Preserve safe source installation and KMail coexistence [#45]
   - [ ] Maintain opt-in default-handler selection/restoration [#48]
-  - [ ] Define shared feature flags and capability-gated foundations [#59]
+  - [x] Define shared feature flags and capability-gated foundations [#59]
   - [ ] Add the global Accounts manager separate from Settings [#57]
   - [ ] Define Qt model and typed-service boundaries [#49]
   - [ ] Define shared accessibility/localization criteria [#40]
   - [ ] Establish performance/reliability baselines [#36]
   - [ ] Provide opt-in local integration test infrastructure [#43]
   - [x] Add sidebar icon size and label settings [#117]
+  - [x] Add Settings page list icon size and label settings [#139]
+  - [x] Run the full ctest suite and the installer tests in CI [#142]
+  - [x] Turn optional areas on by default once they are available [#180]
+  - [x] Report crashes and telemetry as Opus MC, not KMail [#243]
+  - [ ] Give every feature a default Local source [#373]: Local Calendar, for
+        events and tasks, Local Address Book, and Local Notes are built;
+        listing them first in each feature's navigation remains
 - **Dependencies:** Reuse the supported Plasma/Arch-family baseline and the
   existing explicit cross-platform opt-in; domain feature flags do not expand
   platform support. Optional KAccounts/providers must not block manual setup.
@@ -417,373 +468,461 @@ are planning estimates, not commitments:
     scannable rows, distinct unseen and unread states, follow-up and snooze, and
     recoverable spam handling.
 - **Implementation candidate features:**
-  1. **Inherited baseline inventory** (P1, S; [#9]): verify what KMail already
-     covers before adapting it, and record each result in the
-     [carryover](parity/plasma-impresario.md).
-     - Accounts and sync: IMAP and POP3 resources, POP3 retention, wallet
-       storage, Google OAuth (and whether Microsoft works), retries with growing
-       delays, offline and sign-in recovery, and consistent folder and unread
-       counts.
-     - Triage: Unified Inbox, special folders, Jump to Folder, Next Unread
-       Folder, quick-search status filters, per-folder aggregation, archive, and
-       move/copy.
-     - Undo: which moves, deletes, and flag changes `kmundoredomanager` and
-       `undosend/` cover
-       ([R21](philosophy/inspirations.md#r21-undo-for-server-changing-moves-and-deletes)).
-     - Composing: identity chosen from recipients, composer autosave, session
-       end and crash draft save ([#87]), and when the original is marked
-       answered.
-     - Search and rules: saved searches, Akonadi index coverage and rebuilds,
-       and `mailfilteragent` ordering.
-     - Network: Work Offline, `OfflineOnShutdown`, whether expensive or prefetch
-       modes exist, and whether server `THREAD` or BURL is used.
-  2. **Outgoing-mail and local-data safety gates** (P1, S;
-     [R22](philosophy/inspirations.md#r22-outgoing-mail-and-link-safety)):
-     verification gates for correctness and privacy, checked against KMime,
-     Akonadi, and the composer before adding code.
-     - Strip CR and LF from header values; generate Message-IDs with a host
-       name.
-     - Remove Bcc from the wire copy but keep it in the Sent copy and drafts.
-     - Create cache and draft files owner-only (directories 0700, files 0600).
-     - Remove temporary copies of opened attachments after a day.
-  3. **Independent Mail operation** (P1, M): consume M00's native runtime and
-     verify account-aware mail workflows under clean and KMail-coexistence
-     conditions. Runtime identity, packaging, and shared credential
-     infrastructure are owned by M00, not duplicated in this milestone.
-     - Run with KMail absent, installed but closed, and running in both startup
-       orders.
-     - Verify transport changes, credentials, agent shutdown, and repeat
-       activation without cross-client changes.
-  4. **Mail operations center** (P1, M; [#15],
-     [R15](philosophy/inspirations.md#r15-inspectable-mail-operations-and-delivery-recovery)):
-     expose account-scoped jobs with actionable states. This is operation
-     history, not a Plasma Activity or workspace selector.
-     - List sync, download, send, and rule jobs per account, extending
-       `filter_log_viewer` and `notification_history` rather than replacing
-       them.
-     - Show progress and partial results.
-     - Offer Retry, Sign In, and Review Rule actions.
-     - Keep unresolved failures across view changes; distinguish cancellation
-       from rollback.
-     - Provide the entry points used by the M07 status bar and Application menu.
-  5. **Durable send and outbox recovery** (P1, L; [#15], [#87],
-     [R15](philosophy/inspirations.md#r15-inspectable-mail-operations-and-delivery-recovery)):
-     preserve drafts and attachments, and expose queued, sent, and failed send
-     states with recovery.
-     - Persist queue state and attachments through restart.
-     - Distinguish waiting, submitting, accepted, rejected, and unknown
-       outcomes; require review before an ambiguous resend.
-     - Keep the composer open on a refused send and return refused mail to
-       drafts.
-     - Create the Sent copy and answered/forwarded state only after acceptance.
-       A failed Sent/flag update after acceptance must not resend.
-     - Save drafts at session end and on crash paths, not only when the composer
-       closes (`SaveDraftJob`).
-     - Reconcile with stable backend identifiers after reconnect.
-  6. **Unseen and unread states and view toggles** (P2, S;
-     [R25](philosophy/inspirations.md#r25-distinct-unseen-and-unread-states-and-non-moving-views)):
-     - Check whether Akonadi flags can represent unseen separately from unread;
-       record the gap rather than approximating it.
-     - Show each state with text or an icon as well as color.
-     - Switch plain text, HTML, and headers without moving the message or
-       changing its flags, building on the inherited format tabs.
-     - Give the view toggle a shortcut listed in the shortcut reference.
-  7. **Folder commands** (P2, S;
-     [folder roles](philosophy/design.md#folder-roles-and-navigation-proposed)):
-     - **Go to Folder** over the inherited Jump to Folder, with role entries for
-       the active account.
-     - **Next Unread Folder** that wraps around and focuses the list.
-     - Rename that keeps the subscription and refuses hierarchy separators;
-       unavailable offline and for Inbox.
-     - **Empty Trash** and **Empty Junk**, with confirmation.
-  8. **Mail account setup and state** (P2, M;
-     [R19](philosophy/inspirations.md#r19-capability-gated-server-behavior-and-submission),
-     [R20](philosophy/inspirations.md#r20-account-setup-verification-and-discovery)):
-     use the Global Accounts manager for account selection and authorization;
-     own mail sender identities, folders, transports, authentication
-     requirements, sync, and offline status. Explain discovered capabilities,
-     supported authentication, and administrative restrictions. Never silently
-     downgrade authentication or copy another app's registration without
-     authorization; supported provider/broker flows remain reusable.
-     - Check incoming and outgoing settings before saving (connection, TLS,
-       authentication, folder listing) and name the step that failed.
-     - Show discovered provider settings, including Gmail setup, for review
-       before use.
-     - Record advertised capabilities per account and hide actions the protocol
-       cannot perform.
-     - Offer a per-account list of capabilities to ignore, reported in
-       diagnostics.
-     - Support per-account sender identities, including No identity.
-     - Show account attention state on accordion headers with the reason and
-       unread count in the tooltip and accessible name
-       ([accounts and unified views](philosophy/design.md#accounts-and-unified-views-proposed)).
-  9. **Mail authorization** (P2, M): consume M00's optional KDE Online Accounts
-     linking only for verified mail services/scopes. A desktop login or calendar
-     grant is not mail authorization. Keep mail configuration and
-     synchronization domain-owned and preserve manual setup through the shared
-     manager.
-     - Verify Google and Microsoft OAuth for IMAP and SMTP.
-     - Handle token refresh, revocation, and reauthentication while preserving
-       drafts and queued mail.
-  10. **Accounts in reading and composing** (P2, M;
-      [design](philosophy/design.md#accounts-in-reading-and-composing-proposed)):
-      audit inherited identity and transport handling first; much may only need
-      clearer presentation.
-      - Show the receiving account in headers and Message details when there are
-        two or more accounts.
-      - Reply and forward from the receiving account and addressed identity.
-      - Add a composer account selector beside the identity.
-      - Warn before sends that would fail or surprise: no outgoing server,
-        another account's identity, or a removed identity or account.
-      - Make drafts remember their account; update open composers when an
-        account is renamed or removed.
-  11. **Unified views and folder roles** (P2, M; [#24]): use the default
-      [Unified/account accordion hierarchy](philosophy/design.md#primary-column-mail-accordions)
-      with Unified pinned first, Snoozed second, optional Local third, and
-      reorderable accounts afterward. Keep the saved switch back to the
-      **Classic** folder tree.
-      - Aggregate roles (Inbox, Drafts, Sent, Archive, Spam/Junk, Trash, and All
-        Mail and Flagged where announced) from server and account configuration,
-        not localized names; add Unified Spam.
-      - Explain missing roles, offline accounts, and partial results.
-      - Show the source account and folder for each message and action.
-      - Let users leave accounts out of unified views, keeping at least one.
-      - Split cross-account actions per account; refuse cross-account moves and
-        single-folder commands with a reason.
-      - Add custom filtered and global-rule unified views that never copy mail
-        or run rules on opening.
-      - Show subscribed folder trees under each account without changing
-        subscriptions.
-  12. **Snoozed folders** (P2, M;
-      [Snoozed folders](philosophy/design.md#snoozed-folders-proposed)): give
-      the pinned Snoozed section three folders, built on the inherited snooze
-      agent as virtual child collections. Messages stay in their own folders.
-      - **Snoozed items**: messages snoozed now, with wake-up times, **Wake Up
-        Now**, and **Unsnooze**. It replaces the **Open Snoozed** button, and
-        existing snoozed links move into it once per profile.
-      - **Queued**: snoozes scheduled to start later, or waiting to be applied,
-        with **Snooze Now** and **Cancel Snooze**. Add scheduled snoozes to the
-        Snooze menu and the agent.
-      - **Archived**: a history of returned snoozes with **Show in Folder**,
-        kept 30 days by default, with **Clear History**.
-      - The Snoozed header counts Snoozed items and Queued, not Archived.
-      - Test migration, scheduled starts across restart, wake-up failures, and
-        messages deleted or moved while snoozed.
-  13. **Triage actions and results** (P2, M;
-      [deleting and results](philosophy/design.md#deleting-confirmations-and-results-proposed)):
-      keep account context clear while marking, moving, and archiving messages
-      with recoverable bulk actions.
-      - Delete to Trash, or mark deleted without Trash, as a per-account choice;
-        keep **Delete Permanently** separate.
-      - Confirm irreversible actions with the message count; honor "Do not ask
-        again" only on accept.
-      - Report results in a bar above the list, with Undo where
-        [R21](philosophy/inspirations.md#r21-undo-for-server-changing-moves-and-deletes)
-        allows or Open Folder otherwise.
-      - Report batches once, and show progress only after about half a second.
-      - List the five most recent destinations in Move to and Copy to.
-      - Make the next remaining message current after a move or delete.
-      - Add bounded undo for reversible server changes that the inherited
-        manager does not cover.
-  14. **Filters, per-folder views, and selection** (P2, M;
-      [filters and views](philosophy/design.md#filters-views-and-selection-proposed)):
-      - Unread, Flagged, and With attachments toggles, Clear filters, and a Sort
-        button, saved per account. M07 makes the search field movable and adds
-        an optional status-filter toolbar and filter tabs.
-      - Keep whole threads and the current message visible while filtered.
-      - Per-folder sort, threading, and grouping with an account default, Use
-        This View for All Folders, and Reset View for This Folder.
-      - Restore each folder's current message, selection, and top row.
-      - Keep the selection steady when new mail arrives.
-      - Group headers with message and unread counts; a status line with scope,
-        counts, and selection.
-      - Select All only while the list has focus; coordinate Select Thread,
-        Invert Selection, and Deselect with M07 [#89].
-  15. **Scannable message rows and quick actions** (P2, M;
-      [R24](philosophy/inspirations.md#r24-scannable-message-rows-and-quick-actions)):
-      - Multi-line rows with sender, subject, date, state, and indicators;
-        density sets the line count.
-      - Archive, move, flag, mark read, and delete from the list, reachable
-        without a pointer and naming the affected account and folder.
-      - Never load remote images or bodies to fill rows.
-      - Keep selection, focus, and unread state distinct at every density.
-      - Offer an optional card layout beside the compact row (P3).
-  16. **Thread presentation** (P2, M;
-      [thread presentation](philosophy/design.md#thread-presentation-proposed)):
-      show a collapsed thread as one row with its latest message and a
-      message-count badge, and an open thread as a highlighted header with its
-      messages indented beneath a vertical bar.
-      - Verify the inherited `MostRecentMessage` thread leader and the folder,
-        size, and most recent date row items.
-      - Propose messagelib theme and delegate changes upstream: the latest
-        message on the collapsed row, a thread message count, a header row, and
-        the thread bar.
-      - Collapsed row: latest message, count badge (optionally unread/total),
-        and unread, flagged, and attachment state from any message.
-      - Open thread: header with subject, "N messages", latest time, and a
-        Select Thread checkbox; indented message rows with their own account,
-        folder, and size.
-      - Open and close by badge, header, Enter on the header, or `.` and `,`,
-        without marking messages read; next and previous skip the header.
-      - Text equivalents and accessible names for the badge, header, and bar.
-      - Optional row details: account-tinted folder label, size, and initials
-        avatars from local address-book photos only (P3).
-      - A **Thread rows** setting: Latest message (default) or **Classic**,
-        where the thread's first message leads as in the inherited list.
-  17. **Fast triage** (P2, M;
-      [fast triage](philosophy/design.md#fast-triage-proposed)):
-      - **Show Related** as an editable `from:`, `to:`, `subject:`, or `list:`
-        search term instead of creating a rule.
-      - **Select Similar** for sender, subject, unread, or flagged.
-      - **Mark as Read and Go to Next Unread**, plus next and previous commands
-        that do not skip read mail.
-      - A dense processing layout, coordinated with M07 panels.
-  18. **Spam and junk handling** (P2, M;
-      [R28](philosophy/inspirations.md#r28-recoverable-spam-handling)):
-      - Reversible Mark as spam and Not spam that move messages to and from
-        Junk.
-      - Use the provider's spam filter first; label sender and domain rules as
-        local or provider-side.
-      - Never delete spam automatically; show unknown when no verdict exists.
-      - Check the KDE PIM add-ons for virus scanning, spam hooks, and attachment
-        warnings before adding any; send no content to an external service
-        without consent.
-  19. **Miller/Yazi-style mail workflow** (P2, M): start in the primary unified
-      mailbox/accounts column, advance to messages, and press Enter on a message
-      to open its thread in the preview. Enter from preview navigation starts a
-      reply; Space from unified mailbox/accounts navigation opens a new-mail
-      composer, never sends immediately. Preserve account, sender, and selection
-      context. Column focus, backtracking, and nested columns come from M00's
-      column navigation.
-  20. **Attachment/contact navigation** (P2, M): follow the
-      [message-context layout](development/layout.md#message-attachments-and-preview).
-      Sending remains explicit.
-      - Right/l from a selected message opens available attachments; selection
-        previews safely in the right pane.
-      - Space in message-view navigation opens sender/Cc contacts; Enter starts
-        addressed composition.
-      - Ctrl+Space marks multiple contacts, and Enter starts one composer for
-        them.
-  21. **Reading and reader safety** (P2, L;
-      [conversations](philosophy/design.md#conversations-proposed),
-      [reader safety](philosophy/design.md#reader-display-and-safety-proposed)):
-      render conversations safely and keep the reader usable when parts fail.
-      - Use one conversation definition: subject joins only within 30 days,
-        marked as unverified.
-      - Remote-content bar naming up to three servers, loading per message.
-      - Confirm deceptive links and show real link targets.
-      - Report unavailable parts, retry once, then offer Try Again; never wait
-        forever.
-      - Show signature and decryption results with distinct text and icons.
-      - Handle dark schemes with a stylesheet only (Impresario #370).
-      - Show search matches in the find bar; add a reader action bar, readable
-        plain-text width, and Next/Previous in Conversation.
-      - Compare the inherited viewer's isolation and content-ID image handling
-        with the
-        [other Qt prototypes](philosophy/inspirations.md#other-qt-prototypes).
-  22. **Network state and sync ordering** (P2, L;
-      [R18](philosophy/inspirations.md#r18-network-access-state-and-offline-start),
-      [R23](philosophy/inspirations.md#r23-sync-strategy)): extend the inherited
-      offline handling rather than adding a second state machine.
-      - One explicit online, offline, and expensive-connection state; offline
-        still composes and queues.
-      - Per-account start offline, separate from the global state.
-      - Expensive mode limits background transfers and puts large parts behind a
-        Load button; an optional free-access mode may prefetch bodies.
-      - Send outbox items and user changes ahead of background fetches.
-      - Check whether the Akonadi IMAP cache policy can fetch 30 days of headers
-        first; put any resource change in KDE PIM.
-      - Offer cache retention and sync schedules only with working, tested
-        pruning and backend support.
-  23. **Search and saved views** (P2, L; [#24],
-      [R16](philosophy/inspirations.md#r16-explainable-search-and-reusable-message-context)):
-      make query scope visible and never fetch uncached bodies solely because a
-      search view opens.
-      - Show scope with per-source progress, Stop, and Retry, keeping the
-        interface responsive.
-      - Query syntax with fields, dates, sizes, and OR, plus a builder.
-      - Saved searches as virtual folders with counts.
-      - Snippets, facets, recent searches, and suggestions.
-      - Show local/index coverage versus server expansion; make history,
-        decrypted text, and attachment indexing explicit opt-ins.
-      - Offer Relevance sorting only during a search or Show Related.
-      - An attachment search view whose results attach without changing the
-        composer's identity or draft.
-  24. **Personalization** (P3, S;
-      [R02](philosophy/inspirations.md#r02-configurable-mail-layout-and-keyboard-workflow)):
-      expose supported message density, preview placement, sorting, shortcuts,
-      and composition preferences, including composing in a tab or window,
-      without replacing existing user settings.
-  25. **Optional KMail replacement** (P3, M): support explicit, non-destructive
-      account and settings import and opt-in default-mail selection. Preserve
-      KMail's profile, credentials, drafts, and mail; retain rollback and do not
-      require removal of independently packaged KDE PIM libraries or Akonadi
-      backends.
-  26. **Templates, headers, and external editor** (P3, M;
-      [R03](philosophy/inspirations.md#r03-reviewable-rules-reusable-templates-and-optional-feeds),
-      [R14](philosophy/inspirations.md#r14-folder-aware-defaults-and-recoverable-mail-triage)):
-      - Verify inherited templates, then add reusable composition templates.
-      - Support user-defined headers.
-      - Offer an opt-in external-editor handoff that protects temporary message
-        files.
-  27. **Folder-aware defaults and triage tools** (P3, M;
-      [R14](philosophy/inspirations.md#r14-folder-aware-defaults-and-recoverable-mail-triage)):
-      - Per-folder account, recipient, dictionary, and offline-sync defaults
-        that show inherited versus overridden values and can be reset.
-      - Watched and ignored threads, and Find Replies.
-      - Labels and scoring, paired with text or icons, not color alone.
-      - Keep hidden or ignored content easy to reveal again.
-  28. **Follow-up, snooze, and pins** (P3, M;
-      [R27](philosophy/inspirations.md#r27-command-discovery-follow-up-and-snooze)):
-      - Flag for follow-up with a reminder that needs no task or calendar
-        account.
-      - Snooze until a chosen time into Snoozed items (item 12); a message that
-        cannot return stays there with the reason.
-      - Pin a message to the top of its folder.
-      - Define persistence, offline behavior, and account scope before promising
-        cross-device sync.
-  29. **Quiet, actionable notifications** (P3, M;
-      [R17](philosophy/inspirations.md#r17-preview-bound-automation-and-quiet-mail-notifications),
-      [R24](philosophy/inspirations.md#r24-scannable-message-rows-and-quick-actions)):
-      - One updatable notification per account, with folder overrides and
-        per-folder limits.
-      - Quiet periods, Do Not Disturb, and sender/subject privacy.
-      - Skip already-read mail, old mail moved into the inbox, and the open
-        conversation.
-      - Bind actions to the announced messages; dismissal must not mark them
-        read or hide failures in the operations center.
-  30. **Preview-bound automation** (P3, M; [#20],
-      [R17](philosophy/inspirations.md#r17-preview-bound-automation-and-quiet-mail-notifications)):
-      - Derive rules from searches, extending `create_filter`.
-      - Show order and account/folder scope; explain local versus server
-        execution so nothing is processed twice.
-      - Bind previews to the current rule version before enabling new or changed
-        destructive rules; preserve approved rules.
-      - Report partial results; never run rules when a folder is selected or a
-        section expands.
-  31. **Mailing-list and message context** (P3, M;
-      [R16](philosophy/inspirations.md#r16-explainable-search-and-reusable-message-context)):
-      M08 owns external handler exposure.
-      - Derive list views from verified headers and pin them as saved views.
-      - Preview destinations before list actions or unsubscribe requests.
-      - Account-aware Message-ID lookup, related messages, and Show in Folder.
-      - Ask before widening a lookup to remote folders; explain missing,
-        ambiguous, or offline targets.
-  32. **Contact history panel** (P3, M;
-      [design](philosophy/design.md#contact-history-and-attachment-search-proposed)):
-      show the selected contact's recent messages and attachments with their
-      account and folder scope. Calendar details appear only when Calendar is
-      enabled. Coordinate the panel with M07.
-  33. **Composable threading/grouping** (P3, L;
-      [grouping contract](philosophy/design.md#composable-threading-and-grouping)):
-      make criterion order, match logic, and within-group sorting explicit while
-      preserving true reply relationships and source identities.
-      - Audit inherited message-list aggregations first.
-      - Add Group By in unified views and search results.
-      - Add email address, topic/subject, date, keyword, rule, and alphanumeric
-        criteria.
-      - Allow combinations with deterministic tie-breaking and an unmatched
-        group.
+  1. [ ] **Inherited baseline inventory** (P1, S; [#9]): verify what KMail
+         already covers before adapting it, and record each result in the
+         [carryover](parity/plasma-impresario.md).
+     - [ ] Accounts and sync: IMAP and POP3 resources, POP3 retention, wallet
+           storage, Google OAuth (and whether Microsoft works), retries with
+           growing delays, offline and sign-in recovery, and consistent folder
+           and unread counts.
+     - [ ] Triage: Unified Inbox, special folders, Jump to Folder, Next Unread
+           Folder, quick-search status filters, per-folder aggregation, archive,
+           and move/copy.
+     - [ ] Undo: which moves, deletes, and flag changes `kmundoredomanager` and
+           `undosend/` cover
+           ([R21](philosophy/inspirations.md#r21-undo-for-server-changing-moves-and-deletes)).
+     - [ ] Composing: identity chosen from recipients, composer autosave,
+           session end and crash draft save ([#87]), and when the original is
+           marked answered.
+     - [ ] Search and rules: saved searches, Akonadi index coverage and
+           rebuilds, and `mailfilteragent` ordering.
+     - [ ] Network: Work Offline, `OfflineOnShutdown`, whether expensive or
+           prefetch modes exist, and whether server `THREAD` or BURL is used.
+  2. [ ] **Outgoing-mail and local-data safety gates** (P1, S;
+         [R22](philosophy/inspirations.md#r22-outgoing-mail-and-link-safety)):
+         verification gates for correctness and privacy, checked against KMime,
+         Akonadi, and the composer before adding code.
+     - [x] Strip CR and LF from header values; generate Message-IDs with a host
+           name ([#265]): KMime keeps unstructured values as given, so the gate
+           is the composer, which cleans the subject and From
+           (`cleanedUpHeaderString`); the D-Bus, command-line, and mailto:
+           paths all open the composer. KMime falls back to `local.domain`
+           when no host name is given.
+     - [x] Remove Bcc from the wire copy but keep it in the Sent copy and
+           drafts ([#265]): the mail dispatcher removes the header from the
+           copy it sends, and `outboxofflinescenariotest` checks the wire copy
+           and the Sent copy against Mailpit.
+     - [x] Create cache and draft files owner-only (directories 0700, files
+           0600) ([#265]): the launcher sets `umask 077` before creating the
+           profile, so the app and its Akonadi instance inherit it;
+           `tests/install-test.sh` checks the modes.
+     - [x] Remove temporary copies of opened attachments after a day ([#265]):
+           the reader removes its copies 10 s after moving on, and the
+           background tasks remove this user's copies older than a day, such
+           as those a crash left behind.
+  3. [ ] **Independent Mail operation** (P1, M): consume M00's native runtime
+         and verify account-aware mail workflows under clean and
+         KMail-coexistence conditions. Runtime identity, packaging, and shared
+         credential infrastructure are owned by M00, not duplicated in this
+         milestone.
+     - [ ] Run with KMail absent, installed but closed, and running in both
+           startup orders.
+     - [ ] Verify transport changes, credentials, agent shutdown, and repeat
+           activation without cross-client changes.
+  4. [ ] **Mail operations center** (P1, M; [#15],
+         [R15](philosophy/inspirations.md#r15-inspectable-mail-operations-and-delivery-recovery)):
+         expose account-scoped jobs with actionable states. This is operation
+         history, not a Plasma Activity or workspace selector.
+     - [x] List sync, download, send, and rule jobs per account, extending
+           `filter_log_viewer` and `notification_history` rather than replacing
+           them: **Application > Activities** opens Mail Operations ([#291]),
+           fed by the progress manager and agent errors from startup.
+     - [ ] Show progress and partial results. Progress and the latest status
+           are shown; partial results remain.
+     - [ ] Show each job's details, with its account, full status or error, and
+           times, and cancel a running job ([#417]): **Details…** opens them for
+           the selected job, and **Cancel** stops it.
+     - [x] Offer Retry, Sign In, and Review Rule actions ([#291]).
+     - [x] Keep unresolved failures across view changes; distinguish
+           cancellation from rollback ([#291]): failures stay until dismissed,
+           also across restarts ([#325]), and Canceled says work already done
+           is kept.
+     - [x] Provide the entry points used by the M07 status bar and Application
+           menu: **Activities** ([#291]) and the status bar's operations
+           item ([#320]).
+  5. [ ] **Durable send and outbox recovery** (P1, L; [#15], [#87],
+         [R15](philosophy/inspirations.md#r15-inspectable-mail-operations-and-delivery-recovery)):
+         preserve drafts and attachments, and expose queued, sent, and failed
+         send states with recovery.
+     - [ ] Persist queue state and attachments through restart.
+     - [ ] Distinguish waiting, submitting, accepted, rejected, and unknown
+           outcomes; require review before an ambiguous resend.
+     - [ ] Keep the composer open on a refused send and return refused mail to
+           drafts.
+     - [ ] Create the Sent copy and answered/forwarded state only after
+           acceptance. A failed Sent/flag update after acceptance must not
+           resend.
+     - [ ] Save drafts at session end and on crash paths, not only when the
+           composer closes (`SaveDraftJob`).
+     - [ ] Reconcile with stable backend identifiers after reconnect.
+  6. [ ] **Unseen and unread states and view toggles** (P2, S;
+         [R25](philosophy/inspirations.md#r25-distinct-unseen-and-unread-states-and-non-moving-views)):
+     - [x] Check whether Akonadi flags can represent unseen separately from
+           unread; record the gap rather than approximating it ([#355]):
+           `Akonadi::MessageStatus` and `Akonadi::MessageFlags` have one read
+           state, `\SEEN`, and no new or unseen status (KDE PIM 24.12). An
+           unseen state needs a flag of the app's own, whose sync to each
+           kind of server must be checked, or a list kept on this computer;
+           until then the message list shows read and unread only.
+     - [ ] Show each state with text or an icon as well as color.
+     - [ ] Switch plain text, HTML, and headers without moving the message or
+           changing its flags, building on the inherited format tabs.
+     - [ ] Give the view toggle a shortcut listed in the shortcut reference.
+  7. [ ] **Folder commands** (P2, S;
+         [folder roles](philosophy/design.md#folder-roles-and-navigation-proposed)):
+     - [x] **Go to Folder** over the inherited Jump to Folder, with role entries
+           for the active account ([#268]): **Go > Go to Folder…** (**J**) and
+           **Inbox**, **Drafts**, **Sent**, **Archive**, **Junk**, and
+           **Trash** for the current folder's account, taken from its
+           identity, trash, and archive settings and the server's special
+           folders, not from names. Missing roles are disabled with a reason,
+           and each entry focuses the message list.
+     - [x] **Next Unread Folder** that wraps around and focuses the list. The
+           inherited command already wraps (mailcommon's
+           `selectNextUnreadFolder`); Next and Previous Unread Folder now also
+           move the focus to the message list when they change the folder.
+     - [x] Rename that keeps the subscription and refuses hierarchy separators;
+           unavailable for Inbox ([#268]). Already inherited: the folder
+           properties refuse `/` and leading or trailing dots and offer no name
+           for Inbox and system folders, and the IMAP resource strips the
+           separator and subscribes to the renamed folder. Offline, the rename
+           is kept and sent on reconnect, as the offline scenario requires,
+           instead of being unavailable.
+     - [x] **Empty Trash** and **Empty Junk**, with confirmation ([#268]): the
+           folder's **Move All Messages to Trash** becomes **Empty Trash** in
+           Trash, as inherited, and **Empty Junk** in the account's Junk folder,
+           which deletes its messages after asking.
+  8. [ ] **Mail account setup and state** (P2, M;
+         [R19](philosophy/inspirations.md#r19-capability-gated-server-behavior-and-submission),
+         [R20](philosophy/inspirations.md#r20-account-setup-verification-and-discovery)):
+         use the Global Accounts manager for account selection and
+         authorization; own mail sender identities, folders, transports,
+         authentication requirements, sync, and offline status. Explain
+         discovered capabilities, supported authentication, and administrative
+         restrictions. Never silently downgrade authentication or copy another
+         app's registration without authorization; supported provider/broker
+         flows remain reusable.
+     - [ ] Check incoming and outgoing settings before saving (connection, TLS,
+           authentication, folder listing) and name the step that failed.
+     - [ ] Show discovered provider settings, including Gmail setup, for review
+           before use.
+     - [ ] Record advertised capabilities per account and hide actions the
+           protocol cannot perform.
+     - [ ] Offer a per-account list of capabilities to ignore, reported in
+           diagnostics.
+     - [ ] Support per-account sender identities, including No identity.
+     - [ ] Show account attention state on accordion headers with the reason and
+           unread count in the tooltip and accessible name
+           ([accounts and unified views](philosophy/design.md#accounts-and-unified-views-proposed)).
+  9. [ ] **Mail authorization** (P2, M): consume M00's optional KDE Online
+         Accounts linking only for verified mail services/scopes. A desktop
+         login or calendar grant is not mail authorization. Keep mail
+         configuration and synchronization domain-owned and preserve manual
+         setup through the shared manager.
+     - [ ] Verify Google and Microsoft OAuth for IMAP and SMTP.
+     - [ ] Handle token refresh, revocation, and reauthentication while
+           preserving drafts and queued mail.
+  10. [ ] **Accounts in reading and composing** (P2, M;
+          [design](philosophy/design.md#accounts-in-reading-and-composing-proposed)):
+          audit inherited identity and transport handling first; much may only
+          need clearer presentation.
+      - [ ] Show the receiving account in headers and Message details when there
+            are two or more accounts.
+      - [ ] Reply and forward from the receiving account and addressed identity.
+      - [ ] Add a composer account selector beside the identity.
+      - [ ] Warn before sends that would fail or surprise: no outgoing server,
+            another account's identity, or a removed identity or account.
+      - [ ] Make drafts remember their account; update open composers when an
+            account is renamed or removed.
+  11. [ ] **Unified views and folder roles** (P2, M; [#24]): use the default
+          [Unified/account accordion hierarchy](philosophy/design.md#primary-column-mail-accordions)
+          with Unified pinned first, Snoozed second, optional Local third, and
+          reorderable accounts afterward. Keep the saved switch back to the
+          **Classic** folder tree.
+      - [ ] Aggregate roles (Inbox, Drafts, Sent, Archive, Spam/Junk, Trash, and
+            All Mail and Flagged where announced) from server and account
+            configuration, not localized names; add Unified Spam.
+      - [ ] Explain missing roles, offline accounts, and partial results.
+      - [ ] Show the source account and folder for each message and action.
+      - [ ] Let users leave accounts out of unified views, keeping at least one.
+      - [ ] Split cross-account actions per account; refuse cross-account moves
+            and single-folder commands with a reason.
+      - [ ] Add custom filtered and global-rule unified views that never copy
+            mail or run rules on opening.
+      - [ ] Show subscribed folder trees under each account without changing
+            subscriptions.
+  12. [ ] **Snoozed folders** (P2, M;
+          [Snoozed folders](philosophy/design.md#snoozed-folders-proposed)):
+          give the pinned Snoozed section three folders, built on the inherited
+          snooze agent as virtual child collections. Messages stay in their own
+          folders.
+      - [ ] **Snoozed items**: messages snoozed now, with wake-up times, **Wake
+            Up Now**, and **Unsnooze**. It replaces the **Open Snoozed** button,
+            and existing snoozed links move into it once per profile.
+      - [ ] **Queued**: snoozes scheduled to start later, or waiting to be
+            applied, with **Snooze Now** and **Cancel Snooze**. Add scheduled
+            snoozes to the Snooze menu and the agent.
+      - [ ] **Archived**: a history of returned snoozes with **Show in Folder**,
+            kept 30 days by default, with **Clear History**.
+      - [ ] The Snoozed header counts Snoozed items and Queued, not Archived.
+      - [ ] Test migration, scheduled starts across restart, wake-up failures,
+            and messages deleted or moved while snoozed.
+  13. [ ] **Triage actions and results** (P2, M;
+          [deleting and results](philosophy/design.md#deleting-confirmations-and-results-proposed)):
+          keep account context clear while marking, moving, and archiving
+          messages with recoverable bulk actions.
+      - [ ] Delete to Trash, or mark deleted without Trash, as a per-account
+            choice; keep **Delete Permanently** separate.
+      - [ ] Confirm irreversible actions with the message count; honor "Do not
+            ask again" only on accept.
+      - [ ] Report results in a bar above the list, with Undo where
+            [R21](philosophy/inspirations.md#r21-undo-for-server-changing-moves-and-deletes)
+            allows or Open Folder otherwise.
+      - [ ] Report batches once, and show progress only after about half a
+            second.
+      - [ ] List the five most recent destinations in Move to and Copy to.
+      - [ ] Make the next remaining message current after a move or delete.
+      - [ ] Add bounded undo for reversible server changes that the inherited
+            manager does not cover.
+  14. [ ] **Filters, per-folder views, and selection** (P2, M;
+          [filters and views](philosophy/design.md#filters-views-and-selection-proposed)):
+      - [ ] Unread, Flagged, and With attachments toggles, Clear filters, and a
+            Sort button, saved per account. M07 makes the search field movable
+            and adds an optional status-filter toolbar and filter tabs.
+      - [ ] Keep whole threads and the current message visible while filtered.
+      - [ ] Per-folder sort, threading, and grouping with an account default,
+            Use This View for All Folders, and Reset View for This Folder.
+      - [ ] Restore each folder's current message, selection, and top row.
+      - [ ] Keep the selection steady when new mail arrives.
+      - [ ] Group headers with message and unread counts; a status line with
+            scope, counts, and selection.
+      - [ ] Select All only while the list has focus; coordinate Select Thread,
+            Invert Selection, and Deselect with M07 [#89].
+  15. [ ] **Opus MC and Classic message lists** (P2, L; [#401];
+          [message list](philosophy/design.md#message-list-opus-mc-and-classic-proposed)):
+          two interchangeable message lists, one shown at a time. The Opus MC
+          list is the default, built on messagelib's public
+          `MessageList::MessageModel`; the inherited list is **Classic**. The
+          first area to follow the
+          [Opus MC and Classic versions](philosophy/design.md#opus-mc-and-classic-versions)
+          model ([#402]). Items 16 and 17 are drawn by the Opus MC list.
+      - [ ] Move the main window's message-list calls behind one interface, with
+            the Classic list as its first implementation and no visible change.
+            The interface (`KMail::MessageListView`), the Classic list behind
+            it, and the contract tests exist ([#401]); the main window still
+            uses the inherited list directly.
+      - [ ] The Opus MC list: threading, sorting, date groups, selection,
+            keyboard, drag and drop, and per-folder settings.
+      - [ ] Search, status filters, filter tabs, and search commands on both
+            lists.
+      - [ ] A View and Settings choice that keeps the folder, selection, search,
+            and focus; Opus MC by default, Classic in the Classic preset.
+      - [ ] Large-folder performance and accessibility compared with the Classic
+            list before it is the default in a release.
+  16. [ ] **Scannable message rows and quick actions** (P2, M;
+          [R24](philosophy/inspirations.md#r24-scannable-message-rows-and-quick-actions)):
+      - [ ] Multi-line rows with sender, subject, date, state, and indicators;
+            density sets the line count.
+      - [ ] Archive, move, flag, mark read, and delete from the list, reachable
+            without a pointer and naming the affected account and folder.
+      - [ ] Never load remote images or bodies to fill rows.
+      - [ ] Keep selection, focus, and unread state distinct at every density.
+      - [ ] Selected rows in the accent color ([#434]): filled solid from edge
+            to edge on every stripe and across the thread indentation, with
+            black or white text, whichever reads better. **Selected rows** is
+            **Accent** by default, or **Classic** for the widget style's
+            selection.
+      - [ ] Offer an optional card layout beside the compact row (P3).
+  17. [ ] **Thread presentation** (P2, M;
+          [thread presentation](philosophy/design.md#thread-presentation-proposed)):
+          show a collapsed thread as one row with its latest message and a
+          message-count badge, and an open thread as a highlighted header with
+          its messages indented beneath a vertical bar.
+      - [ ] Verify the inherited `MostRecentMessage` thread leader and the
+            folder, size, and most recent date row items.
+      - [ ] Draw them in the Opus MC message list (item 15) from messagelib's
+            `MessageModel`, which reports each thread's root and messages: the
+            latest message on the collapsed row, a thread message count, a
+            header row, and the thread bar. The Classic list keeps the inherited
+            rows.
+      - [ ] Collapsed row: latest message, count badge (optionally
+            unread/total), and unread, flagged, and attachment state from any
+            message.
+      - [ ] Open thread: header with subject, "N messages", latest time, and a
+            Select Thread checkbox; indented message rows with their own
+            account, folder, and size.
+      - [ ] Open and close by badge, header, Enter on the header, or `.` and
+            `,`, without marking messages read; next and previous skip the
+            header.
+      - [ ] Text equivalents and accessible names for the badge, header, and
+            bar.
+      - [ ] Optional row details: account-tinted folder label, size, and
+            initials avatars from local address-book photos only (P3).
+      - [ ] Sender pictures for the inherited list ([#425]): the photo stored
+            in the sender's contact, or initials, at the very left of each
+            row in a circle, square, or squircle, on by default. They stand
+            in a strip beside messagelib's list, since its hit test leaves no
+            room inside the row; the Opus MC list draws them in the row.
+      - [ ] A **Thread rows** setting: Latest message (default) or **Classic**,
+            where the thread's first message leads as in the inherited list.
+  18. [ ] **Fast triage** (P2, M;
+          [fast triage](philosophy/design.md#fast-triage-proposed)):
+      - [ ] **Show Related** as an editable `from:`, `to:`, `subject:`, or
+            `list:` search term instead of creating a rule.
+      - [ ] **Select Similar** for sender, subject, unread, or flagged.
+      - [ ] **Mark as Read and Go to Next Unread**, plus next and previous
+            commands that do not skip read mail.
+      - [ ] A dense processing layout, coordinated with M07 panels.
+  19. [ ] **Spam and junk handling** (P2, M;
+          [R28](philosophy/inspirations.md#r28-recoverable-spam-handling)):
+      - [ ] Reversible Mark as spam and Not spam that move messages to and from
+            Junk.
+      - [ ] Use the provider's spam filter first; label sender and domain rules
+            as local or provider-side.
+      - [ ] Never delete spam automatically; show unknown when no verdict
+            exists.
+      - [ ] Check the KDE PIM add-ons for virus scanning, spam hooks, and
+            attachment warnings before adding any; send no content to an
+            external service without consent.
+  20. [ ] **Miller/Yazi-style mail workflow** (P2, M): start in the primary
+          unified mailbox/accounts column, advance to messages, and press Enter
+          on a message to open its thread in the preview. Enter from preview
+          navigation starts a reply; Space from unified mailbox/accounts
+          navigation opens a new-mail composer, never sends immediately.
+          Preserve account, sender, and selection context. Column focus,
+          backtracking, and nested columns come from M00's column navigation.
+  21. [ ] **Attachment/contact navigation** (P2, M): follow the
+          [message-context layout](development/layout.md#message-attachments-and-preview).
+          Sending remains explicit.
+      - [ ] Right/l from a selected message opens available attachments;
+            selection previews safely in the right pane.
+      - [ ] Space in message-view navigation opens sender/Cc contacts; Enter
+            starts addressed composition.
+      - [ ] Ctrl+Space marks multiple contacts, and Enter starts one composer
+            for them.
+  22. [ ] **Reading and reader safety** (P2, L;
+          [conversations](philosophy/design.md#conversations-proposed),
+          [reader safety](philosophy/design.md#reader-display-and-safety-proposed)):
+          render conversations safely and keep the reader usable when parts
+          fail.
+      - [ ] Use one conversation definition: subject joins only within 30 days,
+            marked as unverified.
+      - [ ] Remote-content bar naming up to three servers, loading per message.
+      - [ ] Confirm deceptive links and show real link targets.
+      - [ ] Report unavailable parts, retry once, then offer Try Again; never
+            wait forever.
+      - [ ] Show signature and decryption results with distinct text and icons.
+      - [ ] Handle dark schemes with a stylesheet only (Impresario #370).
+      - [ ] Show search matches in the find bar; add a reader action bar,
+            readable plain-text width, and Next/Previous in Conversation.
+      - [ ] Compare the inherited viewer's isolation and content-ID image
+            handling with the
+            [other Qt prototypes](philosophy/inspirations.md#other-qt-prototypes).
+  23. [ ] **Network state and sync ordering** (P2, L;
+          [R18](philosophy/inspirations.md#r18-network-access-state-and-offline-start),
+          [R23](philosophy/inspirations.md#r23-sync-strategy)): extend the
+          inherited offline handling rather than adding a second state machine.
+      - [ ] One explicit online, offline, and expensive-connection state;
+            offline still composes and queues.
+      - [ ] Per-account start offline, separate from the global state.
+      - [ ] Expensive mode limits background transfers and puts large parts
+            behind a Load button; an optional free-access mode may prefetch
+            bodies.
+      - [ ] Send outbox items and user changes ahead of background fetches.
+      - [ ] Check whether the Akonadi IMAP cache policy can fetch 30 days of
+            headers first; make any resource change in an Opus MC resource.
+      - [ ] Offer cache retention and sync schedules only with working, tested
+            pruning and backend support.
+  24. [ ] **Search and saved views** (P2, L; [#24],
+          [R16](philosophy/inspirations.md#r16-explainable-search-and-reusable-message-context)):
+          make query scope visible and never fetch uncached bodies solely
+          because a search view opens.
+      - [ ] Show scope with per-source progress, Stop, and Retry, keeping the
+            interface responsive.
+      - [ ] Query syntax with fields, dates, sizes, and OR, plus a builder.
+      - [ ] Saved searches as virtual folders with counts.
+      - [ ] Snippets, facets, recent searches, and suggestions.
+      - [ ] Show local/index coverage versus server expansion; make history,
+            decrypted text, and attachment indexing explicit opt-ins.
+      - [ ] Offer Relevance sorting only during a search or Show Related.
+      - [ ] An attachment search view whose results attach without changing the
+            composer's identity or draft.
+  25. [ ] **Personalization** (P3, S;
+          [R02](philosophy/inspirations.md#r02-configurable-mail-layout-and-keyboard-workflow)):
+          expose supported message density, preview placement, sorting,
+          shortcuts, and composition preferences, including composing in a tab
+          or window, without replacing existing user settings.
+  26. [ ] **Optional KMail replacement** (P3, M): support explicit,
+          non-destructive account and settings import and opt-in default-mail
+          selection. Preserve KMail's profile, credentials, drafts, and mail;
+          retain rollback and do not require removal of independently packaged
+          KDE PIM libraries or Akonadi backends.
+  27. [ ] **Templates, headers, and external editor** (P3, M;
+          [R03](philosophy/inspirations.md#r03-reviewable-rules-reusable-templates-and-optional-feeds),
+          [R14](philosophy/inspirations.md#r14-folder-aware-defaults-and-recoverable-mail-triage)):
+      - [ ] Verify inherited templates, then add reusable composition templates.
+      - [ ] Support user-defined headers.
+      - [ ] Offer an opt-in external-editor handoff that protects temporary
+            message files.
+  28. [ ] **Folder-aware defaults and triage tools** (P3, M;
+          [R14](philosophy/inspirations.md#r14-folder-aware-defaults-and-recoverable-mail-triage)):
+      - [ ] Per-folder account, recipient, dictionary, and offline-sync defaults
+            that show inherited versus overridden values and can be reset.
+      - [ ] Watched and ignored threads, and Find Replies.
+      - [ ] Labels and scoring, paired with text or icons, not color alone.
+      - [ ] Keep hidden or ignored content easy to reveal again.
+  29. [ ] **Follow-up, snooze, and pins** (P3, M;
+          [R27](philosophy/inspirations.md#r27-command-discovery-follow-up-and-snooze)):
+      - [ ] Flag for follow-up with a reminder that needs no task or calendar
+            account.
+      - [ ] Snooze until a chosen time into Snoozed items (item 12); a message
+            that cannot return stays there with the reason.
+      - [ ] Pin a message to the top of its folder.
+      - [ ] Define persistence, offline behavior, and account scope before
+            promising cross-device sync.
+  30. [ ] **Quiet, actionable notifications** (P3, M;
+          [R17](philosophy/inspirations.md#r17-preview-bound-automation-and-quiet-mail-notifications),
+          [R24](philosophy/inspirations.md#r24-scannable-message-rows-and-quick-actions)):
+      - [ ] One updatable notification per account, with folder overrides and
+            per-folder limits.
+      - [ ] Quiet periods, Do Not Disturb, and sender/subject privacy.
+      - [ ] Skip already-read mail, old mail moved into the inbox, and the open
+            conversation.
+      - [ ] Bind actions to the announced messages; dismissal must not mark them
+            read or hide failures in the operations center.
+  31. [ ] **Preview-bound automation** (P3, M; [#20],
+          [R17](philosophy/inspirations.md#r17-preview-bound-automation-and-quiet-mail-notifications)):
+      - [ ] Derive rules from searches, extending `create_filter`.
+      - [ ] Show order and account/folder scope; explain local versus server
+            execution so nothing is processed twice.
+      - [ ] Bind previews to the current rule version before enabling new or
+            changed destructive rules; preserve approved rules.
+      - [ ] Report partial results; never run rules when a folder is selected or
+            a section expands.
+  32. [ ] **Mailing-list and message context** (P3, M;
+          [R16](philosophy/inspirations.md#r16-explainable-search-and-reusable-message-context)):
+          M08 owns external handler exposure.
+      - [ ] Derive list views from verified headers and pin them as saved views.
+      - [ ] Preview destinations before list actions or unsubscribe requests.
+      - [ ] Account-aware Message-ID lookup, related messages, and Show in
+            Folder.
+      - [ ] Ask before widening a lookup to remote folders; explain missing,
+            ambiguous, or offline targets.
+  33. [ ] **Contact history panel** (P3, M;
+          [design](philosophy/design.md#contact-history-and-attachment-search-proposed)):
+          show the selected contact's recent messages and attachments with their
+          account and folder scope. Calendar details appear only when Calendar
+          is enabled. Coordinate the panel with M07.
+  34. [ ] **Composable threading/grouping** (P3, L;
+          [grouping contract](philosophy/design.md#composable-threading-and-grouping)):
+          make criterion order, match logic, and within-group sorting explicit
+          while preserving true reply relationships and source identities.
+      - [ ] Audit inherited message-list aggregations first.
+      - [ ] Add Group By in unified views and search results.
+      - [ ] Add email address, topic/subject, date, keyword, rule, and
+            alphanumeric criteria.
+      - [ ] Allow combinations with deterministic tie-breaking and an unmatched
+            group.
 
   Plasma Impresario's mail features are folded into the items above; the
   [carryover](parity/plasma-impresario.md) records each decision. JMAP and the
@@ -805,6 +944,7 @@ are planning estimates, not commitments:
         notification actions [#20]
   - [ ] Evaluate scoped/faceted search, mailing-list views, and reusable message
         context [#24]
+  - [ ] Add the Opus MC message list, with the inherited list as Classic [#401]
 - **Dependencies:** M00 owns runtime identity [#47], flags [#59], the account
   manager [#57], service contracts [#49], and column navigation. Verify
   mail-specific providers, authentication scopes, and backend capabilities
@@ -865,52 +1005,95 @@ are planning estimates, not commitments:
     offline changes, reminder delivery, permissions, and recovery from
     unavailable services before implementation.
 - **Implementation candidate features:**
-  1. **Capability audit and handoffs** (P1, S; [#11]): verify the Akonadi
-     calendar resources, what they persist, and whether the inherited
-     create-event viewer plugin loads.
-  2. **Calendar sources** (P1, S): select local or online calendars with clear
-     ownership, permissions, and visibility. Nextcloud calendars arrive through
-     the DAV resource, as in the [Nextcloud plan](integrations/nextcloud.md).
-     - Use the M00 accordion component: Today, Upcoming, and Invitations as
-       pinned views, sources as sections, and calendars as rows with their own
-       color and a show or hide checkbox.
-  3. **Read-only views** (P1, M; [#7]): navigate with clear ownership and
-     configurable event detail; overlapping events stay readable.
-     - Day, week, month, and agenda views first.
-     - Multiweek and year views next.
-  4. **Add to Calendar from a message** (P2, S): carried from Plasma Impresario;
-     verify the inherited plugin, and open this app's Calendar workspace rather
-     than KOrganizer.
-  5. **Agenda panel and daily overview** (P2, M; [#17]): show upcoming events
-     and task summaries without making calendar availability a dependency of
-     mail or task use.
-     - Group the agenda in date accordions (Today, Tomorrow, This week, Later),
-       each with its count and first start time.
-     - Today's events with **Join** and **Open in Calendar**.
-     - Say when calendar data is unavailable instead of showing an empty
-       schedule.
-     - A one-line footer form; the day follows the system time zone and rolls
-       over at midnight.
-  6. **Event editing** (P2, M): create, update, and delete events, showing the
-     target calendar, reminders, and save errors.
-     - A keyboard-accessible dialog first.
-     - Inline creation and editing in the grid.
-     - Reminders, where the backend delivers them.
-  7. **Recurrence, time zones, and conflicts** (P2, L; [#23]): define the
-     behavior before implementation.
-     - Recurrence rules and exceptions.
-     - Time zones and daylight-saving transitions.
-     - Conflicts, offline changes, and recovery from unavailable services.
-  8. **Invitations and responses** (P2, M): handle supported invitations and
-     responses through mail; ask before sharing or sending invitations.
-  9. **Calendar preferences** (P3, S): make calendar visibility, week start,
-     working hours, time increments, event detail, and reminder defaults
-     configurable where the backend persists them.
-  10. **Import and export** (P3, M): import/export `.ics` data where the backend
-      permits.
-      - Import and export `.ics` files.
-      - Offer explicit, non-destructive import of existing KOrganizer or Kontact
-        calendar sources into this app's profile.
+  1. [ ] **Capability audit and handoffs** (P1, S; [#11]): verify the Akonadi
+         calendar resources, what they persist, and whether the inherited
+         create-event viewer plugin loads.
+  2. [ ] **Calendar sources** (P1, S): select local or online calendars with
+         clear ownership, permissions, and visibility. Nextcloud calendars
+         arrive through the DAV resource, as in the
+         [Nextcloud plan](integrations/nextcloud.md).
+     - [ ] Use the M00 accordion component: Today, Upcoming, and Invitations as
+           pinned views, sources as sections, and calendars as rows with their
+           own color and a show or hide checkbox.
+     - [x] Ownership and permissions ([#359]): calendars and task lists are
+           listed under their accounts, read-only ones say so, and each one's
+           tooltip names its account.
+     - [x] A **Local Calendar** that needs no account, created on first use and
+           listed first ([#373]). `KMail::LocalSources` makes it with KDE's
+           iCalendar resource in the profile, or adopts an existing one, and
+           new events go there when no other calendar is chosen.
+  3. [ ] **Read-only views** (P1, M; [#7]): navigate with clear ownership and
+         configurable event detail; overlapping events stay readable.
+     - [ ] Day, week, month, and agenda views first. The agenda is in the
+           Calendar workspace ([#299]): calendars with show or hide, the next
+           60 days grouped Today, Tomorrow, This Week, and Later, and the
+           chosen event's details. The month view ([#318]) shows six weeks
+           with each day's events and lists the chosen day's events beside
+           it. The week view ([#337]) shows a week as a row of days; an
+           hour-by-hour grid and the day view remain.
+     - [x] Day, work week, year, and custom views ([#372]): one day hour by
+           hour, the working days only (Monday to Friday by default, from the
+           locale), twelve months that mark days with events, and a chosen 2 to
+           14 days or 2 to 6 weeks. Work week and custom views are built, as
+           spans of `MonthModel`, the year view, `KMail::YearView`, and the
+           day view, `KMail::DayView`.
+     - [x] A first-day-of-the-week setting ([#372]): the locale by default, or
+           Sunday, Monday, or any other day, followed by every week-based view,
+           the agenda, date pickers, and the Tasks date groups. Built for the
+           month, week, work week, custom, and year views, the agenda's This
+           Week, and the event and task date pickers, kept in
+           `[CalendarWorkspace] FirstDayOfWeek`; the Tasks date groups are not
+           week-based.
+  4. [ ] **Add to Calendar from a message** (P2, S): carried from Plasma
+         Impresario; verify the inherited plugin, and open this app's Calendar
+         workspace rather than KOrganizer.
+  5. [ ] **Agenda panel and daily overview** (P2, M; [#17]): show upcoming
+         events and task summaries without making calendar availability a
+         dependency of mail or task use.
+     - [ ] Group the agenda in date accordions (Today, Tomorrow, This week,
+           Later), each with its count and first start time. Groups with
+           counts are in the Calendar workspace ([#299]).
+     - [ ] Today's events with **Join** and **Open in Calendar**. **Join**
+           for online meetings is in the Calendar workspace's details
+           ([#357]); the daily overview remains.
+     - [x] Say when calendar data is unavailable instead of showing an empty
+           schedule ([#299]).
+     - [ ] A one-line footer form; the day follows the system time zone and
+           rolls over at midnight.
+  6. [ ] **Event editing** (P2, M): create, update, and delete events, showing
+         the target calendar, reminders, and save errors.
+     - [x] A keyboard-accessible dialog first ([#309]): **New Event…**,
+           **Edit…**, and **Delete…** in the Calendar workspace, saved
+           through Akonadi's `IncidenceChanger`, offline first. One
+           occurrence of a repeating event can be changed or deleted on its
+           own ([#332]).
+     - [ ] Inline creation and editing in the grid.
+     - [ ] Reminders, where the backend delivers them. One reminder per
+           event, before the start or on an all-day event's day, is set in
+           the dialog and shown by KDE's reminder service ([#334]); several
+           reminders and their kinds remain.
+  7. [ ] **Recurrence, time zones, and conflicts** (P2, L; [#23]): define the
+         behavior before implementation.
+     - [ ] Recurrence rules and exceptions. Exceptions for one occurrence
+           and dates left out of a series came with [#332]; editing the
+           rules themselves remains.
+     - [ ] Time zones and daylight-saving transitions.
+     - [ ] Conflicts, offline changes, and recovery from unavailable services.
+           An event changed here and on the server keeps both versions: the
+           conflict guard agent stores the local one as a conflict copy next
+           to the server's, which the DAV resource uploads, and says so in a
+           notification ([#281]), and the Accounts window lists it for the
+           account ([#255]).
+  8. [ ] **Invitations and responses** (P2, M): handle supported invitations and
+         responses through mail; ask before sharing or sending invitations.
+  9. [ ] **Calendar preferences** (P3, S): make calendar visibility, week start,
+         working hours, time increments, event detail, and reminder defaults
+         configurable where the backend persists them.
+  10. [ ] **Import and export** (P3, M): import/export `.ics` data where the
+          backend permits.
+      - [ ] Import and export `.ics` files.
+      - [ ] Offer explicit, non-destructive import of existing KOrganizer or
+            Kontact calendar sources into this app's profile.
 
   See the
   [settings carryover](parity/plasma-impresario.md#settings-themes-and-accessibility).
@@ -924,6 +1107,8 @@ are planning estimates, not commitments:
   - [ ] Plan the calendar workspace and agenda [#7]
   - [ ] Define agenda and My Day scope alongside the full calendar [#17]
   - [ ] Specify event, time-zone, reminder, and fallback behavior [#23]
+  - [ ] Add day, work week, year, and custom views, and the first day of the
+        week [#372]
 - **Dependencies:** M00 feature gating, shared account/authorization contracts,
   and a usable shell; calendar service availability must be handled explicitly.
 - **Acceptance:** Users can navigate the calendar and create or edit an event
@@ -958,47 +1143,60 @@ are planning estimates, not commitments:
   - Define duplicate handling, contact-to-compose context, and write permissions
     before adding contact-management behavior.
 - **Implementation candidate features:**
-  1. **Recipient completion and address-book boundary** (P1, S; [#8]): verify
-     inherited completion and KDE address-book integration; keep composing
-     available when contact services are absent.
-  2. **Address-book navigation** (P1, S; [#25]): select a source and identify
-     ownership and write permissions. Nextcloud address books arrive through the
-     DAV resource, as in the [Nextcloud plan](integrations/nextcloud.md).
-     - Use the M00 accordion component: All Contacts and Favorites as pinned
-       views, sources as sections, and address books and groups as rows.
-     - The **Contacts** button opens the address book in the main window, in
-       place of Mail, with address books, a searchable contact list, and a
-       read-only viewer ([#127]). The **Address Book** action still opens the
-       separate application. Implemented; switching is tested offscreen and the
-       view is not yet checked against a real Akonadi store.
-  3. **Mail handoffs** (P2, S): preserve recipient completion and offer
-     authorized compose/copy actions without requiring the address book to send
-     mail.
-     - Compose to a contact, and copy an address or phone number.
-     - Make `--addressbook` open this app's Contacts feature.
-  4. **Contact discovery** (P2, M): browse, search, and view contacts. Search
-     covers names, nicknames, organizations, email addresses, and phone numbers
-     where available.
-  5. **Message Contacts panel** (P2, M; [#16]): carried from Plasma Impresario.
-     See [contextual panels](philosophy/design.md#contextual-panels-proposed).
-     - List each From, Reply-To, To, and Cc address once with its roles.
-     - Add address-book names, photos, and organizations, looked up locally
-       only.
-     - Offer write mail, copy address, and open in Contacts when enabled.
-  6. **Contact editing** (P2, M; [#22]): create, update, and delete contacts
-     using supported fields, write permissions, and explicit error reporting.
-  7. **Contact presentation** (P3, S): offer supported sorting, visible fields,
-     and useful source filters without inventing fields the selected address
-     book cannot store.
-  8. **Related messages and events** (P3, M): show a contact's related messages
-     or events when available and authorized.
-  9. **Import, export, and organization** (P3, L; [#22]): make every transfer
-     explicit and recoverable.
-     - vCard import and export.
-     - Moves between address books.
-     - Duplicate detection and resolution.
-     - Explicit, non-destructive import of existing KAddressBook sources into
-       this app's profile.
+  1. [ ] **Recipient completion and address-book boundary** (P1, S; [#8]):
+         verify inherited completion and KDE address-book integration; keep
+         composing available when contact services are absent.
+  2. [ ] **Address-book navigation** (P1, S; [#25]; partly done): select a
+         source and identify ownership and write permissions. Nextcloud address
+         books arrive through the DAV resource, as in the
+         [Nextcloud plan](integrations/nextcloud.md).
+     - [ ] Use the M00 accordion component: All Contacts and Favorites as pinned
+           views, sources as sections, and address books and groups as rows.
+     - [x] The **Contacts** button opens the address book in the main window, in
+           place of Mail, with address books, a searchable contact list, and a
+           read-only viewer ([#127]). The **Address Book** action still opens
+           the separate application. Implemented; switching is tested offscreen
+           and the view is not yet checked against a real Akonadi store.
+     - [x] A **Local Address Book** that needs no account, created on first use
+           and listed first ([#373]). Made with KDE's contacts resource in the
+           profile, or adopted from an existing one such as Personal Contacts.
+  3. [ ] **Mail handoffs** (P2, S): preserve recipient completion and offer
+         authorized compose/copy actions without requiring the address book to
+         send mail.
+     - [x] Compose to a contact, and copy an address or phone number
+           ([#345]): **Write Email…** for a contact or group, and copying
+           from the contact list's context menu.
+     - [ ] Make `--addressbook` open this app's Contacts feature.
+  4. [ ] **Contact discovery** (P2, M): browse, search, and view contacts.
+         Search covers names, nicknames, organizations, email addresses, and
+         phone numbers where available.
+  5. [ ] **Message Contacts panel** (P2, M; [#16]): carried from Plasma
+         Impresario. See
+         [contextual panels](philosophy/design.md#contextual-panels-proposed).
+     - [ ] List each From, Reply-To, To, and Cc address once with its roles.
+     - [ ] Add address-book names, photos, and organizations, looked up locally
+           only.
+     - [ ] Offer write mail, copy address, and open in Contacts when enabled.
+  6. [ ] **Contact editing** (P2, M; [#22]): create, update, and delete contacts
+         using supported fields, write permissions, and explicit error
+         reporting. The Contacts workspace ([#312]) creates, edits, and deletes
+         contacts and groups with KDE's contact editors, saved through Akonadi
+         and offered only where the address book allows it; duplicate handling
+         remains.
+  7. [ ] **Contact presentation** (P3, S): offer supported sorting, visible
+         fields, and useful source filters without inventing fields the selected
+         address book cannot store.
+  8. [ ] **Related messages and events** (P3, M): show a contact's related
+         messages or events when available and authorized.
+  9. [ ] **Import, export, and organization** (P3, L; [#22]): make every
+         transfer explicit and recoverable.
+     - [x] vCard import and export ([#347]): **Import vCard…** into the
+           chosen address book and **Export vCard…** of the listed contacts,
+           as vCard 3.0.
+     - [ ] Moves between address books.
+     - [ ] Duplicate detection and resolution.
+     - [ ] Explicit, non-destructive import of existing KAddressBook sources
+           into this app's profile.
 
   See the [command-line carryover](parity/plasma-impresario.md#command-line).
 
@@ -1009,7 +1207,7 @@ are planning estimates, not commitments:
 - **Tracked planning work:**
   - [ ] Verify address-book and recipient-completion boundaries [#8]
   - [ ] Plan the address-book experience [#25]
-  - [ ] Open the address book in the main window from the Contacts button [#127]
+  - [x] Open the address book in the main window from the Contacts button [#127]
   - [ ] Define contextual contact-panel actions [#16]
   - [ ] Specify duplicate handling, privacy, and contact-write permissions [#22]
 - **Dependencies:** M00 feature gating and shared account/source authorization;
@@ -1052,95 +1250,131 @@ are planning estimates, not commitments:
   - Treat article content like mail content: block remote content and tracking
     images by default, and open links in the browser on request.
 - **Implementation candidate features:**
-  1. **Local feed storage and updates** (P1, L; [#18]): keep feeds and articles
-     in Akonadi like other PIM data. Check for an existing KDE PIM feed resource
-     first; otherwise build a local feed resource on KF6 Syndication (the
-     RSS/Atom parser Akregator uses) and propose it to KDE PIM.
-     - Folders and feeds as collections, articles as items; read and starred as
-       the seen and flagged states.
-     - Identify articles by the feed's GUID, or by the item URL when it has
-       none, so an edited article is not duplicated.
-     - Update in the background on a configurable interval, with conditional
-       requests (ETag and Last-Modified), and an **Update** action for one feed
-       or all.
-     - Record each feed's last update, error count, and last error.
-     - No KDE PIM feed resource exists, and Akregator (Metakit) and Alligator
-       (SQLite) keep private stores, so News has its own resource in
-       `agents/feedresource/` ([#18]). Its parsing core is in [#158]. The
-       resource, `akonadi_opusmc_feed_resource`, is in [#162]: a Local Feeds
-       root with folders and feeds as collections, articles as items with read
-       and starred as flags, conditional downloads that keep flags across edited
-       articles, per-feed status, and an update timer. Changes it cannot accept
-       are undone and reported. It is tested in an isolated Akonadi environment
-       (`feedresourcetest`). The runtime agent policy allows it since the News
-       workspace ([#168]); the workspace creates its instance on first use.
-  2. **Subscribe and organize** (P1, M; [#13]): a Subscribe dialog with the feed
-     or web page address, automatic feed discovery from a web page, an optional
-     folder, and optional credentials kept in KWallet, never in plain text.
-     Rename, move, delete, and pin feeds; create, rename, and delete folders;
-     open the feed or site address.
-     - Delivered ([#170]): `NewsSubscribeDialog` downloads the address once,
-       shows a feed's title or the feeds a page advertises (opening a single one
-       directly), and takes a name and optional folder. The feed tree's context
-       menu adds folders, renames, moves feeds, deletes with confirmation, and
-       marks all read. Credentials and pinning remain.
-  3. **Reading workspace** (P1, M; [#13]): navigation, article list, and article
-     in the M00 column navigation and accordion.
-     - Pinned All Unread and Starred; sections are sources (Local Feeds, a
-       Nextcloud News account) listing folders and feeds with unread counts; a
-       feed that keeps failing shows the problem banner with its last error.
-     - Article list in Default (title and preview) or Compact rows, newest or
-       oldest first, unread only or all articles.
-     - Article view with title, feed, author, date, and sanitized content;
-       **Open in Browser**, **Star**, **Mark Read**/**Mark Unread**, and **Mark
-       All Read** for a feed, folder, or view.
-     - Mark read on open, and optionally on scrolling past; keyboard navigation
-       between articles and feeds, with remappable shortcuts.
-     - First slice ([#168]): `KMail::NewsWorkspace` behind the
-       `OPUS_MC_WITH_NEWS` build switch and the News feature flag (on once the
-       feed resource is installed, since [#180]). All Unread, Starred, and the
-       Local Feeds tree with unread counts and update errors; an article list
-       newest first; a reader that removes scripts and active content and loads
-       no remote or local resources; mark read on open, **Keep Unread**,
-       **Star**, and **Open in Browser**; **Add Feed…** by feed address and
-       **Update**. A feed added by address takes its title on the first update.
-       **Mark All Read** for the list, a feed, or a folder came with [#170]. The
-       column navigation, Compact rows, and sort order follow.
-  4. **OPML import and export** (P2, S): import and export the subscription list
-     with folders, reporting feeds that fail to load. Covers the
-     [Akregator import](integrations/kde.md).
-     - Delivered ([#171]): **Import OPML…** and **Export OPML…** in the News
-       workspace's **More** menu. Import creates missing folders, skips feeds
-       already subscribed, names feeds uniquely in their folder, and reports
-       what was added, already there, or refused. Deeper OPML folders go into
-       their top-level folder, as in Nextcloud News.
-  5. **Feed settings** (P2, M): per feed, turn updates on or off, choose its
-     order, choose whether an updated article becomes unread again, mark
-     articles older than a threshold as read, and set keyword filters (title,
-     body, and address) that mark matches read and show them as filtered.
-     Changes apply to new updates and say so.
-  6. **Offline and retention** (P2, M): keep articles readable offline, show
-     update state and failures, and remove old read articles after a retention
-     period while keeping starred and unread ones.
-     - Retention delivered ([#175]): after each successful update the resource
-       deletes read, unstarred articles beyond the newest `KeepReadArticles`
-       (default 200, 0 keeps all) that the feed no longer lists, so nothing
-       returns as new; unread and starred articles are always kept.
-  7. **Nextcloud News sync** (P2, L; M08 item 7): an optional Nextcloud News
-     account through the [Nextcloud News resource](integrations/nextcloud.md),
-     syncing folders, feeds, articles, and read and starred state with the News
-     API v1.3. The server fetches feeds for that account. Off by default; added
-     from the M00 Accounts window with explicit consent.
-     - First slice ([#182]): the News API v1.3 client in
-       `agents/nextcloudnews/`, tested offline against a fake server and, opt
-       in, against a real one. The Akonadi resource, account setup, and wallet
-       storage follow.
-     - Move or copy local feeds to a Nextcloud News account, and back (P3).
-  8. **Full text** (P3, M): per feed, fetch the linked page and show its main
-     content instead of the feed summary, with remote content still blocked.
-  9. **Newsgroups** (P3, L; [#10]): an optional NNTP source, scoped only after
-     inventorying the inherited KMail news support. The M00 INN server ([#43])
-     is its test fixture.
+  1. [x] **Local feed storage and updates** (P1, L; [#18]): keep feeds and
+         articles in Akonadi like other PIM data. Check for an existing KDE PIM
+         feed resource first; otherwise build a local feed resource on KF6
+         Syndication (the RSS/Atom parser Akregator uses) and propose it to KDE
+         PIM.
+     - [x] Folders and feeds as collections, articles as items; read and starred
+           as the seen and flagged states.
+     - [x] Identify articles by the feed's GUID, or by the item URL when it has
+           none, so an edited article is not duplicated.
+     - [x] Update in the background on a configurable interval, with conditional
+           requests (ETag and Last-Modified), and an **Update** action for one
+           feed or all.
+     - [x] Record each feed's last update, error count, and last error.
+     - [x] No KDE PIM feed resource exists, and Akregator (Metakit) and
+           Alligator (SQLite) keep private stores, so News has its own resource
+           in `agents/feedresource/` ([#18]). Its parsing core is in [#158]. The
+           resource, `akonadi_opusmc_feed_resource`, is in [#162]: a Local Feeds
+           root with folders and feeds as collections, articles as items with
+           read and starred as flags, conditional downloads that keep flags
+           across edited articles, per-feed status, and an update timer. Changes
+           it cannot accept are undone and reported. It is tested in an isolated
+           Akonadi environment (`feedresourcetest`). The runtime agent policy
+           allows it since the News workspace ([#168]); the workspace creates
+           its instance on first use.
+  2. [ ] **Subscribe and organize** (P1, M; [#13]; partly done): a Subscribe
+         dialog with the feed or web page address, automatic feed discovery from
+         a web page, an optional folder, and optional credentials kept in
+         KWallet, never in plain text. Rename, move, delete, and pin feeds;
+         create, rename, and delete folders; open the feed or site address.
+     - [x] Delivered ([#170]): `NewsSubscribeDialog` downloads the address once,
+           shows a feed's title or the feeds a page advertises (opening a single
+           one directly), and takes a name and optional folder. The feed tree's
+           context menu adds folders, renames, moves feeds, deletes with
+           confirmation, and marks all read. **Pin to Top** ([#271]) lists a
+           feed under All Unread and Starred.
+     - [x] Credentials ([#263]): the Subscribe dialog takes an optional user
+           name and password, and asks for them when a feed answers 401.
+           **Credentials…** in a Local Feeds feed's menu changes or removes
+           them. The password is only in the system keychain, and is sent with
+           HTTP Basic authentication only over HTTPS or to this computer.
+  3. [ ] **Reading workspace** (P1, M; [#13]; partly done): navigation, article
+         list, and article in the M00 column navigation and accordion.
+     - [x] Pinned All Unread and Starred; sections are sources (Local Feeds, a
+           Nextcloud News account) listing folders and feeds with unread counts;
+           a feed that keeps failing shows the problem banner with its last
+           error.
+     - [x] Article list in Default (title and preview) or Compact rows, newest
+           or oldest first, unread only or all articles ([#261]): the list's
+           **View** menu, saved for every list.
+     - [x] Article view with title, feed, author, date, and sanitized content;
+           **Open in Browser**, **Star**, **Mark Read**/**Mark Unread**, and
+           **Mark All Read** for a feed, folder, or view.
+     - [ ] Mark read on open, and optionally on scrolling past; keyboard
+           navigation between articles and feeds, with remappable shortcuts.
+           Mark read on open came with [#168]. Keyboard navigation
+           ([#323]): next and previous article, unread article, and feed,
+           Read On with Space, and the article actions, changed with
+           **Configure Shortcuts…**. **Mark Read When Scrolled Past**
+           ([#341]) is in the View menu.
+     - [x] First slice ([#168]): `KMail::NewsWorkspace` behind the
+           `OPUS_MC_WITH_NEWS` build switch and the News feature flag (on once
+           the feed resource is installed, since [#180]). All Unread, Starred,
+           and the Local Feeds tree with unread counts and update errors; an
+           article list newest first; a reader that removes scripts and active
+           content and loads no remote or local resources; mark read on open,
+           **Keep Unread**, **Star**, and **Open in Browser**; **Add Feed…** by
+           feed address and **Update**. A feed added by address takes its title
+           on the first update. **Mark All Read** for the list, a feed, or a
+           folder came with [#170]. The column navigation, Compact rows, and
+           sort order follow.
+  4. [x] **OPML import and export** (P2, S): import and export the subscription
+         list with folders, reporting feeds that fail to load. Covers the
+         [Akregator import](integrations/kde.md).
+     - [x] Delivered ([#171]): **Import OPML…** and **Export OPML…** in the News
+           workspace's **More** menu. Import creates missing folders, skips
+           feeds already subscribed, names feeds uniquely in their folder, and
+           reports what was added, already there, or refused. Deeper OPML
+           folders go into their top-level folder, as in Nextcloud News.
+  5. [x] **Feed settings** (P2, M): per feed, turn updates on or off, choose its
+         order, choose whether an updated article becomes unread again, mark
+         articles older than a threshold as read, and set keyword filters
+         (title, body, and address) that mark matches read and show them as
+         filtered. Changes apply to new updates and say so.
+     - [x] **Feed Settings…** ([#282]) for Local Feeds: pause updates, mark
+           changed articles unread again, mark new articles older than a number
+           of days read, and filters that mark new matches read and show them
+           in italics as filtered.
+     - [x] **Article order** ([#288]): newest or oldest first per feed,
+           applied at once over the View menu's order, which is then disabled
+           for that feed. A Nextcloud News feed follows the server's order.
+  6. [ ] **Offline and retention** (P2, M; partly done): keep articles readable
+         offline, show update state and failures, and remove old read articles
+         after a retention period while keeping starred and unread ones.
+     - [x] Retention delivered ([#175]): after each successful update the
+           resource deletes read, unstarred articles beyond the newest
+           `KeepReadArticles` (default 200, 0 keeps all) that the feed no longer
+           lists, so nothing returns as new; unread and starred articles are
+           always kept.
+  7. [ ] **Nextcloud News sync** (P2, L; M08 item 7; partly done): an optional
+         Nextcloud News account through the
+         [Nextcloud News resource](integrations/nextcloud.md), syncing folders,
+         feeds, articles, and read and starred state with the News API v1.3. The
+         server fetches feeds for that account. Off by default; added from the
+         M00 Accounts window with explicit consent.
+     - [x] First slice ([#182]): the News API v1.3 client in
+           `agents/nextcloudnews/`, tested offline against a fake server and,
+           opt in, against a real one.
+     - [x] The resource ([#189]), `akonadi_opusmc_nextcloud_news_resource`: an
+           account's folders, feeds, and articles in Akonadi, downloaded in full
+           and then by changes, usable offline, with changes made offline sent
+           in order when back online. The app password is in the system
+           keychain.
+     - [x] Account setup in the Accounts window ([#57], [#297], [#374]):
+           **Add Account > Nextcloud Account…** signs in with Login Flow v2,
+           and **Settings…** asks for the server, user, and app password.
+     - [ ] Move or copy local feeds to a Nextcloud News account, and back (P3).
+  8. [ ] **Full text** (P3, M): per feed, fetch the linked page and show its
+         main content instead of the feed summary, with remote content still
+         blocked.
+  9. [ ] **Newsgroups** (P3, L; [#10]): an optional NNTP source. The
+         [inventory](parity/newsgroups.md) found no inherited news support:
+         KMail has no news accounts and Akonadi has no NNTP resource, though it
+         can store `message/news` items. It would need a new resource, account
+         type, and composer support. The M00 INN server ([#43]) is its test
+         fixture.
 
   Plasma Impresario had no news features, so nothing carries over.
 
@@ -1153,12 +1387,22 @@ are planning estimates, not commitments:
   and retention; add Nextcloud News sync on the same model once the M00 Accounts
   window and the Nextcloud account exist.
 - **Tracked planning work:**
-  - [ ] Choose and verify the local feed storage and update path [#18]
-  - [ ] Define subscriptions, article state, and offline expectations for feeds
+  - [x] Choose and verify the local feed storage and update path [#18]
+  - [x] Define subscriptions, article state, and offline expectations for feeds
         [#13]
-  - [ ] Inventory inherited KMail NNTP and news-account behavior for an optional
+  - [x] Inventory inherited KMail NNTP and news-account behavior for an optional
         newsgroups source [#10]
-  - [ ] Redefine News as an RSS/Atom feed reader [#154]
+  - [x] Redefine News as an RSS/Atom feed reader [#154]
+  - [x] Parse RSS and Atom feeds into articles [#158]
+  - [x] Add the local feed Akonadi resource with background updates [#162]
+  - [x] Add the News reading workspace [#168]
+  - [x] Add the subscribe dialog, folders, and mark all read [#170]
+  - [x] Import and export OPML [#171]
+  - [x] Purge old read articles after each update [#175]
+  - [x] Add the Nextcloud News API v1.3 client [#182]
+  - [x] Make the News workspace source-agnostic [#186]
+  - [x] Add the offline Nextcloud News Akonadi resource [#189]
+  - [x] Show when a News source is offline or needs attention [#224]
 - **Dependencies:** M00 feature flags (News is on once available and can be
   turned off), the Accounts window and KWallet credential references for feed
   and Nextcloud credentials, and the column navigation and accordion. M08 owns
@@ -1194,52 +1438,74 @@ are planning estimates, not commitments:
     [R10](philosophy/inspirations.md#r10-kde-integration-and-future-suite-boundaries)
     for explicit cross-links and optional, user-directed sync.
 - **Implementation candidate features:**
-  1. **Note store audit** (P1, S; [#32]): identify the available local and
-     provider-backed note stores and what each persists, and confirm whether a
-     KDE PIM resource for Markdown folders exists.
-  2. **Shared Markdown vault** (P1, M; [#29], [#128]): keep notes as `.md` files
-     in a user-chosen vault folder shared with opus-fm's workspace vault. See
-     [Notes](philosophy/design.md#notes).
-     - Choose the vault, or reuse opus-fm's, without moving files, running
-       plugins, or changing Obsidian configuration.
-     - Read and write the vault through an Akonadi resource for Markdown
-       folders, proposed to KDE PIM first, so notes get the local copy, change
-       notifications, offline changes, and search.
-     - Detect changes made by opus-fm or other editors and never overwrite a
-       note silently.
-  3. **Note capture and Markdown editing** (P1, M; [#29]): create, edit, and
-     delete notes with source, preview, and split modes.
-     - CommonMark with Obsidian-style `[[wiki links]]`, `[[note#heading]]`, and
-       `![[embeds]]`.
-     - Images and attachments as vault files, following the remote-content
-       setting.
-  4. **Save as Note from a message** (P2, S): carried from Plasma Impresario;
-     off by default and explained when no vault is chosen. The note links back
-     to the message.
-  5. **Tags and filtering** (P2, M; [#30]): tags from the notes themselves.
-     - Inline `#tags`, nested `#project/opus`, and `tags:` in front matter.
-     - A tag pane with counts, and rename across notes after a preview.
-     - Filters by tags (all or any), category, linked items, open tasks,
-       favorites, and date, combined with search; saved filters as pinned views.
-     - Use the M00 accordion component: All Notes, Favorites, Recent, Today's
-       journal, and saved filters as pinned views, vaults as sections, and
-       nested categories as rows.
-  6. **Backlinks and relationship view** (P2, M; [#30]): a backlinks panel with
-     incoming and outgoing links and unresolved links that can create notes,
-     link updates on rename, and an optional graph matching opus-fm's.
-  7. **Storage and sync state** (P2, M; [#32]): identify local or synced
-     storage, surface sync and conflict state, and recover without losing edits.
-  8. **Checklists to tasks** (P2, M): **Make Task** turns a checklist item into
-     an M06 task that links back to the note; completing either completes both.
-  9. **Journal** (P3, S): an optional daily note from a file-name pattern and
-     template, matching opus-fm's proposed journal, opened from the daily
-     overview.
-  10. **Cross-links** (P3, M; [#30]): links to messages, events, tasks,
-      contacts, news articles, and files through M08's connected records.
-  11. **Provider sync** (P3, L; [#32]): add optional, user-directed provider
-      sync only when its ownership and conflict behavior are proven. Nextcloud
-      Notes, which also stores Markdown files, is the first planned provider;
-      see the [Nextcloud plan](integrations/nextcloud.md).
+  1. [ ] **Note store audit** (P1, S; [#32]): identify the available local and
+         provider-backed note stores and what each persists, and confirm whether
+         a KDE PIM resource for Markdown folders exists.
+  2. [ ] **Shared Markdown vault** (P1, M; [#29], [#128]): keep notes as `.md`
+         files in a user-chosen vault folder shared with opus-fm's workspace
+         vault. See [Notes](philosophy/design.md#notes).
+     - [ ] Choose the vault, or reuse opus-fm's, without moving files, running
+           plugins, or changing Obsidian configuration.
+     - [x] Read and write the vault through an Akonadi resource for Markdown
+           folders, so notes get the local copy,
+           change notifications, offline changes, and search.
+           `akonadi_opusmc_markdown_notes_resource` ([#305]) serves a folder
+           (by default Notes in the documents folder): subfolders are
+           collections and `.md` files notes; deletions go to the trash.
+     - [x] Detect changes made by opus-fm or other editors and never overwrite a
+           note silently ([#305]): edits on disk are followed, and a note
+           changed both here and on disk keeps both, as a conflict copy.
+     - [ ] Name the default folder **Local Notes** and list it first ([#373]).
+           Named, and kept from being removed; listing it first remains.
+  3. [ ] **Note capture and Markdown editing** (P1, M; [#29]): create, edit, and
+         delete notes with source, preview, and split modes. The Notes
+         workspace ([#307]) creates, edits (Markdown source, saved by itself),
+         searches, and deletes notes in the folder, with source, preview, and
+         split modes ([#314]).
+     - [ ] CommonMark with Obsidian-style `[[wiki links]]`, `[[note#heading]]`,
+           and `![[embeds]]`. Links open their note and embedded images show
+           in the preview ([#329]); jumping to the heading and embedding a
+           note's text remain.
+     - [ ] Images and attachments as vault files, following the remote-content
+           setting.
+  4. [ ] **Save as Note from a message** (P2, S): carried from Plasma
+         Impresario; off by default and explained when no vault is chosen. The
+         note links back to the message.
+  5. [ ] **Tags and filtering** (P2, M; [#30]): tags from the notes themselves.
+     - [x] Inline `#tags`, nested `#project/opus`, and `tags:` in front matter
+           ([#327]).
+     - [x] A tag pane with counts, and rename across notes after a preview.
+           The **Tags** list with counts, which filters notes across folders,
+           came with [#327]; **Rename Tag…** with [#361].
+     - [ ] Filters by tags (all or any), category, linked items, open tasks,
+           favorites, and date, combined with search; saved filters as pinned
+           views.
+     - [ ] Use the M00 accordion component: All Notes, Favorites, Recent,
+           Today's journal, and saved filters as pinned views, vaults as
+           sections, and nested categories as rows.
+  6. [ ] **Backlinks and relationship view** (P2, M; [#30]): a backlinks panel
+         with incoming and outgoing links and unresolved links that can create
+         notes, link updates on rename, and an optional graph matching
+         opus-fm's. **Linked from** lists incoming links, and an unresolved
+         link offers to create its note ([#329]); outgoing links, updates on
+         rename, and the graph remain.
+  7. [ ] **Storage and sync state** (P2, M; [#32]): identify local or synced
+         storage, surface sync and conflict state, and recover without losing
+         edits.
+  8. [ ] **Checklists to tasks** (P2, M): **Make Task** turns a checklist item
+         into an M06 task that links back to the note; completing either
+         completes both.
+  9. [ ] **Journal** (P3, S): an optional daily note from a file-name pattern
+         and template, matching opus-fm's proposed journal, opened from the
+         daily overview. **Today** opens or starts the day's note, named
+         `YYYY-MM-DD`, in a Journal folder ([#353]); the pattern, template,
+         and the daily overview remain.
+  10. [ ] **Cross-links** (P3, M; [#30]): links to messages, events, tasks,
+          contacts, news articles, and files through M08's connected records.
+  11. [ ] **Provider sync** (P3, L; [#32]): add optional, user-directed provider
+          sync only when its ownership and conflict behavior are proven.
+          Nextcloud Notes, which also stores Markdown files, is the first
+          planned provider; see the [Nextcloud plan](integrations/nextcloud.md).
 - **Implementation path:** audit available note stores first; deliver
   independent note capture, editing, and retrieval on a verified store; add
   tags, rich content, and cross-links as separate slices; add provider sync only
@@ -1283,48 +1549,63 @@ are planning estimates, not commitments:
   - Coordinate task visibility in Calendar (M02) and workspace entry points
     (M07), while keeping task creation and completion scoped here.
 - **Implementation candidate features:**
-  1. **Task store audit** (P1, S; [#31]): verify an existing to-do store and the
-     inherited create-to-do viewer plugin.
-  2. **Task lists and lifecycle** (P1, M; [#28]): in a list view, create, edit,
-     complete, reopen, and remove tasks while showing list ownership and state.
-     Nextcloud task lists arrive through the DAV resource, as in the
-     [Nextcloud plan](integrations/nextcloud.md).
-     - Use the M00 accordion component: Today, Overdue, and Scheduled as pinned
-       views, sources as sections, and task lists or categories as rows with
-       their colors.
-     - Group a list by due date in date accordions, with Completed closed by
-       default.
-  3. **Quick entry and message-to-task** (P2, S; [#33]): provide quick entry and
-     an explicit message-to-task action that retains source context.
-  4. **Daily-overview tasks** (P2, S): carried from Plasma Impresario; show due
-     and overdue tasks alongside flagged mail. Mail follow-up flags stay
-     separate from to-do records, as the
-     [layout contract](development/layout.md#feature-panes-and-data-flow)
-     requires.
-  5. **Planning details** (P2, M; [#28]): support due dates, priority, tags, and
-     reminders only where verified services can persist and deliver them.
-     - Due dates and priority.
-     - Tags.
-     - Reminders.
-  6. **Agenda and sync** (P2, M; [#33]): show tasks alongside calendar items
-     when available; make offline changes, conflicts, and sync failures visible.
-  7. **Spreadsheet view** (P2, M; [#128]): a table over the same tasks, with
-     columns for title, status, dates, priority, progress, tags, list, and
-     linked items. See [Tasks](philosophy/design.md#tasks).
-     - Show, hide, reorder, and resize columns; sort, filter, and group.
-     - Edit cells in place from the keyboard, and edit several rows at once.
-     - Export as CSV.
-  8. **Links and capture** (P2, M; [#128]): capture from a message, a note
-     checklist item, an event, or a contact, each linking back to its source,
-     and show linked items through M08's connected records.
-  9. **Kanban view** (P3, M): evaluate an optional board as an alternate view of
-     the same tasks; the list view remains, and the board must not be the only
-     way to access or update tasks.
-     - The board with user-selectable status columns.
-     - Let users choose list or Kanban presentation and configure useful status
-       columns without creating a second task model.
-     - Columns by status (default), priority, list, or tag; moving a card
-       changes that field with undo, and card order is only a view setting.
+  1. [ ] **Task store audit** (P1, S; [#31]): verify an existing to-do store and
+         the inherited create-to-do viewer plugin.
+  2. [ ] **Task lists and lifecycle** (P1, M; [#28]): in a list view, create,
+         edit, complete, reopen, and remove tasks while showing list ownership
+         and state. Nextcloud task lists arrive through the DAV resource, as in
+         the [Nextcloud plan](integrations/nextcloud.md). The Tasks workspace
+         ([#303]) creates, edits, completes, reopens, and deletes tasks
+         through Akonadi, offline first; the M00 accordion remains.
+     - [ ] Use the M00 accordion component: Today, Overdue, and Scheduled as
+           pinned views, sources as sections, and task lists or categories as
+           rows with their colors.
+     - [x] Group a list by due date in date accordions, with Completed closed by
+           default ([#303]): Overdue, Today, Upcoming, No Due Date, and
+           Completed, with counts.
+     - [x] A **Local Tasks** list that needs no account, created on first use
+           and listed first ([#373]). Tasks share **Local Calendar**: KDE's
+           single-file iCalendar resource cannot hold tasks without events, so
+           a separate file would show in both lists.
+  3. [ ] **Quick entry and message-to-task** (P2, S; [#33]): provide quick entry
+         and an explicit message-to-task action that retains source context.
+     - [x] Quick entry with a trailing due date and priority ([#351]), such
+           as "Call Ada tomorrow !1".
+     - [ ] Message-to-task.
+  4. [ ] **Daily-overview tasks** (P2, S): carried from Plasma Impresario; show
+         due and overdue tasks alongside flagged mail. Mail follow-up flags stay
+         separate from to-do records, as the
+         [layout contract](development/layout.md#feature-panes-and-data-flow)
+         requires.
+  5. [ ] **Planning details** (P2, M; [#28]): support due dates, priority, tags,
+         and reminders only where verified services can persist and deliver
+         them.
+     - [x] Due dates and priority ([#303]).
+     - [x] Tags ([#343]): saved as the task's categories.
+     - [x] Reminders ([#343]): at 09:00 on the due date or days before,
+           shown by KDE's reminder service.
+  6. [ ] **Agenda and sync** (P2, M; [#33]): show tasks alongside calendar items
+         when available; make offline changes, conflicts, and sync failures
+         visible.
+  7. [ ] **Spreadsheet view** (P2, M; [#128]): a table over the same tasks, with
+         columns for title, status, dates, priority, progress, tags, list, and
+         linked items. See [Tasks](philosophy/design.md#tasks).
+     - [ ] Show, hide, reorder, and resize columns; sort, filter, and group.
+     - [ ] Edit cells in place from the keyboard, and edit several rows at once.
+     - [ ] Export as CSV.
+  8. [ ] **Links and capture** (P2, M; [#128]): capture from a message, a note
+         checklist item, an event, or a contact, each linking back to its
+         source, and show linked items through M08's connected records.
+  9. [ ] **Kanban view** (P3, M): evaluate an optional board as an alternate
+         view of the same tasks; the list view remains, and the board must not
+         be the only way to access or update tasks.
+     - [ ] The board with user-selectable status columns.
+     - [ ] Let users choose list or Kanban presentation and configure useful
+           status columns without creating a second task model.
+     - [ ] Columns by status (default), priority, list, or tag; moving a card
+           changes that field with undo, and card order is only a view setting.
+     - [ ] Nextcloud Deck boards with their stacks as columns; moving a card
+           moves it between stacks on the server ([#374]).
 - **Implementation path:** verify an existing to-do store; ship list-based
   capture and lifecycle first; add Kanban as an alternate view of the same
   tasks; add reminders and mail/calendar handoffs only where supported.
@@ -1382,256 +1663,333 @@ are planning estimates, not commitments:
     [R19](philosophy/inspirations.md#r19-capability-gated-server-behavior-and-submission)
     for network status and server-aware view options.
 - **Implementation candidate features:**
-  1. **Shell acceptance baseline** (P1, S; [#12], [#19]): record the current
-     main-window behavior with acceptance tests before changing it, and
-     inventory KMail's folder-list and preview-position options. Migrate
-     settings and saved window state only after the new behavior is tested.
-     - Apply the [Classic naming](philosophy/design.md#classic-naming) rule:
-       every KMail-like presentation, layout, or preset is named **Classic**,
-       never "KMail", and stays available and reversible.
-     - Add a **Classic** preset that switches the folder list, main toolbar,
-       quick search, thread rows, window layout, and settings sidebar to their
-       Classic choices in one step, and back.
-  2. **Primary-column accordions** (P1, S): keep Unified first, with reorderable
-     account sections below it. The presentation, exclusive sections, and
-     reordering are delivered ([#56], [#69]); M01 owns unified folder roles,
-     custom views, and subscribed folder scope. Follow the
-     [accordion contract](philosophy/design.md#primary-column-mail-accordions).
-     - Verify keyboard and pointer reordering, and order and expansion across
-       refresh and restart.
-     - Verify that header activation never changes the mail scope or triggers a
-       message action.
-     - Folder icons under the accordions default to 16 px, and users can change
-       the size. Reuse the inherited folder view's Icon Size setting (16, 22, or
-       32 px), offer it from the folder list's context menu and the View menu,
-       and apply the 16 px default once per profile without overriding a saved
-       choice.
-     - Add next and previous account commands that switch sections without
-       reconnecting.
-     - Show Snoozed's three folders (M01's Snoozed folders) in place of the
-       **Open Snoozed** button; the **Open** button stays for other leaf
-       sections.
-  3. **Thread and selection commands** (P1, S; [#88], [#89]): keep the inherited
-     Expand and Collapse Thread (`.`, `,`), Expand and Collapse All Threads
-     (Ctrl+`.`, Ctrl+`,`), and Select All (Ctrl+A) bindings. See the
-     [shell carryover](parity/plasma-impresario.md#shell-and-navigation).
-     - Add Alt+Up and Alt+Down thread stepping ([#88]).
-     - Add Select Thread, Select Similar, and Invert Selection ([#89]).
-     - Verify reader Space paging before planning it.
-  4. **Feature selector and entry points** (P1, M; [#12]): expose optional
-     calendar, contacts, news, notes, and tasks through M00's feature registry
-     without coupling availability to mail. Do not duplicate flags or the Global
-     Accounts window in Settings. Follow the
-     [selection contract](philosophy/design.md#keyboard-feature-selection).
-     - A visible, accessible feature-selector control on the toolbar.
-     - Left from the primary column opens it; Up/Down chooses, Enter activates,
-       and Escape or Right returns without switching.
-     - Explain unavailable features without activating them, and keep each
-       feature's navigation context.
-     - Feature workspaces open in the main window in place of Mail, through a
-       workspace stack that creates each one on first use and blocks mail
-       shortcuts while Mail is hidden. Contacts is the first ([#127]).
-  5. **Movable/editable main toolbar** (P1, M): default to the left, with top,
-     bottom, left, and right docking. Reuse KDE's existing toolbar editor and
-     action registry; follow the
-     [toolbar contract](development/layout.md#movable-editable-toolbar).
-     - Verify the left-docked default ([#81]) and its one-time application to
-       existing profiles ([#85]) in a build.
-     - Replace the inherited KMail actions with the default button set: the
-       hamburger menu, Mail, Calendar, Contacts, News, Tasks, Notes, an
-       expanding spacer, Sync, and the Application menu. Implemented in [#111]
-       with offscreen tests; the inherited buttons stay available in Configure
-       Toolbars. Verify in a real Plasma session.
-     - Drag-to-dock and keyboard placement for all four edges.
-     - Add, remove, and reorder buttons, separators, and orientation-aware
-       spacers through `KEditToolBar`.
-     - Placement and button locking.
-     - Restore Default Toolbar.
-     - A **Classic** button set that restores the inherited buttons, offered
-       beside Restore Default Toolbar.
-     - Apply M00's sidebar icon and label settings in every docking position.
-  6. **Region focus and shortcuts** (P2, S;
-     [region focus](philosophy/design.md#region-focus-and-shortcuts-proposed)):
-     - F6 and Shift+F6 in screen order, mirrored for right-to-left layouts.
-     - Escape from the preview or a panel returns to the list.
-     - Find goes to the search field, or the reader's find bar from the preview.
-     - A searchable Keyboard Shortcuts window.
-     - Remember folder expansion per account.
-  7. **Accordion appearance and account colors** (P2, M;
-     [accordion appearance](philosophy/design.md#accordion-appearance-and-account-colors-proposed)):
-     present the accordions like the Aqua Mail account list, with Unified
-     Mailboxes as its Smart Folder and Snoozed in its Drafts position. The
-     header is app-owned code, so this needs no upstream change.
-     - Pinned sections as inset rounded tiles with icon, title, `unread / total`
-       count, and chevron.
-     - An Accordion style setting: Cards (this presentation, the default) or
-       Flat (the shared design system's flat headers with right and down
-       chevrons). Build both on the M00 shared accordion component.
-     - Account headers with a per-account sync button and progress indicator,
-       last successful sync time, unread count, and an up or down chevron.
-     - Account problems: a warning mark with the last good sync time and a
-       banner row with the reason that opens the operations center.
-     - Folder rows with role icons and `unread / total` counts; optional folder
-       color marks.
-     - Account colors from a palette, a custom color, or None: a filled header
-       with dark or light text at 4.5:1 contrast or better, a stripe in
-       high-contrast schemes, and the same color on unified message rows. Saved
-       by account identifier.
-     - Settings: dividers between sections (on), lines between folders (off),
-       account colors as fill, stripe, or off (fill), folder colors (off), and
-       the last sync time (on).
-     - Record each account's last successful sync time from the agent status,
-       after verifying what the resource reports.
-  8. **Sync control and Application menu** (P2, M;
-     [control roles](development/layout.md#control-roles)):
-     - A Sync button scoped to the active feature and its selection, never
-       widened silently to every account.
-     - An Application menu with Network, Activities (with a heartbeat and a text
-       equivalent), History, and Logs only when debugging is enabled.
-  9. **Status bar** (P2, M;
-     [status bar](philosophy/design.md#status-bar-proposed)): show each item
-     only while it applies.
-     - Connection state and background-account alerts.
-     - Operations, Outbox, and Sign In buttons backed by the M01 operations
-       center.
-     - Per-account sync progress and last successful sync.
-     - Pending keys of a multi-key sequence.
-  10. **Vim-style key hints and remapping** (P2, M): M00's column navigation
-      provides h/j/k/l alongside arrow keys; this item makes the bindings
-      discoverable and adjustable without intercepting text entry or overriding
-      saved bindings. Follow the
-      [keyboard contract](development/layout.md#keyboard-workflow).
-      - Remappable bindings, with conflicts shown.
-      - Key-hint discovery, and an optional which-key hint that is off by
-        default.
-  11. **Command palette** (P2, M;
-      [R27](philosophy/inspirations.md#r27-command-discovery-follow-up-and-snooze)):
-      list the actions valid in the current context by name with their
-      shortcuts, complementing menus and the Keyboard Shortcuts window.
-  12. **Window regions and arrangements** (P2, L;
-      [window regions](philosophy/design.md#window-regions-and-layouts-proposed)):
-      configure navigation, message list, reader, and optional panels; save and
-      restore layouts without losing selection context.
-      - Carry over the inherited KMail splitter sizes on first use.
-      - Compact, wide, and one-at-a-time arrangements, keeping account, folder,
-        selection, and focus.
-      - Compact, Comfortable, and Focus presets.
-      - Per-arrangement region sizes and panel placement.
-      - An optional header with account, folder, and status, off by default.
-      - A **Classic** arrangement preset that restores the inherited panes and
-        splitter positions.
-  13. **Movable search field and optional status-filter toolbar** (P2, L;
-      [quick search](philosophy/design.md#quick-search-and-filter-tabs-proposed)):
-      split the message list's quick-search row into a search field and a
-      separate status-filter toolbar (Lock search, saved filters, and the Unread
-      through Ham toggles). The row comes from messagelib, where the toggles are
-      fixed, private buttons.
-      - Propose an upstream messagelib change that exposes the status filters as
-        checkable actions and lets the host take the search field out of the row
-        and hide the built-in buttons. Use a small pinned patch only if upstream
-        cannot take it.
-      - Make the search field movable to any region of the app, above the
-        message list by default, reusing the main toolbar's drag-to-dock,
-        keyboard placement, and lock.
-      - Register Lock search, saved filters, and each status toggle as actions
-        shared with menus, shortcuts, and the command palette.
-      - Add the status-filter toolbar, off by default. When turned on, it can be
-        placed in any region of the app. Its setting is not offered while filter
-        tabs (item 17) are on.
-      - Add, remove, and reorder its buttons, separators, and spacers in the
-        toolbar editor, including Clear filters, Sort, Show Related, and Select
-        Similar.
-      - Use symbolic icons with their own icon-size setting, separate from the
-        sidebar, and optional labels beside the icons.
-      - Restore Default without clearing the current search: the field returns
-        above the list and the toolbar to its inherited buttons, turned off.
-        Save both in the app-owned profile.
-      - Test that moving, hiding, or editing never changes the active search or
-        filters, and that the search field keeps its own typing and Escape.
-      - A **Classic** placement with the field and status buttons together in
-        one row above the list.
-  14. **Contextual panels** (P2, L;
-      [contextual panels](philosophy/design.md#contextual-panels-proposed)):
-      Attachments is the only default panel, so the default window matches the
-      **Classic** layout.
-      - Attachments, then Message details, Contacts, Related messages, Search
-        results, and Daily overview.
-      - Placement, fixed order, and hide-when-empty from the View menu.
-      - Loading, empty, and unavailable states; panels never download headers or
-        bodies.
-      - The dense processing layout from M01's fast triage.
-  15. **Server-aware view options** (P3, S;
-      [R19](philosophy/inspirations.md#r19-capability-gated-server-behavior-and-submission)):
-      hide read messages and show only subscribed folders, where the server and
-      folder model support them.
-  16. **Optional mail tabs** (P3, M;
-      [mail tabs](philosophy/design.md#optional-mail-tabs-proposed)): build on
-      the inherited message-list tabs, off by default.
-      - Labeled, closable, keyboard-reachable tabs with their own context.
-      - Tab bar placement in any region, hidden, or collapsed with one view.
-      - Never discard drafts, queued sends, or unsaved edits on close.
-  17. **Filter tabs** (P3, M; [filter tabs](philosophy/design.md#filter-tabs)):
-      an optional strip of filter tabs (All, Unread, Flagged, With attachments,
-      and saved filters) below or above the message list, off by default. Builds
-      on item 13's status-filter actions and M01's filters.
-      - A View setting to turn the strip on or off without losing the active
-        filter. Turning it on hides the status-filter toolbar and removes that
-        toolbar's setting; turning it off restores the toolbar as it was.
-      - Tabs with icons and labels, and a setting to hide labels so tabs show
-        icons only. Labels stay as tooltips and accessible names.
-      - **All** first and fixed; selecting a tab applies its filter to the
-        current folder without moving mail, changing flags, or running rules.
-      - **Save as Tab** from the current search, backed by messagelib's saved
-        filters. Tabs can be renamed, recolored, reordered, and closed, with
-        Restore Default.
-      - Optional colors, never the only way to tell tabs apart.
-      - Scroll buttons for first, previous, next, and last tab when the strip
-        overflows, and shortcuts that do not clash with mail tabs.
-      - Optional counts from statistics already loaded; never fetch messages to
-        count them.
-      - Remember the active tab per folder, and explain a filter a folder cannot
-        apply.
-  18. **Appearance and theme layers** (P3, L;
-      [theme layers](philosophy/design.md#theme-layers-and-text-proposed),
-      [preferences](philosophy/design.md#preferences-and-notifications-proposed)):
-      follow Plasma defaults and support accessible density, focus, and scaling
-      with reversible preferences.
-      - Recovery options first: `--reset-appearance` and
-        `--no-workspace-appearance`.
-      - Layers: Plasma defaults, a theme profile, workspace overrides, then an
-        optional stylesheet.
-      - Color presets, a color editor, and an app accent with contrast checks.
-      - Account and folder colors, never as the only identifier.
-      - Per-area fonts, spacing, and animation speed.
-      - Settings that explain inheritance.
-  19. **Toolbars and customization mode** (P3, L;
-      [toolbars](philosophy/design.md#toolbars-and-customization-proposed)):
-      - Toolbars on content panes and in any region.
-      - A full-height main-toolbar placement.
-      - One customization mode for panels, toolbars, and items, including
-        sliding or floating panels.
-  20. **Navigation history** (P3, M;
-      [control roles](development/layout.md#control-roles)): back and forward
-      through visited folders and messages from the History entry, kept distinct
-      from diagnostic logs and private message content.
-  21. **Saved workspaces and project context** (P3, L; [#14]): retain mail/PIM
-      collection references, search scopes, task list/Kanban choice, and
-      appearance in local workspaces. Define selective apply/cancel and
-      independent-window behavior before the
-      [optional Activity adapter](integrations/workspace-activities.md); never
-      retarget existing drafts or treat a workspace as an access boundary.
-      - Save and restore local workspaces.
-      - Selective apply and cancel; independent windows.
-      - Suggest a workspace sender identity for new drafts only, kept visible
-        and confirmable.
-      - Keymap export and import.
-  22. **Touch gestures** (P3, S): optional gestures on touch-capable devices
-      that never replace keyboard or pointer actions or interfere with
-      scrolling.
-  23. **Qt Quick/Kirigami evaluation** (P3, M): optionally prototype one
-      isolated view, such as the daily overview, with a Widgets fallback. Adopt
-      it only if it passes theming, accessibility, scaling, and packaging gates;
-      see the [language and UI options](development/language-and-ui-options.md).
+  1. [ ] **Shell acceptance baseline** (P1, S; [#12], [#19]): record the current
+         main-window behavior with acceptance tests before changing it, and
+         inventory KMail's folder-list and preview-position options. Migrate
+         settings and saved window state only after the new behavior is tested.
+     - [ ] Apply the [Classic naming](philosophy/design.md#classic-naming) rule:
+           every KMail-like presentation, layout, or preset is named
+           **Classic**, never "KMail", and stays available and reversible.
+     - [ ] Add a **Classic** preset that switches the folder list, main toolbar,
+           quick search, thread rows, window layout, and settings sidebar to
+           their Classic choices in one step, and back.
+  2. [ ] **Primary-column accordions** (P1, S; partly done): keep Unified first,
+         with reorderable account sections below it. The presentation, exclusive
+         sections, and reordering are delivered ([#56], [#69]); M01 owns unified
+         folder roles, custom views, and subscribed folder scope. Follow the
+         [accordion contract](philosophy/design.md#primary-column-mail-accordions).
+     - [ ] Verify keyboard and pointer reordering, and order and expansion
+           across refresh and restart.
+     - [ ] Verify that header activation never changes the mail scope or
+           triggers a message action.
+     - [x] Delivered ([#219]): folder icons under the accordions default to 16
+           px. The inherited folder view's Icon Size setting (16, 22, or 32 px)
+           is also offered from the View menu, and the default applies once per
+           profile without overriding a saved choice. The folder list's header
+           context menu changes the size as before, but its change shows in the
+           View menu after a restart.
+     - [ ] Add next and previous account commands that switch sections without
+           reconnecting.
+     - [ ] Show Snoozed's three folders (M01's Snoozed folders) in place of the
+           **Open Snoozed** button; the **Open** button stays for other leaf
+           sections.
+  3. [ ] **Thread and selection commands** (P1, S; [#88], [#89]; partly done):
+         keep the inherited Expand and Collapse Thread (`.`, `,`), Expand and
+         Collapse All Threads (Ctrl+`.`, Ctrl+`,`), and Select All (Ctrl+A)
+         bindings. See the
+         [shell carryover](parity/plasma-impresario.md#shell-and-navigation).
+     - [x] Add Alt+Up and Alt+Down thread stepping ([#88]).
+     - [x] Add Select Thread, Select Similar, and Invert Selection ([#89]).
+     - [ ] Verify reader Space paging before planning it.
+  4. [ ] **Feature selector and entry points** (P1, M; [#12]; partly done):
+         expose optional calendar, contacts, news, notes, and tasks through
+         M00's feature registry without coupling availability to mail. Do not
+         duplicate flags or the Global Accounts window in Settings. Follow the
+         [selection contract](philosophy/design.md#keyboard-feature-selection).
+     - [ ] A visible, accessible feature-selector control on the toolbar.
+     - [ ] Left from the primary column opens it; Up/Down chooses, Enter
+           activates, and Escape or Right returns without switching.
+     - [ ] Explain unavailable features without activating them, and keep each
+           feature's navigation context.
+     - [x] Feature workspaces open in the main window in place of Mail, through
+           a workspace stack that creates each one on first use and blocks mail
+           shortcuts while Mail is hidden. Contacts is the first ([#127]).
+  5. [ ] **Movable/editable main toolbar** (P1, M; partly done): default to the
+         left, with top, bottom, left, and right docking. Reuse KDE's existing
+         toolbar editor and action registry; follow the
+         [toolbar contract](development/layout.md#movable-editable-toolbar).
+     - [ ] Verify the left-docked default ([#81]) and its one-time application
+           to existing profiles ([#85]) in a build.
+     - [x] Replace the inherited KMail actions with the default button set: the
+           hamburger menu, Mail, Calendar, Contacts, News, Tasks, Notes, an
+           expanding spacer, Sync, and the Application menu. Implemented in
+           [#111] with offscreen tests; the inherited buttons stay available in
+           Configure Toolbars. Verify in a real Plasma session.
+     - [ ] Drag-to-dock and keyboard placement for all four edges.
+     - [ ] Add, remove, and reorder buttons, separators, and orientation-aware
+           spacers through `KEditToolBar`.
+     - [ ] Placement and button locking.
+     - [ ] Restore Default Toolbar.
+     - [ ] A **Classic** button set that restores the inherited buttons, offered
+           beside Restore Default Toolbar.
+     - [ ] Apply M00's sidebar icon and label settings in every docking
+           position.
+  6. [ ] **Region focus and shortcuts** (P2, S;
+         [region focus](philosophy/design.md#region-focus-and-shortcuts-proposed)):
+     - [x] F6 and Shift+F6 in screen order, mirrored for right-to-left layouts
+           ([#367]): the shared column navigation cycles the columns of Mail
+           and every area, wrapping around, in their reading order.
+     - [x] Escape from the preview or a panel returns to the list ([#367]):
+           in a column after the list, outside text fields; in the folder
+           list and message list, Escape still aborts the current operation.
+     - [ ] Find goes to the search field, or the reader's find bar from the
+           preview.
+     - [x] A searchable Keyboard Shortcuts window: inherited, **Settings >
+           Configure Keyboard Shortcuts…** has a search field ([#367]).
+     - [ ] Remember folder expansion per account.
+  7. [ ] **Accordion appearance and account colors** (P2, M;
+         [accordion appearance](philosophy/design.md#accordion-appearance-and-account-colors-proposed)):
+         present the accordions like the Aqua Mail account list, with Unified
+         Mailboxes as its Smart Folder and Snoozed in its Drafts position. The
+         header is app-owned code, so this needs no upstream change.
+     - [ ] Pinned sections as inset rounded tiles with icon, title,
+           `unread / total` count, and chevron.
+     - [ ] An Accordion style setting: Cards (this presentation, the default) or
+           Flat (the shared design system's flat headers with right and down
+           chevrons). Build both on the M00 shared accordion component.
+     - [ ] Account headers with a per-account sync button and progress
+           indicator, last successful sync time, unread count, and an up or down
+           chevron.
+     - [ ] Account problems: a warning mark with the last good sync time and a
+           banner row with the reason that opens the operations center.
+     - [ ] Folder rows with role icons and `unread / total` counts; optional
+           folder color marks.
+     - [ ] Account colors from a palette, a custom color, or None: a filled
+           header with dark or light text at 4.5:1 contrast or better, a stripe
+           in high-contrast schemes, and the same color on unified message rows.
+           Saved by account identifier.
+     - [ ] Settings: dividers between sections (on), lines between folders
+           (off), account colors as fill, stripe, or off (fill), folder colors
+           (off), and the last sync time (on).
+     - [ ] Record each account's last successful sync time from the agent
+           status, after verifying what the resource reports.
+  8. [ ] **Sync control and Application menu** (P2, M;
+         [control roles](development/layout.md#control-roles)):
+     - [ ] A Sync button scoped to the active feature and its selection, never
+           widened silently to every account.
+     - [ ] An Application menu with Network, Activities (with a heartbeat and a
+           text equivalent), History, and Logs only when debugging is enabled.
+  9. [ ] **Status bar** (P2, M;
+         [status bar](philosophy/design.md#status-bar-proposed)): show each item
+         only while it applies.
+     - [ ] Connection state and background-account alerts. **Offline** and
+           **No network**, and the count of changes waiting to sync, are in
+           the status bar ([#320]), as is an alert for accounts that need
+           attention ([#339]).
+     - [ ] Operations, Outbox, and Sign In buttons backed by the M01 operations
+           center. Operations and Outbox are in ([#320]); Sign In remains.
+     - [ ] Per-account sync progress and last successful sync.
+     - [ ] Pending keys of a multi-key sequence.
+  10. [ ] **Vim-style key hints and remapping** (P2, M): M00's column navigation
+          provides h/j/k/l alongside arrow keys; this item makes the bindings
+          discoverable and adjustable without intercepting text entry or
+          overriding saved bindings. Follow the
+          [keyboard contract](development/layout.md#keyboard-workflow).
+      - [ ] Remappable bindings, with conflicts shown.
+      - [ ] Key-hint discovery, and an optional which-key hint that is off by
+            default.
+  11. [ ] **Command palette** (P2, M;
+          [R27](philosophy/inspirations.md#r27-command-discovery-follow-up-and-snooze)):
+          list the actions valid in the current context by name with their
+          shortcuts, complementing menus and the Keyboard Shortcuts window.
+      - [x] Inherited ([#363]): the main window is a `KXmlGuiWindow` that
+            calls `createGUI()`, so KDE Frameworks' `KCommandBar` lists its
+            actions with their shortcuts under **Help > Find Action…**
+            (Ctrl+Alt+I).
+      - [ ] List the area workspaces' own actions, such as News' shortcuts,
+            which are kept in their own collections.
+  12. [ ] **Window regions and arrangements** (P2, L;
+          [window regions](philosophy/design.md#window-regions-and-layouts-proposed)):
+          configure navigation, message list, reader, and optional panels; save
+          and restore layouts without losing selection context.
+      - [ ] Carry over the inherited KMail splitter sizes on first use.
+      - [ ] Compact, wide, and one-at-a-time arrangements, keeping account,
+            folder, selection, and focus.
+      - [ ] Compact, Comfortable, and Focus presets.
+      - [ ] Per-arrangement region sizes and panel placement.
+      - [ ] An optional header with account, folder, and status, off by default.
+      - [ ] A **Classic** arrangement preset that restores the inherited panes
+            and splitter positions.
+  13. [ ] **Search and Status filters toolbars** (P2, L; [#237], [#371];
+          [quick search](philosophy/design.md#quick-search-and-filter-tabs-proposed)):
+          split the message list's quick-search row into two toolbars. The
+          Search toolbar holds the search field, its clear button, and the
+          **Show or Hide search command line** button. The Status filters
+          toolbar holds Unread, Replied, Forwarded, Important, Action Item,
+          Watched, Ignored, Has Attachment, Has Invitation, Spam, and Ham. The
+          row comes from messagelib, where the toggles are fixed, private
+          buttons. The status filters are actions, and the Search and Status
+          filters toolbars and their editor exist ([#237]).
+      - [ ] Adapt messagelib's search row in the app, with no messagelib change
+            ([#237]). Each status action clicks messagelib's own button by its
+            status id, so the list filters as before, and the row's buttons are
+            hidden; a test runs against messagelib's real search row. The
+            search field needs no change either: messagelib reaches its row
+            through a pointer, so the row moves into the Search toolbar and
+            back unchanged.
+      - [ ] Show the Search toolbar above the message list by default, movable
+            to any column like the other column toolbars (item 19). Built
+            ([#237]) above or below the message list:
+            `KMail::SearchFieldAction` shows the current tab's search row in
+            the first visible toolbar holding it, and returns it to its tab
+            when hidden or removed. Other columns remain.
+      - [ ] Register Lock search, saved filters, and each status toggle as
+            actions shared with menus, shortcuts, and the command palette.
+            Built ([#237]): the eleven status toggles, **Lock Search**, and
+            **Saved Filters** are actions in **View > Search and Filters**; the
+            field's own lock and saved-filters buttons are taken out of it and
+            still work through them. Command palette entries remain.
+      - [ ] Add the Status filters toolbar, off by default. When turned on, it
+            can be placed in any column. Its setting is not offered while filter
+            tabs (item 17) are on. Built ([#237]), above or below the message
+            list, with icon size, labels, Restore Default, and Hide in its
+            context menu; other columns and the filter-tabs rule remain.
+      - [ ] Add, remove, and reorder its buttons, separators, and spacers in the
+            toolbar editor, including Clear filters, Sort, Show Related, and
+            Select Similar. Built ([#237]): **Configure Toolbar…** in its
+            context menu and **View > Search and Filters > Configure Status
+            Filters Toolbar…** open `KMail::MessageListToolBarEditor`, which
+            offers the search field and the status filters, then every named
+            action. Clear filters, Sort, Show
+            Related, and Select Similar are not actions yet.
+      - [ ] Use symbolic icons with their own icon-size setting, separate from
+            the sidebar, and optional labels beside the icons.
+      - [ ] Restore Default without clearing the current search: the Search
+            toolbar returns above the list with its three items, and the Status
+            filters toolbar to its eleven toggles, turned off. Save both in the
+            app-owned profile. Built ([#237]): each toolbar's Restore Default
+            keeps it shown; the Search toolbar's three items are its search
+            row, with the clear and search command line buttons in the field.
+      - [ ] Test that moving, hiding, or editing never changes the active search
+            or filters, and that the search field keeps its own typing and
+            Escape.
+      - [x] A **Classic** placement with the field, Lock search, saved filters,
+            and status buttons together in one row above the list. Built
+            ([#237]): **View > Search and Filters > Classic Search Row**, kept
+            in `[MessageListSearch] Classic`.
+  14. [ ] **Contextual panels** (P2, L;
+          [contextual panels](philosophy/design.md#contextual-panels-proposed)):
+          Attachments is the only default panel, so the default window matches
+          the **Classic** layout.
+      - [ ] Attachments, then Message details, Contacts, Related messages,
+            Search results, and Daily overview.
+      - [ ] Placement, fixed order, and hide-when-empty from the View menu.
+      - [ ] Loading, empty, and unavailable states; panels never download
+            headers or bodies.
+      - [ ] The dense processing layout from M01's fast triage.
+  15. [ ] **Server-aware view options** (P3, S;
+          [R19](philosophy/inspirations.md#r19-capability-gated-server-behavior-and-submission)):
+          hide read messages and show only subscribed folders, where the server
+          and folder model support them.
+  16. [ ] **Optional mail tabs** (P3, M;
+          [mail tabs](philosophy/design.md#optional-mail-tabs-proposed)): build
+          on the inherited message-list tabs, off by default.
+      - [ ] Labeled, closable, keyboard-reachable tabs with their own context.
+      - [ ] Tab bar placement in any region, hidden, or collapsed with one view.
+      - [ ] Never discard drafts, queued sends, or unsaved edits on close.
+  17. [ ] **Filter tabs** (P3, M;
+          [filter tabs](philosophy/design.md#filter-tabs)): an optional strip of
+          filter tabs (All, Unread, Flagged, With attachments, and saved
+          filters) below or above the message list, off by default. Builds on
+          item 13's status-filter actions and M01's filters.
+      - [x] A View setting to turn the strip on or off without losing the active
+            filter. Turning it on hides the status-filter toolbar and removes
+            that toolbar's setting; turning it off restores the toolbar as it
+            was. Built ([#237]): **View > Search and Filters > Show Filter
+            Tabs**, kept in `[FilterTabs]`.
+      - [x] Tabs with icons and labels, and a setting to hide labels so tabs
+            show icons only. Labels stay as tooltips and accessible names
+            ([#237]).
+      - [x] **All** first and fixed; selecting a tab applies its filter to the
+            current folder without moving mail, changing flags, or running
+            rules. `KMail::FilterTabBar` sets the status filters through their
+            actions and follows them ([#237]).
+      - [ ] **Save as Tab** from the current search, backed by messagelib's
+            saved filters. Tabs can be renamed, recolored, reordered, and
+            closed, with Restore Default. Built ([#237]) without recoloring: a
+            tab keeps the search text and status filters, in `[FilterTabs]`
+            rather than messagelib's saved filters, whose other search options
+            are private to messagelib.
+      - [ ] Optional colors, never the only way to tell tabs apart.
+      - [ ] Scroll buttons for first, previous, next, and last tab when the
+            strip overflows, and shortcuts that do not clash with mail tabs.
+      - [ ] Optional counts from statistics already loaded; never fetch messages
+            to count them.
+      - [ ] Remember the active tab per folder, and explain a filter a folder
+            cannot apply.
+  18. [ ] **Appearance and theme layers** (P3, L;
+          [theme layers](philosophy/design.md#theme-layers-and-text-proposed),
+          [preferences](philosophy/design.md#preferences-and-notifications-proposed)):
+          follow Plasma defaults and support accessible density, focus, and
+          scaling with reversible preferences.
+      - [ ] Recovery options first: `--reset-appearance` and
+            `--no-workspace-appearance`.
+      - [ ] Layers: Plasma defaults, a theme profile, workspace overrides, then
+            an optional stylesheet.
+      - [ ] Color presets, a color editor, and an app accent with contrast
+            checks.
+      - [ ] Follow the Plasma color scheme and accent automatically
+            ([#430]): **Appearance > Colors > Color scheme** is **Plasma
+            (automatic)** by default, the same setting as **Settings > Window
+            Color Scheme**, and **Use the Plasma accent color** (on) keeps the
+            Plasma accent with a scheme chosen for the app, as Plasma's color
+            settings apply it, following later accent changes.
+      - [ ] Account and folder colors, never as the only identifier.
+      - [ ] Per-area fonts, spacing, and animation speed. The message list's
+            row spacing is built ([#223], [#423]): Classic, Default (2 px
+            added to each row, the default), or Comfort (5 px), without
+            changing messagelib. Horizontal spacing belongs to the Opus MC
+            message list (item 15 of M01): messagelib's hit test lays out items
+            from both edges of a column, so sideways shifts cannot be mapped
+            back for clicks.
+      - [ ] Settings that explain inheritance.
+      - [ ] A setting, on by default, to turn off lines, dividers, and borders
+            across the app, such as the calendar grid. Implemented ([#376]);
+            not yet checked with Breeze in a real Plasma session.
+  19. [ ] **Toolbars and customization mode** (P3, L; [#371];
+          [toolbars](philosophy/design.md#toolbars-and-customization-proposed)):
+      - [ ] Column toolbars at the top or bottom of any column, including the
+            reading pane and the columns of other workspaces, with **Move To**
+            for placing them without dragging.
+      - [ ] Custom toolbars: create, rename, delete, edit, and place them like
+            the built-in ones, saved in the app-owned profile.
+      - [ ] A full-height main-toolbar placement.
+      - [ ] One customization mode for panels, toolbars, and items, including
+            sliding or floating panels.
+  20. [ ] **Navigation history** (P3, M;
+          [control roles](development/layout.md#control-roles)): back and
+          forward through visited folders and messages from the History entry,
+          kept distinct from diagnostic logs and private message content.
+  21. [ ] **Saved workspaces and project context** (P3, L; [#14]): retain
+          mail/PIM collection references, search scopes, task list/Kanban
+          choice, and appearance in local workspaces. Define selective
+          apply/cancel and independent-window behavior before the
+          [optional Activity adapter](integrations/workspace-activities.md);
+          never retarget existing drafts or treat a workspace as an access
+          boundary.
+      - [ ] Save and restore local workspaces.
+      - [ ] Selective apply and cancel; independent windows.
+      - [ ] Suggest a workspace sender identity for new drafts only, kept
+            visible and confirmable.
+      - [ ] Keymap export and import.
+  22. [ ] **Touch gestures** (P3, S): optional gestures on touch-capable devices
+          that never replace keyboard or pointer actions or interfere with
+          scrolling.
+  23. [ ] **Qt Quick/Kirigami evaluation** (P3, M): optionally prototype one
+          isolated view, such as the daily overview, with a Widgets fallback.
+          Adopt it only if it passes theming, accessibility, scaling, and
+          packaging gates; see the
+          [language and UI options](development/language-and-ui-options.md).
 
   Across all items, keep pane visibility, sizing, density, shortcuts, theme
   overrides, and saved layouts user-controlled, reversible, and migratable from
@@ -1650,6 +2008,13 @@ are planning estimates, not commitments:
   - [ ] Specify workspace accessibility, theme, and restoration checks [#19]
   - [x] Replace the main toolbar's inherited buttons with the default set [#111]
   - [x] Add News to the main toolbar feature buttons [#121]
+  - [x] Normalize icon sizes across the app [#213]
+  - [x] Show and hide main window areas and folder sections [#214]
+  - [x] Add keyboard shortcuts to show and hide main window areas [#215]
+  - [x] Default accordion folder icons to 16 px [#219]
+  - [x] Add Alt+Up and Alt+Down thread stepping [#88]
+  - [x] Add Select Thread, Select Similar, and Invert Selection [#89]
+  - [ ] Add search and status toolbars, and custom toolbars in any column [#371]
 - **Dependencies:** M00 core shell/activation contracts and the inherited
   interface; preserve settings and consume shared feature/account availability.
   Add feature entry points only when their capabilities are verified.
@@ -1692,135 +2057,157 @@ are planning estimates, not commitments:
   - Follow the [KDE integration plan](integrations/kde.md) for KDE Frameworks,
     Plasma, KDE Gear, and KDE services.
 - **Implementation candidate features:**
-  1. **Desktop service inventory** (P1, S; [#38]): discover and use verified
-     desktop services, file/URL handlers, notifications, and account context.
-     - Verify the inherited tray, start-hidden (`--startintray`), and
-       task-manager unread count.
-     - Record which services are available and how each fails.
-  2. **Default application selection** (P1, S; [#48]): provide opt-in, per-user
-     email-handler and future format handoffs through M00's
-     registration/restoration plumbing. Add choices only for enabled,
-     implemented, verified handlers; never claim unsupported formats or change
-     preferences during ordinary installs.
-  3. **`mid:` and `--message-id` activation** (P2, S): route external Message-ID
-     links to M01's account-aware lookup.
-  4. **KDE file handoffs** (P2, M): Show in Folder, Open With, KIO files, and
-     the portal file chooser for attachments and the composer.
-  5. **Plasma Search (KRunner) provider** (P2, M): return results from the
-     existing index within the
-     [R10](philosophy/inspirations.md#r10-kde-integration-and-future-suite-boundaries)
-     boundaries.
-  6. **Activity-linked projects** (P2, L; [#39]): use optional, app-owned
-     Activity-to-workspace mappings after M07 restoration. Follow the
-     [workspace plan](integrations/workspace-activities.md).
-     - Mappings with Apply/Dismiss, manual apply, and selective restoration.
-     - Preserve unavailable targets and current work.
-     - Manage associations: list Activities with a link to Plasma's Activity
-       settings, edit, unlink, scoped reset, and separate delete.
-     - Show when the desktop Activity and the local workspace differ.
-     - Explicit project attach, save, and reveal handoffs; defer automatic
-       folder discovery until a public contract exists.
-  7. **Nextcloud services with local management** (P2, L): make a Nextcloud
-     server on the same computer, the local network, or the internet a native
-     source for calendar, tasks, contacts, notes, and news, and support mail
-     with contacts, invitations, and files. Data is kept locally by Akonadi,
-     with offline changes, sync state, and confirmed server-side collection
-     changes. Off by default; no feature depends on it. Follow the
-     [Nextcloud plan](integrations/nextcloud.md). `opus-fm` keeps Nextcloud file
-     browsing and shares.
-     - Add a disposable Nextcloud test server with Calendar, Contacts, Tasks,
-       Notes, and News to the M00 local services ([#43]).
-     - Nextcloud accounts in the M00 Accounts window: Login Flow v2 with the app
-       password in the KDE wallet, KDE Online Accounts entries after opt-in, a
-       capability and app-version check, per-service consent, and removal that
-       offers to revoke the app password.
-     - Calendars and task lists through the Akonadi DAV resource's Nextcloud
-       profile, shown in the M02 and M06 workspaces with their source.
-     - Address books through the same resource, feeding M03, recipient
-       completion, and the message Contacts panel.
-     - Mail support: Nextcloud contacts for completion, CalDAV scheduling for
-       invitations, and files for attach, link, and save (item 13). Mailboxes
-       stay on IMAP.
-     - Local management: per-service sync status, pending changes, and
-       conflicts; offline edits; local storage use with **Clear Local Copy**;
-       pause and resume; and on-demand or scheduled sync.
-     - **Available offline**, per account with service and collection overrides:
-       each sync pulls the complete data locally through the Akonadi cache
-       policy, so it stays usable and current as of the last sync without
-       internet. Akonadi's per-profile store (SQLite by default) is the local
-       database; Opus MC adds no database or cache of its own. Offline creates,
-       edits, and deletes are queued, survive restart, and sync in order when
-       the connection returns, with conflicts and rejected changes shown. On by
-       default for calendar, tasks, contacts, and notes; news keeps 30 days and
-       starred items.
-     - Server collections: create, rename, and delete calendars, task lists,
-       address books, note categories, and news folders and feeds, each
-       confirmed and naming who else sees a shared collection.
-     - Notes through a new Akonadi resource for the Nextcloud Notes API, with
-       ETag conflict detection, proposed to KDE PIM first (feeds M05).
-     - News through a new Akonadi resource for the Nextcloud News API, syncing
-       feeds and read and starred state, proposed to KDE PIM first (feeds M04).
-     - An optional second address for the same server, such as a home network
-       address and a public one, used only after confirming the server and user
-       match, without downgrading TLS (P3).
-  8. **Connected records across the suite** (P2, L; [#128]): link messages,
-     events, tasks, notes, contacts, news articles, and opus-fm files, and show
-     the links in every feature. See
-     [connected records](philosophy/design.md#connected-records-across-the-suite-proposed).
-     - Stable identifiers: Message-ID, iCalendar UID, vCard UID, vault path,
-       feed item, and file location; never Akonadi item numbers.
-     - Links stored in the records where the format allows (Markdown links,
-       `RELATED-TO`, `URL`, `ATTACH`); messages are never modified.
-     - A linked-items panel in every workspace, with missing targets reported.
-     - Capture flows: message to task, note, or event; note checklist to task;
-       event to journal note; contact to note. Each previews the destination and
-       content and links back.
-     - opus-fm: the shared notes vault, file links opened through standard
-       desktop interfaces, and a documented interface for opus-fm to open a
-       linked message or task.
-  9. **Deeper KDE integration** (P2, L): use KDE Frameworks, Plasma, KDE Gear
-     applications, and KDE services under Opus MC's own identity and Akonadi
-     instance. Follow the [KDE integration plan](integrations/kde.md).
-     - Verify the inherited message add-ons in an Opus MC profile: invitations,
-       travel bookings, wallet passes, vCards, and Markdown.
-     - Plasma: grouped notifications with actions bound to the announced
-       messages, jump-list actions for each feature, job progress, and the panel
-       calendar reading the active profile instead of the default Akonadi
-       instance.
-     - Frameworks: a Purpose **Share** menu, KJobWidgets progress, KHolidays in
-       the calendar, Solid power and network state for sync, and optional
-       KGlobalAccel shortcuts; then KNewStuff downloads and KPeople (P3).
-     - KDE Gear handoffs: KDE Itinerary's **Add to Calendar** into Opus MC's
-       calendar, KDE Connect send-to-phone, Kleopatra key management, KParts
-       attachment previews, a Spectacle screenshot attachment, and an Akregator
-       OPML import into News.
-     - Portals for file choosing, links, screenshots, and background running, so
-       non-Plasma sessions work the same way.
-  10. **Recent-resource reporting** (P3, S): an opt-in setting, off by default,
-      with its own consent, kept separate from Activity associations.
-  11. **Companion interoperability** (P3, M): define versioned, validated data
-      contracts for any shared profiles or file-to-mail actions; do not access
-      private stores or configuration.
-      - Share theme profiles and keymaps with Plasma Opus through versioned
-        files (Impresario #486, #487).
-      - Align search query syntax with `opus-fm` where it fits mail.
-  12. **Find Saved Files** (P3, M): find saved attachments through Baloo, in
-      coordination with `opus-fm`.
-  13. **Optional file access and sharing** (P3, L; [#41]): select files or
-      destinations, show permissions, and require review before upload or link
-      creation. Never silently upload, widen sharing, or create a separate asset
-      catalog. Build Nextcloud file handoffs on the account from item 7, after
-      the handoffs above are verified; see the
-      [Impresario carryover](parity/plasma-impresario.md#nextcloud).
-      - Provider sign-in and disconnect, using KDE Online Accounts where
-        available.
-      - Browse without blocking mail; attach files or insert existing links.
-      - Save attachments with explicit destinations, without overwriting.
-      - Transfer progress, cancellation, and Retry in the operations center.
-      - Warn before sending links whose permissions or expiry prevent access.
-      - A `--nextcloud-share` handoff.
-  14. **Plasma widgets** (P3, M): Mail Status and Mail Ticker, deferred until
-      the handoffs above are verified.
+  1. [ ] **Desktop service inventory** (P1, S; [#38]): discover and use verified
+         desktop services, file/URL handlers, notifications, and account
+         context.
+     - [ ] Verify the inherited tray, start-hidden (`--startintray`), and
+           task-manager unread count.
+     - [ ] Record which services are available and how each fails.
+  2. [ ] **Default application selection** (P1, S; [#48]): provide opt-in,
+         per-user email-handler and future format handoffs through M00's
+         registration/restoration plumbing. Add choices only for enabled,
+         implemented, verified handlers; never claim unsupported formats or
+         change preferences during ordinary installs.
+  3. [ ] **`mid:` and `--message-id` activation** (P2, S): route external
+         Message-ID links to M01's account-aware lookup.
+  4. [ ] **KDE file handoffs** (P2, M): Show in Folder, Open With, KIO files,
+         and the portal file chooser for attachments and the composer.
+  5. [ ] **Plasma Search (KRunner) provider** (P2, M): return results from the
+         existing index within the
+         [R10](philosophy/inspirations.md#r10-kde-integration-and-future-suite-boundaries)
+         boundaries.
+  6. [ ] **Activity-linked projects** (P2, L; [#39]): use optional, app-owned
+         Activity-to-workspace mappings after M07 restoration. Follow the
+         [workspace plan](integrations/workspace-activities.md).
+     - [ ] Mappings with Apply/Dismiss, manual apply, and selective restoration.
+     - [ ] Preserve unavailable targets and current work.
+     - [ ] Manage associations: list Activities with a link to Plasma's Activity
+           settings, edit, unlink, scoped reset, and separate delete.
+     - [ ] Show when the desktop Activity and the local workspace differ.
+     - [ ] Explicit project attach, save, and reveal handoffs; defer automatic
+           folder discovery until a public contract exists.
+  7. [ ] **Nextcloud services with local management** (P2, L; [#374]): make a
+         Nextcloud server on the same computer, the local network, or the
+         internet a native source for calendar, tasks, Deck boards, contacts,
+         notes, and news, all set up from one account, and support mail with
+         contacts, invitations, and files. Data is kept locally by Akonadi, with
+         offline changes, sync state, and confirmed server-side collection
+         changes. Off by default; no feature depends on it. Follow the
+         [Nextcloud plan](integrations/nextcloud.md). `opus-fm` keeps Nextcloud
+         file browsing and shares.
+     - [ ] Add a disposable Nextcloud test server with Calendar, Contacts,
+           Tasks, Deck, Notes, and News to the M00 local services ([#43]).
+     - [ ] Nextcloud accounts in the M00 Accounts window: Login Flow v2 with the
+           app password in the KDE wallet, KDE Online Accounts entries after
+           opt-in, a capability and app-version check, every available service
+           selected for the user to confirm, and removal that offers to revoke
+           the app password. Built ([#374]): **Add Account > Nextcloud
+           Account…** signs in with Login Flow v2, checks the capabilities and
+           probes News, and lists Calendar and Tasks, Contacts, News, Notes,
+           and Deck, the ones it can sync selected. The app password goes to
+           the system keychain. Removing the last account of a sign-in offers
+           to revoke its app password. KDE Online Accounts remain.
+     - [x] Adopt an existing Nextcloud News account ([#297]) into the Nextcloud
+           account for the same server and user, keeping its local copy: the
+           account with the same `ServerUrl` and `UserName` takes the new app
+           password instead of a second account being created ([#374]).
+     - [ ] Calendars and task lists through the Akonadi DAV resource's Nextcloud
+           profile, shown in the M02 and M06 workspaces with their source. The
+           account is created ([#374]): one DAV resource named "Nextcloud (user
+           on host)" with the CalDAV and CardDAV addresses under
+           `/remote.php/dav`, keeping every event offline. The packaged runtime
+           now allows the DAV resource; a Plasma session check remains.
+     - [ ] Address books through the same resource, feeding M03, recipient
+           completion, and the message Contacts panel.
+     - [ ] Mail support: Nextcloud contacts for completion, CalDAV scheduling
+           for invitations, and files for attach, link, and save (item 13).
+           Mailboxes stay on IMAP.
+     - [ ] Local management: per-service sync status, pending changes, and
+           conflicts; offline edits; local storage use with **Clear Local
+           Copy**; pause and resume; and on-demand or scheduled sync.
+     - [ ] **Available offline**, per account with service and collection
+           overrides: each sync pulls the complete data locally through the
+           Akonadi cache policy, so it stays usable and current as of the last
+           sync without internet. Akonadi's per-profile store (SQLite by
+           default) is the local database; Opus MC adds no database or cache of
+           its own. Offline creates, edits, and deletes are queued, survive
+           restart, and sync in order when the connection returns, with
+           conflicts and rejected changes shown. On by default for calendar,
+           tasks, contacts, and notes; news keeps 30 days and starred items.
+     - [ ] Server collections: create, rename, and delete calendars, task lists,
+           address books, note categories, and news folders and feeds, each
+           confirmed and naming who else sees a shared collection.
+     - [ ] Notes through a new Akonadi resource for the Nextcloud Notes API,
+           with ETag conflict detection (feeds M05).
+     - [ ] News through a new Akonadi resource for the Nextcloud News API,
+           syncing feeds and read and starred state (feeds M04).
+     - [ ] Deck through a new Akonadi resource for the Deck API: boards as task
+           lists, stacks as Kanban columns, and cards as tasks (feeds M06).
+     - [ ] An optional second address for the same server, such as a home
+           network address and a public one, used only after confirming the
+           server and user match, without downgrading TLS (P3).
+  8. [ ] **Connected records across the suite** (P2, L; [#128]): link messages,
+         events, tasks, notes, contacts, news articles, and opus-fm files, and
+         show the links in every feature. See
+         [connected records](philosophy/design.md#connected-records-across-the-suite-proposed).
+     - [ ] Stable identifiers: Message-ID, iCalendar UID, vCard UID, vault path,
+           feed item, and file location; never Akonadi item numbers.
+     - [ ] Links stored in the records where the format allows (Markdown links,
+           `RELATED-TO`, `URL`, `ATTACH`); messages are never modified.
+     - [ ] A linked-items panel in every workspace, with missing targets
+           reported.
+     - [ ] Capture flows: message to task, note, or event; note checklist to
+           task; event to journal note; contact to note. Each previews the
+           destination and content and links back.
+     - [ ] opus-fm: the shared notes vault, file links opened through standard
+           desktop interfaces, and a documented interface for opus-fm to open a
+           linked message or task.
+  9. [ ] **Deeper KDE integration** (P2, L): use KDE Frameworks, Plasma, KDE
+         Gear applications, and KDE services under Opus MC's own identity and
+         Akonadi instance. Follow the
+         [KDE integration plan](integrations/kde.md).
+     - [ ] Verify the inherited message add-ons in an Opus MC profile:
+           invitations, travel bookings, wallet passes, vCards, and Markdown.
+     - [ ] Plasma: grouped notifications with actions bound to the announced
+           messages, jump-list actions for each feature, job progress, and the
+           panel calendar reading the active profile instead of the default
+           Akonadi instance.
+     - [ ] Frameworks: a Purpose **Share** menu, KJobWidgets progress, KHolidays
+           in the calendar, Solid power and network state for sync, and optional
+           KGlobalAccel shortcuts; then KNewStuff downloads and KPeople (P3).
+     - [ ] KDE Gear handoffs: KDE Itinerary's **Add to Calendar** into Opus MC's
+           calendar, KDE Connect send-to-phone, Kleopatra key management, KParts
+           attachment previews, a Spectacle screenshot attachment, and an
+           Akregator OPML import into News.
+     - [ ] Portals for file choosing, links, screenshots, and background
+           running, so non-Plasma sessions work the same way.
+  10. [ ] **Recent-resource reporting** (P3, S): an opt-in setting, off by
+          default, with its own consent, kept separate from Activity
+          associations.
+  11. [ ] **Companion interoperability** (P3, M): define versioned, validated
+          data contracts for any shared profiles or file-to-mail actions; do not
+          access private stores or configuration.
+      - [ ] Share theme profiles and keymaps with Plasma Opus through versioned
+            files (Impresario #486, #487).
+      - [ ] Align search query syntax with `opus-fm` where it fits mail.
+  12. [ ] **Find Saved Files** (P3, M): find saved attachments through Baloo, in
+          coordination with `opus-fm`.
+  13. [ ] **Optional file access and sharing** (P3, L; [#41]): select files or
+          destinations, show permissions, and require review before upload or
+          link creation. Never silently upload, widen sharing, or create a
+          separate asset catalog. Build Nextcloud file handoffs on the account
+          from item 7, after the handoffs above are verified; see the
+          [Impresario carryover](parity/plasma-impresario.md#nextcloud).
+      - [ ] Provider sign-in and disconnect, using KDE Online Accounts where
+            available.
+      - [ ] Browse without blocking mail; attach files or insert existing links.
+      - [ ] Save attachments with explicit destinations, without overwriting.
+      - [ ] Transfer progress, cancellation, and Retry in the operations center.
+      - [ ] Warn before sending links whose permissions or expiry prevent
+            access.
+      - [ ] A `--nextcloud-share` handoff.
+  14. [ ] **Plasma widgets** (P3, M): Mail Status and Mail Ticker, deferred
+          until the handoffs above are verified.
 
   See the [desktop carryover](parity/plasma-impresario.md#desktop-integration).
 
@@ -1831,15 +2218,14 @@ are planning estimates, not commitments:
   restoration, then project file handoffs; verify each app independently before
   two-app acceptance. Deliver Nextcloud services one at a time on the test
   server: account first, then calendar, tasks, and contacts on the existing DAV
-  resource, then notes and news once their resources exist.
+  resource, then notes, news, and Deck once their resources exist.
 - **Tracked planning work:**
   - [ ] Inventory supported KDE desktop and service handoffs [#38]
   - [ ] Specify optional file-provider access and sharing boundaries [#41]
   - [ ] Define Activity-linked workspace integration and companion file handoff
         contracts [#39]
-
-  The Nextcloud services in item 7 have no issue yet; open one before adding it
-  here.
+  - [ ] One Nextcloud account for calendar, contacts, tasks, Deck, notes, and
+        news [#374]
 
 - **Dependencies:** Consume M00's runtime, credentials, capability flags, and
   default-handler framework. Integrations may depend on the relevant feature
@@ -1883,59 +2269,62 @@ are planning estimates, not commitments:
     [R12](philosophy/inspirations.md#r12-evidence-led-behavior-preserving-refinement)
     for measured baselines, traceable test coverage, and low-risk refactoring.
 - **Implementation candidate features:**
-  1. **Caveat triage** (P1, S): triage every open caveat, record verified
-     limitations, and reconcile docs that disagree about current behavior.
-  2. **Test and evidence coverage** (P1, M): map implemented workflows to
-     automated or repeatable manual checks for success, cancellation, partial
-     failure, recovery, persistence, and cross-feature interaction using
-     isolated fixtures and synthetic data.
-     - Consume M00's opt-in local protocol fixtures [#43] for IMAP/SMTP and
-       future KDE PIM integration checks.
-     - Add repeatable full-client connect/read/triage/reply scenarios with
-       synthetic mail, observable delivery, and diagnostic evidence.
-  3. **Upstream KMail synchronization** (P1, M): define how upstream KMail
-     changes are reviewed and reconciled, and require it before each release or
-     package.
-  4. **Release readiness** (P1, M; [#37]): document verified limitations and
-     require relevant automated and real-Plasma checks before support claims;
-     report unavailable tools and untested environments rather than implying
-     full coverage. Missing required desktop/provider checks block that
-     capability's release claim, not unrelated development.
-     - Separate headless, disposable-server, real-Plasma, and live-provider
-       evidence per capability.
-     - Fold Impresario's real-session checks (its M14) into each capability's
-       release claim rather than a late milestone.
-     - Define the release gate and criteria.
-  5. **Accessibility and localization** (P2, M; [#40]): verify keyboard/focus,
-     assistive technology, contrast, scaling, reduced motion, right-to-left
-     layouts, and translated long strings across representative layouts and
-     supported desktop environments.
-     - Run the scale and contrast matrix: 800x600 to 2560x1440, large text,
-       200%, and high-contrast schemes.
-     - Run the AT-SPI scenarios from M00.
-  6. **Performance and reliability** (P2, M; [#36]): record reproducible
-     startup, first interactive, settings, navigation, search, sync, recovery,
-     and resource-use baselines on representative data, including cache
-     responsiveness; optimize only measured bottlenecks.
-  7. **Diagnostics** (P2, M): discoverable, redactable diagnostics behind the
-     debug-only Logs entry; opening them never enables recording by itself.
-  8. **User documentation** (P2, M): replace the legacy handbook in `docs/.old/`
-     with source-verified account setup, provider, workflow, and troubleshooting
-     guides.
-  9. **End-to-end workflow quality** (P2, L): review cross-feature handoffs,
-     rank friction by impact, align shared action/status/error patterns, and
-     verify optional integrations when unavailable or failing. Cover
-     Activity/project restoration, independent windows, stale offers, missing
-     sources, and companion absence using the
-     [suite acceptance plan](integrations/workspace-activities.md#delivery-and-verification).
-  10. **Behavior-preserving code health** (P3, M; [#42]): consider bounded
-      maintenance slices only when tied to verified reliability or testability
-      risks; use focused regression tests, keep edge cases traceable, and scope
-      broader refactors separately from feature work.
-  11. **Visual effects** (P3, S): blur and opacity from the compositor, corner
-      radii, and accent markers on toolbar menu buttons. Text, icons, and
-      message content stay opaque, and effects suspend with high-contrast
-      schemes.
+  1. [ ] **Caveat triage** (P1, S): triage every open caveat, record verified
+         limitations, and reconcile docs that disagree about current behavior.
+  2. [ ] **Test and evidence coverage** (P1, M): map implemented workflows to
+         automated or repeatable manual checks for success, cancellation,
+         partial failure, recovery, persistence, and cross-feature interaction
+         using isolated fixtures and synthetic data.
+     - [ ] Consume M00's opt-in local protocol fixtures [#43] for IMAP/SMTP and
+           future KDE PIM integration checks.
+     - [ ] Add repeatable full-client connect/read/triage/reply scenarios with
+           synthetic mail, observable delivery, and diagnostic evidence.
+  3. [ ] **KDE library compatibility** (P1, M): Opus MC no longer tracks
+         upstream KMail. Before each release or package, build and test against
+         the distribution's KDE libraries (messagelib, Akonadi, the PIM
+         libraries, and Frameworks), including the tests that run against
+         library internals, and confirm the fallbacks to inherited behavior.
+  4. [ ] **Release readiness** (P1, M; [#37]): document verified limitations and
+         require relevant automated and real-Plasma checks before support
+         claims; report unavailable tools and untested environments rather than
+         implying full coverage. Missing required desktop/provider checks block
+         that capability's release claim, not unrelated development.
+     - [ ] Separate headless, disposable-server, real-Plasma, and live-provider
+           evidence per capability.
+     - [ ] Fold Impresario's real-session checks (its M14) into each
+           capability's release claim rather than a late milestone.
+     - [ ] Define the release gate and criteria.
+  5. [ ] **Accessibility and localization** (P2, M; [#40]): verify
+         keyboard/focus, assistive technology, contrast, scaling, reduced
+         motion, right-to-left layouts, and translated long strings across
+         representative layouts and supported desktop environments.
+     - [ ] Run the scale and contrast matrix: 800x600 to 2560x1440, large text,
+           200%, and high-contrast schemes.
+     - [ ] Run the AT-SPI scenarios from M00.
+  6. [ ] **Performance and reliability** (P2, M; [#36]): record reproducible
+         startup, first interactive, settings, navigation, search, sync,
+         recovery, and resource-use baselines on representative data, including
+         cache responsiveness; optimize only measured bottlenecks.
+  7. [ ] **Diagnostics** (P2, M): discoverable, redactable diagnostics behind
+         the debug-only Logs entry; opening them never enables recording by
+         itself.
+  8. [ ] **User documentation** (P2, M): replace the legacy handbook in
+         `docs/.old/` with source-verified account setup, provider, workflow,
+         and troubleshooting guides.
+  9. [ ] **End-to-end workflow quality** (P2, L): review cross-feature handoffs,
+         rank friction by impact, align shared action/status/error patterns, and
+         verify optional integrations when unavailable or failing. Cover
+         Activity/project restoration, independent windows, stale offers,
+         missing sources, and companion absence using the
+         [suite acceptance plan](integrations/workspace-activities.md#delivery-and-verification).
+  10. [ ] **Behavior-preserving code health** (P3, M; [#42]): consider bounded
+          maintenance slices only when tied to verified reliability or
+          testability risks; use focused regression tests, keep edge cases
+          traceable, and scope broader refactors separately from feature work.
+  11. [ ] **Visual effects** (P3, S): blur and opacity from the compositor,
+          corner radii, and accent markers on toolbar menu buttons. Text, icons,
+          and message content stay opaque, and effects suspend with
+          high-contrast schemes.
 
   Drop the Ubuntu AppArmor profile. See the
   [quality carryover](parity/plasma-impresario.md#reliability-and-release-quality).
@@ -1968,28 +2357,47 @@ Decided:
 - **Classic naming:** KMail-like presentations are named Classic in the
   interface, never "KMail", and stay available and reversible. See
   [Classic naming](philosophy/design.md#classic-naming).
+- **Opus MC and Classic versions:** where Opus MC offers its own version of a
+  KMail view or function, the Opus MC version is the default and the original
+  stays as the Classic version ([#402]). Both implement one interface over the
+  same data, switching keeps the user's context, the original moves behind the
+  interface first, and the Opus MC version is the default in a release only
+  after it matches the Classic version's commands, performance, and
+  accessibility. The message list ([#401]) is the first. See
+  [Opus MC and Classic versions](philosophy/design.md#opus-mc-and-classic-versions).
 - **Accordion style:** Cards is the default and Flat follows the shared design
   system. Making Cards the suite default is a change to the shared design
   system, not to this project.
 - **Local-first storage:** Akonadi, with its per-profile database and cache, is
   the only local store for PIM data. Missing backends, such as Nextcloud Notes
-  and News, are built as Akonadi resources and proposed to KDE PIM first.
-- **Upstream first:** message-list presentation changes (thread rows and the
-  quick-search row) are proposed to messagelib before carrying a patch.
+  and News, are built as Opus MC's own Akonadi resources.
+- **Independent from KMail:** Opus MC is a separate application. It does not
+  track upstream KMail or wait on, or propose, changes to messagelib or KDE PIM.
+  It adapts the KDE libraries it links in the app, keeps a fallback to the
+  inherited behavior where it relies on library internals, and tests against
+  the real libraries.
+- **Local sources:** every feature has a default local source that needs no
+  account and cannot be removed: Local Folders, Local Calendar (also for
+  tasks), Local Address Book, Local Notes, and Local Feeds. See
+  [local sources](philosophy/design.md#local-sources-proposed).
+- **Column toolbars:** every toolbar but the main toolbar sits at the top or
+  bottom of a column, including the reading pane, and users can add their own.
+  See [toolbars](philosophy/design.md#toolbars-and-customization-proposed).
+- **Nextcloud accounts:** one account sets up every service the server offers,
+  Deck included, with the user confirming the selection. See the
+  [Nextcloud plan](integrations/nextcloud.md).
 
 Open:
 
 - Which existing identifiers must remain stable, and which require migration?
 - Which protocols, providers, and optional integrations can be validated without
   reducing the inherited KMail experience?
-- Which changes belong in this fork versus upstream fixes or existing KDE PIM
-  services?
 - What real Plasma sessions, providers, and data migration scenarios are
   required before release claims are made?
 - For each carried Plasma Impresario feature, does inherited KMail already cover
-  it, and does any gap belong in a KDE PIM resource rather than this app? Record
-  the answer in the [carryover](parity/plasma-impresario.md) before opening an
-  implementation issue.
+  it, and does any gap need an Opus MC Akonadi resource rather than app code?
+  Record the answer in the [carryover](parity/plasma-impresario.md) before
+  opening an implementation issue.
 
 ### Related documentation
 
@@ -2012,7 +2420,6 @@ implementation issue to its milestone and board before adding it to a checklist.
 Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [caveats](CAVEATS.md).
 
-[backlog]: https://img.shields.io/badge/Backlog-6e7781
 [#2]: https://github.com/mikepadiernos/opus-mc/issues/2
 [#3]: https://github.com/mikepadiernos/opus-mc/issues/3
 [#4]: https://github.com/mikepadiernos/opus-mc/issues/4
@@ -2055,6 +2462,46 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#42]: https://github.com/mikepadiernos/opus-mc/issues/42
 [#43]: https://github.com/mikepadiernos/opus-mc/issues/43
 [#186]: https://github.com/mikepadiernos/opus-mc/issues/186
+[#189]: https://github.com/mikepadiernos/opus-mc/issues/189
+[#261]: https://github.com/mikepadiernos/opus-mc/issues/261
+[#263]: https://github.com/mikepadiernos/opus-mc/issues/263
+[#265]: https://github.com/mikepadiernos/opus-mc/issues/265
+[#271]: https://github.com/mikepadiernos/opus-mc/issues/271
+[#282]: https://github.com/mikepadiernos/opus-mc/issues/282
+[#288]: https://github.com/mikepadiernos/opus-mc/issues/288
+[#291]: https://github.com/mikepadiernos/opus-mc/issues/291
+[#294]: https://github.com/mikepadiernos/opus-mc/issues/294
+[#297]: https://github.com/mikepadiernos/opus-mc/issues/297
+[#299]: https://github.com/mikepadiernos/opus-mc/issues/299
+[#303]: https://github.com/mikepadiernos/opus-mc/issues/303
+[#305]: https://github.com/mikepadiernos/opus-mc/issues/305
+[#307]: https://github.com/mikepadiernos/opus-mc/issues/307
+[#309]: https://github.com/mikepadiernos/opus-mc/issues/309
+[#323]: https://github.com/mikepadiernos/opus-mc/issues/323
+[#325]: https://github.com/mikepadiernos/opus-mc/issues/325
+[#327]: https://github.com/mikepadiernos/opus-mc/issues/327
+[#329]: https://github.com/mikepadiernos/opus-mc/issues/329
+[#353]: https://github.com/mikepadiernos/opus-mc/issues/353
+[#355]: https://github.com/mikepadiernos/opus-mc/issues/355
+[#361]: https://github.com/mikepadiernos/opus-mc/issues/361
+[#363]: https://github.com/mikepadiernos/opus-mc/issues/363
+[#332]: https://github.com/mikepadiernos/opus-mc/issues/332
+[#334]: https://github.com/mikepadiernos/opus-mc/issues/334
+[#337]: https://github.com/mikepadiernos/opus-mc/issues/337
+[#339]: https://github.com/mikepadiernos/opus-mc/issues/339
+[#341]: https://github.com/mikepadiernos/opus-mc/issues/341
+[#343]: https://github.com/mikepadiernos/opus-mc/issues/343
+[#345]: https://github.com/mikepadiernos/opus-mc/issues/345
+[#347]: https://github.com/mikepadiernos/opus-mc/issues/347
+[#351]: https://github.com/mikepadiernos/opus-mc/issues/351
+[#357]: https://github.com/mikepadiernos/opus-mc/issues/357
+[#367]: https://github.com/mikepadiernos/opus-mc/issues/367
+[#359]: https://github.com/mikepadiernos/opus-mc/issues/359
+[#312]: https://github.com/mikepadiernos/opus-mc/issues/312
+[#314]: https://github.com/mikepadiernos/opus-mc/issues/314
+[#318]: https://github.com/mikepadiernos/opus-mc/issues/318
+[#320]: https://github.com/mikepadiernos/opus-mc/issues/320
+[#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
 [#47]: https://github.com/mikepadiernos/opus-mc/issues/47
@@ -2084,5 +2531,28 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#175]: https://github.com/mikepadiernos/opus-mc/issues/175
 [#180]: https://github.com/mikepadiernos/opus-mc/issues/180
 [#121]: https://github.com/mikepadiernos/opus-mc/issues/121
+[#213]: https://github.com/mikepadiernos/opus-mc/issues/213
+[#214]: https://github.com/mikepadiernos/opus-mc/issues/214
+[#215]: https://github.com/mikepadiernos/opus-mc/issues/215
+[#219]: https://github.com/mikepadiernos/opus-mc/issues/219
 [#128]: https://github.com/mikepadiernos/opus-mc/issues/128
 [#127]: https://github.com/mikepadiernos/opus-mc/issues/127
+[#223]: https://github.com/mikepadiernos/opus-mc/issues/223
+[#224]: https://github.com/mikepadiernos/opus-mc/issues/224
+[#243]: https://github.com/mikepadiernos/opus-mc/issues/243
+[#255]: https://github.com/mikepadiernos/opus-mc/issues/255
+[#281]: https://github.com/mikepadiernos/opus-mc/issues/281
+[#237]: https://github.com/mikepadiernos/opus-mc/issues/237
+[#371]: https://github.com/mikepadiernos/opus-mc/issues/371
+[#372]: https://github.com/mikepadiernos/opus-mc/issues/372
+[#373]: https://github.com/mikepadiernos/opus-mc/issues/373
+[#374]: https://github.com/mikepadiernos/opus-mc/issues/374
+[#376]: https://github.com/mikepadiernos/opus-mc/issues/376
+[#401]: https://github.com/mikepadiernos/opus-mc/issues/401
+[#402]: https://github.com/mikepadiernos/opus-mc/issues/402
+[#413]: https://github.com/mikepadiernos/opus-mc/issues/413
+[#417]: https://github.com/mikepadiernos/opus-mc/issues/417
+[#423]: https://github.com/mikepadiernos/opus-mc/issues/423
+[#425]: https://github.com/mikepadiernos/opus-mc/issues/425
+[#430]: https://github.com/mikepadiernos/opus-mc/issues/430
+[#434]: https://github.com/mikepadiernos/opus-mc/issues/434

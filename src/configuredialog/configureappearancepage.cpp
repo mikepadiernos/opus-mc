@@ -8,7 +8,11 @@
 
 #include <PimCommon/ConfigureImmutableWidgetUtils>
 using namespace PimCommon::ConfigureImmutableWidgetUtils;
+#include "configuredialog/areavisibilitysettingswidget.h"
 #include "configuredialog/colorlistbox.h"
+#include "configuredialog/iconnormalizationsettings.h"
+#include "configuredialog/iconnormalizationsettingswidget.h"
+#include "configuredialog/searchfilterssettingswidget.h"
 #include "configuredialog/settingspagelist.h"
 #include "configuredialog/sidebarsettingswidget.h"
 #include "kmkernel.h"
@@ -30,6 +34,7 @@ using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include <MessageViewer/MessageViewerSettings>
 
 #include "settings/kmailsettings.h"
+#include "widgets/plasmaaccent.h"
 #include "widgets/sidebarpresentation.h"
 #include <MessageCore/ColorUtil>
 #include <MessageCore/MessageCoreSettings>
@@ -43,6 +48,10 @@ using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include <Akonadi/TagFetchScope>
 #include <Akonadi/TagModifyJob>
 
+#include <KActionCollection>
+#include <KActionMenu>
+#include <KColorSchemeManager>
+#include <KColorSchemeModel>
 #include <KFontChooser>
 #include <KIconButton>
 #include <KKeySequenceWidget>
@@ -50,6 +59,7 @@ using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include <KMainWindow>
 #include <KMessageBox>
 #include <KSeparator>
+#include <KXmlGuiWindow>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLineEdit>
@@ -59,6 +69,7 @@ using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include <KLazyLocalizedString>
 #include <QButtonGroup>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QFontDatabase>
 #include <QFormLayout>
 #include <QGroupBox>
@@ -331,8 +342,36 @@ AppearancePageColorsTab::AppearancePageColorsTab(QWidget *parent)
     , mCloseToQuotaThreshold(new QSpinBox(this))
     , mUseInlineStyle(new QCheckBox(i18nc("@option:check", "&Do not change color from original HTML mail"), this))
 {
-    // "use custom colors" check box
     auto vlay = new QVBoxLayout(this);
+
+    // The app's color scheme and the Plasma accent (#430). The scheme is the one in Settings > Window Color Scheme.
+    auto schemeGroup = new QGroupBox(i18nc("@title:group", "Color Scheme"), this);
+    auto schemeLayout = new QFormLayout(schemeGroup);
+    mColorScheme = new QComboBox(schemeGroup);
+    mColorScheme->setObjectName(u"colorScheme"_s);
+    const QAbstractItemModel *schemes = KColorSchemeManager::instance()->model();
+    for (int row = 0; row < schemes->rowCount(); ++row) {
+        const QModelIndex index = schemes->index(row, 0);
+        // The first row follows the system: Plasma's scheme and accent, or Breeze matching a light or dark system elsewhere.
+        const QString name = row == 0 ? (KMail::PlasmaAccent::isPlasmaSession() ? i18nc("@item:inlistbox color scheme", "Plasma (automatic)")
+                                                                                : i18nc("@item:inlistbox color scheme", "Automatic"))
+                                      : index.data(KColorSchemeModel::NameRole).toString();
+        mColorScheme->addItem(index.data(KColorSchemeModel::IconRole).value<QIcon>(), name, index.data(KColorSchemeModel::IdRole));
+    }
+    mColorScheme->setItemData(0,
+                              i18nc("@info:tooltip", "Follow the color scheme and accent color set for the whole desktop, including later changes"),
+                              Qt::ToolTipRole);
+    schemeLayout->addRow(i18nc("@label:listbox", "Color scheme:"), mColorScheme);
+    connect(mColorScheme, &QComboBox::activated, this, &ConfigModuleTab::slotEmitChanged);
+    connect(mColorScheme, &QComboBox::currentIndexChanged, this, &AppearancePageColorsTab::updatePlasmaAccentState);
+
+    mUsePlasmaAccent = new QCheckBox(i18nc("@option:check", "Use the Plasma accent color"), schemeGroup);
+    mUsePlasmaAccent->setObjectName(u"usePlasmaAccent"_s);
+    schemeLayout->addRow(QString(), mUsePlasmaAccent);
+    connect(mUsePlasmaAccent, &QCheckBox::checkStateChanged, this, &ConfigModuleTab::slotEmitChanged);
+    vlay->addWidget(schemeGroup);
+
+    // "use custom colors" check box
     vlay->addWidget(mCustomColorCheck);
     connect(mCustomColorCheck, &QCheckBox::checkStateChanged, this, &ConfigModuleTab::slotEmitChanged);
 
@@ -371,8 +410,28 @@ AppearancePageColorsTab::AppearancePageColorsTab(QWidget *parent)
     connect(mColorList, &ColorListBox::changed, this, &ConfigModuleTab::slotEmitChanged);
 }
 
+void AppearancePageColorsTab::loadColorScheme()
+{
+    const int row = mColorScheme->findData(KColorSchemeManager::instance()->activeSchemeId());
+    mColorScheme->setCurrentIndex(std::max(row, 0));
+    mUsePlasmaAccent->setChecked(KMailSettings::self()->usePlasmaAccent());
+    updatePlasmaAccentState();
+}
+
+void AppearancePageColorsTab::updatePlasmaAccentState()
+{
+    // Plasma's own scheme carries its accent: there is nothing to turn off.
+    const bool fromPlasma = mColorScheme->currentIndex() == 0 && KMail::PlasmaAccent::isPlasmaSession();
+    mUsePlasmaAccent->setEnabled(!fromPlasma);
+    mUsePlasmaAccent->setToolTip(fromPlasma ? i18nc("@info:tooltip", "The Plasma color scheme always uses the Plasma accent color")
+                                            : i18nc("@info:tooltip",
+                                                    "Use the accent color set in Plasma's System Settings with this color scheme, "
+                                                    "instead of the scheme's own selection and link colors"));
+}
+
 void AppearancePageColorsTab::doLoadOther()
 {
+    loadColorScheme();
     mCustomColorCheck->setChecked(!MessageCore::MessageCoreSettings::self()->useDefaultColors());
     mUseInlineStyle->setChecked(MessageCore::MessageCoreSettings::self()->useRealHtmlMailColor());
     mRecycleColorCheck->setChecked(MessageViewer::MessageViewerSettings::self()->recycleQuoteColors());
@@ -421,6 +480,8 @@ void AppearancePageColorsTab::loadColor(bool loadFromConfig)
 
 void AppearancePageColorsTab::doResetToDefaultsOther()
 {
+    mColorScheme->setCurrentIndex(0);
+    mUsePlasmaAccent->setChecked(KMailSettings::self()->usePlasmaAccentItem()->getDefault().toBool());
     mCustomColorCheck->setChecked(false);
     mUseInlineStyle->setChecked(false);
     mRecycleColorCheck->setChecked(false);
@@ -433,6 +494,21 @@ void AppearancePageColorsTab::save()
     if (!KMKernel::self()) {
         return;
     }
+    // The scheme first, so the accent applies to the scheme chosen now.
+    KColorSchemeManager *schemes = KColorSchemeManager::instance();
+    const QString schemeId = mColorScheme->currentData().toString();
+    if (schemeId != schemes->activeSchemeId()) {
+        schemes->activateSchemeId(schemeId);
+        // The Window Color Scheme menu only marks the scheme it chose itself.
+        if (KMMainWidget *mainWidget = KMKernel::self()->getKMMainWidget()) {
+            if (auto menu = qobject_cast<KActionMenu *>(mainWidget->guiClient()->actionCollection()->action(u"colorscheme_menu"_s))) {
+                KMail::PlasmaAccent::checkActiveScheme(menu->menu(), schemes->indexForSchemeId(schemeId).data(KColorSchemeModel::PathRole).toString());
+            }
+        }
+    }
+    KMailSettings::self()->setUsePlasmaAccent(mUsePlasmaAccent->isChecked());
+    KMail::PlasmaAccentFollower::instance()->setEnabled(mUsePlasmaAccent->isChecked());
+
     KConfigGroup reader(KMKernel::self()->config(), u"Reader"_s);
     bool customColors = mCustomColorCheck->isChecked();
     MessageCore::MessageCoreSettings::self()->setUseDefaultColors(!customColors);
@@ -541,6 +617,10 @@ AppearancePageLayoutTab::AppearancePageLayoutTab(QWidget *parent)
 
     connect(mReaderWindowModeGroup, &QButtonGroup::buttonClicked, this, &ConfigModuleTab::slotEmitChanged);
 
+    mHideHtmlTabCB = new QCheckBox(i18nc("@option:check", "Hide the HTML tab for plain-text messages"), this);
+    connect(mHideHtmlTabCB, &QAbstractButton::toggled, this, &ConfigModuleTab::slotEmitChanged);
+    formLayout->addRow(nullptr, mHideHtmlTabCB);
+
     auto sidebarGroup = new QGroupBox(i18nc("@title:group", "Sidebar"), this);
     auto sidebarLayout = new QVBoxLayout(sidebarGroup);
     mSidebarSettings = new KMail::SidebarSettingsWidget(sidebarGroup);
@@ -550,6 +630,19 @@ AppearancePageLayoutTab::AppearancePageLayoutTab(QWidget *parent)
         mSidebarChanged = true;
         slotEmitChanged();
     });
+
+    auto showGroup = new QGroupBox(i18nc("@title:group", "Show"), this);
+    auto showLayout = new QVBoxLayout(showGroup);
+    mAreaVisibility = new KMail::AreaVisibilitySettingsWidget(showGroup);
+    showLayout->addWidget(mAreaVisibility);
+    mShowLinesCB = new QCheckBox(i18nc("@option:check", "Lines, dividers, and borders"), showGroup);
+    mShowLinesCB->setToolTip(i18nc("@info:tooltip",
+                                   "Draw the lines that separate and frame areas, such as the calendar grid, panel borders, and separators. "
+                                   "Text fields, buttons, and menus keep their borders."));
+    showLayout->addWidget(mShowLinesCB);
+    formLayout->addRow(showGroup);
+    connect(mAreaVisibility, &KMail::AreaVisibilitySettingsWidget::changed, this, &ConfigModuleTab::slotEmitChanged);
+    connect(mShowLinesCB, &QAbstractButton::toggled, this, &ConfigModuleTab::slotEmitChanged);
 
     auto settingsListGroup = new QGroupBox(i18nc("@title:group", "Settings Sidebar"), this);
     auto settingsListLayout = new QVBoxLayout(settingsListGroup);
@@ -571,6 +664,13 @@ AppearancePageLayoutTab::AppearancePageLayoutTab(QWidget *parent)
         mSettingsPageListChanged = true;
         slotEmitChanged();
     });
+
+    auto iconsGroup = new QGroupBox(i18nc("@title:group", "Icons"), this);
+    auto iconsLayout = new QVBoxLayout(iconsGroup);
+    mIconNormalizationSettings = new KMail::IconNormalizationSettingsWidget(iconsGroup);
+    iconsLayout->addWidget(mIconNormalizationSettings);
+    formLayout->addRow(iconsGroup);
+    connect(mIconNormalizationSettings, &KMail::IconNormalizationSettingsWidget::changed, this, &ConfigModuleTab::slotEmitChanged);
 }
 
 void AppearancePageLayoutTab::doLoadOther()
@@ -594,6 +694,8 @@ void AppearancePageLayoutTab::doLoadOther()
         }
     }
     loadWidget(mFolderQuickSearchCB, KMailSettings::self()->enableFolderQuickSearchItem());
+    loadWidget(mHideHtmlTabCB, KMailSettings::self()->hideHtmlTabForPlainTextItem());
+    loadWidget(mShowLinesCB, KMailSettings::self()->showLinesItem());
     if (const int checkedFolderToolTipsPolicy = KMailSettings::self()->toolTipDisplayPolicy(); checkedFolderToolTipsPolicy >= 0) {
         if (auto *button = mFolderToolTipsGroup->button(checkedFolderToolTipsPolicy)) {
             button->setChecked(true);
@@ -609,6 +711,26 @@ void AppearancePageLayoutTab::doLoadOther()
         mSidebarSettings->setValues(KMail::SidebarPresentation::iconSize(sidebar), KMail::SidebarPresentation::showsLabels(sidebar));
     }
 
+    // The View menu changes these too, so always show the window's current state.
+    QList<QAction *> windowAreas;
+    QList<QAction *> folderSections;
+    if (auto window = qobject_cast<KXmlGuiWindow *>(sidebarWindow())) {
+        const auto collection = window->actionCollection();
+        for (const auto name : {"options_show_menubar", "view_show_main_toolbar", "view_show_folder_list", "options_show_statusbar"}) {
+            windowAreas.append(collection->action(QLatin1StringView(name)));
+        }
+        for (const auto name : {"view_show_unified_section", "view_show_snoozed_section", "view_local_folder_section"}) {
+            folderSections.append(collection->action(QLatin1StringView(name)));
+        }
+        const auto actions = collection->actions();
+        for (QAction *action : actions) {
+            if (action->objectName().startsWith(u"view_show_folder_section_"_s)) {
+                folderSections.append(action);
+            }
+        }
+    }
+    mAreaVisibility->setActions(windowAreas, folderSections);
+
     mSettingsPageListChanged = false;
     mSettingsPageListSettings->setValues(KMail::SettingsPageList::savedIconSize(), KMail::SettingsPageList::savedShowLabels());
     {
@@ -616,6 +738,7 @@ void AppearancePageLayoutTab::doLoadOther()
         mSettingsPageListClassic->setChecked(KMail::SettingsPageList::savedClassic());
     }
     mSettingsPageListSettings->setEnabled(!mSettingsPageListClassic->isChecked());
+    mIconNormalizationSettings->setOptions(KMail::IconNormalizationSettings::load());
 }
 
 void AppearancePageLayoutTab::doResetToDefaultsOther()
@@ -623,6 +746,9 @@ void AppearancePageLayoutTab::doResetToDefaultsOther()
     mSidebarSettings->restoreDefaults();
     mSettingsPageListSettings->restoreDefaults();
     mSettingsPageListClassic->setChecked(KMail::SettingsPageList::defaultClassic);
+    mAreaVisibility->restoreDefaults();
+    mShowLinesCB->setChecked(KMailSettings::self()->showLinesItem()->getDefault().toBool());
+    mIconNormalizationSettings->restoreDefaults();
 }
 
 void AppearancePageLayoutTab::save()
@@ -633,7 +759,12 @@ void AppearancePageLayoutTab::save()
         saveButtonGroup(mFavoriteFoldersViewGroup, KMKernel::self()->mailCommonSettings()->favoriteCollectionViewModeItem());
     }
     saveCheckBox(mFolderQuickSearchCB, KMailSettings::self()->enableFolderQuickSearchItem());
+    saveCheckBox(mHideHtmlTabCB, KMailSettings::self()->hideHtmlTabForPlainTextItem());
+    saveCheckBox(mShowLinesCB, KMailSettings::self()->showLinesItem());
+    // Main windows apply the saved choice when Settings reports the change.
+    KMail::IconNormalizationSettings::save(mIconNormalizationSettings->options());
     KMailSettings::self()->setToolTipDisplayPolicy(mFolderToolTipsGroup->checkedId());
+    mAreaVisibility->apply();
     // Apply only a changed choice, so saving other settings never overwrites a
     // context-menu change made while this page was open.
     if (mSidebarChanged) {
@@ -675,6 +806,63 @@ AppearancePageHeadersTab::AppearancePageHeadersTab(QWidget *parent)
     formLayout->addRow(QString(), mDisplayMessageToolTips);
 
     connect(mDisplayMessageToolTips, &QCheckBox::checkStateChanged, this, &ConfigModuleTab::slotEmitChanged);
+
+    // Space around each message row (#223); the order follows MessageListSpacing::Choice.
+    mRowSpacing = new QComboBox(this);
+    mRowSpacing->setObjectName(u"messageListRowSpacing"_s);
+    mRowSpacing->addItem(i18nc("@item:inlistbox message list row spacing", "Classic"));
+    mRowSpacing->addItem(i18nc("@item:inlistbox message list row spacing", "Default"));
+    mRowSpacing->addItem(i18nc("@item:inlistbox message list row spacing", "Comfort"));
+    mRowSpacing->setItemData(0, i18nc("@info:tooltip", "Rows as close together as in KMail"), Qt::ToolTipRole);
+    mRowSpacing->setItemData(1, i18nc("@info:tooltip", "2 pixels more for each message"), Qt::ToolTipRole);
+    mRowSpacing->setItemData(2, i18nc("@info:tooltip", "5 pixels more for each message"), Qt::ToolTipRole);
+    mRowSpacing->setToolTip(i18nc("@info:tooltip", "Space above and below each message in the list"));
+    formLayout->addRow(i18nc("@label:listbox", "Row spacing:"), mRowSpacing);
+    connect(mRowSpacing, &QComboBox::activated, this, &ConfigModuleTab::slotEmitChanged);
+
+    // Selected rows in the accent (#434); the order follows AccentSelectionStyle::Choice.
+    mSelectedRows = new QComboBox(this);
+    mSelectedRows->setObjectName(u"messageListSelectedRows"_s);
+    mSelectedRows->addItem(i18nc("@item:inlistbox message list selected rows", "Classic"));
+    mSelectedRows->addItem(i18nc("@item:inlistbox message list selected rows", "Accent"));
+    mSelectedRows->setItemData(0, i18nc("@info:tooltip", "Selected messages as the widget style draws them"), Qt::ToolTipRole);
+    mSelectedRows->setItemData(1,
+                               i18nc("@info:tooltip", "Selected messages filled with the accent color, with black or white text, whichever reads better"),
+                               Qt::ToolTipRole);
+    formLayout->addRow(i18nc("@label:listbox", "Selected rows:"), mSelectedRows);
+    connect(mSelectedRows, &QComboBox::activated, this, &ConfigModuleTab::slotEmitChanged);
+
+    // Alternate row shading, as the inherited list always had.
+    mStripedRows = new QCheckBox(i18nc("@option:check", "Striped rows"), this);
+    mStripedRows->setObjectName(u"messageListStripedRows"_s);
+    mStripedRows->setToolTip(i18nc("@info:tooltip", "Shade every other message in the list; turn it off for one background behind every row"));
+    formLayout->addRow(QString(), mStripedRows);
+    connect(mStripedRows, &QCheckBox::checkStateChanged, this, &ConfigModuleTab::slotEmitChanged);
+
+    // The sender's picture or initials at the left of each row (#425); the order follows SenderAvatar::Shape.
+    mShowSenderAvatars = new QCheckBox(i18nc("@option:check", "Show sender pictures"), this);
+    mShowSenderAvatars->setObjectName(u"messageListSenderAvatars"_s);
+    mShowSenderAvatars->setToolTip(
+        i18nc("@info:tooltip", "Show the photo from the address book at the left of each message, or the sender's initials when there is none"));
+    formLayout->addRow(QString(), mShowSenderAvatars);
+    connect(mShowSenderAvatars, &QCheckBox::checkStateChanged, this, &ConfigModuleTab::slotEmitChanged);
+    mSenderAvatarShape = new QComboBox(this);
+    mSenderAvatarShape->setObjectName(u"messageListSenderAvatarShape"_s);
+    mSenderAvatarShape->addItem(i18nc("@item:inlistbox sender picture shape", "Circle"));
+    mSenderAvatarShape->addItem(i18nc("@item:inlistbox sender picture shape", "Square"));
+    mSenderAvatarShape->addItem(i18nc("@item:inlistbox sender picture shape", "Squircle"));
+    mSenderAvatarShape->setItemData(2, i18nc("@info:tooltip", "A square with smoothly rounded sides"), Qt::ToolTipRole);
+    formLayout->addRow(i18nc("@label:listbox", "Picture shape:"), mSenderAvatarShape);
+    connect(mSenderAvatarShape, &QComboBox::activated, this, &ConfigModuleTab::slotEmitChanged);
+    connect(mShowSenderAvatars, &QCheckBox::toggled, mSenderAvatarShape, &QWidget::setEnabled);
+
+    // The primary place for View > Search and Filters and the toolbars' and tabs' context menus (#408).
+    auto searchFiltersGroup = new QGroupBox(i18nc("@title:group", "Search and Filters"), this);
+    auto searchFiltersLayout = new QVBoxLayout(searchFiltersGroup);
+    mSearchFilters = new KMail::SearchFiltersSettingsWidget(searchFiltersGroup);
+    searchFiltersLayout->addWidget(mSearchFilters);
+    formLayout->addRow(searchFiltersGroup);
+    connect(mSearchFilters, &KMail::SearchFiltersSettingsWidget::changed, this, &ConfigModuleTab::slotEmitChanged);
 
     // "Aggregation"
     using MessageList::Utils::AggregationComboBox;
@@ -815,10 +1003,49 @@ void AppearancePageHeadersTab::slotSelectDefaultTheme()
     mThemeComboBox->selectDefault();
 }
 
+void AppearancePageHeadersTab::loadSearchFilters()
+{
+    // The menus change these too, so always show the window's current state.
+    KMail::SearchFiltersSettingsWidget::Targets targets;
+    if (KMMainWidget *mainWidget = KMKernel::self() ? KMKernel::self()->getKMMainWidget() : nullptr) {
+        const auto collection = mainWidget->guiClient()->actionCollection();
+        targets.classicSearch = collection->action(u"view_classic_search"_s);
+        targets.showSearchToolBar = collection->action(u"view_search_toolbar"_s);
+        targets.showStatusFiltersToolBar = collection->action(u"view_status_filters_toolbar"_s);
+        targets.showFilterTabs = collection->action(u"view_filter_tabs"_s);
+        targets.searchToolBar = mainWidget->searchToolBar();
+        targets.statusFiltersToolBar = mainWidget->statusFiltersToolBar();
+        targets.filterTabs = mainWidget->filterTabBar();
+    }
+    mSearchFilters->setTargets(targets);
+}
+
+void AppearancePageHeadersTab::doResetToDefaultsOther()
+{
+    mSearchFilters->restoreDefaults();
+    mSelectedRows->setCurrentIndex(KMailSettings::self()->messageListSelectionItem()->getDefault().toInt());
+    mStripedRows->setChecked(KMailSettings::self()->messageListStripesItem()->getDefault().toBool());
+    mShowSenderAvatars->setChecked(KMailSettings::self()->showSenderAvatarsItem()->getDefault().toBool());
+    mSenderAvatarShape->setCurrentIndex(KMailSettings::self()->senderAvatarShapeItem()->getDefault().toInt());
+    mSenderAvatarShape->setEnabled(mShowSenderAvatars->isChecked());
+}
+
+void AppearancePageHeadersTab::loadSenderAvatars()
+{
+    mShowSenderAvatars->setChecked(KMailSettings::self()->showSenderAvatars());
+    mSenderAvatarShape->setCurrentIndex(KMailSettings::self()->senderAvatarShape());
+    mSenderAvatarShape->setEnabled(mShowSenderAvatars->isChecked());
+}
+
 void AppearancePageHeadersTab::doLoadOther()
 {
+    loadSearchFilters();
     // "General Options":
     loadWidget(mDisplayMessageToolTips, MessageList::MessageListSettings::self()->messageToolTipEnabledItem());
+    mRowSpacing->setCurrentIndex(KMailSettings::self()->messageListSpacing());
+    mSelectedRows->setCurrentIndex(KMailSettings::self()->messageListSelection());
+    mStripedRows->setChecked(KMailSettings::self()->messageListStripes());
+    loadSenderAvatars();
 
     // "Aggregation":
     slotSelectDefaultAggregation();
@@ -832,7 +1059,12 @@ void AppearancePageHeadersTab::doLoadOther()
 
 void AppearancePageHeadersTab::doLoadFromGlobalSettings()
 {
+    loadSearchFilters();
     loadWidget(mDisplayMessageToolTips, MessageList::MessageListSettings::self()->messageToolTipEnabledItem());
+    mRowSpacing->setCurrentIndex(KMailSettings::self()->messageListSpacing());
+    mSelectedRows->setCurrentIndex(KMailSettings::self()->messageListSelection());
+    mStripedRows->setChecked(KMailSettings::self()->messageListStripes());
+    loadSenderAvatars();
     // "Aggregation":
     slotSelectDefaultAggregation();
 
@@ -864,6 +1096,12 @@ void AppearancePageHeadersTab::setDateDisplay(int num, const QString &format)
 void AppearancePageHeadersTab::save()
 {
     saveCheckBox(mDisplayMessageToolTips, MessageList::MessageListSettings::self()->messageToolTipEnabledItem());
+    KMailSettings::self()->setMessageListSpacing(mRowSpacing->currentIndex());
+    KMailSettings::self()->setMessageListSelection(mSelectedRows->currentIndex());
+    KMailSettings::self()->setMessageListStripes(mStripedRows->isChecked());
+    KMailSettings::self()->setShowSenderAvatars(mShowSenderAvatars->isChecked());
+    KMailSettings::self()->setSenderAvatarShape(mSenderAvatarShape->currentIndex());
+    mSearchFilters->apply();
 
     if (KMKernel::self()) {
         KMKernel::self()->savePaneSelection();

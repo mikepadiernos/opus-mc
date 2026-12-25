@@ -67,6 +67,117 @@ authoritative for fork issue status.
   Check keyboard-only reordering, missing/offline folder roles, source-account
   visibility, preserved subscriptions, and no implicit rule execution.
 
+### Verify the message list row spacing
+
+- **Tracking:** [#223](https://github.com/mikepadiernos/opus-mc/issues/223),
+  [#423](https://github.com/mikepadiernos/opus-mc/issues/423).
+- **Current implementation:** `KMail::MessageListSpacing` wraps messagelib's
+  delegate in each tab's list: rows are taller by the added space, split above
+  and below the content with any odd pixel below, messagelib paints once over
+  the whole row for its background and selection and once in between for its
+  content, and mouse positions move up by the space above within the row before
+  messagelib's hit test sees them. `[General] MessageListSpacing` holds
+  Classic, Default (2 px added to each row, the default), or Comfort (5 px),
+  set in **Appearance > Message List > Row spacing**.
+  `messagelistspacingtest` covers row heights with and without uniform rows,
+  where the content is drawn, and where clicks land, against a stand-in for
+  messagelib's delegate.
+- **Remaining work:** Horizontal spacing belongs to the Opus MC message list
+  (#401). messagelib's hit test lays out a row's items from both edges of the
+  column, so content shifted sideways in its list cannot be mapped back for
+  clicks.
+- **Verify:** In a Plasma session with Breeze, open a folder with threads,
+  tags, and unread mail, and switch between **Classic**, **Default**, and
+  **Comfort** with **Apply**. Confirm the rows grow, a tagged message's color
+  and the selection fill the whole row with no stripe at the top or bottom,
+  alternate row colors line up, and the focus frame surrounds the row. Click
+  the star, the thread toggle, and a column's text in each setting and confirm
+  each acts on what is under the pointer; drag a message to a folder; hover for
+  the tooltip. Open a second tab and confirm it has the same spacing. Grouped
+  by date, confirm the group headers look right. Turn off **Appearance >
+  Message List > Striped rows**, apply, and confirm every row of every open
+  tab has the same background, a new tab too, and that it stays off after a
+  restart.
+
+### Verify the accent selection in the message list
+
+- **Tracking:** [#434](https://github.com/mikepadiernos/opus-mc/issues/434).
+- **Current implementation:** `KMail::AccentSelectionStyle` gives each marked
+  message list the accent as `Highlight` and black or white `HighlightedText`
+  in the active and inactive groups, only when they change, since messagelib
+  reloads its list on a palette change. The accent is a chosen scheme's
+  `DecorationFocus`, else `kdeglobals [General] AccentColor`, else the
+  palette's accent; palette changes on the list bring new colors. The
+  application style wrapper fills `PE_PanelItemViewItem` and
+  `PE_PanelItemViewRow` of selected rows whose selection color is the list's
+  accent, so messagelib's group headers keep their color, and draws branch
+  indicators in the selected text color. `[General] MessageListSelection` is
+  Accent or Classic. `accentselectionstyletest` covers the text color, finding
+  the accent, the fill over stripes and indentation with Fusion, rows in their
+  own color, following accent changes, and Classic.
+- **Remaining work:** The Opus MC message list (#401) draws its own selection.
+- **Verify:** In a Plasma session with Breeze, select several messages on both
+  stripes, a reply inside an open thread, and a tagged message, with each row
+  spacing; confirm each is one solid block of the accent from edge to edge
+  with readable text and arrows, also with the window unfocused and while
+  hovering. Try a bright accent, such as yellow, and a dark one. Confirm group
+  headers keep their color. Change the accent in System Settings and choose a
+  scheme in the app; confirm the selection follows. Choose **Classic** and
+  confirm Breeze's selection returns.
+
+### Verify the sender pictures in the message list
+
+- **Tracking:** [#425](https://github.com/mikepadiernos/opus-mc/issues/425).
+- **Current implementation:** `KMail::SenderAvatarStrip` stands beside each
+  tab's messagelib list and draws one picture level with each message row;
+  group headers get none. `KMail::SenderAvatar` picks the initials, a color
+  from the address, and the outline. `KMail::AddressBookPhotos` searches the
+  address book by email address, four lookups at a time, uses only photos
+  stored in the contact, and forgets what it found when contacts change.
+  `[General] ShowSenderAvatars` (on) and `SenderAvatarShape` (Circle, Square,
+  or Squircle) are set in **Appearance > Message List**. `senderavatartest`
+  covers initials, company detection, the shapes, and colors;
+  `senderavatarstriptest` covers placement, alignment with rows, header rows,
+  outgoing folders, and clicks.
+- **Remaining work:** Pictures inside the row belong to the Opus MC message
+  list (#401). Contacts whose photo is a link are shown with initials.
+- **Verify:** In a Plasma session with Breeze, open a folder with mail from
+  contacts with and without photos, a company, and a noreply sender, grouped by
+  date. Confirm each picture sits level with its row at every row spacing,
+  headers have none, and scrolling, expanding threads, and resizing keep them
+  aligned. Add a photo to a contact and confirm it appears without a restart.
+  Open Sent and confirm recipients are shown. Switch shapes and turn the
+  pictures off with **Apply**, in every open tab. Check with a screen reader
+  that the strip does not take focus.
+
+### Verify the Plasma color scheme and accent
+
+- **Tracking:** [#430](https://github.com/mikepadiernos/opus-mc/issues/430).
+- **Current implementation:** **Appearance > Colors > Color scheme** lists
+  `KColorSchemeManager`'s schemes, with its automatic entry first as **Plasma
+  (automatic)**, and saves through the manager, so `[UiSettings] ColorScheme`
+  and the **Window Color Scheme** menu stay the same; saving marks the menu
+  item. `KMail::PlasmaAccentFollower`, started in `KMKernel::init()`, watches
+  the application palette: when it comes from a scheme file, it writes an
+  accented copy to the cache, as Plasma's `colorsapplicator.cpp` does without
+  the title bar and tint parts, and shows it through `KDE_COLOR_SCHEME_PATH`
+  and the palette. It reads `kdeglobals [General] AccentColor` again when
+  `KConfigWatcher` reports a change. `[General] UsePlasmaAccent` (on) turns it
+  off. `plasmaaccenttest` covers reading the accent, the derived colors, the
+  copy, the menu item, and following scheme and accent changes offscreen.
+- **Remaining work:** Plasma's tint of window colors from the accent is not
+  applied to chosen schemes. Colors the app derives once at start, such as
+  messagelib's default quote and link colors, may need a restart.
+- **Verify:** In a Plasma session, keep **Plasma (automatic)** and change the
+  scheme and accent in System Settings, including accent from wallpaper;
+  confirm the app follows without a restart. Choose Breeze Dark in the app with
+  **Apply** and confirm **Settings > Window Color Scheme** marks it, the
+  selection, focus outlines, and links use the Plasma accent, and the window
+  decoration matches. Change the accent and confirm the app follows; turn
+  **Use the Plasma accent color** off and confirm the scheme's own blue
+  returns. Choose a scheme from the menu and confirm the settings page shows it
+  when opened again. Repeat outside Plasma with **Automatic**.
+
 ### Verify the default main toolbar and sidebar presentation
 
 - **Tracking:** [#111](https://github.com/mikepadiernos/opus-mc/issues/111)
@@ -95,16 +206,28 @@ authoritative for fork issue status.
   `KMail::FeatureWorkspaceStack`. CI runs the offscreen
   `featureworkspacestacktest` for workspace switching and mail shortcut
   blocking; the address book view compiles but has not been run against a real
-  Akonadi store.
+  Akonadi store. **New Contact…**, **New Group…**, **Edit…**, and **Delete…**
+  use KDE's contact editors and save through Akonadi (#312), following the
+  address book's rights. **Write Email…** and the context menu's copy actions
+  (#345) use `KMail::ContactHandoffs`, covered by `contacthandoffstest`.
+  vCard import and export (#347) use `KMail::VCardTransfer`, covered by
+  `vcardtransfertest`.
 - **Remaining work:** Run it in a Plasma session with real address books, then
-  plan editing, groups management, and the M00 accordion presentation.
+  the M00 accordion presentation.
 - **Prerequisites:** A disposable profile with local vCard and, if available,
   CardDAV address books containing synthetic contacts and groups.
 - **Verify:** Address books listed per profile, contact and group selection in
   the viewer, search by name and email, switching to Mail and back with both
   selections kept, mail shortcuts blocked and menus working while Contacts is
   shown, **Address Book** still opening the separate application, keyboard focus
-  on switching, and an empty or missing address book.
+  on switching, and an empty or missing address book. Add, edit, and delete a
+  contact in a CardDAV address book, also offline, and confirm the changes
+  reach the server after reconnecting. Choose **Write Email…** for a contact
+  and a group and confirm the composer is addressed to them; copy an address
+  and a phone number from the context menu and paste them. Export an address
+  book with **Export vCard…**, import the file into another one offline, and
+  confirm the count, the contacts, and that they reach the server after
+  reconnecting.
 
 ### Finish feature flags
 
@@ -115,7 +238,10 @@ authoritative for fork issue status.
   Contacts workspace has the `OPUS_MC_WITH_CONTACTS_WORKSPACE` build switch, and
   **Settings → Misc → Features** turns built features on or off. CI runs the
   offscreen `featureregistrytest` and `featuresettingswidgettest`.
-- **Remaining work:** Deferring a disable while a workspace has pending writes.
+- **Remaining work:** None in code. Turning a feature off hides its workspace
+  without discarding it, and writes go through Akonadi, so a disable never needs
+  deferring (see
+  [feature services](development/feature-services.md#feature-registry-implemented)).
   Every area is on once it is available
   ([#180](https://github.com/mikepadiernos/opus-mc/issues/180)), and News
   reports whether its feed resource is installed.
@@ -126,6 +252,453 @@ authoritative for fork issue status.
   confirm the address book returns with its selection. Build with
   `-DOPUS_MC_WITH_CONTACTS_WORKSPACE=OFF` and confirm the tab says the build has
   no optional areas and the tooltip says the feature is not in the build.
+
+### Verify folder navigation
+
+- **Tracking:** [#268](https://github.com/mikepadiernos/opus-mc/issues/268).
+- **Current implementation:** **Go > Next Unread Folder** and **Previous Unread
+  Folder** wrap around the folder list and, when they change the folder, focus
+  the message list on its first unread message. **Go > Go to Folder…** (the
+  inherited Jump to Folder) and the role entries **Inbox**, **Drafts**,
+  **Sent**, **Archive**, **Junk**, and **Trash** open the current folder's
+  account's folder and focus the message list; `folderrolestest` covers how
+  roles are found.
+- **Verify:** In a Plasma session with unread mail in two accounts, press the
+  Next Unread Folder shortcut from the last unread folder and confirm it wraps
+  to the first, opens that account's accordion section, and focuses the message
+  list so the arrow keys move between messages. With no unread mail, confirm
+  the focus stays where it was. In an IMAP account, confirm **Go > Inbox**,
+  **Sent** (from the identity), and **Trash** open that account's folders, that
+  **Junk** and **Archive** are disabled with a reason until configured, and
+  that switching to Local Folders retargets them. In Local Folders' spam folder,
+  confirm the folder menu offers **Empty Junk**, asks first, and deletes the
+  messages rather than moving them to Trash.
+
+### Verify the status filters
+
+- **Tracking:** [#237](https://github.com/mikepadiernos/opus-mc/issues/237).
+- **Current implementation:** `KMail::StatusFilterActions` makes Unread
+  through Ham checkable actions that click messagelib's own status buttons in
+  the current tab's quick-search row, found by object name and status id, and
+  follow them both ways; the row's buttons are hidden and stay hidden when
+  messagelib shows the row again. `KMail::MessageListToolBar` shows them
+  from `KMail::MessageListToolBarLayout`, saved in `[StatusFiltersToolBar]`,
+  and the Search toolbar, saved in `[SearchToolBar]`, where
+  `KMail::SearchFieldAction` holds the current tab's search row;
+  `searchfieldactiontest` covers moving it between tabs and toolbars and back.
+  `KMail::FilterTabBar` shows the filter tabs, saved in `[FilterTabs]`, and
+  sets the status filters through `StatusFilterActions::setCheckedNames`;
+  `filtertabbartest` runs against the real search row.
+  `statusfilteractionstest` runs against messagelib's real search row, so a
+  rename there fails CI; it and `messagelisttoolbartest` pass with
+  messagelib 24.12 and 26.12. `KMail::MessageListToolBarEditor` edits its
+  buttons; `messagelisttoolbareditortest` covers adding, removing, moving, and
+  Restore Default. `KMail::SearchFieldActions` makes Lock search and the saved
+  filters actions that drive the field's own buttons, which are taken out of
+  the field; `searchfieldactionstest` runs against the real search row with
+  messagelib 24.12 and 26.12.
+- **Remaining work:** Toolbars in other columns; colors and per-folder active
+  filter tabs.
+- **Verify:** In a Plasma session, confirm the Search toolbar sits above the
+  message list with the search field, typing filters the list, Escape leaves the
+  field, and Alt+Q focuses it. Open a second tab and confirm the field follows
+  the tab with its own text. Right-click the Search toolbar, move it below the
+  list, hide it, and bring it back with **View > Search and Filters > Show
+  Search Toolbar**; confirm the search stayed as it was. Remove the field in
+  **Configure Toolbar…** and confirm it shows above the list as before;
+  **Restore Default** puts it back. Confirm **View > Search and Filters >
+  Unread** filters the list. Turn on **Show Status Filters Toolbar**, filter
+  with its buttons, and clear the search to see its buttons turn off. Move it
+  below the list, show labels, set 22 px, restart, and confirm each is kept and
+  the filters stayed as they were. Confirm the Settings menu has no **Show
+  Quick Search Bar**, that **Ctrl+H** toggles **Show Search Toolbar**, that
+  **Settings > Configure KMail… > Appearance > Message List > Search and
+  Filters** follows the View menu and the toolbars' and tabs' context menus,
+  and they follow it after Apply, and that **Alt+Q** shows a hidden field and
+  focuses it (#406, #408). Confirm the context menus offer no **Hide** and the
+  Settings menu no **Show Menubar** or **Show Toolbar**. Open **Configure
+  Toolbar…**, add **Check Mail** and a spacer, move Unread to the end, accept,
+  restart, and confirm the toolbar kept them; with the toolbar hidden, open the
+  editor from **Configure Toolbar…** in Settings. Confirm the search field
+  shows no lock or saved-filters button, that **Lock Search** keeps a search when
+  changing folders and follows Alt+Shift+Q in the field, and that **Saved
+  Filters** saves the current search and applies it again. Close a tab and quit
+  while the field is in a toolbar, and confirm nothing crashes. Turn on **Show
+  Filter Tabs** with the Status Filters toolbar shown: confirm the toolbar goes
+  and **Show Status Filters Toolbar** is disabled; choose **Unread**,
+  **Flagged**, and **All**, and confirm the list filters and the menu's filters
+  follow; turn the tabs off and confirm the toolbar is back and the filter
+  stayed. Type a search, check **Unread**, and choose **Save Current Filter as
+  Tab…**; choose **All** and then the new tab, and confirm the search and
+  filter come back. Rename and close it, drag **Flagged** before **All** and
+  confirm **All** stays first, restart, and confirm the tabs are kept. Turn on
+  **Classic Search Row** and confirm the field shows its lock, saved filters,
+  and status buttons above the list, the toolbars and tabs are gone, and their
+  entries are disabled except **Show Search Toolbar**, which hides and shows
+  the row; turn it off and confirm they are back as they were.
+
+### Verify column navigation
+
+- **Tracking:** [#294](https://github.com/mikepadiernos/opus-mc/issues/294),
+  part of M00 item 7.
+- **Current implementation:** `KMail::ColumnNavigator` moves focus between
+  columns on Left and Right, after tree entries open or close in place, and
+  skips hidden columns. Mail (folders, messages, preview), News, and Contacts
+  use it. **Go > Vim-Style Navigation Keys** adds h, j, k, and l. F6 and
+  Shift+F6 cycle the columns, wrapping around, and Escape after the list
+  returns to it (#367).
+  `columnnavigatortest` covers it with plain Qt views.
+- **Remaining work:** Nested folder columns, narrow-window sliding, the feature
+  selector on Left from the primary column, and attachment columns.
+- **Verify:** In a Plasma session, select a folder and press Right: the message
+  list takes focus with its selection; Right again focuses the preview, and
+  Left returns. Confirm Right on a collapsed thread opens it first, the quick
+  search fields keep Left and Right, and with Vim-style keys on, j and k move
+  in the message list while J no longer opens Go to Folder there. Press F6
+  from the quick search field and confirm the preview takes focus, and F6
+  again returns to the folders; Shift+F6 goes the other way. Press Escape in
+  the preview and confirm the message list takes focus with its selection.
+
+### Verify the operations center
+
+- **Tracking:** [#291](https://github.com/mikepadiernos/opus-mc/issues/291),
+  part of [#15](https://github.com/mikepadiernos/opus-mc/issues/15).
+- **Current implementation:** **Application > Activities** opens
+  `KMail::OperationsWindow`. `KMail::OperationTracker` records the progress
+  manager's top-level jobs and Akonadi agent errors into `KMail::OperationLog`
+  from startup, so jobs that ran before the window opened are listed. Retry,
+  Cancel, Sign In…, Review Rule…, Dismiss, and Clear Finished act on them.
+  Details… opens `KMail::OperationDetailsDialog` for the selected job (#417).
+  `operationlogtest` covers the list, failures, the available actions, and the
+  detail rows; `operationdetailsdialogtest` covers the details window.
+  Failed jobs are saved to `opus-mc/operation-failures.json` in the data
+  directory and listed again at startup until dismissed (#325).
+- **Remaining work:** Per-account progress below the job level; and the outbox
+  states of M01 item 5.
+- **Verify:** In a Plasma session, sync an IMAP account and confirm the job
+  shows progress and then Done. Change its password to a wrong one, sync again,
+  and confirm the job fails with the server's message, **Activities** reads
+  "1 failed", **Sign In…** opens the account's settings, and **Retry** after
+  fixing it succeeds. Send a message and confirm the send job is listed.
+  Leave a failure undismissed, restart, and confirm it is listed with its
+  error and **Activities** still counts it; dismiss it, restart, and confirm
+  it is gone. Select the failed job, choose **Details…**, and confirm its
+  account, the server's message, and its times are shown and **Copy** copies
+  them. During a long sync, select it, confirm the details count up, and
+  **Cancel** stops it with Canceled.
+
+### Verify the status bar items
+
+- **Tracking:** [#320](https://github.com/mikepadiernos/opus-mc/issues/320).
+- **Current implementation:** `KMail::StatusIndicators` holds the items;
+  `KMMainWin::setupStatusIndicators` feeds them from the network state, the
+  resources' change journals (every 5 s), the outbox's Akonadi statistics,
+  and `KMail::OperationLog`. `statusindicatorstest` covers when each item
+  shows and what it sends.
+  Accounts that are not set up, or broken while online, show as needing
+  attention (#339).
+- **Remaining work:** Sign In; per-account sync progress and the last
+  successful sync; pending keys of a multi-key sequence.
+- **Verify:** In a Plasma session, choose **Work Offline** and confirm
+  **Offline** appears; edit an event in a DAV calendar and confirm "1 change to
+  sync" appears and opens Accounts. Write a message, send it, and confirm "1
+  message to send" appears and opens the outbox. Click **Offline**, confirm
+  the app goes online, the message is sent, and both items disappear. Unplug
+  the network and confirm **No network** appears. Change an IMAP account's
+  password to a wrong one, sync, and confirm "1 account needs attention"
+  names it and opens Accounts; go offline and confirm it is no longer
+  counted.
+
+### Verify the Calendar workspace
+
+- **Tracking:** [#299](https://github.com/mikepadiernos/opus-mc/issues/299).
+- **Current implementation:** `KMail::CalendarWorkspace` reads events through
+  Akonadi's `ETMCalendar` with collection filtering; every calendar starts
+  checked and unchecked ones are kept in `[CalendarWorkspace] HiddenCalendars`.
+  `KMail::AgendaModel` expands occurrences for 60 days and groups them;
+  `agendamodeltest` covers grouping, recurrences, all-day and ongoing events,
+  the range, and changes. `KMail::EventEditDialog` creates and edits events,
+  saved with Akonadi's `IncidenceChanger` (#309); `eventeditdialogtest` covers
+  it. `KMail::MonthModel` lays out six weeks for the month view (#318), drawn
+  by `KMail::MonthDelegate`; the chosen view is kept in
+  `[CalendarWorkspace] View`. `monthmodeltest` covers the grid, the first day
+  of the week, recurrences, events across days, and changes. The week view
+  (#337) shows `MonthModel`'s one-week span, also in `monthmodeltest`. The
+  work week and custom views and the first day of the week (#372) are
+  `MonthModel` spans and settings kept in `[CalendarWorkspace]`
+  (`FirstDayOfWeek`, `CustomLength`, `CustomUnit`); `monthmodeltest` covers
+  each first day, the work week, and the custom spans, and `agendamodeltest`
+  This Week for each first day. `KMail::YearView` shows a year as twelve
+  months, with days that have events bold and underlined; `yearviewtest`
+  covers the counts, including repeating and multi-day events, the marks, and
+  following calendar changes. `KMail::DayView` shows a day hour by hour with
+  each event as a button; `dayviewtest` covers placing overlapping, short, and
+  midnight-crossing events, choosing and activating them, and adding one at an
+  hour.
+  **Join** (#357) finds meeting links with `KMail::MeetingLinks`, covered by
+  `meetinglinkstest`.
+  `KMail::SourceLabelModel` marks read-only calendars and task lists and
+  names their accounts (#359), covered by `sourcelabelmodeltest`.
+  `KMail::RecurrenceEdit` changes one occurrence of a repeating event (#332),
+  as an exception or a date left out; `recurrenceedittest` covers it.
+  `KMail::EventReminders` reads and sets an event's reminder (#334), covered
+  by `eventreminderstest` and `eventeditdialogtest`.
+- **Remaining work:** An hour-by-hour week grid; the M00 accordion for sources;
+  editing recurrence rules, invitations, and several reminders per event.
+- **Verify:** In a Plasma session with a local calendar and a DAV account,
+  choose **Calendar** and confirm both calendars are listed and checked,
+  unchecking one hides its events and survives a restart, a daily event
+  appears once per day, and the details show the calendar's name. Add, edit,
+  and delete an event in the DAV calendar and confirm each change reaches the
+  server. Go offline, add an event, restart, reconnect, and confirm it is
+  sent; confirm the agenda still shows everything offline. Choose **Month**,
+  confirm the grid starts on your first day of the week, a daily event shows
+  on each day, a day with many events shows "+N more", and choosing a day
+  lists its events beside the grid. Press Enter on a day and confirm the new
+  event starts there at 09:00. Restart and confirm **Month** is still chosen.
+  Choose **Week**, confirm the label names the week's first and last days,
+  **Next Week** and Page Down move a week, and a restart keeps **Week**. Set
+  **First Day of the Week** to Sunday and confirm the month, week, and **Work
+  Week** start on Sunday and the agenda's This Week ends on Saturday; choose
+  **5 Days** and **3 Weeks** under **Custom View**, step with Page Down, and
+  restart to confirm the view and length are kept. Choose **Year**, confirm days
+  with events are bold and underlined with a count in their tooltip, and that
+  clicking one or pressing Enter on it opens it in **Day**. In **Day**, confirm
+  overlapping events sit side by side, Tab and Enter reach and edit them,
+  double-clicking an empty hour starts a new event at that hour, and Page Down
+  moves a day. Add an event whose place is a Nextcloud Talk link and confirm
+  **Join** opens the call; an event with an ordinary web link shows no **Join**.
+  Subscribe to a read-only calendar on the server and confirm it reads
+  "(read-only)" and its tooltip names the account.
+  For a daily event in the DAV calendar, edit one occurrence with **This
+  Occurrence**, move it an hour, and confirm only that day moves, here and on
+  the server; delete another day's with **This Occurrence** and confirm only
+  that day is gone. Delete the moved occurrence and confirm the day stays
+  empty rather than showing the original time again. Add an event two
+  minutes ahead with **Reminder** set to **At the start**, close the app, and
+  confirm KDE's reminder appears; confirm the details say "At the start" and
+  the reminder reaches the server.
+
+### Verify the Tasks workspace
+
+- **Tracking:** [#303](https://github.com/mikepadiernos/opus-mc/issues/303).
+- **Current implementation:** `KMail::TasksWorkspace` reads to-dos through
+  Akonadi's `ETMCalendar`, shows or hides lists with the Calendar workspace's
+  `KMail::CalendarSources` (kept in `[CalendarWorkspace] HiddenTaskLists`), and
+  saves every change with Akonadi's `IncidenceChanger`. `KMail::TaskModel`
+  groups the tasks; `taskmodeltest` covers grouping, ordering, completion
+  requests, changes, and the edit dialog, including tags and reminders (#343),
+  which `KMail::EventReminders` sets from the due date. The entry line reads
+  a trailing due date and priority (#351) with `KMail::TaskQuickEntry`,
+  covered by `taskquickentrytest`.
+- **Remaining work:** The M00 accordion for lists, filtering by tag, and
+  message-to-task.
+- **Verify:** In a Plasma session with a local calendar and a DAV account with
+  a task list, add a task from the entry line, complete and reopen it, edit its
+  due date and priority, and delete it; confirm each change reaches the server.
+  Go offline, add and complete tasks, restart, reconnect, and confirm they are
+  sent in order. Give a task due tomorrow the tags `home, errands` and a
+  reminder **On the day at 09:00**; confirm Nextcloud Tasks shows the tags and
+  KDE's reminder appears at 09:00. Type "Call Ada friday !2" and confirm the
+  task is "Call Ada", due on the coming Friday, with medium priority.
+
+### Verify the Markdown notes resource
+
+- **Tracking:** [#305](https://github.com/mikepadiernos/opus-mc/issues/305).
+- **Current implementation:** `akonadi_opusmc_markdown_notes_resource`
+  (`agents/markdownnotes/`) serves a folder of `.md` files through Akonadi.
+  `notefilestest` covers naming, titles, revisions, and the trash; the isolated
+  `markdownnotesresourcetest` lists a folder, adds, edits, and deletes notes,
+  follows another program's edits, and keeps both versions of a note changed
+  offline and on disk. It passed in 6 s with Debian's KDE PIM 24.12.
+- **Built on it:** The Notes workspace (#307) turns on the Notes area:
+  `KMail::NotesWorkspace` starts the resource on first use, lists folders and
+  notes (`KMail::NoteListModel`, covered by
+  `notelistmodeltest`), and edits a note's Markdown source with saves a second
+  after typing stops; **Folder…** sets the folder over D-Bus. Source, Preview,
+  and Split modes (#314) render with Qt's Markdown support; `notepreviewtest`
+  checks that images load only from the notes folder. Tags (#327) come from
+  `KMail::NoteTags`, covered by `notetagstest`; the **Tags** list counts them
+  over every note and filters `KMail::NoteListModel` by tag. Links between
+  notes (#329) come from `KMail::NoteLinks`, covered by `notelinkstest`; the
+  preview turns them into `note:` links, and **Linked from** lists backlinks.
+  **Today** (#353) opens or starts the day's note with `KMail::NoteJournal`,
+  covered by `notejournaltest`. **Rename Tag…** (#361) rewrites tags with
+  `NoteTags::renamed`, covered by `notetagstest`.
+- **Verify:** In a Plasma session, choose **Notes**, add a note, type, and
+  confirm the file appears in the documents folder's Notes with the text. Edit
+  a note in another editor while the app runs and confirm the change appears;
+  type in a note while another editor changes it and confirm both versions
+  remain; delete a note and confirm it is in the trash. Write `#idea` in one
+  note and `tags: [project/opus]` at the top of another in a subfolder;
+  confirm **Tags** lists `idea (1)` and `project (1)` > `opus (1)`, choosing
+  `project` lists the second note, **New Note** then adds `#project` to the
+  new note, removing a tag while typing keeps the note open, and choosing a
+  folder lists its notes again. Write `[[Plan]]` in a note, switch to
+  Preview, and click it: with a note Plan in another folder, it opens there;
+  without one, the app offers to create it. Confirm Plan's **Linked from**
+  lists the first note and opens it. Choose **Today** twice and confirm the
+  second opens the note the first started, in Journal when that folder
+  exists. Rename `project` to `work` from the Tags list and confirm the
+  preview lists both notes, the files change on disk, and `project/opus`
+  became `work/opus`.
+
+### Verify the Nextcloud sign-in
+
+- **Tracking:** [#374](https://github.com/mikepadiernos/opus-mc/issues/374).
+- **Current implementation:** `KMail::NextcloudSignIn::LoginFlow` starts Login
+  Flow v2, reports the page to open, and polls every two seconds for up to 20
+  minutes; `checkServer` reads the capabilities (version, DAV, Notes, Deck) and
+  probes the News API. `nextcloudsignintest` covers the flow, the check, and
+  refusals against an in-process server. **Add Account > Nextcloud Account…**
+  in the Accounts window opens `KMail::NextcloudAccountDialog`, which lists the
+  services; `nextcloudaccountdialogtest` covers it. The window then stores the
+  app password in the system keychain under the DAV resource's keys, creates and
+  configures one DAV resource over D-Bus, and creates a News resource or hands
+  the password to the one for the same server and user. The packaged runtime
+  allows the DAV resource. On 2026-12-23 a read-only check against Nextcloud
+  34.0.7 found the `dav`, `notes`, and `deck` capabilities the parser reads, the
+  News API answering, and `/remote.php/dav` resolving the user's principal, as
+  the DAV resource expects. **Remove…** on the last account that uses a
+  sign-in offers **Remove and Revoke Access**, which revokes the app password
+  with `DELETE /ocs/v2.php/core/apppassword`; either way the window deletes the
+  keychain entries it wrote, unless another account still reads them.
+- **Remaining work:** KDE Online Accounts entries, and a Deck and a Notes
+  resource.
+- **Verify:** In a Plasma session, sign in to a real server in the browser,
+  confirm the app password appears under Personal settings › Security as
+  "Opus MC", and the service list matches the server's apps. Add the account
+  and confirm one "Nextcloud (user on host)" account syncs calendars, task
+  lists, and address books with no password prompt, and that an existing News
+  account for the same user is reused, not duplicated. Remove the News account
+  and confirm the calendar account keeps working; then remove that one with
+  **Remove and Revoke Access** and confirm "Opus MC" is gone from Security.
+
+### Verify the local sources
+
+- **Tracking:** [#373](https://github.com/mikepadiernos/opus-mc/issues/373).
+- **Current implementation:** `KMail::LocalSources` makes **Local Calendar**
+  (KDE's iCalendar resource, `local-calendar.ics` in the profile's data
+  folder, for events and tasks) and **Local Address Book** (KDE's contacts
+  resource, `local-address-book`) the first time Calendar, Tasks, or Contacts
+  opens, or adopts an existing resource of that kind, renaming it only while
+  it has its default name. The identifiers are kept in `[LocalSources]`; the
+  Accounts window marks them essential, and new events, tasks, and contacts
+  go to them when no other target is chosen. `localsourcestest` runs against
+  an isolated Akonadi with the real resources: making the calendar once,
+  adopting and renaming an address book, and keeping a name the user chose.
+  The notes resource is named **Local Notes** and is essential too.
+- **Remaining work:** Listing the local sources first in each feature's
+  navigation.
+- **Verify:** On a new profile in a Plasma session, open Calendar, Tasks, and
+  Contacts and confirm one **Local Calendar** and one **Local Address Book**
+  appear, add an event, a task, and a contact without choosing a calendar or
+  address book and confirm they land there, and confirm **Remove…** is
+  disabled for both in the Accounts window. On a profile with Personal
+  Contacts, confirm it becomes Local Address Book instead of a second one.
+
+### Verify the Accounts window
+
+- **Tracking:** [#57](https://github.com/mikepadiernos/opus-mc/issues/57).
+- **Current implementation:** **Accounts…** in the toolbar's **Application**
+  menu, the **Settings** menu, and the hamburger menu opens
+  `KMail::AccountsWindow`. It lists every Akonadi resource that serves an area,
+  with its areas and state, and follows changes while open.
+  `accountlistmodeltest` covers the area mapping, the state wording, and areas
+  that are off; the window itself has not run in a Plasma session. A DAV
+  account that keeps only recent events (`limitSyncRange`) shows the range,
+  read over D-Bus, and **Keep Everything Offline** turns the limit off and
+  syncs (#252). **Sync Now**, **Work Offline** or **Work Online**, and
+  **Settings…** act on the selected account, also from its context menu.
+  **Add Account** offers the mail account wizard or any resource that serves an
+  area, and opens its settings; **Remove…** asks first, says what is lost, and
+  is unavailable for Local Folders and Local Feeds. The State column adds how
+  many changes made on this computer wait to be sent, read from the resource's
+  change journal without waking it, and how many conflicts the conflict guard
+  agent recorded for it; a message above the list names the items, and
+  **Dismiss** hides them until the next conflict (#255). **Accounts…** on the
+  **Settings > Misc > Features** page opens it too, and on the first start it
+  opens after the mail account wizard or import is offered.
+- **Remaining work:** Authorization state and reauthentication, and KDE Online
+  Accounts linking.
+- **Verify:** In a Plasma session with an IMAP account, a DAV account, and the
+  local feeds, open **Application > Accounts…** and confirm each account shows
+  its areas (DAV as Calendar, Contacts, Tasks). Confirm the DAV account reports
+  that events older than three months are not kept, and that **Keep Everything
+  Offline** removes the message and an event older than three months appears
+  after the sync. Go offline and confirm the
+  states change to Offline while the window is open, and back when online. Turn
+  Calendar off in **Settings → Misc → Features** and confirm the DAV row marks
+  Calendar and Tasks as off and stays listed. Confirm a second **Accounts…**
+  raises the same window, the main window stays usable while it is open, and
+  Esc closes it. Use **Work Offline** on one account and confirm only it shows
+  Offline and **Sync Now** is disabled for it; **Work Online** brings it back.
+  Confirm **Settings…** and a double-click open the account's own settings.
+  Add a CalDAV account with **Add Account > Other Account…** and confirm its
+  settings open and it appears in the list. Remove it and confirm the question
+  names its areas, Cancel keeps it, and **Remove** deletes it; confirm
+  **Remove…** is disabled for Local Folders and Local Feeds. Take an IMAP
+  account offline, flag and move a few messages, and confirm the State column
+  counts them as waiting; bring it online and confirm the count goes away.
+
+### Verify account colors
+
+- **Tracking:** [#57](https://github.com/mikepadiernos/opus-mc/issues/57).
+- **Current implementation:** **Account Color** in an account header's context
+  menu offers a palette of named colors, **Custom…**, and **None**.
+  `KMail::AccountColors` saves the choice per account resource in the app's
+  configuration, and colored headers use black or white text, whichever
+  contrasts more; one of the two always reaches 4.5:1. `accountcolorstest`
+  covers the contrast rule, storage, and the menu, and `folderaccordiontest`
+  covers which headers are filled.
+  The Accounts window's **Color** button and context menu offer the same
+  choices, and an account's color shows as its icon in the list.
+  When the system asks for high contrast, the header keeps the theme's colors
+  and the account color becomes a stripe at its leading edge.
+- **Remaining work:** None beyond the live check.
+- **Verify:** In a Plasma session with Breeze and Breeze Dark, give one
+  account a light color (Yellow) and one a dark color (Purple). Confirm the
+  text and the expand arrow switch between black and white, the header keeps
+  its focus frame, the color survives a restart, and **None** returns the
+  header to the theme. Change a color from the Accounts window and confirm the
+  header follows at once. Turn on high contrast in System Settings and confirm
+  colored headers switch to a stripe at the leading edge, also right to left.
+
+### Verify the offline scenario for calendars and contacts
+
+- **Tracking:** [#188](https://github.com/mikepadiernos/opus-mc/issues/188).
+- **Current implementation:** Mail passes: `imapofflinescenariotest` runs KDE's
+  IMAP resource against the local Dovecot server, and changes made offline (a
+  flag and a new message) reach the server only after reconnecting. The IMAP
+  resource caches all mail locally by default (`DisconnectedModeEnabled`).
+  Calendars and contacts pass: `davofflinescenariotest` runs KDE's DAV resource
+  against the local Radicale server, and an event changed, a contact added, and
+  a contact deleted offline reach the server only after reconnecting. Sending
+  passes: `outboxofflinescenariotest` queues a message while the mail
+  dispatcher is offline, and it waits in the outbox across a dispatcher restart
+  until the connection returns. News sources follow the same pattern (#189).
+- **Remaining work:** The DAV resource downloads only events from the last three
+  months by default (`limitSyncRange`). The Accounts window shows this and
+  offers **Keep Everything Offline** (#252), and DAV accounts added there start
+  with every event kept; accounts added elsewhere still start limited. The
+  Accounts window shows how many changes each account still has to send (#255).
+  KDE's DAV resource settles a conflict by taking the server's version and
+  dropping the local change; the conflict guard agent
+  (`agents/conflictguard/`) keeps the local version as a copy next to it and
+  sends a notification (#281), which `davofflinescenariotest` checks when the
+  agent is built; the Accounts window then reports the conflict for the
+  account (#255). For mail, `imapofflinescenariotest` checks that the IMAP
+  resource sends flag changes as additions and removals, so a flag set offline
+  and another set on the server meanwhile both survive, and that a message
+  deleted on the server while flagged offline is deleted here too, with
+  nothing left waiting.
+- **Verify:** In a Plasma session, also confirm the desktop path: the IMAP
+  resource rereads its password from the wallet when it reconnects, and the
+  folder list shows the account as offline meanwhile. Edit an event offline and
+  the same event in another client, reconnect, and check that the conflict
+  copy appears beside the server's version with a **Sync conflict**
+  notification, which **Settings > Configure Notifications…** lists under
+  Opus MC Conflict Guard.
 
 ### Verify the News workspace
 
@@ -140,9 +713,23 @@ authoritative for fork issue status.
   Subscribe dialog, and the feed tree's context menu manages folders and feeds.
   CI runs `newsarticlebrowsertest`, `newsarticlefiltermodeltest`,
   `newssubscribedialogtest`, `opmltest`, and the resource's isolated Akonadi
-  test; the workspace itself has not run in a Plasma session.
-- **Remaining work:** Credentials for protected feeds, Compact rows, sort order,
-  and the M00 column navigation.
+  test; the workspace itself has not run in a Plasma session. The article list's
+  **View** menu chooses Default rows (title, feed and date, and a plain-text
+  preview) or Compact rows, Newest First or Oldest First, and Unread Only, and
+  saves the choices (#261). Protected feeds take a user name and password in
+  the Subscribe dialog or with **Credentials…** in the feed's menu; the
+  password is only in the system keychain, and is sent only over HTTPS or to
+  this computer (#263).
+  **Pin to Top** in a feed's menu lists it under All Unread and Starred (#271).
+  **Feed Settings…** pauses updates, marks changed articles unread again, marks
+  old new articles read, and filters new articles (#282), and sets the feed's
+  own article order, which a Nextcloud News feed takes from the server (#288).
+  Keyboard shortcuts step through articles and feeds and act on the article
+  (#323); `newsnavigationtest` covers the stepping, and the shortcuts are kept
+  in `[News Shortcuts]`.
+  **Mark Read When Scrolled Past** (#341) is kept as `MarkReadOnScroll` in
+  `[News]`; `newsnavigationtest` covers the rows it marks.
+- **Remaining work:** Full text and newsgroups (M04 items 8 and 9).
 - **Prerequisites:** A disposable profile, and the static feeds in `dev/feeds/`
   served with
   `python3 -m http.server 18090 --bind 127.0.0.1 --directory dev/feeds` (see
@@ -161,11 +748,35 @@ authoritative for fork issue status.
   read; empty folders stay visible. Import an OPML export from Nextcloud News or
   Akregator, confirm the folders and feeds appear and a second import reports
   them as already subscribed, then export and re-import into a fresh profile.
+  In the article list's **View** menu, switch to Compact Rows, Oldest First, and
+  Unread Only; confirm long titles elide on one line, the order reverses, read
+  articles leave feeds and Starred, an article read while shown stays until
+  another list is chosen, and the choices survive a restart. Serve a feed that
+  needs a password (for example over HTTPS with Basic authentication), confirm
+  the Subscribe dialog asks for it on the 401 answer, that the feed updates, and
+  that KWallet Manager shows the password under `opus-mc-feeds` and the feed
+  list file does not. Change it with **Credentials…**, then unsubscribe and
+  confirm the keychain entry is gone. Pin two feeds, confirm they appear under
+  Starred in pin order and show their articles, survive a restart and a rename,
+  and that **Unpin** from either list removes them. In **Feed Settings…**, add a
+  filter word from an upcoming article's title and confirm it arrives read, in
+  italics, with "Filtered" in its tooltip; pause updates and confirm **Update**
+  leaves the feed as it is. Set **Article order** to **Oldest first** and
+  confirm the feed's list turns over at once, the View menu's order is disabled
+  while it is shown, and other feeds keep the View menu's order.
   Selecting an article marks it read and keeps it in All Unread until another
   source is chosen; **Keep Unread** and **Star** update the list and Starred;
   links and **Open in Browser** open the default browser; remote images stay
   blocked. Turn News off and confirm the window returns to Mail. Restart and
-  confirm read and starred state persist.
+  confirm read and starred state persist. With focus in News, press **N**,
+  **P**, **+**, **-**, **F**, and **D** and confirm each moves as described in
+  the user guide; **S** and **U** change the article, and **Space** scrolls a
+  long article and then moves to the next unread one. Change **Next Article**
+  in **More > Configure Shortcuts…**, restart, and confirm the new key works
+  and **N** in Mail still goes to the next message. Turn on **Mark Read When
+  Scrolled Past**, scroll a feed's list down, and confirm the articles above
+  the list are read and stay listed; scroll back up and confirm nothing else
+  changes.
 
 ### Implement Activity-linked workspace integration
 
@@ -189,15 +800,15 @@ authoritative for fork issue status.
 - **Tracking:** No issue is linked yet. [M08](ROADMAP.md#m08-integrations) item
   7 and the [Nextcloud plan](integrations/nextcloud.md) describe the proposed
   integration.
-- **Remaining work:** Nothing is implemented or verified. Calendar, tasks, and
-  contacts are planned through the Akonadi DAV resource; notes and news need new
-  Akonadi resources, proposed to KDE PIM first. Akonadi remains the only local
-  store.
-- **Prerequisites:** The DAV resource is excluded from the desktop-session
-  runtime (see [caveats](CAVEATS.md#side-by-side-installation)); enable and
-  verify it first. The local services in
+- **Remaining work:** News sync is implemented in Opus MC's own resource
+  (#189). **Add Account > Nextcloud Account…** in the Accounts window (#374)
+  sets up News and a DAV account for calendars, tasks, and contacts; both need
+  a Plasma session check. Notes need a new Akonadi resource. Akonadi remains the
+  only local store.
+- **Prerequisites:** The local services in
   [#43](https://github.com/mikepadiernos/opus-mc/issues/43) and the M00 Accounts
-  window.
+  window. The desktop-session runtime now allows the DAV resource; verify it
+  there (see [caveats](CAVEATS.md#side-by-side-installation)).
 - **Resume:** Open an issue, then add a disposable Nextcloud test server with
   Calendar, Contacts, Tasks, Notes, and News to the
   [local services](testing/local-services.md), using synthetic accounts and
