@@ -750,7 +750,8 @@ authoritative for fork issue status.
   **Move To** and **Copy To** take a feed to another source, such as from
   Local Feeds to a Nextcloud News account (#463); a move unsubscribes the
   original only once the destination accepts the feed. `newssourcestest`
-  covers the destinations offered.
+  covers the destinations offered. **Open Website** and **Open Feed Address**
+  open a feed's site and address (#465); the site is kept in the feed's status.
 - **Remaining work:** Full text and newsgroups (M04 items 8 and 9). Full text is
   tracked in [#460](https://github.com/mikepadiernos/opus-mc/issues/460).
 - **Prerequisites:** A disposable profile, and the static feeds in `dev/feeds/`
@@ -805,7 +806,9 @@ authoritative for fork issue status.
   Feeds only after it appears in the account. Repeat the move with the network
   off: the feed is listed in both until the connection returns, then only in
   the account. Move an address the server refuses and confirm the original
-  stays and the reason is shown.
+  stays and the reason is shown. After a feed's first update, confirm **Open
+  Website** opens its site, for a local feed and a Nextcloud News one, and
+  **Open Feed Address** opens the feed.
 
 ### Implement Activity-linked workspace integration
 

@@ -83,7 +83,7 @@ private Q_SLOTS:
         QVERIFY(store.renameSubscription(blog, u"My Blog"_s));
         QCOMPARE(store.find(blog)->title, u"My Blog"_s);
 
-        const FeedStatus status{QDateTime(QDate(2026, 12, 20), QTime(10, 0), QTimeZone::UTC), 2, u"HTTP 500"_s, "\"v1\"", "Sun, 20 Dec 2026 10:00:00 GMT"};
+        const FeedStatus status{QDateTime(QDate(2026, 12, 20), QTime(10, 0), QTimeZone::UTC), 2, u"HTTP 500"_s, "\"v1\"", "Sun, 20 Dec 2026 10:00:00 GMT", {}};
         QVERIFY(store.setStatus(blog, status));
         QCOMPARE(store.find(blog)->status, status);
         QVERIFY(!store.setStatus(news, status));
@@ -98,7 +98,12 @@ private Q_SLOTS:
     {
         QTemporaryDir dir;
         const QString path = dir.filePath(u"sub/dir/feeds.json"_s);
-        const FeedStatus status{QDateTime(QDate(2026, 12, 20), QTime(10, 0), QTimeZone::UTC), 1, u"Timeout"_s, "\"v2\"", "Sun, 20 Dec 2026 10:00:00 GMT"};
+        const FeedStatus status{QDateTime(QDate(2026, 12, 20), QTime(10, 0), QTimeZone::UTC),
+                                1,
+                                u"Timeout"_s,
+                                "\"v2\"",
+                                "Sun, 20 Dec 2026 10:00:00 GMT",
+                                QUrl(u"https://example.org/"_s)};
         {
             FeedStore store(path);
             store.addFolder(u"Tech"_s);
@@ -127,12 +132,13 @@ private Q_SLOTS:
 
     void feedAttributeCarriesTheUserName()
     {
-        const FeedStatus status{QDateTime(QDate(2026, 12, 20), QTime(10, 0), QTimeZone::UTC), 0, QString(), {}, {}};
+        const FeedStatus status{QDateTime(QDate(2026, 12, 20), QTime(10, 0), QTimeZone::UTC), 0, QString(), {}, {}, QUrl(u"https://example.org/"_s)};
         const OpusMC::Feeds::FeedAttribute original(blog, status, u"alice"_s);
         OpusMC::Feeds::FeedAttribute copy;
         copy.deserialize(original.serialized());
         QCOMPARE(copy.address(), blog);
         QCOMPARE(copy.user(), u"alice"_s);
+        QCOMPARE(copy.status().site, QUrl(u"https://example.org/"_s));
         std::unique_ptr<Akonadi::Attribute> cloned(original.clone());
         QCOMPARE(static_cast<OpusMC::Feeds::FeedAttribute *>(cloned.get())->user(), u"alice"_s);
         QVERIFY(OpusMC::Feeds::FeedAttribute(blog).user().isEmpty());
