@@ -554,7 +554,11 @@ authoritative for fork issue status.
   preview turns them into `note:` links, and **Linked from** lists backlinks.
   **Today** (#353) opens or starts the day's note with `KMail::NoteJournal`,
   covered by `notejournaltest`. **Rename Tag…** (#361) rewrites tags with
-  `NoteTags::renamed`, covered by `notetagstest`.
+  `NoteTags::renamed`, covered by `notetagstest`. **Attach File…** and drops
+  on the editor (#29) copy files next to the note with
+  `KMail::NoteAttachments`, covered by `noteattachmentstest`, and the preview
+  opens attachments inside the notes folder only, covered by
+  `notepreviewtest`.
 - **Verify:** In a Plasma session, choose **Notes**, add a note, type, and
   confirm the file appears in the documents folder's Notes with the text. Edit
   a note in another editor while the app runs and confirm the change appears;
@@ -571,7 +575,11 @@ authoritative for fork issue status.
   second opens the note the first started, in Journal when that folder
   exists. Rename `project` to `work` from the Tags list and confirm the
   preview lists both notes, the files change on disk, and `project/opus`
-  became `work/opus`.
+  became `work/opus`. Attach a photo and a PDF with **Attach File…**, then
+  drop another photo with the same name on the editor; confirm the files are
+  next to the note, the second photo is named `(2)`, the photos show in
+  Preview, clicking the PDF opens it, and **Attach File…** is disabled for a
+  Nextcloud note.
 
 ### Verify the Nextcloud sign-in
 

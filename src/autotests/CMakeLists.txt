@@ -1283,6 +1283,20 @@ if(OPUS_MC_WITH_NOTES)
     ecm_mark_as_test(notepreviewtest)
 
     add_executable(
+        noteattachmentstest
+        noteattachmentstest.cpp
+        ../notes/noteattachments.cpp
+        ../notes/noteattachments.h
+    )
+    target_link_libraries(
+        noteattachmentstest
+        Qt::Test
+        KF6::I18n
+    )
+    add_test(NAME noteattachmentstest COMMAND noteattachmentstest)
+    ecm_mark_as_test(noteattachmentstest)
+
+    add_executable(
         notetagstest
         notetagstest.cpp
         ../notes/notetags.cpp
