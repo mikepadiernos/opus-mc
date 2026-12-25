@@ -169,6 +169,9 @@ private Q_SLOTS:
         });
         QCOMPARE(server.requests.at(1).value("method"), QByteArray("PUT"));
         QCOMPARE(server.requests.at(1).value("if-match"), QByteArray("\"e7\""));
+        // The favorite is left as Nextcloud has it.
+        QVERIFY(!bodyOf(server.requests.at(1)).contains("favorite"_L1));
+        QCOMPARE(bodyOf(server.requests.at(1)).value("category"_L1).toString(), u"Home/Errands"_s);
 
         run([&](auto finished) {
             client.deleteNote(7, [finished](const Error &error) {

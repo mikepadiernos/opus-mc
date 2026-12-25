@@ -140,8 +140,9 @@ public:
     /** Creates a note from @p note's content, category, and favorite; the server names it from its first line. */
     void createNote(const Note &note, NoteDone done);
     /**
-     * Saves @p note's content, category, and favorite. With an ETag, a note
-     * changed on the server since then is a Conflict and stays as it is.
+     * Saves @p note's content and category; its favorite stays as set in
+     * Nextcloud. With an ETag, a note changed on the server since then is a
+     * Conflict and stays as it is.
      */
     void updateNote(const Note &note, NoteDone done);
     void deleteNote(qint64 id, Done done);

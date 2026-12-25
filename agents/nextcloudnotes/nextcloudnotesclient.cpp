@@ -66,13 +66,16 @@ QString serverMessage(const QByteArray &body)
     return {};
 }
 
-QByteArray noteBody(const Note &note)
+QByteArray noteBody(const Note &note, bool withFavorite)
 {
-    const QJsonObject json{
+    QJsonObject json{
         {u"content"_s, note.content},
         {u"category"_s, note.category},
-        {u"favorite"_s, note.favorite},
     };
+    // Favorites are chosen in Nextcloud; an update leaves them alone.
+    if (withFavorite) {
+        json.insert(u"favorite"_s, note.favorite);
+    }
     return QJsonDocument(json).toJson(QJsonDocument::Compact);
 }
 
@@ -322,12 +325,12 @@ void Client::note(qint64 id, NoteDone done)
 
 void Client::createNote(const Note &note, NoteDone done)
 {
-    send(Method::Post, u"/notes"_s, {}, noteBody(note), {}, expectNote(std::move(done)));
+    send(Method::Post, u"/notes"_s, {}, noteBody(note, note.favorite), {}, expectNote(std::move(done)));
 }
 
 void Client::updateNote(const Note &note, NoteDone done)
 {
-    send(Method::Put, u"/notes/"_s + QString::number(note.id), {}, noteBody(note), note.etag.toUtf8(), expectNote(std::move(done)));
+    send(Method::Put, u"/notes/"_s + QString::number(note.id), {}, noteBody(note, false), note.etag.toUtf8(), expectNote(std::move(done)));
 }
 
 void Client::deleteNote(qint64 id, Done done)
