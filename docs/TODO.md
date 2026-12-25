@@ -212,7 +212,10 @@ authoritative for fork issue status.
   address book's rights. **Write Email…** and the context menu's copy actions
   (#345) use `KMail::ContactHandoffs`, covered by `contacthandoffstest`.
   vCard import and export (#347) use `KMail::VCardTransfer`, covered by
-  `vcardtransfertest`.
+  `vcardtransfertest`. **Move To** and **Copy To** in the context menu (#22)
+  list the other address books that take the entry from
+  `KMail::ContactDestinations`, covered by `contactdestinationstest`, and move
+  only out of address books that allow removing.
 - **Remaining work:** Run it in a Plasma session with real address books, then
   the M00 accordion presentation.
 - **Prerequisites:** A disposable profile with local vCard and, if available,
@@ -228,7 +231,10 @@ authoritative for fork issue status.
   and a phone number from the context menu and paste them. Export an address
   book with **Export vCard…**, import the file into another one offline, and
   confirm the count, the contacts, and that they reach the server after
-  reconnecting.
+  reconnecting. Move a contact from Local Address Book to a CardDAV address
+  book and copy a group the other way; confirm each lands once, the moved one
+  leaves its address book, and a read-only address book offers only
+  **Copy To**.
 
 ### Finish feature flags
 
@@ -556,6 +562,10 @@ authoritative for fork issue status.
   over every note and filters `KMail::NoteListModel` by tag. Links between
   notes (#329) come from `KMail::NoteLinks`, covered by `notelinkstest`; the
   preview turns them into `note:` links, and **Linked from** lists backlinks.
+  A link to a heading opens the note there, and `![[Note]]` or
+  `![[Note#Heading]]` shows that text in place (#30), covered by
+  `notelinkstest` and `notepreviewtest`; **Links to** lists the open note's
+  links as it is typed.
   **Today** (#353) opens or starts the day's note with `KMail::NoteJournal`,
   covered by `notejournaltest`. **Rename Tag…** (#361) rewrites tags with
   `NoteTags::renamed`, covered by `notetagstest`. **Attach File…** and drops
@@ -575,7 +585,10 @@ authoritative for fork issue status.
   folder lists its notes again. Write `[[Plan]]` in a note, switch to
   Preview, and click it: with a note Plan in another folder, it opens there;
   without one, the app offers to create it. Confirm Plan's **Linked from**
-  lists the first note and opens it. Choose **Today** twice and confirm the
+  lists the first note and opens it. Write `[[Plan#Goals]]` and confirm it
+  opens Plan at Goals; write `![[Plan#Goals]]` and confirm the preview shows
+  that section in place, and **Links to** lists Plan › Goals, and a link to a
+  note not created yet in italics. Choose **Today** twice and confirm the
   second opens the note the first started, in Journal when that folder
   exists. Rename `project` to `work` from the Tags list and confirm the
   preview lists both notes, the files change on disk, and `project/opus`

@@ -1195,7 +1195,8 @@ are planning estimates, not commitments:
      - [x] vCard import and export ([#347]): **Import vCard…** into the
            chosen address book and **Export vCard…** of the listed contacts,
            as vCard 3.0.
-     - [ ] Moves between address books.
+     - [x] Moves between address books ([#22]): **Move To** and **Copy To**
+           in a contact's menu list the other address books that take it.
      - [ ] Duplicate detection and resolution.
      - [ ] Explicit, non-destructive import of existing KAddressBook sources
            into this app's profile.
@@ -1480,10 +1481,11 @@ are planning estimates, not commitments:
          workspace ([#307]) creates, edits (Markdown source, saved by itself),
          searches, and deletes notes in the folder, with source, preview, and
          split modes ([#314]).
-     - [ ] CommonMark with Obsidian-style `[[wiki links]]`, `[[note#heading]]`,
+     - [x] CommonMark with Obsidian-style `[[wiki links]]`, `[[note#heading]]`,
            and `![[embeds]]`. Links open their note and embedded images show
-           in the preview ([#329]); jumping to the heading and embedding a
-           note's text remain.
+           in the preview ([#329]); links open at their heading, and an
+           embedded note, or a heading's section of it, shows in place
+           ([#30]).
      - [x] Images and attachments as vault files, following the remote-content
            setting ([#29]): **Attach File…** or a drop copies files next to the
            note and links them; the preview shows images from the vault only
@@ -1507,8 +1509,9 @@ are planning estimates, not commitments:
          with incoming and outgoing links and unresolved links that can create
          notes, link updates on rename, and an optional graph matching
          opus-fm's. **Linked from** lists incoming links, and an unresolved
-         link offers to create its note ([#329]); outgoing links, updates on
-         rename, and the graph remain.
+         link offers to create its note ([#329]); **Links to** lists outgoing
+         ones, unresolved in italics ([#30]); updates on rename and the graph
+         remain.
   7. [ ] **Storage and sync state** (P2, M; [#32]): identify local or synced
          storage, surface sync and conflict state, and recover without losing
          edits.

@@ -433,7 +433,9 @@ Group…** add an entry to the chosen address book, and **Edit…** (or a
 double-click) and **Delete…** change the chosen one; changes are saved on this
 computer at once and sent when the account is online again. **Write Email…**
 opens a message to the chosen contact, or to everyone in the chosen group, and
-right-clicking a contact also copies its email address or phone number.
+right-clicking a contact also copies its email address or phone number, and
+**Move To** or **Copy To** puts it in another address book that takes it,
+such as from Local Address Book to a Nextcloud one.
 **More > Import vCard…** adds the contacts of a `.vcf` file to the chosen
 address book, and **Export vCard…** saves the listed contacts to one.
 **Address Book** in
@@ -761,9 +763,13 @@ one a sync program keeps up to date.
   Nextcloud account, cannot take attachments.
 - **Links:** write `[[Plan]]`, `[[Plan|label]]`, or `[[Plan#Heading]]` to link
   to the note whose file name or title is Plan, in any folder. In the preview,
-  clicking the link opens it; a link to a note that does not exist yet offers
-  to create it. `![[image.png]]` shows the image. **Linked from** below the
-  note lists the notes that link to it; choose one to open it.
+  clicking the link opens it, at the heading when it names one; a link to a
+  note that does not exist yet offers to create it. `![[image.png]]` shows the
+  image, and `![[Plan]]` or `![[Plan#Heading]]` shows that note, or that part
+  of it, in place, under a link to it. **Linked from** below the
+  note lists the notes that link to it, and **Links to** the notes it links
+  to, as you type; choose one to open it. A note not created yet is in
+  italics, and choosing it offers to create it.
 
 A note changed by another program while you typed is not overwritten: your
 text is kept as a conflict copy beside it, and the editor shows the other

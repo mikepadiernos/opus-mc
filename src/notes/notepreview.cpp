@@ -11,6 +11,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QScrollBar>
+#include <QTextBlock>
+#include <QTextCursor>
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -40,13 +42,33 @@ NotePreview::NotePreview(QWidget *parent)
 
 NotePreview::~NotePreview() = default;
 
+void NotePreview::setEmbedText(const NoteLinks::EmbedText &embedText)
+{
+    mEmbedText = embedText;
+}
+
+bool NotePreview::scrollToHeading(const QString &heading)
+{
+    for (QTextBlock block = document()->begin(); block.isValid(); block = block.next()) {
+        if (block.blockFormat().headingLevel() > 0 && block.text().trimmed().compare(heading.trimmed(), Qt::CaseInsensitive) == 0) {
+            QTextCursor cursor(block);
+            setTextCursor(cursor);
+            // At the top, rather than anywhere it shows.
+            verticalScrollBar()->setValue(verticalScrollBar()->maximum());
+            ensureCursorVisible();
+            return true;
+        }
+    }
+    return false;
+}
+
 void NotePreview::setNote(const QString &markdown, const QString &folder)
 {
     mFolder = folder;
     // Keep the reading position while the text changes as it is typed.
     const int position = verticalScrollBar() ? verticalScrollBar()->value() : 0;
     document()->setBaseUrl(folder.isEmpty() ? QUrl() : QUrl::fromLocalFile(folder + u'/'));
-    setMarkdown(NoteLinks::toMarkdown(markdown));
+    setMarkdown(NoteLinks::toMarkdown(markdown, mEmbedText));
     if (verticalScrollBar()) {
         verticalScrollBar()->setValue(position);
     }
