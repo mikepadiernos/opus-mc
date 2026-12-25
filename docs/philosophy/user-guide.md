@@ -654,7 +654,8 @@ offline; the changes are sent when the account is online again.
   meeting, such as Nextcloud Talk, Jitsi, Zoom, Google Meet, Teams, Webex, or
   BigBlueButton, **Join** opens it.
 - **Changing events:** **New Event…** below the view opens a dialog for the
-  title, all-day, start and end, place, reminder, description, and calendar; it
+  title, all-day, start and end, place, repeat, reminders, description, and
+  calendar; it
   starts at the next whole hour today, or at 09:00 on another day. In the agenda
   that day is the chosen event's later day; in the month view it is the chosen
   day, and Enter or a double-click on a day starts there too. **Edit…** (or a
@@ -662,12 +663,21 @@ offline; the changes are sent when the account is online again.
   they ask whether to change or delete **This Occurrence** or **All
   Occurrences**: a changed occurrence is kept on its own and the rest of the
   series stays as it was, and a deleted one leaves that date out of the series.
-- **Reminders:** **Reminder** in the dialog sets when you are reminded: at
+- **Repeating:** **Repeat** makes an event happen daily, weekly on the days
+  you tick, monthly on the start's day, or yearly on its date, every so many
+  days, weeks, months, or years; **Repeat ends** sets it to go on, stop on a
+  date, or stop after a number of times. The details describe the rule, such
+  as "Every 2 weeks on Tuesday and Thursday, 6 times". A rule set in another
+  app that the dialog cannot show, such as "the second Tuesday", is kept
+  unless you choose another.
+- **Reminders:** **Reminders** in the dialog sets when you are reminded: at
   the start, or minutes, hours, or days before; for an all-day event, at
-  09:00 on the day or days before. The reminder is kept with the event, so
-  KDE's reminders show it even while the app is closed or offline, and the
-  details say when it is. Reminders set elsewhere that the dialog cannot show
-  are kept unless you choose another.
+  09:00 on the day or days before. **Add Reminder** adds another, such as the
+  day before and a quarter of an hour before. Reminders are kept with the
+  event, so KDE's reminders show them even while the app is closed or
+  offline, and the details list them. Reminders set elsewhere that the dialog
+  cannot show, such as one at a fixed time, are kept unless you choose
+  another.
 
 Left and Right move between the columns, as in Mail.
 

@@ -97,6 +97,19 @@ private Q_SLOTS:
         QVERIFY(!EventReminders::offsetOf(fixed).has_value());
     }
 
+    void setsAndReadsSeveralReminders()
+    {
+        const auto review = event();
+        EventReminders::setOffsets(review, {-15, -24 * 60, EventReminders::none, -15});
+        QCOMPARE(review->alarms().size(), 2);
+        QCOMPARE(EventReminders::offsetsOf(review).value_or(QList<int>{}), (QList<int>{-24 * 60, -15}));
+        // One reminder is still one offset; several are not.
+        QVERIFY(!EventReminders::offsetOf(review).has_value());
+        EventReminders::setOffsets(review, {});
+        QVERIFY(review->alarms().isEmpty());
+        QVERIFY(EventReminders::offsetsOf(review).value_or(QList<int>{1}).isEmpty());
+    }
+
     void remindsOfTasksFromTheirDueDate()
     {
         KCalendarCore::Todo::Ptr task(new KCalendarCore::Todo);

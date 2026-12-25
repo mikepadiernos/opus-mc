@@ -589,6 +589,8 @@ if(OPUS_MC_WITH_CALENDAR OR OPUS_MC_WITH_TASKS)
             calendar/calendarsources.h
             calendar/eventreminders.cpp
             calendar/eventreminders.h
+            calendar/repeatrule.cpp
+            calendar/repeatrule.h
             calendar/sourcelabelmodel.cpp
             calendar/sourcelabelmodel.h
     )

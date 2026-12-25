@@ -9,7 +9,9 @@
 #include <KLocalizedString>
 
 #include <QLocale>
+
 #include <QTime>
+#include <algorithm>
 
 namespace KMail::EventReminders
 {
@@ -47,49 +49,65 @@ QList<Choice> choices(bool allDay)
     return result;
 }
 
-std::optional<int> offsetOf(const KCalendarCore::Incidence::Ptr &incidence)
+std::optional<QList<int>> offsetsOf(const KCalendarCore::Incidence::Ptr &incidence)
 {
+    QList<int> offsets;
     if (!incidence) {
-        return none;
+        return offsets;
     }
-    const KCalendarCore::Alarm::List alarms = incidence->alarms();
-    if (alarms.isEmpty()) {
-        return none;
-    }
-    if (alarms.size() > 1) {
-        return std::nullopt;
-    }
-    const KCalendarCore::Alarm::Ptr alarm = alarms.constFirst();
     // Tasks are reminded of from their due date, the end of a to-do.
     const bool task = incidence->type() == KCalendarCore::IncidenceBase::TypeTodo;
-    if ((task ? !alarm->hasEndOffset() : !alarm->hasStartOffset()) || alarm->repeatCount() > 0) {
-        return std::nullopt;
+    const KCalendarCore::Alarm::List alarms = incidence->alarms();
+    for (const KCalendarCore::Alarm::Ptr &alarm : alarms) {
+        if ((task ? !alarm->hasEndOffset() : !alarm->hasStartOffset()) || alarm->repeatCount() > 0) {
+            return std::nullopt;
+        }
+        const int seconds = (task ? alarm->endOffset() : alarm->startOffset()).asSeconds();
+        if (seconds % 60 != 0) {
+            return std::nullopt;
+        }
+        offsets.append(seconds / 60);
     }
-    const int seconds = (task ? alarm->endOffset() : alarm->startOffset()).asSeconds();
-    if (seconds % 60 != 0) {
-        return std::nullopt;
-    }
-    return seconds / 60;
+    std::sort(offsets.begin(), offsets.end());
+    return offsets;
 }
 
-void setOffset(const KCalendarCore::Incidence::Ptr &incidence, int offset)
+std::optional<int> offsetOf(const KCalendarCore::Incidence::Ptr &incidence)
+{
+    const std::optional<QList<int>> offsets = offsetsOf(incidence);
+    if (!offsets || offsets->size() > 1) {
+        return std::nullopt;
+    }
+    return offsets->isEmpty() ? none : offsets->constFirst();
+}
+
+void setOffsets(const KCalendarCore::Incidence::Ptr &incidence, const QList<int> &offsets)
 {
     if (!incidence) {
         return;
     }
     incidence->clearAlarms();
-    if (offset == none) {
-        return;
+    QList<int> added;
+    for (const int offset : offsets) {
+        if (offset == none || added.contains(offset)) {
+            continue;
+        }
+        added.append(offset);
+        KCalendarCore::Alarm::Ptr alarm = incidence->newAlarm();
+        alarm->setDisplayAlarm(incidence->summary());
+        const KCalendarCore::Duration duration(qint64(offset) * 60);
+        if (incidence->type() == KCalendarCore::IncidenceBase::TypeTodo) {
+            alarm->setEndOffset(duration);
+        } else {
+            alarm->setStartOffset(duration);
+        }
+        alarm->setEnabled(true);
     }
-    KCalendarCore::Alarm::Ptr alarm = incidence->newAlarm();
-    alarm->setDisplayAlarm(incidence->summary());
-    const KCalendarCore::Duration duration(qint64(offset) * 60);
-    if (incidence->type() == KCalendarCore::IncidenceBase::TypeTodo) {
-        alarm->setEndOffset(duration);
-    } else {
-        alarm->setStartOffset(duration);
-    }
-    alarm->setEnabled(true);
+}
+
+void setOffset(const KCalendarCore::Incidence::Ptr &incidence, int offset)
+{
+    setOffsets(incidence, {offset});
 }
 
 QString describe(int offset, bool allDay)
