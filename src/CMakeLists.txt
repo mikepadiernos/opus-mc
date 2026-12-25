@@ -628,6 +628,8 @@ if(OPUS_MC_WITH_TASKS)
             tasks/taskeditdialog.cpp
             tasks/taskeditdialog.h
             tasks/taskmodel.cpp
+            tasks/tasktablemodel.cpp
+            tasks/tasktablemodel.h
             tasks/taskmodel.h
             tasks/taskquickentry.cpp
             tasks/taskquickentry.h
