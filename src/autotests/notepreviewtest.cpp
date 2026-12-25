@@ -10,6 +10,7 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTextBlock>
 #include <QTextDocument>
 
 using namespace Qt::Literals::StringLiterals;
@@ -63,6 +64,19 @@ private Q_SLOTS:
         QCOMPARE(links.count(), 1);
         QCOMPARE(links.at(0).at(0).toString(), u"Plan"_s);
         QCOMPARE(links.at(0).at(1).toString(), u"Goals"_s);
+    }
+
+    void scrollsToHeadingsAndEmbedsNotes()
+    {
+        KMail::NotePreview preview;
+        preview.setEmbedText([](const KMail::NoteLinks::Link &link) -> std::optional<QString> {
+            return link.target == "Plan"_L1 ? std::optional<QString>(u"Embedded plan text"_s) : std::nullopt;
+        });
+        preview.setNote(u"# Top\n\n![[Plan]]\n\n## Goals\n\nShip"_s, QString());
+        QVERIFY(preview.toPlainText().contains(u"Embedded plan text"_s));
+        QVERIFY(preview.scrollToHeading(u"goals"_s));
+        QCOMPARE(preview.textCursor().block().text(), u"Goals"_s);
+        QVERIFY(!preview.scrollToHeading(u"Missing"_s));
     }
 
     void attachmentLinksOpenOnlyFilesInTheNotesFolder()

@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "notelinks.h"
+
 #include <QTextBrowser>
 
 namespace KMail
@@ -24,6 +26,10 @@ public:
 
     /** Shows @p markdown, resolving relative image paths against @p folder. */
     void setNote(const QString &markdown, const QString &folder);
+    /** Finds the text of notes embedded with ![[Note]], shown in place (#30). */
+    void setEmbedText(const NoteLinks::EmbedText &embedText);
+    /** Scrolls to the heading @p heading, ignoring case; returns whether it is there. */
+    bool scrollToHeading(const QString &heading);
 
     [[nodiscard]] QVariant loadResource(int type, const QUrl &name) override;
 
@@ -38,5 +44,6 @@ private:
     [[nodiscard]] QString fileInFolder(const QUrl &name) const;
 
     QString mFolder;
+    NoteLinks::EmbedText mEmbedText;
 };
 } // namespace KMail
