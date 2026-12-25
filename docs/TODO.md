@@ -601,15 +601,19 @@ authoritative for fork issue status.
   an isolated Akonadi with the real resources: making the calendar once,
   adopting and renaming an address book, and keeping a name the user chose.
   The notes resource is named **Local Notes** and is essential too.
-- **Remaining work:** Listing the local sources first in each feature's
-  navigation. Tracked in
-  [#456](https://github.com/mikepadiernos/opus-mc/issues/456).
+  `KMail::LocalFirstProxyModel` lists each one first in Calendar, Tasks,
+  Contacts, and Notes, keeping the other sources in their order
+  ([#456](https://github.com/mikepadiernos/opus-mc/issues/456));
+  `localfirstproxymodeltest` covers the order.
 - **Verify:** On a new profile in a Plasma session, open Calendar, Tasks, and
   Contacts and confirm one **Local Calendar** and one **Local Address Book**
   appear, add an event, a task, and a contact without choosing a calendar or
   address book and confirm they land there, and confirm **Remove…** is
   disabled for both in the Accounts window. On a profile with Personal
   Contacts, confirm it becomes Local Address Book instead of a second one.
+  Add a CalDAV and a CardDAV account, and confirm Local Calendar and Local
+  Address Book stay at the top of the Calendar, Tasks, and Contacts lists after
+  a restart.
 
 ### Verify the Accounts window
 
