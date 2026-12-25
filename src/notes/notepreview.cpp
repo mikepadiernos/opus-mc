@@ -29,6 +29,11 @@ NotePreview::NotePreview(QWidget *parent)
         }
         if (scheme == "https"_L1 || scheme == "http"_L1 || scheme == "mailto"_L1) {
             QDesktopServices::openUrl(url);
+            return;
+        }
+        // An attachment: only files inside the notes folder.
+        if (const QString path = fileInFolder(url); !path.isEmpty()) {
+            Q_EMIT fileLinkActivated(path);
         }
     });
 }
@@ -47,7 +52,7 @@ void NotePreview::setNote(const QString &markdown, const QString &folder)
     }
 }
 
-QVariant NotePreview::loadResource(int type, const QUrl &name)
+QString NotePreview::fileInFolder(const QUrl &name) const
 {
     // Only files inside the notes folder; never the network or the rest of the disk.
     if (mFolder.isEmpty() || (!name.isLocalFile() && !name.isRelative())) {
@@ -55,7 +60,16 @@ QVariant NotePreview::loadResource(int type, const QUrl &name)
     }
     const QString path = QDir::cleanPath(name.isLocalFile() ? name.toLocalFile() : QDir(mFolder).filePath(name.path()));
     const QString root = QDir::cleanPath(mFolder);
-    if (!path.startsWith(root + u'/')) {
+    if (!path.startsWith(root + u'/') || !QFileInfo(path).isFile()) {
+        return {};
+    }
+    return path;
+}
+
+QVariant NotePreview::loadResource(int type, const QUrl &name)
+{
+    const QString path = fileInFolder(name);
+    if (path.isEmpty()) {
         return {};
     }
     Q_UNUSED(type)

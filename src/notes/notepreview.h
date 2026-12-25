@@ -30,8 +30,13 @@ public:
 Q_SIGNALS:
     /** A link to another note, such as [[Plan#Goals]], was clicked. */
     void noteLinkActivated(const QString &target, const QString &heading);
+    /** A link to a file inside the notes folder, such as an attachment, was clicked; @p path is absolute. */
+    void fileLinkActivated(const QString &path);
 
 private:
+    /** Returns the absolute path of @p name when it is a file inside the notes folder, else an empty string. */
+    [[nodiscard]] QString fileInFolder(const QUrl &name) const;
+
     QString mFolder;
 };
 } // namespace KMail
