@@ -124,12 +124,13 @@ private Q_SLOTS:
         QSignalSpy chosen(&view, &DayView::occurrenceChosen);
         QSignalSpy activated(&view, &DayView::occurrenceActivated);
         view.button(2)->click();
-        QCOMPARE(chosen.constLast().at(0).toInt(), 2);
+        QCOMPARE(chosen.constLast().at(0).toDate(), mDay);
+        QCOMPARE(chosen.constLast().at(1).toInt(), 2);
         QVERIFY(view.button(2)->isChecked());
         QVERIFY(!view.button(1)->isChecked());
         view.button(1)->setFocus();
         QTest::keyClick(view.button(1), Qt::Key_Return);
-        QCOMPARE(activated.constLast().at(0).toInt(), 1);
+        QCOMPARE(activated.constLast().at(1).toInt(), 1);
         QVERIFY(view.button(1)->isChecked());
 
         // Choosing from outside marks without reporting.
@@ -145,10 +146,69 @@ private Q_SLOTS:
         QCOMPARE(requested.size(), 1);
         QCOMPARE(requested.constFirst().at(0).toDateTime(), at(mDay, 14));
 
+        // One day has no header; its date is shown above the view.
+        QVERIFY(view.findChild<QWidget *>(u"dayHeader"_s)->isHidden());
+
         // Another day, with no events: no buttons, and no whole-day row.
         view.setOccurrences(mDay.addDays(1), {});
         QVERIFY(!view.button(0));
         QVERIFY(view.findChild<QWidget *>(u"dayAllDay"_s)->isHidden());
+    }
+
+    void showsSeveralDaysSideBySide()
+    {
+        DayView view;
+        view.resize(900, 600);
+        view.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&view));
+        const QDate monday = mDay.addDays(-2);
+        const QDate tuesday = mDay.addDays(-1);
+        const QList<QDate> days{monday, tuesday, mDay};
+        const QList<QList<MonthModel::Occurrence>> occurrences{
+            {occurrence(u"Standup"_s, at(monday, 9), at(monday, 10))},
+            {},
+            {occurrence(u"Holiday"_s, QDateTime(mDay, {}), QDateTime(mDay, {}), true), occurrence(u"Review"_s, at(mDay, 9), at(mDay, 10))},
+        };
+        view.setDays(days, occurrences);
+        QCOMPARE(view.days(), days);
+        QCOMPARE(view.day(), monday);
+        QVERIFY(view.findChild<QWidget *>(u"dayHeader"_s)->isVisible());
+        QVERIFY(view.findChild<QWidget *>(u"dayAllDay"_s)->isVisible());
+
+        // The same hour on different days, in their own columns.
+        QToolButton *standup = view.button(monday, 0);
+        QToolButton *review = view.button(mDay, 1);
+        QCOMPARE(standup->y(), review->y());
+        QVERIFY(review->x() > standup->x() + standup->width());
+        QVERIFY(!view.button(tuesday, 0));
+        // The whole-day event sits above its own day.
+        QToolButton *holiday = view.button(mDay, 0);
+        QCOMPARE(holiday->parentWidget()->objectName(), u"dayAllDay"_s);
+        QVERIFY(qAbs(holiday->x() - review->x()) <= 1);
+        // Screen readers hear the day too.
+        QVERIFY(review->accessibleName().startsWith(QLocale().toString(mDay)));
+
+        QSignalSpy chosen(&view, &DayView::occurrenceChosen);
+        review->click();
+        QCOMPARE(chosen.constLast().at(0).toDate(), mDay);
+        QCOMPARE(chosen.constLast().at(1).toInt(), 1);
+        QVERIFY(review->isChecked());
+        view.setCurrent(monday, 0);
+        QVERIFY(standup->isChecked());
+        QVERIFY(!review->isChecked());
+
+        // The same days and events keep their buttons, so focus and the choice stay.
+        view.setDays(days, occurrences);
+        QCOMPARE(view.button(monday, 0), standup);
+        QVERIFY(standup->isChecked());
+
+        // Double-clicking an empty hour asks for an event on that column's day.
+        QSignalSpy requested(&view, &DayView::newEventRequested);
+        auto canvas = view.findChild<QWidget *>(u"dayCanvas"_s);
+        const int tuesdayX = (standup->x() + review->x()) / 2;
+        QTest::mouseDClick(canvas, Qt::LeftButton, {}, QPoint(tuesdayX, 15 * view.hourHeight() + 5));
+        QCOMPARE(requested.size(), 1);
+        QCOMPARE(requested.constFirst().at(0).toDateTime(), at(tuesday, 15));
     }
 };
 
