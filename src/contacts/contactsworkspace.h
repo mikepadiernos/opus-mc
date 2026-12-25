@@ -71,6 +71,8 @@ private:
     /** Asks for a message to the chosen contact, or to every member of the chosen group. */
     void writeEmail();
     void showContextMenu(const QPoint &position);
+    /** Moves, or with @p copy copies, @p entry to @p addressBook (#22). */
+    void transferEntry(const Akonadi::Item &entry, const Akonadi::Collection &addressBook, bool copy);
     void importVCard();
     void exportVCard();
     void showInformation(const QString &message);

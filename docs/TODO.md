@@ -212,7 +212,10 @@ authoritative for fork issue status.
   address book's rights. **Write Email…** and the context menu's copy actions
   (#345) use `KMail::ContactHandoffs`, covered by `contacthandoffstest`.
   vCard import and export (#347) use `KMail::VCardTransfer`, covered by
-  `vcardtransfertest`.
+  `vcardtransfertest`. **Move To** and **Copy To** in the context menu (#22)
+  list the other address books that take the entry from
+  `KMail::ContactDestinations`, covered by `contactdestinationstest`, and move
+  only out of address books that allow removing.
 - **Remaining work:** Run it in a Plasma session with real address books, then
   the M00 accordion presentation.
 - **Prerequisites:** A disposable profile with local vCard and, if available,
@@ -228,7 +231,10 @@ authoritative for fork issue status.
   and a phone number from the context menu and paste them. Export an address
   book with **Export vCard…**, import the file into another one offline, and
   confirm the count, the contacts, and that they reach the server after
-  reconnecting.
+  reconnecting. Move a contact from Local Address Book to a CardDAV address
+  book and copy a group the other way; confirm each lands once, the moved one
+  leaves its address book, and a read-only address book offers only
+  **Copy To**.
 
 ### Finish feature flags
 

@@ -433,7 +433,9 @@ Group…** add an entry to the chosen address book, and **Edit…** (or a
 double-click) and **Delete…** change the chosen one; changes are saved on this
 computer at once and sent when the account is online again. **Write Email…**
 opens a message to the chosen contact, or to everyone in the chosen group, and
-right-clicking a contact also copies its email address or phone number.
+right-clicking a contact also copies its email address or phone number, and
+**Move To** or **Copy To** puts it in another address book that takes it,
+such as from Local Address Book to a Nextcloud one.
 **More > Import vCard…** adds the contacts of a `.vcf` file to the chosen
 address book, and **Export vCard…** saves the listed contacts to one.
 **Address Book** in

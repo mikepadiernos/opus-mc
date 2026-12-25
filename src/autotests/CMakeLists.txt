@@ -1030,6 +1030,22 @@ if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
     )
     add_test(NAME vcardtransfertest COMMAND vcardtransfertest)
     ecm_mark_as_test(vcardtransfertest)
+
+    add_executable(
+        contactdestinationstest
+        contactdestinationstest.cpp
+        ../contacts/contactdestinations.cpp
+        ../contacts/contactdestinations.h
+    )
+    target_link_libraries(
+        contactdestinationstest
+        Qt::Test
+        Qt::Gui
+        KF6::I18n
+        KPim6::AkonadiCore
+    )
+    add_test(NAME contactdestinationstest COMMAND contactdestinationstest)
+    ecm_mark_as_test(contactdestinationstest)
 endif()
 
 add_executable(
