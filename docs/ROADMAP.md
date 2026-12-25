@@ -378,10 +378,10 @@ are planning estimates, not commitments:
   - [ ] Maintain opt-in default-handler selection/restoration [#48]
   - [x] Define shared feature flags and capability-gated foundations [#59]
   - [ ] Add the global Accounts manager separate from Settings [#57]
-  - [ ] Define Qt model and typed-service boundaries [#49]
+  - [x] Define Qt model and typed-service boundaries [#49]
   - [ ] Define shared accessibility/localization criteria [#40]
   - [ ] Establish performance/reliability baselines [#36]
-  - [ ] Provide opt-in local integration test infrastructure [#43]
+  - [x] Provide opt-in local integration test infrastructure [#43]
   - [x] Add sidebar icon size and label settings [#117]
   - [x] Add Settings page list icon size and label settings [#139]
   - [x] Run the full ctest suite and the installer tests in CI [#142]
@@ -1438,9 +1438,11 @@ are planning estimates, not commitments:
     [R10](philosophy/inspirations.md#r10-kde-integration-and-future-suite-boundaries)
     for explicit cross-links and optional, user-directed sync.
 - **Implementation candidate features:**
-  1. [ ] **Note store audit** (P1, S; [#32]): identify the available local and
+  1. [x] **Note store audit** (P1, S; [#32]): identify the available local and
          provider-backed note stores and what each persists, and confirm whether
-         a KDE PIM resource for Markdown folders exists.
+         a KDE PIM resource for Markdown folders exists. Settled by the
+         Markdown folder decision ([#128]) and Opus MC's own notes resource
+         ([#305]).
   2. [ ] **Shared Markdown vault** (P1, M; [#29], [#128]): keep notes as `.md`
          files in a user-chosen vault folder shared with opus-fm's workspace
          vault. See [Notes](philosophy/design.md#notes).
@@ -1513,7 +1515,7 @@ are planning estimates, not commitments:
 - **Tracked planning work:**
   - [ ] Define note capture, editing, and attachments [#29]
   - [ ] Specify note organization, search, tags, and cross-links [#30]
-  - [ ] Evaluate note storage, sync providers, and privacy boundaries [#32]
+  - [x] Evaluate note storage, sync providers, and privacy boundaries [#32]
 - **Dependencies:** M00 gating and service contracts, plus account bindings only
   for provider-backed notes. Local notes require no cloud account. Mail,
   contact, and task links remain optional and preserve source permissions.
@@ -1611,7 +1613,7 @@ are planning estimates, not commitments:
   tasks; add reminders and mail/calendar handoffs only where supported.
 - **Tracked planning work:**
   - [ ] Audit inherited KDE PIM task capabilities [#31]
-  - [ ] Define task capture, lifecycle, reminders, and agenda views [#28]
+  - [x] Define task capture, lifecycle, reminders, and agenda views [#28]
   - [ ] Specify mail-to-task handoffs and task storage/synchronization [#33]
 - **Dependencies:** M00 gating and service contracts, plus account bindings only
   for provider-backed tasks; no mandatory dependency on M01 or M02. Mail linking
