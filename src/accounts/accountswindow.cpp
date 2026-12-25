@@ -74,6 +74,8 @@ constexpr auto davResourceType = "akonadi_davgroupware_resource"_L1;
 constexpr auto davSettingsInterface = "org.kde.Akonadi.davGroupware.Settings"_L1;
 // Opus MC's optional Nextcloud News sync (#297), set up through its D-Bus interface.
 constexpr auto nextcloudNewsResourceType = "akonadi_opusmc_nextcloud_news_resource"_L1;
+// Opus MC's optional Nextcloud Notes sync (#455), set up the same way.
+constexpr auto nextcloudNotesResourceType = "akonadi_opusmc_nextcloud_notes_resource"_L1;
 
 /** The state config key that holds when the conflicts of an account were last dismissed. */
 QString conflictsSeenKey(const QString &identifier)
@@ -102,28 +104,49 @@ bool nextcloudNewsInstalled()
 #endif
 }
 
-/** Returns the Nextcloud sign-in of a News or DAV account, from its settings, or an invalid one. */
-NextcloudSignIn::SignIn nextcloudSignIn(const Akonadi::AgentInstance &instance)
+/** Returns whether the Nextcloud Notes resource is installed. */
+bool nextcloudNotesInstalled()
 {
-    const QString type = instance.type().identifier();
-    if (type != nextcloudNewsResourceType && type != davResourceType) {
-        return {};
-    }
-    const KConfig settings(Akonadi::ServerManager::addNamespace(instance.identifier()) + u"rc"_s, KConfig::SimpleConfig);
-    const KConfigGroup general(&settings, u"General"_s);
-    if (type == nextcloudNewsResourceType) {
-        return {QUrl(general.readEntry("ServerUrl", QString())), general.readEntry("UserName", QString()), {}};
-    }
-    return NextcloudSignIn::davSignIn(general.readEntry("remoteUrls", QStringList()), general.readEntry("defaultUsername", QString()));
+    return Akonadi::AgentManager::self()->type(QString(nextcloudNotesResourceType)).isValid();
 }
 
-#if OPUS_MC_WITH_NEWS
 /** Returns @p server as written in settings, without a trailing slash, for comparing. */
 QUrl comparableServer(const QUrl &server)
 {
     return server.adjusted(QUrl::StripTrailingSlash | QUrl::NormalizePathSegments);
 }
-#endif
+
+/** Returns the Nextcloud sign-in of a News, Notes, or DAV account, from its settings, or an invalid one. */
+NextcloudSignIn::SignIn nextcloudSignIn(const Akonadi::AgentInstance &instance)
+{
+    const QString type = instance.type().identifier();
+    if (type != nextcloudNewsResourceType && type != nextcloudNotesResourceType && type != davResourceType) {
+        return {};
+    }
+    const KConfig settings(Akonadi::ServerManager::addNamespace(instance.identifier()) + u"rc"_s, KConfig::SimpleConfig);
+    const KConfigGroup general(&settings, u"General"_s);
+    if (type == nextcloudNewsResourceType || type == nextcloudNotesResourceType) {
+        return {QUrl(general.readEntry("ServerUrl", QString())), general.readEntry("UserName", QString()), {}};
+    }
+    return NextcloudSignIn::davSignIn(general.readEntry("remoteUrls", QStringList()), general.readEntry("defaultUsername", QString()));
+}
+
+/** Returns the instance of @p type that already syncs @p user on @p server, or an invalid one. */
+Akonadi::AgentInstance existingAccount(QLatin1StringView type, const QUrl &server, const QString &user)
+{
+    const Akonadi::AgentInstance::List instances = Akonadi::AgentManager::self()->instances();
+    for (const Akonadi::AgentInstance &instance : instances) {
+        if (instance.type().identifier() != type) {
+            continue;
+        }
+        const KConfig settings(Akonadi::ServerManager::addNamespace(instance.identifier()) + u"rc"_s, KConfig::SimpleConfig);
+        const KConfigGroup general(&settings, u"General"_s);
+        if (comparableServer(QUrl(general.readEntry("ServerUrl", QString()))) == comparableServer(server) && general.readEntry("UserName", QString()) == user) {
+            return instance;
+        }
+    }
+    return {};
+}
 } // namespace
 
 AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors, QWidget *parent)
@@ -205,7 +228,7 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     auto addMenu = new QMenu(addButton);
     addMenu->addAction(QIcon::fromTheme(u"mail-message-new-symbolic"_s), i18nc("@action:inmenu", "Mail Account…"), this, &AccountsWindow::mailAccountRequested);
     // One sign-in for every Nextcloud service this installation can sync.
-    if (Akonadi::AgentManager::self()->type(QString(davResourceType)).isValid() || nextcloudNewsInstalled()) {
+    if (Akonadi::AgentManager::self()->type(QString(davResourceType)).isValid() || nextcloudNewsInstalled() || nextcloudNotesInstalled()) {
         auto nextcloud = addMenu->addAction(QIcon::fromTheme(u"internet-services-symbolic"_s),
                                             i18nc("@action:inmenu", "Nextcloud Account…"),
                                             this,
@@ -551,6 +574,11 @@ void AccountsWindow::configureCurrentAccount()
 
 void AccountsWindow::openSettings(const Akonadi::AgentInstance &instance)
 {
+    if (instance.type().identifier() == nextcloudNotesResourceType) {
+        // Signing in again gives the account its new address or app password.
+        addNextcloudAccount();
+        return;
+    }
 #if OPUS_MC_WITH_NEWS
     if (instance.type().identifier() == nextcloudNewsResourceType) {
         editNextcloudNewsAccount(instance);
@@ -626,6 +654,9 @@ void AccountsWindow::addNextcloudAccount()
     if (!nextcloudNewsInstalled()) {
         dialog->setUnavailable(NextcloudSignIn::Service::News, missing);
     }
+    if (!nextcloudNotesInstalled()) {
+        dialog->setUnavailable(NextcloudSignIn::Service::Notes, missing);
+    }
     if (dialog->exec() != QDialog::Accepted || !dialog) {
         delete dialog;
         return;
@@ -639,25 +670,65 @@ void AccountsWindow::addNextcloudAccount()
     if (calendar || contacts) {
         addNextcloudDavAccount(credentials, calendar, contacts);
     }
+    if (chosen.contains(NextcloudSignIn::Service::Notes)) {
+        // A Notes account for the same user and server takes the new app password instead of a second copy.
+        const Akonadi::AgentInstance existing = existingAccount(nextcloudNotesResourceType, credentials.server, credentials.user);
+        if (existing.isValid()) {
+            sendNextcloudNotesAccount(existing.identifier(), credentials.server, credentials.user, credentials.appPassword, 0);
+        } else {
+            createNextcloudNotesAccount(credentials.server, credentials.user, credentials.appPassword);
+        }
+    }
 #if OPUS_MC_WITH_NEWS
     if (chosen.contains(NextcloudSignIn::Service::News)) {
         // A News account for the same user and server takes the new app password instead of a second copy.
-        const Akonadi::AgentInstance::List instances = Akonadi::AgentManager::self()->instances();
-        for (const Akonadi::AgentInstance &instance : instances) {
-            if (instance.type().identifier() != nextcloudNewsResourceType) {
-                continue;
-            }
-            const KConfig settings(Akonadi::ServerManager::addNamespace(instance.identifier()) + u"rc"_s, KConfig::SimpleConfig);
-            const KConfigGroup general(&settings, u"General"_s);
-            if (comparableServer(QUrl(general.readEntry("ServerUrl", QString()))) == comparableServer(credentials.server)
-                && general.readEntry("UserName", QString()) == credentials.user) {
-                sendNextcloudNewsAccount(instance.identifier(), credentials.server, credentials.user, credentials.appPassword, 0);
-                return;
-            }
+        const Akonadi::AgentInstance existing = existingAccount(nextcloudNewsResourceType, credentials.server, credentials.user);
+        if (existing.isValid()) {
+            sendNextcloudNewsAccount(existing.identifier(), credentials.server, credentials.user, credentials.appPassword, 0);
+            return;
         }
         createNextcloudNewsAccount(credentials.server, credentials.user, credentials.appPassword);
     }
 #endif
+}
+
+void AccountsWindow::createNextcloudNotesAccount(const QUrl &server, const QString &user, const QString &password)
+{
+    auto create = new Akonadi::AgentInstanceCreateJob(QString(nextcloudNotesResourceType), this);
+    connect(create, &KJob::result, this, [this, create, server, user, password]() {
+        if (create->error()) {
+            KMessageBox::error(this, create->errorString(), i18nc("@title:window", "Cannot Add the Account"));
+            return;
+        }
+        Akonadi::AgentInstance instance = create->instance();
+        instance.setName(i18nc("@item account name, %1 is the user and %2 the server", "Nextcloud Notes (%1 on %2)", user, server.host()));
+        sendNextcloudNotesAccount(instance.identifier(), server, user, password, 0);
+    });
+    create->start();
+}
+
+void AccountsWindow::sendNextcloudNotesAccount(const QString &identifier, const QUrl &server, const QString &user, const QString &password, int attempt)
+{
+    const QString service = Akonadi::ServerManager::agentServiceName(Akonadi::ServerManager::Resource, identifier);
+    QDBusMessage message = QDBusMessage::createMethodCall(service, u"/NextcloudNotes"_s, u"org.kde.opusmc.NextcloudNotes"_s, u"configureAccount"_s);
+    message << server.toString() << user << password;
+    auto watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [=, this](QDBusPendingCallWatcher *call) {
+        call->deleteLater();
+        if (!call->isError()) {
+            return;
+        }
+        // A new resource may still be starting.
+        if (attempt < 20) {
+            QTimer::singleShot(500, this, [=, this]() {
+                sendNextcloudNotesAccount(identifier, server, user, password, attempt + 1);
+            });
+            return;
+        }
+        KMessageBox::error(this,
+                           i18nc("@info %1 is the error message", "The Nextcloud Notes account could not be set up: %1", call->error().message()),
+                           i18nc("@title:window", "Cannot Set Up the Account"));
+    });
 }
 
 void AccountsWindow::addNextcloudDavAccount(const NextcloudSignIn::Credentials &credentials, bool calendar, bool contacts)
@@ -880,11 +951,14 @@ void AccountsWindow::removeCurrentAccount()
 
 void AccountsWindow::removeNextcloudAccount(const Akonadi::AgentInstance &instance, const NextcloudSignIn::SignIn &signIn, bool shared, bool revoke)
 {
-    // Where the account keeps its app password: the DAV resource's keys, or the News resource's own entry.
-    const bool news = instance.type().identifier() == nextcloudNewsResourceType;
-    const QString service = news ? u"opus-mc-nextcloud-news"_s : u"Passwords"_s;
-    QStringList keys = news ? QStringList{instance.identifier()} : signIn.davPasswordKeys;
-    if (shared && !news) {
+    // Where the account keeps its app password: the DAV resource's keys, or the News or Notes resource's own entry.
+    const QString type = instance.type().identifier();
+    const bool ownEntry = type == nextcloudNewsResourceType || type == nextcloudNotesResourceType;
+    const QString service = type == nextcloudNewsResourceType ? u"opus-mc-nextcloud-news"_s
+        : type == nextcloudNotesResourceType                  ? u"opus-mc-nextcloud-notes"_s
+                                                              : u"Passwords"_s;
+    QStringList keys = ownEntry ? QStringList{instance.identifier()} : signIn.davPasswordKeys;
+    if (shared && !ownEntry) {
         // Another DAV account for the same sign-in reads the same keys.
         keys.clear();
     }

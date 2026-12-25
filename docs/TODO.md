@@ -576,25 +576,36 @@ authoritative for fork issue status.
   in the Accounts window opens `KMail::NextcloudAccountDialog`, which lists the
   services; `nextcloudaccountdialogtest` covers it. The window then stores the
   app password in the system keychain under the DAV resource's keys, creates and
-  configures one DAV resource over D-Bus, and creates a News resource or hands
-  the password to the one for the same server and user. The packaged runtime
-  allows the DAV resource. On 2026-12-23 a read-only check against Nextcloud
-  34.0.7 found the `dav`, `notes`, and `deck` capabilities the parser reads, the
-  News API answering, and `/remote.php/dav` resolving the user's principal, as
-  the DAV resource expects. **Remove…** on the last account that uses a
-  sign-in offers **Remove and Revoke Access**, which revokes the app password
-  with `DELETE /ocs/v2.php/core/apppassword`; either way the window deletes the
-  keychain entries it wrote, unless another account still reads them.
-- **Remaining work:** KDE Online Accounts entries, a Deck resource, and the
-  Notes resource over the Notes API client in `agents/nextcloudnotes/`, which
-  `nextcloudnotesclienttest` covers. Tracked in
+  configures one DAV resource over D-Bus, and creates a News and a Notes
+  resource, or hands the password to the ones for the same server and user. The
+  packaged runtime allows the DAV resource. On 2026-12-23 a read-only check
+  against Nextcloud 34.0.7 found the `dav`, `notes`, and `deck` capabilities the
+  parser reads, the News API answering, and `/remote.php/dav` resolving the
+  user's principal, as the DAV resource expects. **Remove…** on the last account
+  that uses a sign-in offers **Remove and Revoke Access**, which revokes the app
+  password with `DELETE /ocs/v2.php/core/apppassword`; either way the window
+  deletes the keychain entries it wrote, unless another account still reads
+  them.
+  The Notes resource, `akonadi_opusmc_nextcloud_notes_resource` in
+  `agents/nextcloudnotes/`, keeps the account's notes in Akonadi (#455);
+  `nextcloudnotesclienttest` covers its API client and the isolated
+  `nextcloudnotesresourcetest` the download, changes sent with their ETag,
+  conflicts kept as a separate note, new and deleted notes, and empty
+  categories.
+- **Remaining work:** KDE Online Accounts entries, and a Deck resource.
+  Tracked in
   [#455](https://github.com/mikepadiernos/opus-mc/issues/455).
 - **Verify:** In a Plasma session, sign in to a real server in the browser,
   confirm the app password appears under Personal settings › Security as
   "Opus MC", and the service list matches the server's apps. Add the account
   and confirm one "Nextcloud (user on host)" account syncs calendars, task
   lists, and address books with no password prompt, and that an existing News
-  account for the same user is reused, not duplicated. Remove the News account
+  account for the same user is reused, not duplicated. With **Notes** chosen,
+  confirm a "Nextcloud Notes (user on host)" account lists the server's notes
+  and categories in Notes, an edit here shows in Nextcloud, and an edit made
+  in Nextcloud at the same time as one here leaves both versions. Go offline,
+  edit and add a note, reconnect, and confirm both reach the server. Remove the
+  News account
   and confirm the calendar account keeps working; then remove that one with
   **Remove and Revoke Access** and confirm "Opus MC" is gone from Security.
 
