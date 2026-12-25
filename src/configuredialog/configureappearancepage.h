@@ -153,6 +153,7 @@ private: // data
     QCheckBox *mDisplayMessageToolTips = nullptr;
     QComboBox *mRowSpacing = nullptr;
     QComboBox *mSelectedRows = nullptr;
+    QCheckBox *mStripedRows = nullptr;
     QCheckBox *mShowSenderAvatars = nullptr;
     QComboBox *mSenderAvatarShape = nullptr;
     KMail::SearchFiltersSettingsWidget *mSearchFilters = nullptr;
