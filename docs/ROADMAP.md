@@ -1517,7 +1517,9 @@ are planning estimates, not commitments:
   11. [ ] **Provider sync** (P3, L; [#32]): add optional, user-directed provider
           sync only when its ownership and conflict behavior are proven.
           Nextcloud Notes, which also stores Markdown files, is the first
-          planned provider; see the [Nextcloud plan](integrations/nextcloud.md).
+          provider ([#455]): its notes sync both ways, usable offline, and an
+          edit that conflicts with the server is kept as a separate note; see
+          the [Nextcloud plan](integrations/nextcloud.md).
 - **Implementation path:** audit available note stores first; deliver
   independent note capture, editing, and retrieval on a verified store; add
   tags, rich content, and cross-links as separate slices; add provider sync only
@@ -2150,9 +2152,9 @@ are planning estimates, not commitments:
      - [ ] Server collections: create, rename, and delete calendars, task lists,
            address books, note categories, and news folders and feeds, each
            confirmed and naming who else sees a shared collection.
-     - [ ] Notes through a new Akonadi resource for the Nextcloud Notes API,
-           with ETag conflict detection (feeds M05). The API client is built
-           ([#455]); the resource is next.
+     - [x] Notes through a new Akonadi resource for the Nextcloud Notes API,
+           with ETag conflict detection (feeds M05; [#455]), added from the
+           Nextcloud sign-in.
      - [x] News through a new Akonadi resource for the Nextcloud News API,
            syncing feeds and read and starred state (feeds M04; [#182],
            [#189]).

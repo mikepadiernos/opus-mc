@@ -129,8 +129,17 @@ milestone.
   since the last sync; reading, creating, changing, and deleting a note; and
   the Notes settings. It sends a change with the note's ETag in `If-Match`, so
   a note edited elsewhere is reported as a conflict, and follows the News
-  client's rules for https, the app password, and redirects. The resource that
-  keeps notes in Akonadi is next.
+  client's rules for https, the app password, and redirects. The resource is
+  `akonadi_opusmc_nextcloud_notes_resource`: the account is the root
+  collection, categories are collections below it, and notes are
+  `text/markdown` items with path-shaped remote ids, as in the Markdown notes
+  resource, so the Notes workspace shows them unchanged. Every note is kept
+  locally; a sync lists the notes without content and downloads only those
+  whose ETag changed. Changes made offline are replayed in order, each with
+  the ETag it was based on; on a conflict the local version is saved as a
+  separate note and the server's comes back. The Accounts window's Nextcloud
+  sign-in creates it, or hands the new app password to the one for the same
+  server and user.
 - **News** (News app; News API v1.3; M04): no Akonadi resource exists yet. The
   [News API](https://nextcloud.github.io/news/development/api/api-v1-3/) syncs
   folders, feeds, items, and read and starred state. It is an optional source
