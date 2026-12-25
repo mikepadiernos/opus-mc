@@ -786,7 +786,8 @@ keep it (see [Nextcloud](../integrations/nextcloud.md)).
   other source has accepted the feed. Offline, that happens when the
   connection returns. Read and starred articles and a feed's password stay
   where they were.
-  **Feed Settings…** pauses a feed's updates, marks changed articles unread
+  **Feed Settings…** shows the full article from its web page instead of the
+  feed's summary, pauses a feed's updates, marks changed articles unread
   again, marks new articles older than a number of days read, and sets filter
   words: new articles that contain one arrive read and are shown in italics as
   filtered. These apply to the next updates. Its **Article order** lists the
