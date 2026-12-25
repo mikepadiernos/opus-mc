@@ -13,6 +13,7 @@
 #include <QWidget>
 
 class KMessageWidget;
+class QComboBox;
 class QLineEdit;
 class QModelIndex;
 class QPushButton;
@@ -61,6 +62,8 @@ private:
     void deleteCurrent();
     void showTask(const QModelIndex &index);
     void updateEntry();
+    /** Lists the tasks' tags to filter by, keeping the chosen one while a task has it (#459). */
+    void updateTagFilter();
     void showError(const QString &message);
 
     const Akonadi::ETMCalendar::Ptr mCalendar;
@@ -69,6 +72,7 @@ private:
     TaskModel *mTasks = nullptr;
     QTreeView *const mListView;
     QLineEdit *const mEntry;
+    QComboBox *mTagFilter = nullptr;
     QTreeView *const mTaskView;
     QTextBrowser *const mDetails;
     QPushButton *const mEditButton;
