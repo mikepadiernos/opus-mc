@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Opus MC Nextcloud Notes
+Comment=Optional sync of Notes with a Nextcloud Notes account, usable offline
+Type=AkonadiResource
+Exec=akonadi_opusmc_nextcloud_notes_resource
+Icon=view-pim-notes
+X-Akonadi-MimeTypes=text/markdown
+X-Akonadi-Capabilities=Resource
+X-Akonadi-Identifier=akonadi_opusmc_nextcloud_notes_resource

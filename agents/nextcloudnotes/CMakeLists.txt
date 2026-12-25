@@ -25,6 +25,35 @@ target_link_libraries(
         KF6::I18n
 )
 
+# The resource keeps the app password in the system keychain.
+if(TARGET qt6keychain)
+    add_executable(akonadi_opusmc_nextcloud_notes_resource)
+    target_sources(
+        akonadi_opusmc_nextcloud_notes_resource
+        PRIVATE
+            nextcloudnotesresource.cpp
+            nextcloudnotesresource.h
+    )
+    ecm_qt_declare_logging_category(akonadi_opusmc_nextcloud_notes_resource HEADER nextcloudnotesresource_debug.h IDENTIFIER NEXTCLOUDNOTESRESOURCE_LOG CATEGORY_NAME org.kde.pim.opusmc.nextcloudnotes
+        DESCRIPTION "Opus MC Nextcloud Notes resource"
+        EXPORT KMAIL
+    )
+    target_link_libraries(
+        akonadi_opusmc_nextcloud_notes_resource
+        opusmcnextcloudnotes
+        KPim6::AkonadiAgentBase
+        KF6::ConfigCore
+        Qt::DBus
+        qt6keychain
+    )
+    install(
+        TARGETS
+            akonadi_opusmc_nextcloud_notes_resource
+            ${KDE_INSTALL_TARGETS_DEFAULT_ARGS}
+    )
+    install(FILES opusmcnextcloudnotesresource.desktop DESTINATION "${KDE_INSTALL_DATAROOTDIR}/akonadi/agents")
+endif()
+
 if(BUILD_TESTING)
     add_subdirectory(autotests)
 endif()
