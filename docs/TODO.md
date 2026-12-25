@@ -450,10 +450,13 @@ authoritative for fork issue status.
   names their accounts (#359), covered by `sourcelabelmodeltest`.
   `KMail::RecurrenceEdit` changes one occurrence of a repeating event (#332),
   as an exception or a date left out; `recurrenceedittest` covers it.
-  `KMail::EventReminders` reads and sets an event's reminder (#334), covered
-  by `eventreminderstest` and `eventeditdialogtest`.
-- **Remaining work:** The M00 accordion for sources; editing recurrence rules,
-  invitations, and several reminders per event. Tracked in
+  `KMail::EventReminders` reads and sets an event's reminders (#334, #454),
+  covered by `eventreminderstest` and `eventeditdialogtest`.
+  `KMail::RepeatRule` reads, sets, and describes the repeat rules the event
+  dialog offers (#454); `repeatruletest` covers each kind, their ends, dates
+  left out, and rules left alone.
+- **Remaining work:** The M00 accordion for sources, and invitations. Tracked
+  in
   [#454](https://github.com/mikepadiernos/opus-mc/issues/454).
 - **Verify:** In a Plasma session with a local calendar and a DAV account,
   choose **Calendar** and confirm both calendars are listed and checked,
@@ -492,7 +495,12 @@ authoritative for fork issue status.
   empty rather than showing the original time again. Add an event two
   minutes ahead with **Reminder** set to **At the start**, close the app, and
   confirm KDE's reminder appears; confirm the details say "At the start" and
-  the reminder reaches the server.
+  the reminder reaches the server. Make an event repeat every 2 weeks on
+  Tuesday and Thursday, 6 times, with reminders the day before and 15 minutes
+  before; confirm the month view shows the 6 dates, the details describe the
+  rule and both reminders, both reminders appear, and Nextcloud shows the
+  same rule. Open an event whose rule was set in Nextcloud as "every second
+  Tuesday of the month" and confirm the dialog keeps it.
 
 ### Verify the Tasks workspace
 
