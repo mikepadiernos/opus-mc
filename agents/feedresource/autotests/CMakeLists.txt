@@ -1,6 +1,13 @@
 # SPDX-FileCopyrightText: none
 # SPDX-License-Identifier: BSD-3-Clause
-foreach(_test feedparsertest feedstoretest feedfetchertest articlesynctest)
+foreach(
+    _test
+    feedparsertest
+    feedstoretest
+    feedfetchertest
+    articlesynctest
+    readablecontenttest
+)
     add_executable(${_test} ${_test}.cpp)
     target_compile_definitions(${_test} PRIVATE FEED_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
     target_link_libraries(

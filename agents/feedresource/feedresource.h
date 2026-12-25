@@ -11,6 +11,9 @@
 
 #include <Akonadi/ResourceBase>
 
+#include <functional>
+#include <memory>
+
 class QTimer;
 
 namespace OpusMC::Feeds
@@ -76,7 +79,16 @@ private:
     [[nodiscard]] std::optional<QString> folderOf(const Akonadi::Collection &collection) const;
 
     void handleDownload(const Akonadi::Collection &collection, const QUrl &address, const FetchResult &result);
+    /** Pages downloaded for full text in one update, newest articles first. */
+    static constexpr int fullTextPerUpdate = 10;
     void storeArticles(const Akonadi::Collection &collection, const QUrl &address, const Feed &feed, const FetchResult &result);
+    /**
+     * Downloads the web pages of the newest articles without full text, at
+     * most fullTextPerUpdate at once, and adds their main text to @p changes
+     * (#460), then calls @p done with them. Failed pages are tried again on
+     * the next update.
+     */
+    void addFullText(const Akonadi::Item::List &existing, const Akonadi::Item::List &changes, const std::function<void(const Akonadi::Item::List &)> &done);
     /** Saves @p status, and renames the feed to @p name when it is not empty. */
     void recordStatus(const Akonadi::Collection &collection, const QUrl &address, const FeedStatus &status, const QString &name = {});
     /** Returns @p title, or it with a number added, so no feed or folder beside @p address has it. */

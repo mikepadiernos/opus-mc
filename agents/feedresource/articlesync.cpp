@@ -36,6 +36,7 @@ QByteArray encodeArticle(const Article &article)
         {u"updated"_s, dateText(article.updated)},
         {u"content"_s, article.content},
         {u"summary"_s, article.summary},
+        {u"fullText"_s, article.fullText},
     };
     return QJsonDocument(object).toJson(QJsonDocument::Compact);
 }
@@ -56,6 +57,7 @@ std::optional<Article> decodeArticle(const QByteArray &payload)
     article.updated = QDateTime::fromString(object.value("updated"_L1).toString(), Qt::ISODate);
     article.content = object.value("content"_L1).toString();
     article.summary = object.value("summary"_L1).toString();
+    article.fullText = object.value("fullText"_L1).toString();
     return article;
 }
 
@@ -94,8 +96,15 @@ Akonadi::Item::List articleChanges(const Akonadi::Item::List &existing, const Fe
             continue;
         }
         seen.insert(article.id);
-        const QByteArray payload = encodeArticle(article);
         const auto it = stored.constFind(article.id);
+        // A downloaded full text stays with the article; the feed never has it.
+        Article updated = article;
+        if (it != stored.cend() && it->hasPayload<QByteArray>()) {
+            if (const std::optional<Article> previous = decodeArticle(it->payload<QByteArray>())) {
+                updated.fullText = previous->fullText;
+            }
+        }
+        const QByteArray payload = encodeArticle(updated);
         if (it == stored.cend()) {
             Akonadi::Item item(articleMimeType);
             item.setRemoteId(article.id);
