@@ -36,6 +36,11 @@ struct Article {
     QString content;
     /** Summary or description; may be empty. */
     QString summary;
+    /**
+     * The main text of the article's web page, for a feed that shows full
+     * text (#460); empty until it is downloaded. Kept across updates.
+     */
+    QString fullText;
 };
 
 /** A parsed RSS or Atom document. */

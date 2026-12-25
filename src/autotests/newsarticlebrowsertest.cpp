@@ -51,6 +51,21 @@ private Q_SLOTS:
         QVERIFY(NewsArticleBrowser::articleHtml(article, u"Feed"_s).contains(u"Summary text"_s));
     }
 
+    void fullTextIsShownWhenTheFeedAsksForIt()
+    {
+        Article article = sampleArticle();
+        article.fullText = u"<p>The whole page<script>steal()</script></p>"_s;
+        // Only for a feed set to show full text, and still sanitized.
+        QVERIFY(!NewsArticleBrowser::articleHtml(article, u"Feed"_s).contains(u"The whole page"_s));
+        const QString html = NewsArticleBrowser::articleHtml(article, u"Feed"_s, true);
+        QVERIFY(html.contains(u"The whole page"_s));
+        QVERIFY(!html.contains(u"steal()"_s));
+        QVERIFY(!html.contains(u"Body text"_s));
+        // Without a downloaded page, the feed's text.
+        article.fullText.clear();
+        QVERIFY(NewsArticleBrowser::articleHtml(article, u"Feed"_s, true).contains(u"Body text"_s));
+    }
+
     void sanitizerRemovesActiveContent()
     {
         const QString dirty =

@@ -35,10 +35,10 @@ QUrl NewsArticleBrowser::baseUrl() const
     return mBaseUrl;
 }
 
-void NewsArticleBrowser::showArticle(const OpusMC::Feeds::Article &article, const QString &feedTitle)
+void NewsArticleBrowser::showArticle(const OpusMC::Feeds::Article &article, const QString &feedTitle, bool fullText)
 {
     mBaseUrl = article.link;
-    setHtml(articleHtml(article, feedTitle));
+    setHtml(articleHtml(article, feedTitle, fullText));
 }
 
 void NewsArticleBrowser::showPlaceholder(const QString &message)
@@ -95,7 +95,7 @@ QString NewsArticleBrowser::sanitizedContent(const QString &html)
     return cleaned;
 }
 
-QString NewsArticleBrowser::articleHtml(const OpusMC::Feeds::Article &article, const QString &feedTitle)
+QString NewsArticleBrowser::articleHtml(const OpusMC::Feeds::Article &article, const QString &feedTitle, bool fullText)
 {
     const QString title = article.title.isEmpty() ? i18nc("@title article without a title", "(No title)") : article.title;
     QString heading = title.toHtmlEscaped();
@@ -115,7 +115,7 @@ QString NewsArticleBrowser::articleHtml(const OpusMC::Feeds::Article &article, c
         details.append(QLocale().toString(date.toLocalTime(), QLocale::LongFormat).toHtmlEscaped());
     }
 
-    const QString text = article.content.isEmpty() ? article.summary : article.content;
+    const QString text = fullText && !article.fullText.isEmpty() ? article.fullText : article.content.isEmpty() ? article.summary : article.content;
     const QString body = Qt::mightBeRichText(text) ? sanitizedContent(text) : Qt::convertFromPlainText(text, Qt::WhiteSpaceNormal);
 
     return u"<html><body><h2>%1</h2><p><small>%2</small></p><hr/>%3</body></html>"_s.arg(heading, details.join(u" · "_s), body);

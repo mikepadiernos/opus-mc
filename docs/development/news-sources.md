@@ -30,7 +30,9 @@ this contract appears in it as a section of its own ([#186]).
   collections with a `FeedAttribute` (address and update status) and the article
   type as their content type. Folders are one level deep, as in Nextcloud News.
 - **Articles are items** of the feed collections, with the article type and a
-  payload written by `OpusMC::Feeds::encodeArticle()`. Read is `\SEEN` and
+  payload written by `OpusMC::Feeds::encodeArticle()`; its `fullText`, the
+  main text of the article's page, is filled only by a source that downloads
+  pages ([#460]) and kept across updates. Read is `\SEEN` and
   starred is `\FLAGGED`; the resource stores both locally and keeps them across
   updates. An online source records changes made offline and sends them when the
   connection returns.
@@ -82,4 +84,5 @@ The shared pieces, `FeedAttribute`, the article type, and its payload, are in
 [#57]: https://github.com/mikepadiernos/opus-mc/issues/57
 [#189]: https://github.com/mikepadiernos/opus-mc/issues/189
 [#224]: https://github.com/mikepadiernos/opus-mc/issues/224
+[#460]: https://github.com/mikepadiernos/opus-mc/issues/460
 [#463]: https://github.com/mikepadiernos/opus-mc/issues/463

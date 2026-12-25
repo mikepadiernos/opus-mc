@@ -782,8 +782,14 @@ authoritative for fork issue status.
   original only once the destination accepts the feed. `newssourcestest`
   covers the destinations offered. **Open Website** and **Open Feed Address**
   open a feed's site and address (#465); the site is kept in the feed's status.
-- **Remaining work:** Full text and newsgroups (M04 items 8 and 9). Full text is
-  tracked in [#460](https://github.com/mikepadiernos/opus-mc/issues/460).
+  **Show the full article from its web page** in **Feed Settings…** (#460)
+  makes each update download the pages of up to 10 new articles of a Local
+  Feeds feed and keep their main text, found by
+  `OpusMC::Feeds::readableContent()`, in the article; the reader shows it,
+  sanitized, while the setting is on. `readablecontenttest`,
+  `articlesynctest`, `newsarticlebrowsertest`, and the isolated
+  `feedresourcetest` cover it.
+- **Remaining work:** Newsgroups (M04 item 9).
 - **Prerequisites:** A disposable profile, and the static feeds in `dev/feeds/`
   served with
   `python3 -m http.server 18090 --bind 127.0.0.1 --directory dev/feeds` (see
@@ -839,6 +845,11 @@ authoritative for fork issue status.
   stays and the reason is shown. After a feed's first update, confirm **Open
   Website** opens its site, for a local feed and a Nextcloud News one, and
   **Open Feed Address** opens the feed.
+  In a Local Feeds feed's **Feed Settings…**, turn on **Show the full article
+  from its web page**, choose **Update**, and confirm new articles show the
+  page's text without its menus, with images blocked; turn it off and confirm
+  the feed's summary comes back. Go offline and confirm the full text stays
+  readable.
 
 ### Implement Activity-linked workspace integration
 
