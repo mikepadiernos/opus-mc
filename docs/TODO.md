@@ -450,10 +450,13 @@ authoritative for fork issue status.
   names their accounts (#359), covered by `sourcelabelmodeltest`.
   `KMail::RecurrenceEdit` changes one occurrence of a repeating event (#332),
   as an exception or a date left out; `recurrenceedittest` covers it.
-  `KMail::EventReminders` reads and sets an event's reminder (#334), covered
-  by `eventreminderstest` and `eventeditdialogtest`.
-- **Remaining work:** The M00 accordion for sources; editing recurrence rules,
-  invitations, and several reminders per event. Tracked in
+  `KMail::EventReminders` reads and sets an event's reminders (#334, #454),
+  covered by `eventreminderstest` and `eventeditdialogtest`.
+  `KMail::RepeatRule` reads, sets, and describes the repeat rules the event
+  dialog offers (#454); `repeatruletest` covers each kind, their ends, dates
+  left out, and rules left alone.
+- **Remaining work:** The M00 accordion for sources, and invitations. Tracked
+  in
   [#454](https://github.com/mikepadiernos/opus-mc/issues/454).
 - **Verify:** In a Plasma session with a local calendar and a DAV account,
   choose **Calendar** and confirm both calendars are listed and checked,
@@ -492,7 +495,12 @@ authoritative for fork issue status.
   empty rather than showing the original time again. Add an event two
   minutes ahead with **Reminder** set to **At the start**, close the app, and
   confirm KDE's reminder appears; confirm the details say "At the start" and
-  the reminder reaches the server.
+  the reminder reaches the server. Make an event repeat every 2 weeks on
+  Tuesday and Thursday, 6 times, with reminders the day before and 15 minutes
+  before; confirm the month view shows the 6 dates, the details describe the
+  rule and both reminders, both reminders appear, and Nextcloud shows the
+  same rule. Open an event whose rule was set in Nextcloud as "every second
+  Tuesday of the month" and confirm the dialog keeps it.
 
 ### Verify the Tasks workspace
 
@@ -774,8 +782,14 @@ authoritative for fork issue status.
   original only once the destination accepts the feed. `newssourcestest`
   covers the destinations offered. **Open Website** and **Open Feed Address**
   open a feed's site and address (#465); the site is kept in the feed's status.
-- **Remaining work:** Full text and newsgroups (M04 items 8 and 9). Full text is
-  tracked in [#460](https://github.com/mikepadiernos/opus-mc/issues/460).
+  **Show the full article from its web page** in **Feed Settings…** (#460)
+  makes each update download the pages of up to 10 new articles of a Local
+  Feeds feed and keep their main text, found by
+  `OpusMC::Feeds::readableContent()`, in the article; the reader shows it,
+  sanitized, while the setting is on. `readablecontenttest`,
+  `articlesynctest`, `newsarticlebrowsertest`, and the isolated
+  `feedresourcetest` cover it.
+- **Remaining work:** Newsgroups (M04 item 9).
 - **Prerequisites:** A disposable profile, and the static feeds in `dev/feeds/`
   served with
   `python3 -m http.server 18090 --bind 127.0.0.1 --directory dev/feeds` (see
@@ -831,6 +845,11 @@ authoritative for fork issue status.
   stays and the reason is shown. After a feed's first update, confirm **Open
   Website** opens its site, for a local feed and a Nextcloud News one, and
   **Open Feed Address** opens the feed.
+  In a Local Feeds feed's **Feed Settings…**, turn on **Show the full article
+  from its web page**, choose **Update**, and confirm new articles show the
+  page's text without its menus, with images blocked; turn it off and confirm
+  the feed's summary comes back. Go offline and confirm the full text stays
+  readable.
 
 ### Implement Activity-linked workspace integration
 

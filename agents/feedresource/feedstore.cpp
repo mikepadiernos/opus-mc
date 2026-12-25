@@ -224,6 +224,9 @@ QJsonObject FeedSettings::toJson() const
     if (order != FeedOrder::Default) {
         object.insert(u"order"_s, order == FeedOrder::NewestFirst ? u"newest"_s : u"oldest"_s);
     }
+    if (fullText) {
+        object.insert(u"fullText"_s, true);
+    }
     return object;
 }
 
@@ -241,6 +244,7 @@ FeedSettings FeedSettings::fromJson(const QJsonObject &object)
     }
     const QString order = object.value("order"_L1).toString();
     settings.order = order == "newest"_L1 ? FeedOrder::NewestFirst : order == "oldest"_L1 ? FeedOrder::OldestFirst : FeedOrder::Default;
+    settings.fullText = object.value("fullText"_L1).toBool(false);
     return settings;
 }
 

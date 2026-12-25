@@ -235,6 +235,55 @@ private Q_SLOTS:
         QCOMPARE(articles(mServer.url(u"/blog"_s)).size(), 3);
     }
 
+    void fullTextIsDownloadedForFeedsThatAskForIt()
+    {
+        const QUrl address = mServer.url(u"/full"_s);
+        const QUrl page = mServer.url(u"/full/page"_s);
+        const QByteArray paragraph = QByteArray("The whole article, which the feed only summarises. ").repeated(6);
+        mServer.responses.insert(u"/full"_s,
+                                 {200,
+                                  "<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>Full</title><item><guid isPermaLink=\"false\">f1</guid>"
+                                  "<title>Long read</title><link>"
+                                      + page.toString().toUtf8() + "</link><description>Short summary</description></item></channel></rss>",
+                                  {}});
+        mServer.responses.insert(u"/full/page"_s,
+                                 {200,
+                                  "<html><body><nav>Site menu</nav><article><p>" + paragraph + "</p><p><img src=\"/picture.png\"></p></article></body></html>",
+                                  {{"Content-Type", "text/html; charset=utf-8"}}});
+        Akonadi::Collection feed;
+        feed.setParentCollection(mRoot);
+        feed.setName(u"Full"_s);
+        FeedSettings settings;
+        settings.fullText = true;
+        feed.addAttribute(new FeedAttribute(address, {}, {}, settings));
+        auto create = new Akonadi::CollectionCreateJob(feed, this);
+        AKVERIFYEXEC(create);
+
+        const auto fullText = [this, address]() {
+            const Akonadi::Item item = article(address, u"f1"_s);
+            const auto decoded = item.hasPayload<QByteArray>() ? decodeArticle(item.payload<QByteArray>()) : std::nullopt;
+            return decoded ? decoded->fullText : QString();
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(!fullText().isEmpty(), timeoutMs);
+        QVERIFY(fullText().contains(u"The whole article"_s));
+        QVERIFY(!fullText().contains(u"Site menu"_s));
+        QVERIFY(fullText().contains(mServer.url(u"/picture.png"_s).toString()));
+
+        // Kept by later updates, which download the page no more.
+        qsizetype pageRequests = 0;
+        for (const auto &request : std::as_const(mServer.requests)) {
+            pageRequests += request.value("path") == "/full/page" ? 1 : 0;
+        }
+        Akonadi::AgentManager::self()->synchronizeCollection(collection(address.toString()));
+        QTest::qWait(1000);
+        qsizetype after = 0;
+        for (const auto &request : std::as_const(mServer.requests)) {
+            after += request.value("path") == "/full/page" ? 1 : 0;
+        }
+        QCOMPARE(after, pageRequests);
+        QVERIFY(!fullText().isEmpty());
+    }
+
 private:
     Akonadi::CollectionCreateJob *subscribe(const Akonadi::Collection &parent, const QString &name, const QUrl &address)
     {

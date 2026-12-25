@@ -1089,6 +1089,8 @@ if(OPUS_MC_WITH_CALENDAR)
         ../calendar/eventeditdialog.h
         ../calendar/eventreminders.cpp
         ../calendar/eventreminders.h
+        ../calendar/repeatrule.cpp
+        ../calendar/repeatrule.h
     )
     target_link_libraries(
         eventeditdialogtest
@@ -1191,6 +1193,21 @@ if(OPUS_MC_WITH_CALENDAR)
     )
     add_test(NAME eventreminderstest COMMAND eventreminderstest)
     ecm_mark_as_test(eventreminderstest)
+
+    add_executable(
+        repeatruletest
+        repeatruletest.cpp
+        ../calendar/repeatrule.cpp
+        ../calendar/repeatrule.h
+    )
+    target_link_libraries(
+        repeatruletest
+        Qt::Test
+        KF6::I18n
+        KF6::CalendarCore
+    )
+    add_test(NAME repeatruletest COMMAND repeatruletest)
+    ecm_mark_as_test(repeatruletest)
 endif()
 
 if(OPUS_MC_WITH_TASKS)

@@ -1068,15 +1068,17 @@ are planning estimates, not commitments:
            occurrence of a repeating event can be changed or deleted on its
            own ([#332]).
      - [ ] Inline creation and editing in the grid.
-     - [ ] Reminders, where the backend delivers them. One reminder per
-           event, before the start or on an all-day event's day, is set in
-           the dialog and shown by KDE's reminder service ([#334]); several
-           reminders and their kinds remain.
+     - [x] Reminders, where the backend delivers them. Reminders before the
+           start, or on or before an all-day event's day, are set in the
+           dialog and shown by KDE's reminder service ([#334]), as many as
+           wanted ([#454]).
   7. [ ] **Recurrence, time zones, and conflicts** (P2, L; [#23]): define the
          behavior before implementation.
-     - [ ] Recurrence rules and exceptions. Exceptions for one occurrence
-           and dates left out of a series came with [#332]; editing the
-           rules themselves remains.
+     - [x] Recurrence rules and exceptions. Exceptions for one occurrence
+           and dates left out of a series came with [#332]; the dialog sets
+           daily, weekly on chosen days, monthly, and yearly rules, every so
+           many, ending never, on a date, or after a count ([#454]), and keeps
+           rules it cannot show.
      - [ ] Time zones and daylight-saving transitions.
      - [ ] Conflicts, offline changes, and recovery from unavailable services.
            An event changed here and on the server keeps both versions: the
@@ -1376,9 +1378,13 @@ are planning estimates, not commitments:
            destination subscribes anew; a move unsubscribes the original once
            the destination accepts the feed, so a refusal or an outage loses
            nothing.
-  8. [ ] **Full text** (P3, M): per feed, fetch the linked page and show its
+  8. [x] **Full text** (P3, M): per feed, fetch the linked page and show its
          main content instead of the feed summary, with remote content still
          blocked.
+     - [x] Delivered for Local Feeds ([#460]): **Show the full article from
+           its web page** in **Feed Settings…**; each update keeps the main
+           text of up to 10 new articles' pages, so it reads offline. A
+           Nextcloud News feed's full text is set on the server.
   9. [ ] **Newsgroups** (P3, L; [#10]): an optional NNTP source. The
          [inventory](parity/newsgroups.md) found no inherited news support:
          KMail has no news accounts and Akonadi has no NNTP resource, though it
@@ -2575,7 +2581,9 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#430]: https://github.com/mikepadiernos/opus-mc/issues/430
 [#434]: https://github.com/mikepadiernos/opus-mc/issues/434
 [#453]: https://github.com/mikepadiernos/opus-mc/issues/453
+[#454]: https://github.com/mikepadiernos/opus-mc/issues/454
 [#455]: https://github.com/mikepadiernos/opus-mc/issues/455
 [#459]: https://github.com/mikepadiernos/opus-mc/issues/459
+[#460]: https://github.com/mikepadiernos/opus-mc/issues/460
 [#463]: https://github.com/mikepadiernos/opus-mc/issues/463
 [#465]: https://github.com/mikepadiernos/opus-mc/issues/465

@@ -21,6 +21,8 @@ target_sources(
         feedparser.h
         feedstore.cpp
         feedstore.h
+        readablecontent.cpp
+        readablecontent.h
 )
 # Linked into the main application's shared library as well as the resource.
 set_target_properties(
