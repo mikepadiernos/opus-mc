@@ -1032,6 +1032,21 @@ if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
     ecm_mark_as_test(vcardtransfertest)
 endif()
 
+add_executable(
+    localfirstproxymodeltest
+    localfirstproxymodeltest.cpp
+    ../accounts/localfirstproxymodel.cpp
+    ../accounts/localfirstproxymodel.h
+)
+target_link_libraries(
+    localfirstproxymodeltest
+    Qt::Test
+    Qt::Gui
+    KPim6::AkonadiCore
+)
+add_test(NAME localfirstproxymodeltest COMMAND localfirstproxymodeltest)
+ecm_mark_as_test(localfirstproxymodeltest)
+
 if(OPUS_MC_WITH_CALENDAR OR OPUS_MC_WITH_TASKS)
     add_executable(
         sourcelabelmodeltest

@@ -21,6 +21,7 @@
 #include <KMessageWidget>
 #include <KStandardGuiItem>
 
+#include <QComboBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QItemSelectionModel>
@@ -28,6 +29,7 @@
 #include <QLocale>
 #include <QPointer>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QSplitter>
 #include <QTextBrowser>
 #include <QTextDocumentFragment>
@@ -116,12 +118,22 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
     mTaskView->header()->setStretchLastSection(false);
     mTaskView->header()->setSectionResizeMode(TaskModel::TitleColumn, QHeaderView::Stretch);
     mTaskView->header()->setSectionResizeMode(TaskModel::DueColumn, QHeaderView::ResizeToContents);
-    connect(mTasks, &QAbstractItemModel::modelReset, this, [this]() {
+    // Once the rows are there; the reset comes before they are added.
+    connect(mTasks, &TaskModel::rebuilt, this, [this]() {
         // Completed starts closed; the others open.
         for (int row = 0; row < mTasks->rowCount(); ++row) {
             const QModelIndex group = mTasks->index(row, 0);
             mTaskView->setExpanded(group, group.data(TaskModel::GroupRole).toInt() != TaskModel::Completed);
         }
+        updateTagFilter();
+    });
+
+    mTagFilter = new QComboBox(this);
+    mTagFilter->setObjectName(u"taskTagFilter"_s);
+    mTagFilter->setAccessibleName(i18nc("@info:whatsthis", "Tag filter"));
+    mTagFilter->setToolTip(i18nc("@info:tooltip", "List only the tasks with this tag"));
+    connect(mTagFilter, &QComboBox::activated, this, [this](int index) {
+        mTasks->setTag(mTagFilter->itemData(index).toString());
     });
     connect(mTaskView->selectionModel(), &QItemSelectionModel::currentChanged, this, &TasksWorkspace::showTask);
     connect(mTaskView, &QTreeView::doubleClicked, this, [this](const QModelIndex &index) {
@@ -133,7 +145,10 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
     auto taskColumn = new QWidget(this);
     auto taskLayout = new QVBoxLayout(taskColumn);
     taskLayout->setContentsMargins({});
-    taskLayout->addWidget(mEntry);
+    auto entryRow = new QHBoxLayout;
+    entryRow->addWidget(mEntry, 1);
+    entryRow->addWidget(mTagFilter);
+    taskLayout->addLayout(entryRow);
     taskLayout->addWidget(mTaskView, 1);
 
     mDetails->setObjectName(u"taskDetails"_s);
@@ -187,6 +202,7 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
 
     showTask({});
     updateEntry();
+    updateTagFilter();
     // Tasks go to Local Calendar when no other list is chosen (#373).
     LocalSources::self()->ensure(LocalSources::Kind::Calendar);
 }
@@ -380,6 +396,29 @@ void TasksWorkspace::showTask(const QModelIndex &index)
     const Akonadi::Item item = mCalendar->item(todo);
     const Akonadi::Collection collection = mCalendar->collection(item.parentCollection().id());
     mDetails->setHtml(detailsHtml(todo, collection.isValid() ? collection.displayName() : QString()));
+}
+
+void TasksWorkspace::updateTagFilter()
+{
+    const QStringList tags = mTasks->tags();
+    const QString current = mTasks->tag();
+    if (!current.isEmpty() && !tags.contains(current, Qt::CaseInsensitive)) {
+        // No task has the tag any more; listing every task comes back here.
+        mTasks->setTag(QString());
+        return;
+    }
+    const QSignalBlocker blocker(mTagFilter);
+    mTagFilter->clear();
+    mTagFilter->addItem(i18nc("@item:inlistbox no tag filter", "All Tags"), QString());
+    int chosen = 0;
+    for (const QString &tag : tags) {
+        mTagFilter->addItem(QIcon::fromTheme(u"tag-symbolic"_s), tag, tag);
+        if (tag.compare(current, Qt::CaseInsensitive) == 0) {
+            chosen = mTagFilter->count() - 1;
+        }
+    }
+    mTagFilter->setCurrentIndex(chosen);
+    mTagFilter->setVisible(!tags.isEmpty());
 }
 
 void TasksWorkspace::showError(const QString &message)

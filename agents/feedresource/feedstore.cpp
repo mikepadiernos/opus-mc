@@ -37,6 +37,7 @@ QJsonObject toJson(const Subscription &subscription)
         {u"lastError"_s, status.lastError},
         {u"etag"_s, QString::fromLatin1(status.etag)},
         {u"lastModified"_s, QString::fromLatin1(status.lastModified)},
+        {u"site"_s, status.site.toString()},
     };
 }
 
@@ -54,6 +55,7 @@ Subscription fromJson(const QJsonObject &object)
     status.lastError = object.value("lastError"_L1).toString();
     status.etag = object.value("etag"_L1).toString().toLatin1();
     status.lastModified = object.value("lastModified"_L1).toString().toLatin1();
+    status.site = QUrl(object.value("site"_L1).toString());
     return subscription;
 }
 } // namespace

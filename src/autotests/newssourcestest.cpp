@@ -153,6 +153,35 @@ private Q_SLOTS:
         QVERIFY(moveDestinations(indexOf(&mModel, 2)).isEmpty());
     }
 
+    void feedsTransferToTheOtherSources()
+    {
+        // With one source there is nowhere else to go.
+        QVERIFY(transferDestinations(indexOf(&mModel, 3)).isEmpty());
+
+        addNextcloud();
+        const auto toCloud = transferDestinations(indexOf(&mModel, 3));
+        // The read-only Shared folder is left out.
+        QCOMPARE(labels(toCloud), (QStringList{u"cloud.example.org"_s, u"cloud.example.org › News"_s}));
+        QCOMPARE(toCloud.at(1).collection.id(), 11);
+        QCOMPARE(labels(transferDestinations(indexOf(&mModel, 12))), (QStringList{u"Local Feeds"_s, u"Local Feeds › Tech"_s, u"Local Feeds › Empty"_s}));
+        // Folders and sources are not transferred.
+        QVERIFY(transferDestinations(indexOf(&mModel, 2)).isEmpty());
+        QVERIFY(transferDestinations(indexOf(&mModel, 10)).isEmpty());
+    }
+
+    void sourcesWithTheFeedAreLeftOut()
+    {
+        addNextcloud();
+        QVERIFY(hasFeed(indexOf(&mModel, 10), QUrl(u"https://nextcloud.com/blog/feed/"_s)));
+        QVERIFY(!hasFeed(indexOf(&mModel, 10), QUrl(u"https://lwn.net/headlines/rss"_s)));
+        // Found in a folder, too.
+        QVERIFY(hasFeed(indexOf(&mModel, 1), QUrl(u"https://planet.kde.org/atom.xml"_s)));
+
+        mModel.itemFromIndex(indexOf(&mModel, 11))->appendRow(row(14, u"LWN"_s, feedRights, QUrl(u"https://lwn.net/headlines/rss"_s)));
+        QVERIFY(transferDestinations(indexOf(&mModel, 4)).isEmpty());
+        QCOMPARE(transferDestinations(indexOf(&mModel, 3)).size(), 2);
+    }
+
     void sourceStatesAreExplained()
     {
         QCOMPARE(sourceState(true, 0), SourceState::Online);

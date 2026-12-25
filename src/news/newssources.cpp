@@ -132,6 +132,59 @@ QList<Destination> moveDestinations(const QModelIndex &feed)
     }
     return result;
 }
+
+bool hasFeed(const QModelIndex &source, const QUrl &address)
+{
+    const QAbstractItemModel *model = source.model();
+    if (!model) {
+        return false;
+    }
+    QList<QModelIndex> pending{source};
+    while (!pending.isEmpty()) {
+        const QModelIndex parent = pending.takeFirst();
+        for (int row = 0, count = model->rowCount(parent); row < count; ++row) {
+            const QModelIndex index = model->index(row, 0, parent);
+            const Akonadi::Collection collection = collectionAt(index);
+            const auto *feed = collection.attribute<OpusMC::Feeds::FeedAttribute>();
+            if (feed && feed->address() == address) {
+                return true;
+            }
+            pending.append(index);
+        }
+    }
+    return false;
+}
+
+QList<Destination> transferDestinations(const QModelIndex &feed)
+{
+    QList<Destination> result;
+    const Akonadi::Collection collection = collectionAt(feed);
+    const auto *attribute = collection.attribute<OpusMC::Feeds::FeedAttribute>();
+    if (!attribute) {
+        return result;
+    }
+    const QAbstractItemModel *model = feed.model();
+    const QModelIndex own = sourceOf(feed);
+    for (int row = 0, count = model->rowCount(); row < count; ++row) {
+        const QModelIndex source = model->index(row, 0);
+        if (source == own || hasFeed(source, attribute->address())) {
+            continue;
+        }
+        const Akonadi::Collection root = collectionAt(source);
+        const QString sourceName = root.displayName();
+        if (canCreateIn(root)) {
+            result.append({root, sourceName});
+        }
+        const Akonadi::Collection::List sourceFolders = folders(source);
+        for (const Akonadi::Collection &folder : sourceFolders) {
+            if (canCreateIn(folder)) {
+                result.append({folder, i18nc("@item source and folder", "%1 › %2", sourceName, folder.displayName())});
+            }
+        }
+    }
+    return result;
+}
+
 SourceState sourceState(bool online, int agentStatus)
 {
     // Broken (2) and NotConfigured (3) need the user, whether online or not.

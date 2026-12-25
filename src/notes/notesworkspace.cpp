@@ -4,6 +4,7 @@
 */
 
 #include "notesworkspace.h"
+#include "accounts/localfirstproxymodel.h"
 #include "features/featureregistry.h"
 #include "notefiles.h"
 #include "notejournal.h"
@@ -109,11 +110,13 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     folders->setSourceModel(mEntities);
     folders->addMimeTypeInclusionFilter(Akonadi::Collection::mimeType());
     folders->setHeaderGroup(Akonadi::EntityTreeModel::CollectionTreeHeaders);
+    mFolders = new LocalFirstProxyModel(this);
+    mFolders->setSourceModel(folders);
     mFolderView->setObjectName(u"noteFolders"_s);
     mFolderView->setAccessibleName(i18nc("@info:whatsthis", "Note folders"));
-    mFolderView->setModel(folders);
+    mFolderView->setModel(mFolders);
     mFolderView->header()->setVisible(false);
-    connect(folders, &QAbstractItemModel::rowsInserted, this, [this]() {
+    connect(mFolders, &QAbstractItemModel::rowsInserted, this, [this]() {
         mFolderView->expandAll();
         // Start in the notes folder itself.
         if (!mFolderView->currentIndex().isValid() && mFolderView->model()->rowCount() > 0) {
@@ -373,6 +376,7 @@ void NotesWorkspace::ensureResourceInstance()
             if (name.isEmpty() || name == mInstance.type().name() || name == mInstance.identifier() || name == i18nc("@item account name", "Notes")) {
                 mInstance.setName(i18nc("@item account name", "Local Notes"));
             }
+            mFolders->setLocalResource(mInstance.identifier());
             readVaultPath();
             return;
         }
@@ -389,6 +393,7 @@ void NotesWorkspace::ensureResourceInstance()
         }
         mInstance = job->instance();
         mInstance.setName(i18nc("@item account name", "Local Notes"));
+        mFolders->setLocalResource(mInstance.identifier());
         mInstance.synchronize();
         readVaultPath();
     });
