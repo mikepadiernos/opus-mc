@@ -606,15 +606,19 @@ authoritative for fork issue status.
   an isolated Akonadi with the real resources: making the calendar once,
   adopting and renaming an address book, and keeping a name the user chose.
   The notes resource is named **Local Notes** and is essential too.
-- **Remaining work:** Listing the local sources first in each feature's
-  navigation. Tracked in
-  [#456](https://github.com/mikepadiernos/opus-mc/issues/456).
+  `KMail::LocalFirstProxyModel` lists each one first in Calendar, Tasks,
+  Contacts, and Notes, keeping the other sources in their order
+  ([#456](https://github.com/mikepadiernos/opus-mc/issues/456));
+  `localfirstproxymodeltest` covers the order.
 - **Verify:** On a new profile in a Plasma session, open Calendar, Tasks, and
   Contacts and confirm one **Local Calendar** and one **Local Address Book**
   appear, add an event, a task, and a contact without choosing a calendar or
   address book and confirm they land there, and confirm **Remove…** is
   disabled for both in the Accounts window. On a profile with Personal
   Contacts, confirm it becomes Local Address Book instead of a second one.
+  Add a CalDAV and a CardDAV account, and confirm Local Calendar and Local
+  Address Book stay at the top of the Calendar, Tasks, and Contacts lists after
+  a restart.
 
 ### Verify the Accounts window
 
@@ -751,7 +755,8 @@ authoritative for fork issue status.
   **Move To** and **Copy To** take a feed to another source, such as from
   Local Feeds to a Nextcloud News account (#463); a move unsubscribes the
   original only once the destination accepts the feed. `newssourcestest`
-  covers the destinations offered.
+  covers the destinations offered. **Open Website** and **Open Feed Address**
+  open a feed's site and address (#465); the site is kept in the feed's status.
 - **Remaining work:** Full text and newsgroups (M04 items 8 and 9). Full text is
   tracked in [#460](https://github.com/mikepadiernos/opus-mc/issues/460).
 - **Prerequisites:** A disposable profile, and the static feeds in `dev/feeds/`
@@ -806,7 +811,9 @@ authoritative for fork issue status.
   Feeds only after it appears in the account. Repeat the move with the network
   off: the feed is listed in both until the connection returns, then only in
   the account. Move an address the server refuses and confirm the original
-  stays and the reason is shown.
+  stays and the reason is shown. After a feed's first update, confirm **Open
+  Website** opens its site, for a local feed and a Nextcloud News one, and
+  **Open Feed Address** opens the feed.
 
 ### Implement Activity-linked workspace integration
 

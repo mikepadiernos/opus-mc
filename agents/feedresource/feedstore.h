@@ -26,6 +26,8 @@ struct FeedStatus {
     /** Validators from the last response, sent back as If-None-Match and If-Modified-Since. */
     QByteArray etag;
     QByteArray lastModified;
+    /** The website the feed belongs to, from its last update; may be empty. */
+    QUrl site;
 
     bool operator==(const FeedStatus &) const = default;
 };

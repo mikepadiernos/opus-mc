@@ -35,6 +35,7 @@ class Monitor;
 namespace KMail
 {
 class FeatureRegistry;
+class LocalFirstProxyModel;
 class NoteListModel;
 class NotePreview;
 
@@ -117,6 +118,8 @@ private:
     Akonadi::AgentInstance mInstance;
     Akonadi::Monitor *const mMonitor;
     Akonadi::EntityTreeModel *mEntities = nullptr;
+    /** The folders, Local Notes first (#456). */
+    LocalFirstProxyModel *mFolders = nullptr;
     NoteListModel *mNotes = nullptr;
     /** The chosen folder's notes, and every note, for the note list to show. */
     QAbstractItemModel *mFolderNotes = nullptr;

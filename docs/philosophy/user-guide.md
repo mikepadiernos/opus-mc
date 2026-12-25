@@ -768,6 +768,8 @@ keep it (see [Nextcloud](../integrations/nextcloud.md)).
 - **Organize:** the feed tree's context menu adds folders, renames, moves, and
   deletes feeds, marks a feed or folder read, updates it, and changes a feed's
   **Credentials…**. **Pin to Top** lists a feed under All Unread and Starred.
+  **Open Website** and **Open Feed Address** open the site a feed belongs to
+  and the feed itself in the browser.
   With more than one source, **Move To** and **Copy To** also list the other
   sources and their folders: the other source subscribes to the feed and
   downloads its own articles, and a move unsubscribes the original once the

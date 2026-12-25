@@ -59,6 +59,7 @@ QByteArray FeedAttribute::serialized() const
         {u"lastUpdate"_s, mStatus.lastUpdate.isValid() ? mStatus.lastUpdate.toString(Qt::ISODate) : QString()},
         {u"errorCount"_s, mStatus.errorCount},
         {u"lastError"_s, mStatus.lastError},
+        {u"site"_s, mStatus.site.toString()},
         {u"user"_s, mUser},
         {u"settings"_s, mSettings.toJson()},
     };
@@ -73,6 +74,7 @@ void FeedAttribute::deserialize(const QByteArray &data)
     mStatus.lastUpdate = QDateTime::fromString(object.value("lastUpdate"_L1).toString(), Qt::ISODate);
     mStatus.errorCount = object.value("errorCount"_L1).toInt();
     mStatus.lastError = object.value("lastError"_L1).toString();
+    mStatus.site = QUrl(object.value("site"_L1).toString());
     mUser = object.value("user"_L1).toString();
     mSettings = FeedSettings::fromJson(object.value("settings"_L1).toObject());
 }

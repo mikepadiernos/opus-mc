@@ -1233,6 +1233,24 @@ void NewsWorkspace::showFeedMenu(const QPoint &position)
             }
         });
     }
+    if (const auto *attribute = collection.attribute<FeedAttribute>()) {
+        // Only web addresses are handed to the browser.
+        const auto isWeb = [](const QUrl &url) {
+            return url.isValid() && (url.scheme() == "https"_L1 || url.scheme() == "http"_L1);
+        };
+        const QUrl site = attribute->status().site;
+        if (isWeb(site)) {
+            menu.addAction(QIcon::fromTheme(u"internet-services-symbolic"_s), i18nc("@action:inmenu", "Open Website"), this, [site]() {
+                QDesktopServices::openUrl(site);
+            });
+        }
+        const QUrl address = attribute->address();
+        if (isWeb(address)) {
+            menu.addAction(QIcon::fromTheme(u"application-rss+xml-symbolic"_s), i18nc("@action:inmenu", "Open Feed Address"), this, [address]() {
+                QDesktopServices::openUrl(address);
+            });
+        }
+    }
     if (feed) {
         const bool pinned = mPins->isPinned(collection.id());
         menu.addAction(QIcon::fromTheme(pinned ? u"window-unpin-symbolic"_s : u"pin-symbolic"_s),
