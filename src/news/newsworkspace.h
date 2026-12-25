@@ -10,6 +10,7 @@
 #include <Akonadi/Collection>
 #include <Akonadi/Item>
 
+#include <QHash>
 #include <QWidget>
 
 #include <memory>
@@ -140,6 +141,14 @@ private:
     /** Saves @p user in the feed's settings; the resource then updates it again. */
     void setFeedUser(const Akonadi::Collection &collection, const QString &user);
     void moveFeed(const Akonadi::Collection &feed, const Akonadi::Collection &destination);
+    /**
+     * Subscribes to @p feed's address in @p destination, another source named
+     * @p destinationName. With @p move, the original is unsubscribed once the
+     * destination accepts the feed; if it refuses, the original stays.
+     */
+    void transferFeed(const Akonadi::Collection &feed, const Akonadi::Collection &destination, const QString &destinationName, bool move);
+    /** Unsubscribes the original of a moved feed once @p added has been accepted. */
+    void finishMove(const Akonadi::Collection &added);
     /** Marks every unread article of @p feeds read. */
     void markFeedsRead(const QSet<Akonadi::Collection::Id> &feeds);
     /** Marks every unread article in the article list read. */
@@ -155,6 +164,8 @@ private:
     void showError(const QString &message);
 
     Akonadi::Monitor *mMonitor = nullptr;
+    /** Feeds moved to another source, by the new feed, until it is accepted. */
+    QHash<Akonadi::Collection::Id, Akonadi::Collection> mPendingMoves;
     Akonadi::EntityTreeModel *mEntities = nullptr;
     KDescendantsProxyModel *mDescendants = nullptr;
     NewsArticleFilterModel *mArticles = nullptr;

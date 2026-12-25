@@ -37,7 +37,11 @@ this contract appears in it as a section of its own ([#186]).
 - **Rights decide what users may change.** Set `CanCreateCollection` where new
   folders or feeds may go, and `CanChangeCollection` and `CanDeleteCollection`
   where renaming and deleting are allowed. The workspace offers only what the
-  rights allow, and moves feeds only within their own source.
+  rights allow. A feed moves within its own source with a collection move. To
+  move or copy it to another source ([#463]), the workspace creates a feed
+  with the same address there, and for a move deletes the original only after
+  the destination gives the new feed a remote ID. A source that refuses the
+  feed deletes the new collection, which leaves the original in place.
 - **Refuse changes visibly.** Undo a change the source cannot accept, and report
   why with the agent's `warning()`; the workspace shows the message.
 - **Keep it local.** Cache policies keep every article locally without expiry,
@@ -78,3 +82,4 @@ The shared pieces, `FeedAttribute`, the article type, and its payload, are in
 [#57]: https://github.com/mikepadiernos/opus-mc/issues/57
 [#189]: https://github.com/mikepadiernos/opus-mc/issues/189
 [#224]: https://github.com/mikepadiernos/opus-mc/issues/224
+[#463]: https://github.com/mikepadiernos/opus-mc/issues/463

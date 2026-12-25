@@ -251,6 +251,9 @@ void FeedResource::storeArticles(const Akonadi::Collection &collection, const QU
             status.lastError.clear();
             status.etag = result.etag;
             status.lastModified = result.lastModified;
+            if (feed.link.isValid()) {
+                status.site = feed.link;
+            }
             QString name;
             if (subscription->title == address.toString() && !feed.title.trimmed().isEmpty()) {
                 name = uniqueTitle(feed.title.trimmed(), address);

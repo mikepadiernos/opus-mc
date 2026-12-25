@@ -10,6 +10,7 @@
 #include <QList>
 #include <QModelIndex>
 #include <QString>
+#include <QUrl>
 
 class QAbstractItemModel;
 
@@ -61,11 +62,21 @@ struct Destination {
 [[nodiscard]] QList<Destination> subscribeDestinations(const QAbstractItemModel *model);
 
 /**
- * Returns where the feed at @p feed can be moved: its own source's top level
- * and folders that accept collections, except where it already is. Feeds never
- * move between sources; that would need the other service to subscribe anew.
+ * Returns where the feed at @p feed can be moved within its own source: the
+ * top level and folders that accept collections, except where it already is.
  */
 [[nodiscard]] QList<Destination> moveDestinations(const QModelIndex &feed);
+
+/**
+ * Returns where the feed at @p feed can be moved or copied in the other
+ * sources: each top level and folder that accepts collections, labelled with
+ * the source name. A source that already subscribes to the feed's address is
+ * left out. The other source subscribes anew and downloads its own articles.
+ */
+[[nodiscard]] QList<Destination> transferDestinations(const QModelIndex &feed);
+
+/** Whether the source at @p source has a feed with @p address. */
+[[nodiscard]] bool hasFeed(const QModelIndex &source, const QUrl &address);
 
 /** How a source's resource is doing, as shown beside its name. */
 enum class SourceState {

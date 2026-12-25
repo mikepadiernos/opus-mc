@@ -118,6 +118,50 @@ int TaskModel::taskCount() const
     return mTasks;
 }
 
+void TaskModel::setTag(const QString &tag)
+{
+    if (tag == mTag) {
+        return;
+    }
+    mTag = tag;
+    rebuild();
+}
+
+QString TaskModel::tag() const
+{
+    return mTag;
+}
+
+QStringList TaskModel::tags() const
+{
+    QStringList all;
+    if (!mCalendar) {
+        return all;
+    }
+    const KCalendarCore::Todo::List todos = mCalendar->todos();
+    for (const KCalendarCore::Todo::Ptr &todo : todos) {
+        const QStringList categories = todo->categories();
+        for (const QString &category : categories) {
+            const QString trimmed = category.trimmed();
+            if (!trimmed.isEmpty()) {
+                all.append(trimmed);
+            }
+        }
+    }
+    // Ignoring case, then capitals first, so the same spelling of a tag is shown whatever the tasks' order.
+    std::sort(all.begin(), all.end(), [](const QString &left, const QString &right) {
+        const int ignoringCase = left.compare(right, Qt::CaseInsensitive);
+        return ignoringCase != 0 ? ignoringCase < 0 : left < right;
+    });
+    QStringList result;
+    for (const QString &tag : std::as_const(all)) {
+        if (result.isEmpty() || result.constLast().compare(tag, Qt::CaseInsensitive) != 0) {
+            result.append(tag);
+        }
+    }
+    return result;
+}
+
 void TaskModel::rebuild()
 {
     mRebuildTimer.stop();
@@ -129,9 +173,21 @@ void TaskModel::rebuild()
     setHorizontalHeaderLabels({i18nc("@title:column", "Task"), i18nc("@title:column", "Due")});
     mTasks = 0;
     if (!mCalendar) {
+        Q_EMIT rebuilt();
         return;
     }
     KCalendarCore::Todo::List todos = mCalendar->todos();
+    if (!mTag.isEmpty()) {
+        todos.erase(std::remove_if(todos.begin(),
+                                   todos.end(),
+                                   [this](const KCalendarCore::Todo::Ptr &todo) {
+                                       const QStringList categories = todo->categories();
+                                       return std::none_of(categories.cbegin(), categories.cend(), [this](const QString &category) {
+                                           return category.trimmed().compare(mTag, Qt::CaseInsensitive) == 0;
+                                       });
+                                   }),
+                    todos.end());
+    }
     std::sort(todos.begin(), todos.end(), [this](const KCalendarCore::Todo::Ptr &left, const KCalendarCore::Todo::Ptr &right) {
         const Group leftGroup = groupOf(left, mToday);
         const Group rightGroup = groupOf(right, mToday);
@@ -184,6 +240,7 @@ void TaskModel::rebuild()
     for (int row = 0; row < rowCount(); ++row) {
         item(row, DueColumn)->setText(i18ncp("@item task group size", "1 task", "%1 tasks", item(row, TitleColumn)->rowCount()));
     }
+    Q_EMIT rebuilt();
 }
 
 bool TaskModel::setData(const QModelIndex &index, const QVariant &value, int role)

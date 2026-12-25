@@ -387,9 +387,9 @@ are planning estimates, not commitments:
   - [x] Run the full ctest suite and the installer tests in CI [#142]
   - [x] Turn optional areas on by default once they are available [#180]
   - [x] Report crashes and telemetry as Opus MC, not KMail [#243]
-  - [ ] Give every feature a default Local source [#373]: Local Calendar, for
-        events and tasks, Local Address Book, and Local Notes are built;
-        listing them first in each feature's navigation remains
+  - [x] Give every feature a default Local source [#373]: Local Calendar, for
+        events and tasks, Local Address Book, and Local Notes, each listed
+        first in its feature's navigation [#456]
 - **Dependencies:** Reuse the supported Plasma/Arch-family baseline and the
   existing explicit cross-platform opt-in; domain feature flags do not expand
   platform support. Optional KAccounts/providers must not block manual setup.
@@ -1024,13 +1024,13 @@ are planning estimates, not commitments:
            new events go there when no other calendar is chosen.
   3. [ ] **Read-only views** (P1, M; [#7]): navigate with clear ownership and
          configurable event detail; overlapping events stay readable.
-     - [ ] Day, week, month, and agenda views first. The agenda is in the
+     - [x] Day, week, month, and agenda views first. The agenda is in the
            Calendar workspace ([#299]): calendars with show or hide, the next
            60 days grouped Today, Tomorrow, This Week, and Later, and the
            chosen event's details. The month view ([#318]) shows six weeks
            with each day's events and lists the chosen day's events beside
-           it. The week view ([#337]) shows a week as a row of days; an
-           hour-by-hour grid and the day view remain.
+           it. The week and work week views ([#337], [#453]) show their days
+           hour by hour, side by side, as the day view ([#372]) shows one.
      - [x] Day, work week, year, and custom views ([#372]): one day hour by
            hour, the working days only (Monday to Friday by default, from the
            locale), twelve months that mark days with events, and a chosen 2 to
@@ -1274,7 +1274,7 @@ are planning estimates, not commitments:
            Akonadi environment (`feedresourcetest`). The runtime agent policy
            allows it since the News workspace ([#168]); the workspace creates
            its instance on first use.
-  2. [ ] **Subscribe and organize** (P1, M; [#13]; partly done): a Subscribe
+  2. [x] **Subscribe and organize** (P1, M; [#13]): a Subscribe
          dialog with the feed or web page address, automatic feed discovery from
          a web page, an optional folder, and optional credentials kept in
          KWallet, never in plain text. Rename, move, delete, and pin feeds;
@@ -1290,6 +1290,8 @@ are planning estimates, not commitments:
            **Credentials…** in a Local Feeds feed's menu changes or removes
            them. The password is only in the system keychain, and is sent with
            HTTP Basic authentication only over HTTPS or to this computer.
+     - [x] **Open Website** and **Open Feed Address** ([#465]) in a feed's
+           menu. Each source records the site from the feed or the server.
   3. [ ] **Reading workspace** (P1, M; [#13]; partly done): navigation, article
          list, and article in the M00 column navigation and accordion.
      - [x] Pinned All Unread and Starred; sections are sources (Local Feeds, a
@@ -1302,7 +1304,7 @@ are planning estimates, not commitments:
      - [x] Article view with title, feed, author, date, and sanitized content;
            **Open in Browser**, **Star**, **Mark Read**/**Mark Unread**, and
            **Mark All Read** for a feed, folder, or view.
-     - [ ] Mark read on open, and optionally on scrolling past; keyboard
+     - [x] Mark read on open, and optionally on scrolling past; keyboard
            navigation between articles and feeds, with remappable shortcuts.
            Mark read on open came with [#168]. Keyboard navigation
            ([#323]): next and previous article, unread article, and feed,
@@ -1340,7 +1342,7 @@ are planning estimates, not commitments:
      - [x] **Article order** ([#288]): newest or oldest first per feed,
            applied at once over the View menu's order, which is then disabled
            for that feed. A Nextcloud News feed follows the server's order.
-  6. [ ] **Offline and retention** (P2, M; partly done): keep articles readable
+  6. [x] **Offline and retention** (P2, M): keep articles readable
          offline, show update state and failures, and remove old read articles
          after a retention period while keeping starred and unread ones.
      - [x] Retention delivered ([#175]): after each successful update the
@@ -1348,7 +1350,11 @@ are planning estimates, not commitments:
            `KeepReadArticles` (default 200, 0 keeps all) that the feed no longer
            lists, so nothing returns as new; unread and starred articles are
            always kept.
-  7. [ ] **Nextcloud News sync** (P2, L; M08 item 7; partly done): an optional
+     - [x] Offline ([#189], [#224]): sources keep every article locally,
+           record changes made offline and send them when the connection
+           returns, and the feed tree marks a source offline or needing
+           attention; a failing feed shows its last error.
+  7. [x] **Nextcloud News sync** (P2, L; M08 item 7): an optional
          Nextcloud News account through the
          [Nextcloud News resource](integrations/nextcloud.md), syncing folders,
          feeds, articles, and read and starred state with the News API v1.3. The
@@ -1365,7 +1371,11 @@ are planning estimates, not commitments:
      - [x] Account setup in the Accounts window ([#57], [#297], [#374]):
            **Add Account > Nextcloud Account…** signs in with Login Flow v2,
            and **Settings…** asks for the server, user, and app password.
-     - [ ] Move or copy local feeds to a Nextcloud News account, and back (P3).
+     - [x] Move or copy local feeds to a Nextcloud News account, and back
+           ([#463]): **Move To** and **Copy To** list the other sources. The
+           destination subscribes anew; a move unsubscribes the original once
+           the destination accepts the feed, so a refusal or an outage loses
+           nothing.
   8. [ ] **Full text** (P3, M): per feed, fetch the linked page and show its
          main content instead of the feed summary, with remote content still
          blocked.
@@ -1583,7 +1593,8 @@ are planning estimates, not commitments:
          and reminders only where verified services can persist and deliver
          them.
      - [x] Due dates and priority ([#303]).
-     - [x] Tags ([#343]): saved as the task's categories.
+     - [x] Tags ([#343]): saved as the task's categories. The tag box lists
+           only the tasks with the chosen tag ([#459]).
      - [x] Reminders ([#343]): at 09:00 on the due date or days before,
            shown by KDE's reminder service.
   6. [ ] **Agenda and sync** (P2, M; [#33]): show tasks alongside calendar items
@@ -2548,6 +2559,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#371]: https://github.com/mikepadiernos/opus-mc/issues/371
 [#372]: https://github.com/mikepadiernos/opus-mc/issues/372
 [#373]: https://github.com/mikepadiernos/opus-mc/issues/373
+[#456]: https://github.com/mikepadiernos/opus-mc/issues/456
 [#374]: https://github.com/mikepadiernos/opus-mc/issues/374
 [#376]: https://github.com/mikepadiernos/opus-mc/issues/376
 [#401]: https://github.com/mikepadiernos/opus-mc/issues/401
@@ -2558,3 +2570,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#425]: https://github.com/mikepadiernos/opus-mc/issues/425
 [#430]: https://github.com/mikepadiernos/opus-mc/issues/430
 [#434]: https://github.com/mikepadiernos/opus-mc/issues/434
+[#453]: https://github.com/mikepadiernos/opus-mc/issues/453
+[#459]: https://github.com/mikepadiernos/opus-mc/issues/459
+[#463]: https://github.com/mikepadiernos/opus-mc/issues/463
+[#465]: https://github.com/mikepadiernos/opus-mc/issues/465
