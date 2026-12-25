@@ -313,6 +313,7 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     dayFont.setBold(true);
     mDayPageLabel->setFont(dayFont);
     auto previousDay = new QToolButton(mDayPage);
+    mDayPrevious = previousDay;
     previousDay->setObjectName(u"dayPrevious"_s);
     previousDay->setIcon(QIcon::fromTheme(u"go-previous-symbolic"_s));
     previousDay->setText(i18nc("@action:button", "Previous Day"));
@@ -326,6 +327,7 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
         showMonth(QDate::currentDate());
     });
     auto nextDay = new QToolButton(mDayPage);
+    mDayNext = nextDay;
     nextDay->setObjectName(u"dayNext"_s);
     nextDay->setIcon(QIcon::fromTheme(u"go-next-symbolic"_s));
     nextDay->setText(i18nc("@action:button", "Next Day"));
@@ -342,18 +344,23 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     dayLayout->setContentsMargins({});
     dayLayout->addLayout(dayNavigation);
     dayLayout->addWidget(mDayView, 1);
-    // An event chosen here is the day list's row, so the details, Edit, and Delete follow it.
-    connect(mDayView, &DayView::occurrenceChosen, this, [this](int index) {
+    // An event chosen here is a row of its day's list, so the details, Edit, and Delete follow it.
+    const auto chooseInDayList = [this](QDate day, int index) {
+        if (day != mChosenDay) {
+            // Another day of the week shown: its list comes first.
+            mMonthView->setCurrentIndex(mMonth->indexOf(day));
+        }
         mDayList->setCurrentRow(index);
-    });
-    connect(mDayView, &DayView::occurrenceActivated, this, [this](int index) {
-        mDayList->setCurrentRow(index);
+    };
+    connect(mDayView, &DayView::occurrenceChosen, this, chooseInDayList);
+    connect(mDayView, &DayView::occurrenceActivated, this, [this, chooseInDayList](QDate day, int index) {
+        chooseInDayList(day, index);
         editEvent();
     });
     connect(mDayView, &DayView::newEventRequested, this, &CalendarWorkspace::newEventAt);
     connect(mDayList, &QListWidget::currentRowChanged, this, [this](int row) {
-        if (mView == View::Day) {
-            mDayView->setCurrent(row);
+        if (mViewStack->currentWidget() == mDayPage) {
+            mDayView->setCurrent(mChosenDay, row);
         }
     });
 
@@ -484,7 +491,7 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
         {mCalendarView, {}},
         {agendaColumn,
          [this]() {
-             if (mView == View::Day) {
+             if (mView == View::Day || mView == View::Week || mView == View::WorkWeek) {
                  mDayView->setFocus(Qt::OtherFocusReason);
              } else if (mView == View::Year) {
                  mYearView->setFocus(Qt::OtherFocusReason);
@@ -572,10 +579,16 @@ void CalendarWorkspace::setView(View view)
     mCustomButton->setChecked(view == View::Custom);
     mYearButton->setChecked(view == View::Year);
     mDayButton->setChecked(view == View::Day);
-    mViewStack->setCurrentWidget(view == View::Year ? mYearPage : view == View::Day ? mDayPage : grid ? mMonthPage : static_cast<QWidget *>(mAgendaStack));
+    const bool week = view == View::Week || view == View::WorkWeek;
+    // Day, Week, and Work Week are hour grids (#372, #453).
+    const bool hours = view == View::Day || week;
+    mViewStack->setCurrentWidget(view == View::Year ? mYearPage : hours ? mDayPage : grid ? mMonthPage : static_cast<QWidget *>(mAgendaStack));
     mDayLabel->setVisible(grid);
     mDayList->setVisible(grid);
-    const bool week = view == View::Week || view == View::WorkWeek;
+    mDayPrevious->setText(week ? i18nc("@action:button", "Previous Week") : i18nc("@action:button", "Previous Day"));
+    mDayNext->setText(week ? i18nc("@action:button", "Next Week") : i18nc("@action:button", "Next Day"));
+    mDayPrevious->setToolTip(mDayPrevious->text());
+    mDayNext->setToolTip(mDayNext->text());
     if (view == View::Month) {
         mPreviousButton->setText(i18nc("@action:button", "Previous Month"));
         mNextButton->setText(i18nc("@action:button", "Next Month"));
@@ -797,6 +810,23 @@ void CalendarWorkspace::showDay(QDate day)
         mDayPageLabel->setText(QLocale().toString(day, QLocale::LongFormat));
         mDayView->setOccurrences(day, mMonth->occurrencesOn(day));
         mDayView->setCurrent(kept);
+    } else if (mView == View::Week || mView == View::WorkWeek) {
+        // The week's days, as the grid lists them; a work week may skip days.
+        QList<QDate> days;
+        QList<QList<MonthModel::Occurrence>> occurrences;
+        for (int column = 0; column < mMonth->columnCount(); ++column) {
+            const QDate date = mMonth->index(0, column).data(MonthModel::DateRole).toDate();
+            days.append(date);
+            occurrences.append(mMonth->occurrencesOn(date));
+        }
+        if (!days.isEmpty()) {
+            mDayPageLabel->setText(i18nc("@title the first and last day of a week",
+                                         "%1 – %2",
+                                         QLocale().toString(days.constFirst(), QLocale::ShortFormat),
+                                         QLocale().toString(days.constLast(), QLocale::ShortFormat)));
+        }
+        mDayView->setDays(days, occurrences);
+        mDayView->setCurrent(day, kept);
     }
     if (mView != View::Agenda) {
         showDayOccurrence(kept);
