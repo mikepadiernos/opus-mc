@@ -60,13 +60,22 @@ public:
     /** Builds the list again from the calendar. */
     void rebuild();
 
+    /** The tasks listed, after the tag filter. */
     [[nodiscard]] int taskCount() const;
+
+    /** Lists only tasks with @p tag, ignoring case (#459); empty lists every task. */
+    void setTag(const QString &tag);
+    [[nodiscard]] QString tag() const;
+    /** Every tag of the calendar's tasks, whatever the filter, sorted and without repeats that differ only in case. */
+    [[nodiscard]] QStringList tags() const;
 
     bool setData(const QModelIndex &index, const QVariant &value, int role = Qt::EditRole) override;
 
 Q_SIGNALS:
     /** The user checked or unchecked @p todo's box. */
     void completionRequested(const KCalendarCore::Todo::Ptr &todo, bool completed);
+    /** The list was built again and has its rows. */
+    void rebuilt();
 
 private:
     void calendarIncidenceAdded(const KCalendarCore::Incidence::Ptr &incidence) override;
@@ -75,6 +84,7 @@ private:
 
     KCalendarCore::Calendar::Ptr mCalendar;
     QDate mToday;
+    QString mTag;
     bool mFixedToday = false;
     int mTasks = 0;
     QTimer mRebuildTimer;
