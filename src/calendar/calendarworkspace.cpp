@@ -15,6 +15,7 @@
 #include "monthdelegate.h"
 #include "monthmodel.h"
 #include "recurrenceedit.h"
+#include "repeatrule.h"
 #include "widgets/columnnavigator.h"
 #include "yearview.h"
 
@@ -871,7 +872,10 @@ QString CalendarWorkspace::detailsHtml(const KCalendarCore::Incidence::Ptr &inci
     };
     html += row(i18nc("@label event time", "When:"), when);
     if (incidence->recurs()) {
-        html += row(i18nc("@label", "Repeats:"), i18nc("@info", "Yes; this is one occurrence"));
+        const std::optional<RepeatRule::Rule> rule = RepeatRule::read(incidence);
+        html += row(i18nc("@label", "Repeats:"),
+                    rule ? RepeatRule::describe(*rule, incidence->dtStart().toTimeZone(QTimeZone::systemTimeZone()).date())
+                         : i18nc("@info a repeat rule the app cannot describe", "Yes, by a rule set in another app"));
     }
     if (!incidence->location().isEmpty()) {
         const QString location = incidence->locationIsRich() ? QTextDocumentFragment::fromHtml(incidence->location()).toPlainText() : incidence->location();
@@ -880,10 +884,14 @@ QString CalendarWorkspace::detailsHtml(const KCalendarCore::Incidence::Ptr &inci
     if (!calendarName.isEmpty()) {
         html += row(i18nc("@label", "Calendar:"), calendarName);
     }
-    if (const std::optional<int> reminder = EventReminders::offsetOf(incidence); !reminder) {
-        html += row(i18nc("@label", "Reminder:"), i18nc("@info more than one reminder, or one at a fixed time", "Set"));
-    } else if (*reminder != EventReminders::none) {
-        html += row(i18nc("@label", "Reminder:"), EventReminders::describe(*reminder, incidence->allDay()));
+    if (const std::optional<QList<int>> reminders = EventReminders::offsetsOf(incidence); !reminders) {
+        html += row(i18nc("@label", "Reminders:"), i18nc("@info reminders at a fixed time or repeating", "Set"));
+    } else if (!reminders->isEmpty()) {
+        QStringList described;
+        for (const int offset : *reminders) {
+            described.append(EventReminders::describe(offset, incidence->allDay()));
+        }
+        html += row(i18ncp("@label", "Reminder:", "Reminders:", reminders->size()), QLocale().createSeparatedList(described));
     }
     if (!incidence->description().isEmpty()) {
         // Shown as plain text: nothing in an event loads or runs.

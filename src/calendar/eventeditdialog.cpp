@@ -11,6 +11,7 @@
 #include <QCalendarWidget>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDateEdit>
 #include <QDateTimeEdit>
 #include <QDialogButtonBox>
 #include <QFormLayout>
@@ -19,8 +20,10 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QSpinBox>
 #include <QTextDocumentFragment>
 #include <QTimeZone>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -38,6 +41,11 @@ QDateTime inSystemZone(const QDateTime &time)
 
 /** The reminder choice that leaves reminders the dialog cannot show as they are. */
 constexpr int keepReminders = EventReminders::none + 1;
+/** The repeat choice that leaves a rule the dialog cannot show as it is. */
+constexpr int keepRule = -1;
+/** A new reminder starts here: a quarter of an hour before, or the morning of an all-day event. */
+constexpr int firstExtraReminder = -15;
+constexpr int firstExtraAllDayReminder = 9 * 60;
 
 QString plain(const QString &text, bool rich)
 {
@@ -90,12 +98,96 @@ EventEditDialog::EventEditDialog(const KCalendarCore::Event::Ptr &event,
     mLocation->setObjectName(u"eventLocation"_s);
     mLocation->setText(plain(event->location(), event->locationIsRich()));
     form->addRow(i18nc("@label:textbox", "&Where:"), mLocation);
-    mReminder = new QComboBox(this);
-    mReminder->setObjectName(u"eventReminder"_s);
-    mOriginalReminder = EventReminders::offsetOf(event);
-    fillReminders(event->allDay());
-    mReminder->setCurrentIndex(std::max(0, mReminder->findData(mOriginalReminder.value_or(keepReminders))));
-    form->addRow(i18nc("@label:listbox", "&Reminder:"), mReminder);
+    mForm = form;
+
+    // Repeat rule (#454).
+    mOriginalRule = RepeatRule::read(event);
+    mRepeat = new QComboBox(this);
+    mRepeat->setObjectName(u"eventRepeat"_s);
+    mRepeat->addItem(i18nc("@item repeat", "Does not repeat"), int(RepeatRule::Frequency::None));
+    mRepeat->addItem(i18nc("@item repeat", "Daily"), int(RepeatRule::Frequency::Daily));
+    mRepeat->addItem(i18nc("@item repeat", "Weekly"), int(RepeatRule::Frequency::Weekly));
+    mRepeat->addItem(i18nc("@item repeat", "Monthly"), int(RepeatRule::Frequency::Monthly));
+    mRepeat->addItem(i18nc("@item repeat", "Yearly"), int(RepeatRule::Frequency::Yearly));
+    if (!mOriginalRule) {
+        mRepeat->addItem(i18nc("@item repeat", "Keep the current repeat rule"), keepRule);
+    }
+    form->addRow(i18nc("@label:listbox", "Re&peat:"), mRepeat);
+    mInterval = new QSpinBox(this);
+    mInterval->setObjectName(u"eventRepeatEvery"_s);
+    mInterval->setRange(1, 99);
+    form->addRow(i18nc("@label:spinbox repeat every so many days or weeks", "E&very:"), mInterval);
+    mDaysRow = new QWidget(this);
+    mDaysLayout = new QHBoxLayout(mDaysRow);
+    mDaysLayout->setContentsMargins({});
+    for (int day = Qt::Monday; day <= Qt::Sunday; ++day) {
+        auto box = new QCheckBox(QLocale().dayName(day, QLocale::ShortFormat), mDaysRow);
+        box->setObjectName(u"eventRepeatDay"_s + QString::number(day));
+        box->setAccessibleName(QLocale().dayName(day));
+        mDays.append(box);
+    }
+    orderDays();
+    form->addRow(i18nc("@label repeat on these days", "On:"), mDaysRow);
+    mEndRow = new QWidget(this);
+    auto endLayout = new QHBoxLayout(mEndRow);
+    endLayout->setContentsMargins({});
+    mRepeatEnd = new QComboBox(mEndRow);
+    mRepeatEnd->setObjectName(u"eventRepeatEnd"_s);
+    mRepeatEnd->addItem(i18nc("@item repeat ends", "Never"), int(RepeatRule::End::Never));
+    mRepeatEnd->addItem(i18nc("@item repeat ends", "On"), int(RepeatRule::End::OnDate));
+    mRepeatEnd->addItem(i18nc("@item repeat ends", "After"), int(RepeatRule::End::AfterCount));
+    mUntil = new QDateEdit(mEndRow);
+    mUntil->setObjectName(u"eventRepeatUntil"_s);
+    mUntil->setCalendarPopup(true);
+    mCount = new QSpinBox(mEndRow);
+    mCount->setObjectName(u"eventRepeatCount"_s);
+    mCount->setRange(1, 999);
+    mCount->setSuffix(i18nc("@item:valuesuffix a number of times", " times"));
+    endLayout->addWidget(mRepeatEnd);
+    endLayout->addWidget(mUntil);
+    endLayout->addWidget(mCount);
+    endLayout->addStretch(1);
+    form->addRow(i18nc("@label:listbox the repeat ends", "Repeat e&nds:"), mEndRow);
+    {
+        const RepeatRule::Rule rule = mOriginalRule.value_or(RepeatRule::Rule{});
+        mRepeat->setCurrentIndex(std::max(0, mRepeat->findData(mOriginalRule ? int(rule.frequency) : keepRule)));
+        mInterval->setValue(rule.interval);
+        const QDate start = inSystemZone(event->dtStart()).date();
+        const QList<Qt::DayOfWeek> days = rule.days.isEmpty() ? QList<Qt::DayOfWeek>{static_cast<Qt::DayOfWeek>(start.dayOfWeek())} : rule.days;
+        for (const Qt::DayOfWeek day : days) {
+            mDays.at(day - 1)->setChecked(true);
+        }
+        mRepeatEnd->setCurrentIndex(std::max(0, mRepeatEnd->findData(int(rule.end))));
+        mUntil->setDate(rule.until.isValid() ? rule.until : start.addMonths(1));
+        mCount->setValue(rule.count > 0 ? rule.count : 10);
+    }
+
+    // Reminders (#334, #454).
+    mOriginalReminders = EventReminders::offsetsOf(event);
+    auto reminderBox = new QWidget(this);
+    mReminderLayout = new QVBoxLayout(reminderBox);
+    mReminderLayout->setContentsMargins({});
+    if (!mOriginalReminders) {
+        addReminder(keepReminders);
+    } else if (mOriginalReminders->isEmpty()) {
+        addReminder(EventReminders::none);
+    } else {
+        for (const int offset : std::as_const(*mOriginalReminders)) {
+            addReminder(offset);
+        }
+    }
+    mAddReminder = new QPushButton(QIcon::fromTheme(u"list-add-symbolic"_s), i18nc("@action:button", "Add Reminder"), reminderBox);
+    mAddReminder->setObjectName(u"eventAddReminder"_s);
+    connect(mAddReminder, &QPushButton::clicked, this, [this]() {
+        QComboBox *box = addReminder(mAllDay->isChecked() ? firstExtraAllDayReminder : firstExtraReminder);
+        box->setFocus(Qt::OtherFocusReason);
+        updateState();
+    });
+    auto addRow = new QHBoxLayout;
+    addRow->addWidget(mAddReminder);
+    addRow->addStretch(1);
+    mReminderLayout->addLayout(addRow);
+    form->addRow(i18nc("@label:listbox", "&Reminders:"), reminderBox);
     mCalendar->setObjectName(u"eventCalendar"_s);
     for (const Akonadi::Collection &calendar : calendars) {
         mCalendar->addItem(calendar.displayName(), calendar.id());
@@ -139,6 +231,11 @@ EventEditDialog::EventEditDialog(const KCalendarCore::Event::Ptr &event,
         updateState();
     });
     connect(mCalendar, &QComboBox::currentIndexChanged, this, &EventEditDialog::updateState);
+    connect(mRepeat, &QComboBox::currentIndexChanged, this, &EventEditDialog::updateRepeat);
+    connect(mRepeatEnd, &QComboBox::currentIndexChanged, this, &EventEditDialog::updateRepeat);
+    connect(mInterval, &QSpinBox::valueChanged, this, &EventEditDialog::updateRepeat);
+    connect(mUntil, &QDateEdit::dateChanged, this, &EventEditDialog::updateState);
+    updateRepeat();
     allDayChanged(mAllDay->isChecked());
     mTitle->setFocus(Qt::OtherFocusReason);
 }
@@ -173,26 +270,137 @@ void EventEditDialog::allDayChanged(bool allDay)
 
 void EventEditDialog::fillReminders(bool allDay)
 {
-    const bool hadChoice = mReminder->count() > 0;
-    const int previous = hadChoice ? mReminder->currentData().toInt() : EventReminders::none;
-    const QSignalBlocker blocker(mReminder);
-    mReminder->clear();
+    for (int i = 0; i < mReminders.size(); ++i) {
+        QComboBox *box = mReminders.at(i);
+        fillReminder(box, allDay, box->currentData().toInt(), i == 0);
+    }
+}
+
+void EventEditDialog::fillReminder(QComboBox *box, bool allDay, int chosen, bool first)
+{
+    const QSignalBlocker blocker(box);
+    box->clear();
     const QList<EventReminders::Choice> choices = EventReminders::choices(allDay);
     for (const EventReminders::Choice &choice : choices) {
-        mReminder->addItem(choice.label, choice.offset);
+        box->addItem(choice.label, choice.offset);
     }
-    // The event's own reminder, when it is at another time or cannot be shown.
-    if (!mOriginalReminder) {
-        mReminder->addItem(i18nc("@item reminder", "Keep the current reminders"), keepReminders);
-    } else if (mReminder->findData(*mOriginalReminder) < 0) {
-        mReminder->addItem(EventReminders::describe(*mOriginalReminder, allDay), *mOriginalReminder);
+    // The event's own reminders, when they are at other times or cannot be shown.
+    if (!mOriginalReminders) {
+        if (first) {
+            box->addItem(i18nc("@item reminder", "Keep the current reminders"), keepReminders);
+        }
+    } else {
+        for (const int offset : std::as_const(*mOriginalReminders)) {
+            if (box->findData(offset) < 0) {
+                box->addItem(EventReminders::describe(offset, allDay), offset);
+            }
+        }
     }
-    int index = mReminder->findData(previous);
+    int index = box->findData(chosen);
     if (index < 0) {
         // The timed and all-day reminders differ; take the first of the other kind.
-        index = previous == EventReminders::none ? 0 : 1;
+        index = chosen == EventReminders::none ? 0 : 1;
     }
-    mReminder->setCurrentIndex(index);
+    box->setCurrentIndex(index);
+}
+
+QComboBox *EventEditDialog::addReminder(int offset)
+{
+    const bool first = mReminders.isEmpty();
+    auto box = new QComboBox(this);
+    box->setObjectName(first ? u"eventReminder"_s : u"eventReminder"_s + QString::number(mReminders.size() + 1));
+    fillReminder(box, mAllDay->isChecked(), offset, first);
+    auto row = new QHBoxLayout;
+    row->addWidget(box, 1);
+    if (!first) {
+        auto remove = new QToolButton(this);
+        remove->setObjectName(u"eventRemoveReminder"_s);
+        remove->setIcon(QIcon::fromTheme(u"list-remove-symbolic"_s));
+        remove->setText(i18nc("@action:button", "Remove Reminder"));
+        remove->setToolTip(remove->text());
+        row->addWidget(remove);
+        connect(remove, &QToolButton::clicked, this, [this, box, remove, row]() {
+            mReminders.removeOne(box);
+            mReminderLayout->removeItem(row);
+            box->deleteLater();
+            remove->deleteLater();
+            row->deleteLater();
+            updateState();
+        });
+    }
+    connect(box, &QComboBox::currentIndexChanged, this, &EventEditDialog::updateState);
+    // Above the Add Reminder button.
+    mReminderLayout->insertLayout(static_cast<int>(mReminders.size()), row);
+    mReminders.append(box);
+    return box;
+}
+
+void EventEditDialog::orderDays()
+{
+    for (QCheckBox *box : std::as_const(mDays)) {
+        mDaysLayout->removeWidget(box);
+    }
+    for (int i = 0; i < 7; ++i) {
+        mDaysLayout->addWidget(mDays.at((mWeekStart - 1 + i) % 7));
+    }
+}
+
+void EventEditDialog::updateRepeat()
+{
+    const int frequency = mRepeat->currentData().toInt();
+    const bool repeats = frequency != int(RepeatRule::Frequency::None) && frequency != keepRule;
+    mForm->setRowVisible(mInterval, repeats);
+    mForm->setRowVisible(mDaysRow, frequency == int(RepeatRule::Frequency::Weekly));
+    mForm->setRowVisible(mEndRow, repeats);
+    const int n = mInterval->value();
+    switch (static_cast<RepeatRule::Frequency>(frequency)) {
+    case RepeatRule::Frequency::Daily:
+        mInterval->setSuffix(i18ncp("@item:valuesuffix every so many days", " day", " days", n));
+        break;
+    case RepeatRule::Frequency::Weekly:
+        mInterval->setSuffix(i18ncp("@item:valuesuffix every so many weeks", " week", " weeks", n));
+        break;
+    case RepeatRule::Frequency::Monthly:
+        mInterval->setSuffix(i18ncp("@item:valuesuffix every so many months", " month", " months", n));
+        break;
+    case RepeatRule::Frequency::Yearly:
+        mInterval->setSuffix(i18ncp("@item:valuesuffix every so many years", " year", " years", n));
+        break;
+    case RepeatRule::Frequency::None:
+        break;
+    }
+    const auto end = static_cast<RepeatRule::End>(mRepeatEnd->currentData().toInt());
+    mUntil->setVisible(end == RepeatRule::End::OnDate);
+    mCount->setVisible(end == RepeatRule::End::AfterCount);
+    updateState();
+}
+
+std::optional<RepeatRule::Rule> EventEditDialog::enteredRule() const
+{
+    const int frequency = mRepeat->currentData().toInt();
+    if (frequency == keepRule) {
+        return std::nullopt;
+    }
+    RepeatRule::Rule rule;
+    rule.frequency = static_cast<RepeatRule::Frequency>(frequency);
+    if (rule.frequency == RepeatRule::Frequency::None) {
+        return rule;
+    }
+    rule.interval = mInterval->value();
+    if (rule.frequency == RepeatRule::Frequency::Weekly) {
+        for (int day = Qt::Monday; day <= Qt::Sunday; ++day) {
+            if (mDays.at(day - 1)->isChecked()) {
+                rule.days.append(static_cast<Qt::DayOfWeek>(day));
+            }
+        }
+    }
+    rule.end = static_cast<RepeatRule::End>(mRepeatEnd->currentData().toInt());
+    if (rule.end == RepeatRule::End::OnDate) {
+        rule.until = mUntil->date();
+    } else if (rule.end == RepeatRule::End::AfterCount) {
+        rule.count = mCount->value();
+    }
+    return rule;
 }
 
 void EventEditDialog::updateState()
@@ -202,6 +410,13 @@ void EventEditDialog::updateState()
         problem = i18nc("@info", "The event ends before it starts.");
     } else if (!mCalendar->isHidden() && mCalendar->count() == 0) {
         problem = i18nc("@info", "No calendar takes new events; add a calendar account first.");
+    } else if (const auto rule = enteredRule();
+               rule && rule->frequency != RepeatRule::Frequency::None && rule->end == RepeatRule::End::OnDate && rule->until < mStart->date()) {
+        problem = i18nc("@info", "The repeat ends before the event starts.");
+    }
+    if (mAddReminder) {
+        // Reminders the dialog cannot show are kept or replaced as a whole.
+        mAddReminder->setEnabled(!mReminders.isEmpty() && mReminders.constFirst()->currentData().toInt() != keepReminders);
     }
     mProblem->setText(problem);
     mProblem->setVisible(!problem.isEmpty());
@@ -229,15 +444,34 @@ KCalendarCore::Event::Ptr EventEditDialog::editedEvent() const
     if (mDescription->toPlainText() != plain(mEvent->description(), mEvent->descriptionIsRich())) {
         edited->setDescription(mDescription->toPlainText(), false);
     }
-    // An unchanged reminder is left as it is, with whatever else it carries.
-    if (const int reminder = mReminder->currentData().toInt(); reminder != keepReminders && (!mOriginalReminder || reminder != *mOriginalReminder)) {
-        EventReminders::setOffset(edited, reminder);
+    // An unchanged rule is left as it is.
+    if (const std::optional<RepeatRule::Rule> rule = enteredRule(); rule && (!mOriginalRule || *rule != *mOriginalRule)) {
+        RepeatRule::apply(edited, *rule, mWeekStart);
+    }
+    // Unchanged reminders are left as they are, with whatever else they carry.
+    if (!mReminders.isEmpty() && mReminders.constFirst()->currentData().toInt() != keepReminders) {
+        QList<int> offsets;
+        for (const QComboBox *box : std::as_const(mReminders)) {
+            const int offset = box->currentData().toInt();
+            if (offset != EventReminders::none && !offsets.contains(offset)) {
+                offsets.append(offset);
+            }
+        }
+        std::sort(offsets.begin(), offsets.end());
+        if (!mOriginalReminders || offsets != *mOriginalReminders) {
+            EventReminders::setOffsets(edited, offsets);
+        }
     }
     return edited;
 }
 
 void EventEditDialog::setFirstDayOfWeek(Qt::DayOfWeek day)
 {
+    mWeekStart = day;
+    orderDays();
+    if (QCalendarWidget *calendar = mUntil->calendarWidget()) {
+        calendar->setFirstDayOfWeek(day);
+    }
     for (QDateTimeEdit *edit : {mStart, mEnd}) {
         if (QCalendarWidget *calendar = edit->calendarWidget()) {
             calendar->setFirstDayOfWeek(day);
