@@ -128,6 +128,21 @@ authoritative for fork issue status.
   scheme in the app; confirm the selection follows. Choose **Classic** and
   confirm Breeze's selection returns.
 
+### Verify the Google account setup
+
+- **Tracking:** [#500](https://github.com/mikepadiernos/opus-mc/issues/500).
+- **Current implementation:** **Accounts > Add Account > Google Account…** uses
+  `KMail::GoogleAccountDialog` for the address and services, and
+  `KMail::GoogleAccountSetup` to create KDE's Google resource, then its IMAP
+  resource with an SMTP transport and identity. The IMAP resource opens Google's
+  sign-in page itself once it has its settings.
+- **Remaining work:** Sign-in to a real account has not been tried.
+- **Verify:** With a real Google account, add both services. Confirm that each
+  sign-in opens in the browser, that Gmail folders and calendars arrive, that a
+  message sends without a third sign-in, and that both accounts work after a
+  restart. Cancel the calendar settings and confirm that no empty account stays
+  and that mail is still added.
+
 ### Verify the sender pictures in the message list
 
 - **Tracking:** [#425](https://github.com/mikepadiernos/opus-mc/issues/425).
