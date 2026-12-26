@@ -179,6 +179,12 @@ categories. `nextcloudnoteslivetest` is the opt-in check against a real server.
 Nextcloud sign-in (Login Flow v2, the capability check, and the services
 offered), and `nextcloudnewsaccountdialogtest` the News account settings.
 
+`googleaccountdialogtest` covers the Google address and the services offered for
+it. `akonadi-sqlite-googleaccountsetuptest` adds Gmail in an isolated Akonadi
+environment and checks the IMAP resource's settings, the transport, and the
+identity, and that adding the address again reuses the last two. Signing in to
+Google is not covered; it needs a real account.
+
 ### Feature workspaces
 
 Each workspace's models and helpers have offscreen tests that need no Akonadi
