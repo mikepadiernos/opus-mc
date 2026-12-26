@@ -81,8 +81,10 @@ authoritative for fork issue status.
   Classic, Default (2 px added to each row, the default), or Comfort (5 px),
   set in **Appearance > Message List > Row spacing**.
   `messagelistspacingtest` covers row heights with and without uniform rows,
-  where the content is drawn, and where clicks land, against a stand-in for
-  messagelib's delegate.
+  where the content is drawn, where clicks land, and that the selection covers
+  the stripe
+  ([#496](https://github.com/mikepadiernos/opus-mc/issues/496)), against a
+  stand-in for messagelib's delegate.
 - **Remaining work:** Horizontal spacing belongs to the Opus MC message list
   (#401). messagelib's hit test lays out a row's items from both edges of the
   column, so content shifted sideways in its list cannot be mapped back for
