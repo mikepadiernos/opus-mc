@@ -463,8 +463,20 @@ notes go when no account is chosen. Local Calendar and Local Address Book are
 made the first time Calendar, Tasks, or Contacts opens, keep their data on this
 computer, and take over an existing local calendar file or Personal Contacts
 instead of making a second one. **Add Account** starts the mail account wizard,
-adds a Nextcloud account, or adds another kind of account. The window stays open
-beside the main window and follows changes as they happen.
+adds a Google or Nextcloud account, or adds another kind of account. The window
+stays open beside the main window and follows changes as they happen.
+
+**Add Account > Google Account…** sets up Gmail and Google's calendars,
+contacts, and tasks for one address. Enter the address, untick anything you do
+not want, and choose **Add Account**. For calendars, contacts, and tasks a
+settings window opens: choose **Configure…**, sign in in the browser, pick the
+calendars and task lists, and confirm; cancelling adds nothing. Google's sign-in
+page then opens once more for mail, because Google grants the two separately.
+Every message is downloaded for reading offline, and sending uses the same mail
+sign-in. An outgoing account or identity the address already has is kept. A
+service already added for the address cannot be chosen again. A Google account
+in KDE's **Online Accounts** settings is not used: it gives no access to mail,
+and the accounts made here do not appear there.
 
 **Add Account > Nextcloud Account…** signs in to your Nextcloud once for every
 service. Enter the server address and choose **Sign In in Browser…**; grant
