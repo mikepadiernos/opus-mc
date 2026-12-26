@@ -71,6 +71,12 @@ private:
     void configureCurrentAccount();
     void openSettings(const Akonadi::AgentInstance &instance);
     void addOtherAccount();
+    /**
+     * Asks for a Google address, then sets up what the user chose (#500):
+     * calendars, contacts, and tasks first, in that account's own settings,
+     * then Gmail, which signs in through the browser.
+     */
+    void addGoogleAccount();
     void removeCurrentAccount();
     /**
      * Removes @p instance, a Nextcloud account that signs in as @p signIn, and

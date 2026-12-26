@@ -732,6 +732,28 @@ add_test(NAME nextcloudsignintest COMMAND nextcloudsignintest)
 ecm_mark_as_test(nextcloudsignintest)
 
 add_executable(
+    googleaccountdialogtest
+    googleaccountdialogtest.cpp
+    ../accounts/googleaccountdialog.cpp
+    ../accounts/googleaccountdialog.h
+    ../accounts/googleaccountsetup.cpp
+    ../accounts/googleaccountsetup.h
+)
+target_link_libraries(
+    googleaccountdialogtest
+    Qt::Test
+    Qt::Widgets
+    Qt::DBus
+    KF6::ConfigCore
+    KF6::I18n
+    KPim6::AkonadiCore
+    KPim6::IdentityManagementCore
+    KPim6::MailTransport
+)
+add_test(NAME googleaccountdialogtest COMMAND googleaccountdialogtest)
+ecm_mark_as_test(googleaccountdialogtest)
+
+add_executable(
     nextcloudaccountdialogtest
     nextcloudaccountdialogtest.cpp
     ../accounts/nextcloudaccountdialog.cpp
@@ -1501,4 +1523,5 @@ ecm_mark_as_test(aboutdatatest)
 
 # Opt-in offline scenario checks against local test servers.
 add_subdirectory(offlinescenario)
+add_subdirectory(googleaccount)
 add_subdirectory(localsources)

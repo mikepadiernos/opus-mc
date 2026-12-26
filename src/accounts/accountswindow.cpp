@@ -11,6 +11,8 @@
 #include "changejournal.h"
 #include "conflictreport.h"
 #include "features/featureregistry.h"
+#include "googleaccountdialog.h"
+#include "googleaccountsetup.h"
 #include "localsources.h"
 #include "nextcloudaccountdialog.h"
 #include "nextcloudsignin.h"
@@ -31,6 +33,7 @@
 #include <KConfig>
 #include <KConfigGroup>
 #include <KGuiItem>
+#include <KIdentityManagementCore/IdentityManager>
 #include <KLocalizedString>
 #include <KMessageBox>
 #include <KMessageWidget>
@@ -227,6 +230,13 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     addButton->setPopupMode(QToolButton::InstantPopup);
     auto addMenu = new QMenu(addButton);
     addMenu->addAction(QIcon::fromTheme(u"mail-message-new-symbolic"_s), i18nc("@action:inmenu", "Mail Account…"), this, &AccountsWindow::mailAccountRequested);
+    if (GoogleAccountSetup::isInstalled(GoogleAccountSetup::Service::Mail) || GoogleAccountSetup::isInstalled(GoogleAccountSetup::Service::Groupware)) {
+        auto google = addMenu->addAction(QIcon::fromTheme(u"internet-services-symbolic"_s),
+                                         i18nc("@action:inmenu", "Google Account…"),
+                                         this,
+                                         &AccountsWindow::addGoogleAccount);
+        google->setObjectName(u"addGoogleAccount"_s);
+    }
     // One sign-in for every Nextcloud service this installation can sync.
     if (Akonadi::AgentManager::self()->type(QString(davResourceType)).isValid() || nextcloudNewsInstalled() || nextcloudNotesInstalled()) {
         auto nextcloud = addMenu->addAction(QIcon::fromTheme(u"internet-services-symbolic"_s),
@@ -640,6 +650,60 @@ void AccountsWindow::addOtherAccount()
         });
     });
     create->start();
+}
+
+void AccountsWindow::addGoogleAccount()
+{
+    using Service = GoogleAccountSetup::Service;
+    QSet<Service> installed;
+    for (const Service service : {Service::Mail, Service::Groupware}) {
+        if (GoogleAccountSetup::isInstalled(service)) {
+            installed.insert(service);
+        }
+    }
+    QPointer<GoogleAccountDialog> dialog = new GoogleAccountDialog(installed, &GoogleAccountSetup::existingServices, this);
+    if (dialog->exec() != QDialog::Accepted || !dialog) {
+        delete dialog;
+        return;
+    }
+    const QString address = dialog->address();
+    const bool mail = dialog->chosenServices().contains(Service::Mail);
+    const bool groupware = dialog->chosenServices().contains(Service::Groupware);
+    delete dialog;
+
+    auto setup = new GoogleAccountSetup(KIdentityManagementCore::IdentityManager::self(), this);
+    // One sign-in at a time: mail starts its own once the other account is done.
+    const auto addMail = [setup, address, mail]() {
+        if (mail) {
+            setup->addMail(address);
+        } else {
+            setup->deleteLater();
+        }
+    };
+    connect(setup, &GoogleAccountSetup::mailReady, setup, &QObject::deleteLater);
+    connect(setup, &GoogleAccountSetup::groupwareCreated, this, [this, addMail](const QString &identifier) {
+        const Akonadi::AgentInstance instance = Akonadi::AgentManager::self()->instance(identifier);
+        QPointer<Akonadi::AgentConfigurationDialog> settings = new Akonadi::AgentConfigurationDialog(instance, this);
+        if (settings->exec() != QDialog::Accepted) {
+            // Not signed in: no empty account is left behind.
+            Akonadi::AgentManager::self()->removeInstance(instance);
+        }
+        delete settings;
+        addMail();
+    });
+    connect(setup, &GoogleAccountSetup::failed, this, [this, setup, addMail](Service service, const QString &message) {
+        KMessageBox::error(this, message, i18nc("@title:window", "Cannot Add the Account"));
+        if (service == Service::Groupware) {
+            addMail();
+        } else {
+            setup->deleteLater();
+        }
+    });
+    if (groupware) {
+        setup->addGroupware(address);
+    } else {
+        addMail();
+    }
 }
 
 void AccountsWindow::addNextcloudAccount()

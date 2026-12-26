@@ -203,6 +203,8 @@ target_sources(
         features/featureregistry.cpp
         accounts/accountcolors.cpp
         accounts/changejournal.cpp
+        accounts/googleaccountdialog.cpp
+        accounts/googleaccountsetup.cpp
         accounts/nextcloudaccountdialog.cpp
         accounts/nextcloudsignin.cpp
         accounts/conflictreport.cpp
@@ -399,6 +401,8 @@ target_sources(
         features/featureregistry.h
         accounts/accountcolors.h
         accounts/changejournal.h
+        accounts/googleaccountdialog.h
+        accounts/googleaccountsetup.h
         accounts/nextcloudaccountdialog.h
         accounts/nextcloudsignin.h
         accounts/conflictreport.h
