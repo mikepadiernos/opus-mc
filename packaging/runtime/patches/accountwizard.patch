@@ -1,0 +1,20 @@
+--- a/src/accountconfiguration.cpp
++++ b/src/accountconfiguration.cpp
+@@ -10,6 +10,7 @@
+ #include "servertest.h"
+ #include <KLocalizedString>
+ #include <MailTransport/TransportManager>
++#include <QCoreApplication>
+ #include <QRegularExpression>
+ 
+ using namespace Qt::Literals::StringLiterals;
+@@ -156,7 +157,8 @@
+ 
+ void AccountConfiguration::generateResource(const Resource::ResourceInfo &info, ConsoleLog *consoleLog)
+ {
+-    auto resource = new Resource(consoleLog, this);
++    // Setup goes on after save(), and automatic setup deletes this object right after it. The resource deletes itself when done.
++    auto resource = new Resource(consoleLog, QCoreApplication::instance());
+     resource->setResourceInfo(std::move(info));
+     resource->createResource();
+ }

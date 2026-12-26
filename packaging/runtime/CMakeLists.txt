@@ -66,6 +66,18 @@ opus_runtime_source(
     https://codeload.github.com/KDE/kmailtransport/tar.gz/e3a73ac43ad9c5993f02741b52f2384196b3a16c
     1f810fe695c551a7c2703f3412b8f78f19878c24748da725d2f729ff3924e540
 )
+opus_runtime_source(
+    accountwizard
+    https://codeload.github.com/KDE/kmail-account-wizard/tar.gz/16d89580512c20484a4e5a8e8a3d613577a6987d
+    517c1332a73fca21dc8403b27e662a0a5cb46a3e0cbdc0d64e602ccb3b57b85c
+)
+# Started from the payload's bin, with the private libraries beside it.
+set_target_properties(
+    accountwizard
+    PROPERTIES
+        INSTALL_RPATH
+            "$ORIGIN/../lib"
+)
 
 install(
     TARGETS
@@ -74,6 +86,13 @@ install(
         KPim6MailTransport
     LIBRARY
         DESTINATION lib
+        COMPONENT OpusRuntime
+)
+install(
+    TARGETS
+        accountwizard
+    RUNTIME
+        DESTINATION bin
         COMPONENT OpusRuntime
 )
 install(FILES "${qtkeychain_SOURCE_DIR}/COPYING" DESTINATION share/opus-mc/runtime/qtkeychain COMPONENT OpusRuntime)
@@ -87,6 +106,12 @@ install(
     DIRECTORY
         "${kmailtransport_SOURCE_DIR}/LICENSES/"
     DESTINATION share/opus-mc/runtime/kmailtransport/LICENSES
+    COMPONENT OpusRuntime
+)
+install(
+    DIRECTORY
+        "${accountwizard_SOURCE_DIR}/LICENSES/"
+    DESTINATION share/opus-mc/runtime/accountwizard/LICENSES
     COMPONENT OpusRuntime
 )
 install(
@@ -146,6 +171,37 @@ if(OPUS_MC_RUNTIME_TESTING)
     )
     set_tests_properties(
         runtimeisolationtest
+        PROPERTIES
+            TIMEOUT
+                90
+    )
+    add_executable(accountwizardtest tests/accountwizardtest.cpp)
+    set_target_properties(
+        accountwizardtest
+        PROPERTIES
+            AUTOMOC
+                ON
+    )
+    target_include_directories(
+        accountwizardtest
+        PRIVATE
+            "${accountwizard_SOURCE_DIR}/src"
+            "${accountwizard_SOURCE_DIR}/src/ispdb"
+    )
+    target_link_libraries(
+        accountwizardtest
+        PRIVATE
+            Qt6::Test
+            Qt6::Widgets
+            accountwizard_static
+    )
+    add_test(
+        NAME accountwizardtest
+        COMMAND
+            bash "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/runtime-isolation.sh" "$<TARGET_FILE:accountwizardtest>"
+    )
+    set_tests_properties(
+        accountwizardtest
         PROPERTIES
             TIMEOUT
                 90

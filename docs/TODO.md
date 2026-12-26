@@ -81,8 +81,10 @@ authoritative for fork issue status.
   Classic, Default (2 px added to each row, the default), or Comfort (5 px),
   set in **Appearance > Message List > Row spacing**.
   `messagelistspacingtest` covers row heights with and without uniform rows,
-  where the content is drawn, and where clicks land, against a stand-in for
-  messagelib's delegate.
+  where the content is drawn, where clicks land, and that the selection covers
+  the stripe
+  ([#496](https://github.com/mikepadiernos/opus-mc/issues/496)), against a
+  stand-in for messagelib's delegate.
 - **Remaining work:** Horizontal spacing belongs to the Opus MC message list
   (#401). messagelib's hit test lays out a row's items from both edges of the
   column, so content shifted sideways in its list cannot be mapped back for
@@ -125,6 +127,21 @@ authoritative for fork issue status.
   headers keep their color. Change the accent in System Settings and choose a
   scheme in the app; confirm the selection follows. Choose **Classic** and
   confirm Breeze's selection returns.
+
+### Verify the Google account setup
+
+- **Tracking:** [#500](https://github.com/mikepadiernos/opus-mc/issues/500).
+- **Current implementation:** **Accounts > Add Account > Google Account…** uses
+  `KMail::GoogleAccountDialog` for the address and services, and
+  `KMail::GoogleAccountSetup` to create KDE's Google resource, then its IMAP
+  resource with an SMTP transport and identity. The IMAP resource opens Google's
+  sign-in page itself once it has its settings.
+- **Remaining work:** Sign-in to a real account has not been tried.
+- **Verify:** With a real Google account, add both services. Confirm that each
+  sign-in opens in the browser, that Gmail folders and calendars arrive, that a
+  message sends without a third sign-in, and that both accounts work after a
+  restart. Cancel the calendar settings and confirm that no empty account stays
+  and that mail is still added.
 
 ### Verify the sender pictures in the message list
 
@@ -293,6 +310,8 @@ authoritative for fork issue status.
   and the Search toolbar, saved in `[SearchToolBar]`, where
   `KMail::SearchFieldAction` holds the current tab's search row;
   `searchfieldactiontest` covers moving it between tabs and toolbars and back.
+  The toolbar is as tall as the row needs at its current width (#503);
+  `searchfieldactionstest` covers it with the wrapping category buttons.
   `KMail::FilterTabBar` shows the filter tabs, saved in `[FilterTabs]`, and
   sets the status filters through `StatusFilterActions::setCheckedNames`;
   `filtertabbartest` runs against the real search row.
