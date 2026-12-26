@@ -310,6 +310,8 @@ authoritative for fork issue status.
   and the Search toolbar, saved in `[SearchToolBar]`, where
   `KMail::SearchFieldAction` holds the current tab's search row;
   `searchfieldactiontest` covers moving it between tabs and toolbars and back.
+  The toolbar is as tall as the row needs at its current width (#503);
+  `searchfieldactionstest` covers it with the wrapping category buttons.
   `KMail::FilterTabBar` shows the filter tabs, saved in `[FilterTabs]`, and
   sets the status filters through `StatusFilterActions::setCheckedNames`;
   `filtertabbartest` runs against the real search row.

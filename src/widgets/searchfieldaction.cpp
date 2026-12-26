@@ -11,6 +11,7 @@
 #include <QBoxLayout>
 #include <QEvent>
 #include <QIcon>
+#include <QResizeEvent>
 #include <QWidget>
 
 #include <algorithm>
@@ -56,7 +57,39 @@ public:
         }
     }
 
+    /** Returns the row's preferred size, as high as the row needs at the current width. */
+    [[nodiscard]] QSize sizeHint() const override
+    {
+        return atCurrentWidth(QWidget::sizeHint());
+    }
+
+    /** Returns the row's smallest size, as high as the row needs at the current width. */
+    [[nodiscard]] QSize minimumSizeHint() const override
+    {
+        return atCurrentWidth(QWidget::minimumSizeHint());
+    }
+
     SearchFieldAction *mAction;
+
+protected:
+    /** Asks the toolbar for a new height when the width changes. */
+    void resizeEvent(QResizeEvent *event) override
+    {
+        QWidget::resizeEvent(event);
+        if (event->size().width() != event->oldSize().width() && layout()->hasHeightForWidth()) {
+            updateGeometry();
+        }
+    }
+
+private:
+    // QToolBar ignores height for width, so the wrapping search buttons would get the height of their narrowest layout.
+    [[nodiscard]] QSize atCurrentWidth(QSize size) const
+    {
+        if (layout()->hasHeightForWidth()) {
+            size.setHeight(layout()->heightForWidth(std::max(width(), size.width())));
+        }
+        return size;
+    }
 };
 
 SearchFieldAction::SearchFieldAction(QObject *parent)
