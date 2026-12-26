@@ -26,8 +26,8 @@ The documentation is organized by purpose:
 
 ```text
 docs/
-  development/    Contributor setup, architecture, and performance
-  integrations/   Proposed desktop and companion-app contracts
+  development/    Contributor setup, architecture, contracts, and performance
+  integrations/   Desktop, companion-app, and Nextcloud contracts
   parity/         Upstream KMail and archived Plasma Impresario references
   philosophy/     Product scope, inspirations, and proposed interface design
   testing/        Test guidance, results, and local integration services
@@ -54,6 +54,8 @@ docs/
 [Architecture](development/architecture.md) |
 [Global foundations and feature services](development/feature-services.md) |
 [Workspace layout](development/layout.md) |
+[News source contract](development/news-sources.md) |
+[Language and UI options](development/language-and-ui-options.md) |
 [Build performance](development/performance.md) | [Testing](testing/README.md) |
 [Local integration services](testing/local-services.md)
 
@@ -64,8 +66,10 @@ the proposed companion workspace context and file handoffs, including ownership,
 consent, recovery, and staged verification.
 [KDE integration](integrations/kde.md) proposes deeper use of KDE Frameworks,
 Plasma, KDE Gear applications, and KDE services under Opus MC's own identity.
-[Nextcloud](integrations/nextcloud.md) proposes optional Nextcloud services for
-mail, calendar, tasks, contacts, notes, and news, kept locally through Akonadi.
+[Nextcloud](integrations/nextcloud.md) describes the optional Nextcloud account:
+one sign-in sets up calendars, tasks, and contacts over CalDAV and CardDAV, and
+News and Notes through Opus MC's own resources, all kept locally through Akonadi
+for offline use. KDE Online Accounts and Deck are still planned.
 
 ## User guidance
 

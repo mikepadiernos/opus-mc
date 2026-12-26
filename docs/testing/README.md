@@ -140,8 +140,12 @@ offering a choice; name and folder; and ignoring a late answer.
 `newssourcestest` covers how News reads sources from the feed tree, with Local
 Feeds and a second, Nextcloud-like source: finding sources, folders, and feeds;
 actions from collection rights; subscribe locations named by source only when
-there are several; read-only places left out; feeds moving only within their own
-source; and source states (offline, needs attention) with their explanations.
+there are several; read-only places left out; where a feed can move within its
+source, and where it can move or copy to another source, leaving out sources
+that already have it; and source states (offline, needs attention) with their
+explanations. `readablecontenttest` covers finding an article's main text in a
+web page for full text, and `newsnavigationtest` and `newspinstest` the
+keyboard stepping and pinned feeds.
 `opmltest` covers OPML: feeds and one level of folders, deeper outlines folded
 into their top-level folder, missing titles, case-insensitive attributes,
 duplicates and non-web addresses, documents that are not OPML, writing with
@@ -162,6 +166,58 @@ updates fetching only changes (including flags cleared by another client), and
 folder and feed changes sent to the server. `nextcloudnewslivetest` checks a
 real server only when its variables are set; see the [Nextcloud
 plan](../integrations/nextcloud.md#delivery-and-verification).
+
+Nextcloud Notes has the same layers: `nextcloudnotesclienttest` covers the
+Notes API v1 client against an in-process server (secure addresses only,
+credentials in the header, pruned listings, the ETag sent with every change, a
+conflict reported instead of overwriting, and error kinds), and
+`akonadi-sqlite-nextcloudnotesresourcetest` runs the resource in an isolated
+Akonadi environment: the full download into categories, changes sent with their
+ETag, a conflict kept as a separate note, new and deleted notes, and empty
+categories. `nextcloudnoteslivetest` is the opt-in check against a real server.
+`nextcloudsignintest` and `nextcloudaccountdialogtest` cover the single
+Nextcloud sign-in (Login Flow v2, the capability check, and the services
+offered), and `nextcloudnewsaccountdialogtest` the News account settings.
+
+### Feature workspaces
+
+Each workspace's models and helpers have offscreen tests that need no Akonadi
+server; the workspaces themselves are compiled in CI and checked in a Plasma
+session as listed under "Verify" in [TODO](../TODO.md).
+
+- **Calendar:** `agendamodeltest`, `monthmodeltest` (months, weeks, work weeks,
+  and custom spans), `dayviewtest` (one day or several side by side, hour by
+  hour), `yearviewtest`, `eventeditdialogtest`, `eventreminderstest` (one or
+  several reminders), `repeatruletest` (reading, setting, and describing repeat
+  rules), `recurrenceedittest` (one occurrence of a series), `meetinglinkstest`,
+  and `sourcelabelmodeltest`.
+- **Tasks:** `taskmodeltest` (groups, ordering, completion, the tag filter, and
+  the edit dialog), `taskquickentrytest`, and `tasktablemodeltest` (the table's
+  fields, sorting by value, and CSV export).
+- **Contacts:** `contacthandoffstest`, `vcardtransfertest`, and
+  `contactdestinationstest` (where a contact can move or copy to).
+- **Notes:** `notefilestest`, `akonadi-sqlite-markdownnotesresourcetest` (the
+  Markdown folder resource with conflict copies), `notelistmodeltest`,
+  `notetagstest`, `notelinkstest` (links, headings, sections, and embeds),
+  `notepreviewtest` (images and attachments only from the notes folder, embeds,
+  and headings), `notejournaltest`, and `noteattachmentstest`.
+- **Local sources and accounts:** `akonadi-sqlite-localsourcestest` (making or
+  adopting Local Calendar and Local Address Book), `localfirstproxymodeltest`,
+  `accountlistmodeltest`, `accountcolorstest`, `changejournaltest`,
+  `conflictreporttest`, and the conflict guard agent's `conflictcopytest` and
+  `conflicttrackertest`.
+- **Mail shell:** `messagelistspacingtest`, `messagelistselectiontest`,
+  `messagelisttoolbartest`, `messagelisttoolbarlayouttest`,
+  `messagelisttoolbareditortest`, `searchfieldactiontest`,
+  `searchfieldactionstest`, `statusfilteractionstest`, `filtertabbartest`,
+  `searchfilterssettingswidgettest`, `statusindicatorstest`,
+  `operationlogtest`, `columnnavigatortest`, `foldericonsizetest`,
+  `folderrolestest`, and `mainmenutest`.
+
+The offline scenario has opt-in checks against the local services:
+`imapofflinescenariotest`, `davofflinescenariotest`, and
+`outboxofflinescenariotest` download, go offline, make changes, and check that
+they reach the server, with conflicts kept, once back online.
 
 `accentfoldericontest` covers folder-icon recolouring with synthetic named
 icons: folder name families, live accent changes, high-DPI and painted output,
@@ -467,6 +523,14 @@ client menu smoke includes these records. Installer fixtures also cover visible
 preflight errors and accepting/cancelling the desktop-adoption dialog without
 silently switching session modes.
 
+Through December 2026, every feature pull request passed CI's lint,
+static-analysis, and build jobs, including the full offscreen `ctest` run, on
+the pull request and again on each promotion to `review` and `main`. Changes
+were first built and tested locally in a Debian container with messagelib
+24.12, and the isolated Akonadi tests for the feed and Nextcloud Notes resources
+ran there too. `nextcloudnoteslivetest` passed read-only against a Nextcloud 34
+server on 2026-12-25. None of this is a live Plasma session check.
+
 ## Gaps and follow-ups
 
 - Standalone acceptance must run without KMail, Kontact, or KOrganizer
@@ -493,8 +557,13 @@ silently switching session modes.
   [local services](local-services.md) if M04 adds that optional source. The
   server and seeded newsgroups exist, but the inherited client has no news
   support to check (see the [newsgroup inventory](../parity/newsgroups.md)).
-- Add the planned disposable Nextcloud test server (M08 item 7) for the proposed
-  [Nextcloud integration](../integrations/nextcloud.md) to the local services
-  under [#43](https://github.com/mikepadiernos/opus-mc/issues/43).
+- Add a disposable Nextcloud test server (M08 item 7) for the
+  [Nextcloud integration](../integrations/nextcloud.md) to the local services,
+  so the News and Notes resources and the sign-in can be checked end to end
+  without a personal server; until then the opt-in live checks cover them.
+- Fix the two inherited Akonadi-isolated tests still excluded from CI,
+  [#144](https://github.com/mikepadiernos/opus-mc/issues/144).
+- Run the "Verify" checks in [TODO](../TODO.md) in a live Plasma session; the
+  workspaces have not run against real accounts yet.
 
 [standalone]: ../development/architecture.md#standalone-suite-target
