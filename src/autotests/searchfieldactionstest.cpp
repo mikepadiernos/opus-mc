@@ -181,6 +181,62 @@ private Q_SLOTS:
         toolBar->hide();
         QTRY_COMPARE(row->parentWidget(), tab);
     }
+    void categoryButtonsLeaveNoGaps()
+    {
+        // The wrapping category buttons need less height the wider the column is.
+        QWidget window;
+        auto layout = new QVBoxLayout(&window);
+        layout->setContentsMargins({});
+        layout->setSpacing(0);
+        auto toolBar = new QToolBar(&window);
+        layout->addWidget(toolBar);
+        auto tab = new QWidget(&window);
+        auto tabLayout = new QVBoxLayout(tab);
+        auto row = new QuickSearchLine(tab);
+        // As StatusFilterActions does, which lets the row get much narrower than the column.
+        auto statusButtons = row->findChild<QWidget *>(u"mSearchStatusButtons"_s);
+        QVERIFY(statusButtons);
+        statusButtons->hide();
+        tabLayout->addWidget(row);
+        layout->addWidget(tab, 1);
+        KMail::SearchFieldAction field;
+        toolBar->addAction(&field);
+        window.resize(450, 900);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        field.setSearchRow(row);
+        QTRY_COMPARE(row->parentWidget()->objectName(), u"searchFieldHost"_s);
+        QTRY_VERIFY(row->width() > 400);
+        const int closedHeight = toolBar->height();
+
+        QWidget *buttons = nullptr;
+        const QList<QWidget *> children = row->findChildren<QWidget *>(Qt::FindDirectChildrenOnly);
+        for (QWidget *child : children) {
+            if (child->inherits("MessageList::Core::SearchLineCommandWidget")) {
+                buttons = child;
+            }
+        }
+        QVERIFY(buttons);
+        buttons->show();
+        const auto fits = [row]() {
+            return row->height() == row->heightForWidth(row->width());
+        };
+        QTRY_VERIFY(toolBar->height() > closedHeight);
+        QTRY_VERIFY2(fits(), qPrintable(u"%1 px high, needs %2"_s.arg(row->height()).arg(row->heightForWidth(row->width()))));
+        const int mediumHeight = row->height();
+
+        window.resize(900, 900);
+        QTRY_VERIFY(row->width() > 800);
+        QTRY_VERIFY(fits());
+        QVERIFY(row->height() < mediumHeight);
+
+        window.resize(450, 900);
+        QTRY_COMPARE(row->height(), mediumHeight);
+        QVERIFY(fits());
+
+        buttons->hide();
+        QTRY_COMPARE(toolBar->height(), closedHeight);
+    }
 };
 
 QTEST_MAIN(SearchFieldActionsTest)
