@@ -727,11 +727,13 @@ are planning estimates, not commitments:
             without a pointer and naming the affected account and folder.
       - [ ] Never load remote images or bodies to fill rows.
       - [ ] Keep selection, focus, and unread state distinct at every density.
-      - [ ] Selected rows in the accent color ([#434]): filled solid from edge
+      - [x] Selected rows in the accent color ([#434]): filled solid from edge
             to edge on every stripe and across the thread indentation, with
             black or white text, whichever reads better. **Selected rows** is
             **Accent** by default, or **Classic** for the widget style's
             selection.
+      - [x] A **Striped rows** setting ([#446]), on by default, for the
+            alternating row colors.
       - [ ] Offer an optional card layout beside the compact row (P3).
   17. [ ] **Thread presentation** (P2, M;
           [thread presentation](philosophy/design.md#thread-presentation-proposed)):
@@ -758,7 +760,7 @@ are planning estimates, not commitments:
             bar.
       - [ ] Optional row details: account-tinted folder label, size, and
             initials avatars from local address-book photos only (P3).
-      - [ ] Sender pictures for the inherited list ([#425]): the photo stored
+      - [x] Sender pictures for the inherited list ([#425]): the photo stored
             in the sender's contact, or initials, at the very left of each
             row in a circle, square, or squircle, on by default. They stand
             in a strip beside messagelib's list, since its hit test leaves no
@@ -1967,7 +1969,7 @@ are planning estimates, not commitments:
             an optional stylesheet.
       - [ ] Color presets, a color editor, and an app accent with contrast
             checks.
-      - [ ] Follow the Plasma color scheme and accent automatically
+      - [x] Follow the Plasma color scheme and accent automatically
             ([#430]): **Appearance > Colors > Color scheme** is **Plasma
             (automatic)** by default, the same setting as **Settings > Window
             Color Scheme**, and **Use the Plasma accent color** (on) keeps the
@@ -2588,6 +2590,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#425]: https://github.com/mikepadiernos/opus-mc/issues/425
 [#430]: https://github.com/mikepadiernos/opus-mc/issues/430
 [#434]: https://github.com/mikepadiernos/opus-mc/issues/434
+[#446]: https://github.com/mikepadiernos/opus-mc/issues/446
 [#453]: https://github.com/mikepadiernos/opus-mc/issues/453
 [#454]: https://github.com/mikepadiernos/opus-mc/issues/454
 [#455]: https://github.com/mikepadiernos/opus-mc/issues/455
