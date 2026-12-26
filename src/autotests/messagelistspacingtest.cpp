@@ -7,7 +7,10 @@
 
 #include <QMouseEvent>
 #include <QPainter>
+#include <QProxyStyle>
 #include <QStandardItemModel>
+#include <QStyleFactory>
+#include <QStyleOption>
 #include <QStyledItemDelegate>
 #include <QTest>
 #include <QTreeView>
@@ -44,6 +47,27 @@ protected:
     {
         pressed.append(event->position().toPoint());
         QTreeView::mousePressEvent(event);
+    }
+};
+
+/** Shades alternate rows again with each item, under its selection, as Breeze and the styles based on it do. */
+class ItemShadingStyle : public QProxyStyle
+{
+public:
+    using QProxyStyle::QProxyStyle;
+    void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const override
+    {
+        const auto item = qstyleoption_cast<const QStyleOptionViewItem *>(option);
+        if (element != PE_PanelItemViewItem || !item) {
+            QProxyStyle::drawPrimitive(element, option, painter, widget);
+            return;
+        }
+        if (item->features & QStyleOptionViewItem::Alternate) {
+            painter->fillRect(item->rect, item->palette.brush(QPalette::AlternateBase));
+        }
+        if (item->state & State_Selected) {
+            painter->fillRect(item->rect, item->palette.brush(QPalette::Highlight));
+        }
     }
 };
 }
@@ -134,6 +158,64 @@ private Q_SLOTS:
         inner->painted.clear();
         view.viewport()->repaint();
         QVERIFY(inner->painted.contains(view.visualRect(mModel.index(1, 0)).adjusted(0, 1, 0, -1)));
+    }
+
+    void selectionCoversTheStripe_data()
+    {
+        QTest::addColumn<int>("extraHeight");
+        QTest::newRow("classic") << 0;
+        QTest::newRow("default") << 2;
+        QTest::newRow("comfort") << 5;
+    }
+
+    void selectionCoversTheStripe()
+    {
+        QFETCH(int, extraHeight);
+        const QColor base(Qt::black);
+        const QColor stripe(Qt::blue);
+        const QColor selection(Qt::red);
+        ItemShadingStyle style(QStyleFactory::create(QStringLiteral("Fusion")));
+        QTreeView view;
+        view.setStyle(&style);
+        QPalette palette;
+        for (const QPalette::ColorGroup group : {QPalette::Active, QPalette::Inactive}) {
+            palette.setColor(group, QPalette::Base, base);
+            palette.setColor(group, QPalette::AlternateBase, stripe);
+            palette.setColor(group, QPalette::Highlight, selection);
+        }
+        view.setPalette(palette);
+        // No focus frame over the colors.
+        view.setFocusPolicy(Qt::NoFocus);
+        view.setAlternatingRowColors(true);
+        view.setSelectionMode(QAbstractItemView::MultiSelection);
+        view.setModel(&mModel);
+        view.setItemDelegate(new RecordingDelegate(&view));
+        MessageListSpacing::apply(&view, extraHeight);
+        view.resize(300, 300);
+        view.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+        // Clear of the text, over the full height of the row.
+        const auto rowColors = [&view, this](int row) {
+            const QImage image = view.viewport()->grab().toImage();
+            const QRect rect = view.visualRect(mModel.index(row, 0));
+            QList<QColor> colors;
+            for (int y = rect.top(); y <= rect.bottom(); ++y) {
+                colors.append(image.pixelColor(rect.right() - 5, y));
+            }
+            return colors;
+        };
+        const int height = 20 + extraHeight;
+        QCOMPARE(rowColors(0), QList<QColor>(height, base));
+        QCOMPARE(rowColors(1), QList<QColor>(height, stripe));
+
+        view.selectionModel()->select(mModel.index(0, 0), QItemSelectionModel::Select);
+        view.selectionModel()->select(mModel.index(1, 0), QItemSelectionModel::Select);
+        QCOMPARE(rowColors(0), QList<QColor>(height, selection));
+        QCOMPARE(rowColors(1), QList<QColor>(height, selection));
+        // Rows that are not selected keep their stripe.
+        QCOMPARE(rowColors(2), QList<QColor>(height, base));
+        QCOMPARE(rowColors(3), QList<QColor>(height, stripe));
     }
 };
 

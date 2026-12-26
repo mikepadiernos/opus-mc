@@ -93,9 +93,11 @@ void MessageListSpacing::paint(QPainter *painter, const QStyleOptionViewItem &op
     mInner->paint(painter, background, index);
     painter->restore();
 
-    // The content in the middle, without a second selection drawn over the first.
+    // The content in the middle, without a second selection drawn over the first, or a second stripe, which some styles
+    // draw with the item, over the selection.
     QStyleOptionViewItem content = option;
     content.state &= ~QStyle::State_HasFocus;
+    content.features &= ~QStyleOptionViewItem::Alternate;
     const int above = spaceAbove(mExtraHeight);
     content.rect.adjust(0, above, 0, -(mExtraHeight - above));
     for (const QPalette::ColorGroup group : {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
