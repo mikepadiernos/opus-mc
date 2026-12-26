@@ -82,22 +82,32 @@ This fork does not use GitLab or KDE CI. The GitHub Actions workflow
 
 - `lint` runs every pinned pre-commit hook with
   `pre-commit run --all-files --show-diff-on-failure`.
+- `static-analysis` runs cppcheck (`--library=qt`) over `src/` and lists its
+  findings in the job summary. It is advisory: it fails only when the
+  repository variable `REQUIRE_CPPCHECK_CLEAN` is `true`.
 - `build` configures and builds on Arch Linux, then, as an unprivileged user,
-  runs the `ctest` suite offscreen under `dbus-run-session`, except three
-  inherited Akonadi-isolated tests tracked in
-  [#144](https://github.com/mikepadiernos/opus-mc/issues/144), and the
-  installer, default-mail, and runtime-data script tests.
+  runs the `ctest` suite offscreen under `dbus-run-session`, except two
+  inherited Akonadi-isolated tests (`kmcomposerwintest` and `kmcommandstest`)
+  tracked in [#144](https://github.com/mikepadiernos/opus-mc/issues/144), and
+  the installer, default-mail, and runtime-data script tests. Opus MC's own
+  isolated Akonadi tests, such as the feed, Markdown notes, local sources, and
+  Nextcloud News and Notes resource tests, run there too.
 
 Branch protection on `develop`, `review`, and `main` requires a pull request,
 resolved review conversations, and both checks to pass before it merges, and
 blocks force pushes and deletion. No approving review is required. Only
-`develop` also requires the pull request's branch to be up to date: promotions
-leave merge commits on `review` and `main` that `develop` never contains, so the
-three branches match by content rather than by commit. Do not push to them
-directly to realign their commits.
+`develop` also requires the pull request's branch to be up to date. Changes
+reach `develop` by pull request and move on with promotion pull requests:
+`develop` to `review`, then `review` to `main`, each after CI passes on the
+pull request and on the merge commit. Promotions leave merge commits on
+`review` and `main` that `develop` does not contain. Once a promotion reaches
+`main` and the three branches match by content, `develop` and `review` may be
+fast-forwarded to `main`'s commit, so all three share one history; push only
+fast-forwards, never force.
 
-CI does not run the full test suite, so run the local build, tests, and
-pre-commit checks that cover a change rather than relying on CI alone.
+CI runs the test suite but not a live Plasma session, so run the local build,
+tests, and pre-commit checks that cover a change, and add the Plasma checks it
+needs to the change's "Verify" entry in [TODO](../TODO.md).
 
 Analysis configuration lives under `tools/analysis/`. When running cppcheck,
 pass `--suppress-xml=tools/analysis/cppcheck-suppressions.xml`. For
@@ -113,5 +123,6 @@ configuration files manually.
 
 [Architecture](architecture.md) | [Workspace layout](layout.md) |
 [Global foundations and feature services](feature-services.md) |
+[News source contract](news-sources.md) |
 [Language and UI options](language-and-ui-options.md) |
 [Build performance](performance.md) | [Testing](../testing/README.md)
