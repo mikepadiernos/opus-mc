@@ -103,7 +103,7 @@ not yet at that boundary:
 
 ### Remaining normal-session gate
 
-`packaging/runtime/` builds three hash-pinned private dependencies, without
+`packaging/runtime/` builds four hash-pinned private dependencies, without
 modifying system libraries or interposing runtime functions:
 
 - KMailTransport 26.12.0 uses an Opus-specific D-Bus interface and per-profile
@@ -112,6 +112,13 @@ modifying system libraries or interposing runtime functions:
 - QtKeychain 0.18.0 scopes every job's service before backend selection,
   covering read/write/delete and internal job cloning, including SMTP and POP3.
 - LibKGAPI 26.12.0 scopes its wallet folder, covering Google OAuth account maps.
+- KMail's account wizard 26.12.0 finishes setting up accounts it configures
+  automatically
+  ([#499](https://github.com/mikepadiernos/opus-mc/issues/499)). Upstream
+  deletes the object doing that work as soon as it starts, which leaves the
+  account without settings and, for Gmail, without a sign-in. The payload's
+  `bin` comes first in `PATH`, so Opus MC starts this copy. Remove the patch
+  when a pinned upstream release fixes it.
 
 `OPUS_MC_PROFILE_NAMESPACE` must match the native activation service derived
 from `AKONADI_INSTANCE`. Unset preserves legacy private-bus credential behavior;

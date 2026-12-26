@@ -625,6 +625,7 @@ project(runtime_fixture NONE)
 add_custom_target(qt6keychain)
 add_custom_target(KPim6GAPICore)
 add_custom_target(KPim6MailTransport)
+add_custom_target(accountwizard)
 install(FILES agents.json DESTINATION share/opus-mc/runtime COMPONENT OpusRuntime)
 CMAKE
 cat >"$tmp/source/app" <<'APP'

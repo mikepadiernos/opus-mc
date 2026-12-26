@@ -409,7 +409,8 @@ Run the private dependency and menu regressions with:
 ```sh
 cmake -S packaging/runtime -B build-runtime -G Ninja \
   -DCMAKE_BUILD_TYPE=Release
-cmake --build build-runtime --target runtimeisolationtest globalmenutest -j1
+cmake --build build-runtime --target runtimeisolationtest globalmenutest \
+  accountwizardtest -j1
 ctest --test-dir build-runtime --output-on-failure
 python3 -m unittest discover -s tests -p test_runtime_data.py
 timeout 90 bash tests/global-menu-smoke.sh \
@@ -439,6 +440,17 @@ OPUS_MC_TEST_LIBRARY_PATH=/usr/lib \
 ```
 
 No live wallet, account, installed KMail files, or host-session service is used.
+
+`accountwizardtest` runs the bundled account wizard's automatic setup against an
+Akonadi of its own, through the same script, and checks that the new IMAP
+account keeps its settings
+([#499](https://github.com/mikepadiernos/opus-mc/issues/499)). It fails without
+`patches/accountwizard.patch`. It needs KDE's IMAP resource, and CI does not run
+the runtime tests:
+
+```sh
+bash tests/runtime-isolation.sh "$PWD/build-runtime/accountwizardtest"
+```
 
 Run repository checks before submitting documentation or source changes:
 

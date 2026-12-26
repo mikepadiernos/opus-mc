@@ -213,7 +213,7 @@ readonly ARCH_PACKAGES=(
 	kmailtransport kpimtextedit kmime libgravatar libkdepim libkleo
 	libksieve mailcommon messagelib pimcommon ktnef ktextaddons gpgmepp qgpgme-qt6
 	libgpg-error plasma-activities plasma-integration kdoctools libsecret libkgapi kwallet ksmtp
-	syndication
+	syndication qt6-declarative kirigami kirigami-addons
 )
 
 print_deps() {
@@ -413,7 +413,7 @@ build_project() {
 	if ((memory_limited)) && [[ "$jobs" == 1 ]]; then
 		note "Automatic parallelism is memory-limited; use --jobs N to override if enough memory is available."
 	fi
-	if ! cmake --build "$BUILD_DIR/runtime" --target qt6keychain KPim6GAPICore KPim6MailTransport \
+	if ! cmake --build "$BUILD_DIR/runtime" --target qt6keychain KPim6GAPICore KPim6MailTransport accountwizard \
 		--parallel "$jobs" 2>&1 | tee "$LOG_DIR/runtime-build.log"; then
 		die "private runtime build failed; full log: $LOG_DIR/runtime-build.log"
 	fi
