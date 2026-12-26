@@ -109,15 +109,18 @@ the repository as currently cloned.
 
 - **Current behavior:** The main toolbar's default buttons are the hamburger
   menu, Mail, Calendar, Contacts, News, Tasks, Notes, a spacer, Sync, and the
-  Application menu. Mail and Contacts are available; the other feature buttons
-  are disabled, with a tooltip saying the feature is not available yet. Contacts
-  shows the address book in the main window and is read-only; editing stays in
-  the separate application that **Address Book** opens. While Contacts is shown,
-  keyboard shortcuts of mail commands do nothing, but the same commands still
-  work from the menus. The inherited buttons (New Message, Print, Check Mail In,
-  Reply, Forward, Move to Trash, Create To-do, and others) are no longer on the
-  default toolbar; add them back through **Settings > Configure Toolbars…**. See
-  the [workspace layout](development/layout.md#main-toolbar-and-columns).
+  Application menu. Every feature is on by default once its backend is installed
+  ([#180](https://github.com/mikepadiernos/opus-mc/issues/180)); a feature
+  turned off in **Settings → Misc → Features**, or whose backend is missing, has
+  its button disabled with a tooltip saying why. Each feature replaces the mail
+  view with its own workspace in the main window. While another feature is
+  shown, keyboard shortcuts of mail commands do nothing, but the same commands
+  still work from the menus. **Address Book** in the menus still opens the
+  separate address book application. The inherited buttons (New Message, Print,
+  Check Mail In, Reply, Forward, Move to Trash, Create To-do, and others) are no
+  longer on the default toolbar; add them back through **Settings > Configure
+  Toolbars…**. See the [workspace
+  layout](development/layout.md#main-toolbar-and-columns).
 - **Impact:** Users used to the inherited toolbar must restore its buttons
   themselves. A one-step Classic button set is planned, not implemented.
 - **Verification:** `maintoolbaractionstest` and `sidebarpresentationtest` run
@@ -233,6 +236,35 @@ the repository as currently cloned.
   [#207](https://github.com/mikepadiernos/opus-mc/issues/207). Provider-specific
   setup stays out of the guide until it is verified. Archived material in
   `docs/.old/` is not a source of truth.
+
+## Feature limits
+
+- **Current behavior:** The feature workspaces cover what the
+  [user guide](philosophy/user-guide.md) describes, with these limits:
+  - **Calendar:** the event dialog sets daily, weekly, monthly (on the start's
+    day), and yearly repeat rules, and reminders at an offset from the start.
+    Other rules, such as "the second Tuesday", and reminders at a fixed time are
+    kept but cannot be edited. Invitations are not supported.
+  - **Tasks:** the table sorts and filters by tag but does not group or edit
+    cells in place.
+  - **News:** full article text is for Local Feeds only, at most 10 new
+    articles' pages per update, and the main text is found by a heuristic that
+    can miss on unusual pages. Newsgroups are not supported.
+  - **Notes:** attachments are copied into the local notes folder, so notes
+    from a Nextcloud account cannot take them. A Nextcloud Notes category
+    exists on the server only while it holds a note; empty ones made here are
+    remembered on this computer.
+  - **Nextcloud:** Deck and KDE Online Accounts are not supported. A Nextcloud
+    Notes or News change refused by the server is kept, as a separate note or
+    by bringing back the server's state, rather than retried forever.
+- **Impact:** Workflows outside these limits still need KOrganizer,
+  KAddressBook, or the Nextcloud web interface.
+- **Verification:** Each limit is covered by the tests listed in
+  [Testing](testing/README.md#feature-workspaces); none of the workspaces has
+  run against real accounts in a Plasma session yet.
+- **Tracking:** [#454](https://github.com/mikepadiernos/opus-mc/issues/454),
+  [#455](https://github.com/mikepadiernos/opus-mc/issues/455), and the M02 to
+  M06 milestones in the [roadmap](ROADMAP.md).
 
 ## Related documentation
 

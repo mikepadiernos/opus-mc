@@ -36,13 +36,31 @@ navigation and an accordion component that every feature reuses, and an Accounts
 window separate from Settings; domain workflows remain in their feature
 milestones.
 
-Every toolbar area now has a first working slice, built offline first: each
-reads and changes the local copy Akonadi keeps and sends changes when an
-account is online again. Mail is the inherited client; **Calendar** has an
-agenda and an event dialog, **Contacts** a read-only address book, **News** a
-local RSS and Atom reader with optional Nextcloud News sync, **Tasks** task
-lists with editing, and **Notes** a folder of Markdown files. The
-[user guide](docs/philosophy/user-guide.md) describes them, and
+Every toolbar area is available and built offline first: each reads and
+changes the local copy Akonadi keeps, so it works without a connection, and
+sends changes when an account is online again. Each feature has a local source
+that needs no account and is listed first: Local Folders, Local Calendar,
+Local Address Book, Local Feeds, and Local Notes.
+
+- **Mail** is the inherited client, with Opus MC's search and status toolbars,
+  filter tabs, row spacing, sender pictures, accented selection, and striped
+  rows.
+- **Calendar** has Agenda, Day, Week, Work Week, Month, custom, and Year views
+  (the day and week views hour by hour), an event dialog with repeat rules and
+  several reminders, and **Join** for online meetings.
+- **Contacts** shows, edits, imports, exports, moves, and copies contacts and
+  groups.
+- **News** is an RSS and Atom reader with folders, OPML, per-feed settings, full
+  article text, and optional Nextcloud News sync; feeds move or copy between
+  sources.
+- **Tasks** lists tasks by due date, or as a sortable table exported as CSV,
+  with quick entry, tags, priorities, and reminders.
+- **Notes** is a folder of Markdown files with tags, `[[links]]` and embeds,
+  attachments, a daily journal, and optional Nextcloud Notes sync.
+- **Accounts** is a window of its own; one Nextcloud sign-in sets up calendars,
+  tasks, contacts, News, and Notes.
+
+The [user guide](docs/philosophy/user-guide.md) describes them, and
 [TODO](docs/TODO.md) lists what still needs a check in a live Plasma session.
 
 Opus MC also continues the work of
@@ -168,9 +186,11 @@ Desktop startup refuses an independently running backend with the same instance
 name rather than reusing or stopping a backend it did not start.
 
 The desktop runtime currently enables ordinary IMAP/POP3, local mail and
-contact/calendar files, Google resources, and Opus-owned mail agents. EWS,
-Graph, DAV, migration, custom agents, and the inherited new-mail notifier are
-excluded until their cross-process contracts are verified. Profiles containing
+contact/calendar files, CalDAV/CardDAV (used for Nextcloud), Google resources,
+and Opus MC's own agents and resources: mail agents, the conflict guard, Local
+Feeds, Local Notes, and the Nextcloud News and Notes resources. EWS, Graph,
+migration, custom agents, and the inherited new-mail notifier are excluded
+until their cross-process contracts are verified. Profiles containing
 unsupported account resources must remain in private-session mode. Retained
 migration/new-mail notifier records are harmless exceptions: their descriptors
 remain excluded, their processes cannot start through the curated metadata, and
@@ -225,6 +245,8 @@ toolchains. Development guidance is collected in
 - [Workspace and Plasma Activities](docs/integrations/workspace-activities.md)
 - [KDE integration](docs/integrations/kde.md)
 - [Nextcloud integration](docs/integrations/nextcloud.md)
+- [News source contract](docs/development/news-sources.md)
+- [Testing](docs/testing/README.md)
 - [Current user guidance](docs/philosophy/user-guide.md)
 - [Upstream reference](docs/parity/reference.md)
 - [Plasma Impresario carryover](docs/parity/plasma-impresario.md)
