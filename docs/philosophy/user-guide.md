@@ -698,6 +698,15 @@ offline; the changes are sent when the account is online again.
   offline, and the details list them. Reminders set elsewhere that the dialog
   cannot show, such as one at a fixed time, are kept unless you choose
   another.
+- **.ics files:** the settings button beside the views has **Import .ics
+  File…** and **Export .ics File…**. Import adds a file's events to the
+  calendar chosen on the left, or asks which one when there are several. It
+  never changes or replaces an event: one whose identifier is in the calendar
+  already is skipped, so importing a file twice adds nothing the second time.
+  Tasks and journal entries in the file are left out, and the message says how
+  many events were added, skipped, or left out. The events are saved on this
+  computer at once and reach the account when it is online. Export saves the
+  chosen calendar's events, or every calendar's when none is chosen.
 
 Left and Right move between the columns, as in Mail.
 
