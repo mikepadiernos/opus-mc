@@ -130,18 +130,24 @@ authoritative for fork issue status.
 
 ### Verify the Google account setup
 
-- **Tracking:** [#500](https://github.com/mikepadiernos/opus-mc/issues/500).
+- **Tracking:** [#500](https://github.com/mikepadiernos/opus-mc/issues/500),
+  [#506](https://github.com/mikepadiernos/opus-mc/issues/506).
 - **Current implementation:** **Accounts > Add Account > Google Account…** uses
   `KMail::GoogleAccountDialog` for the address and services, and
   `KMail::GoogleAccountSetup` to create KDE's Google resource, then its IMAP
-  resource with an SMTP transport and identity. The IMAP resource opens Google's
-  sign-in page itself once it has its settings.
-- **Remaining work:** Sign-in to a real account has not been tried.
+  resource with an SMTP transport and identity. `KMail::GoogleSignInDialog` and
+  `KMail::GoogleMailSignIn` sign in for mail first, through LibKGAPI and its
+  wallet folder of this profile, where the IMAP resource and the transport find
+  the sign-in.
+- **Remaining work:** The mail sign-in has not been completed with a real
+  account.
 - **Verify:** With a real Google account, add both services. Confirm that each
   sign-in opens in the browser, that Gmail folders and calendars arrive, that a
   message sends without a third sign-in, and that both accounts work after a
   restart. Cancel the calendar settings and confirm that no empty account stays
-  and that mail is still added.
+  and that mail is still added. Close Google's mail page and confirm that **Open
+  Page Again** brings it back, cancel and confirm that no mail account stays,
+  and confirm that **Sign In Again…** reconnects an account.
 
 ### Verify the sender pictures in the message list
 
