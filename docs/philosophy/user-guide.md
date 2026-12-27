@@ -348,11 +348,13 @@ the choice is saved. **View > Folder Sections** shows or hides **Unified
 Mailboxes**, **Snoozed**, **Local Folders**, and each account section in
 accordion mode; hiding the open section opens the next shown one. Hidden
 sections keep their mail, folders, and counts, and stay hidden after a restart.
-**Account Color** in an account header's context menu fills the header with a
-color from the palette or a custom one, with black or white text, whichever is
-easier to read; **None**, the default, follows the theme. With high contrast
-turned on in System Settings, the color shows as a stripe at the header's edge.
-See the [folder accordion implementation](../../src/widgets/folderaccordion.cpp).
+**Rename Account…** in an account header's context menu, or **F2** on the
+header, changes the account's name on this computer; nothing on the server is
+renamed. **Account Color** in the same menu fills the header with a color from
+the palette or a custom one, with black or white text, whichever is easier to
+read; **None**, the default, follows the theme. With high contrast turned on in
+System Settings, the color shows as a stripe at the header's edge. See the
+[folder accordion implementation](../../src/widgets/folderaccordion.cpp).
 
 ### Going to folders
 
@@ -438,6 +440,16 @@ right-clicking a contact also copies its email address or phone number, and
 such as from Local Address Book to a Nextcloud one.
 **More > Import vCard…** adds the contacts of a `.vcf` file to the chosen
 address book, and **Export vCard…** saves the listed contacts to one.
+**More > Find Duplicates…** looks through the chosen address book for contacts
+with the same email address, the same phone number, or the same name, and
+lists each set with why it matched. Tick the sets to merge; the contact in
+bold is kept, the most complete one at first, and **Keep This One** or a
+double-click keeps another. **Merge…** asks first, then saves a vCard of every
+contact involved under `contact-merges` in the app's data folder, adds the
+others' addresses, numbers, links, tags, and notes to the kept contact, fills
+its empty fields, and deletes the others. Groups that listed them list the
+kept contact instead. To undo a merge, import that file. Address books that do
+not allow changing and deleting contacts cannot be merged.
 **Address Book** in
 the menus still opens the separate address book application. While Contacts
 is shown, mail keyboard shortcuts do nothing, so they cannot act on mail you
@@ -455,16 +467,17 @@ account that keeps only recent events says so, with **Keep Everything Offline**
 to download the whole calendar. For the selected account, **Sync Now** syncs it
 at once, **Work Offline** or **Work Online** stops or resumes its syncing while
 its changes wait on this computer, **Settings…** (or a double-click) opens its
-settings, **Color** sets its account color, and **Remove…** removes it after
-asking; the server is not changed. **Local Folders**, **Local Feeds**, **Local
-Calendar**, **Local Address Book**, and **Local Notes** need no account and
-cannot be removed: they are where mail, feeds, events, tasks, contacts, and
-notes go when no account is chosen. Local Calendar and Local Address Book are
-made the first time Calendar, Tasks, or Contacts opens, keep their data on this
-computer, and take over an existing local calendar file or Personal Contacts
-instead of making a second one. **Add Account** starts the mail account wizard,
-adds a Google or Nextcloud account, or adds another kind of account. The window
-stays open beside the main window and follows changes as they happen.
+settings, **Rename…** (or **F2**) changes its name on this computer, **Color**
+sets its account color, and **Remove…** removes it after asking; the server is
+not changed. **Local Folders**, **Local Feeds**, **Local Calendar**, **Local
+Address Book**, and **Local Notes** need no account and cannot be renamed or
+removed: they are where mail, feeds, events, tasks, contacts, and notes go when
+no account is chosen. Local Calendar and Local Address Book are made the first
+time Calendar, Tasks, or Contacts opens, keep their data on this computer, and
+take over an existing local calendar file or Personal Contacts instead of making
+a second one. **Add Account** starts the mail account wizard, adds a Google or
+Nextcloud account, or adds another kind of account. The window stays open beside
+the main window and follows changes as they happen.
 
 **Add Account > Google Account…** sets up Gmail and Google's calendars,
 contacts, and tasks for one address. Enter the address, untick anything you do
@@ -662,6 +675,18 @@ offline; the changes are sent when the account is online again.
   details on the right; double-click it or press Enter to edit it. Double-click
   an empty hour to add an event there. **Previous Day**, **Today**, and **Next
   Day**, or Page Up and Page Down, move between days.
+- **Changing events in the grid:** in **Day**, **Week**, and **Work Week**,
+  drag a timed event to another hour, or in a week to another day, and drag
+  its bottom edge to change when it ends; the times move in quarter hours and
+  show on the event as you drag, and Escape puts it back. With an event
+  chosen, Alt+Up and Alt+Down move it a quarter hour, Alt+Left and Alt+Right a
+  day, and Alt+Shift+Up and Alt+Shift+Down change its end. To add an event,
+  drag across empty hours, type its title, and press Enter, or press Escape to
+  leave it out; it goes to the calendar chosen on the left, or Local Calendar.
+  A repeating event asks whether to move **This Occurrence** or **All
+  Occurrences**, and events in calendars you can only read stay put. **Undo**
+  in the message above reverses the change, which is saved on this computer
+  at once and sent when the account is online.
 - **Year:** shows the twelve months of a year. Days with events are bold and
   underlined, and their tooltip says how many events they have. Click a day, or
   move to it with the arrow keys and press Enter, to open it in **Day**.
@@ -698,6 +723,15 @@ offline; the changes are sent when the account is online again.
   offline, and the details list them. Reminders set elsewhere that the dialog
   cannot show, such as one at a fixed time, are kept unless you choose
   another.
+- **.ics files:** the settings button beside the views has **Import .ics
+  File…** and **Export .ics File…**. Import adds a file's events to the
+  calendar chosen on the left, or asks which one when there are several. It
+  never changes or replaces an event: one whose identifier is in the calendar
+  already is skipped, so importing a file twice adds nothing the second time.
+  Tasks and journal entries in the file are left out, and the message says how
+  many events were added, skipped, or left out. The events are saved on this
+  computer at once and reach the account when it is online. Export saves the
+  chosen calendar's events, or every calendar's when none is chosen.
 
 Left and Right move between the columns, as in Mail.
 
@@ -739,6 +773,28 @@ can be added, edited, and completed offline.
   the titles to show or hide columns. The view and the columns are kept.
   **More > Export as CSV…** saves the table's tasks, as sorted, with the shown
   columns.
+- **Editing in the table:** press F2, or start typing, to change the chosen
+  cell: the title, status, due or start date, priority, progress, or tags; Enter
+  saves and Escape cancels. A date takes the same words as the entry line, such
+  as `tomorrow`, `friday`, or `next week`, or a date; clear it for no date.
+  Tags are separated by commas. Setting the progress to 100% completes the task.
+  To change several tasks at once, choose them with Ctrl or Shift and edit a
+  cell in one of them: each chosen task takes the new value. Tasks in lists you
+  can only read cannot be changed, and the **List** column is not edited here.
+  Double-click a row to open the full edit dialog.
+- **Board:** **Board** beside **Table** shows the same tasks as cards in
+  columns; the box beside the entry line sets the columns: **By Status**
+  (Needs Action, In Progress, Completed, and Cancelled), **By Priority**, or
+  **By Tag**, with a column for each tag and **No Tag** last. A task with
+  several tags is in each of their columns. Each card shows its title and due
+  date, and cards are ordered by due date, then priority. Drag a card to
+  another column, or press the Menu key, or right-click it, and choose **Move
+  To**, to change its status, priority, or tag: moving between tags replaces
+  that tag and keeps the others, and moving to **No Tag** removes its tags.
+  **Undo** in the message above puts it back. Enter or a double-click edits
+  the card. The tag box applies to the board too, tasks in read-only lists
+  cannot be moved, and the columns and the view are kept. The board only
+  arranges the tasks; the list and the table show and change the same tasks.
 
 Turn Tasks off in **Settings → Misc → Features** to hide it. See the
 [Tasks workspace](../../src/tasks/tasksworkspace.cpp).
@@ -761,7 +817,15 @@ one a sync program keeps up to date.
   below it, in every note; the notes that will change are listed first.
 - **Notes:** the middle column lists the chosen folder's notes, newest first,
   titled by their first heading. Type in **Search notes…** to find words in
-  titles and text. **New Note** starts one in the chosen folder. **Today**
+  titles and text. **Filter** beside it narrows the list further: under
+  **Tags**, tick several tags and choose **Match All** for notes with every
+  one, or **Match Any** for notes with one of them; **Open Checklist Items**
+  lists notes with an unticked `- [ ]` item, **Links to Notes** those with a
+  `[[link]]`, and **Changed** those changed today or in the past 7 or 30 days.
+  Filters work together with the search and the tag chosen in **Tags**, the
+  button shows how many are on, its tooltip how many notes match, and they
+  are kept until **Clear Filters**. **New Note** starts one in the chosen
+  folder. **Today**
   opens today's journal note, named for the date such as `2026-12-23`, or
   starts it in a folder called **Journal**, or in the notes folder when there
   is none.

@@ -116,4 +116,12 @@ Entry parse(const QString &text, QDate today, const QLocale &locale)
     }
     return entry;
 }
+
+QDate parseDate(const QString &text, QDate today, const QLocale &locale)
+{
+    static const QRegularExpression spaces(u"\\s+"_s);
+    const QStringList words = text.split(spaces, Qt::SkipEmptyParts);
+    QDate date;
+    return takeDate(words, today, locale, date) == words.size() ? date : QDate();
+}
 }

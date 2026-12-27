@@ -117,6 +117,42 @@ private Q_SLOTS:
         model.setTag(u"home"_s);
         QCOMPARE(model.rowCount(), 0);
     }
+
+    void filtersWithTheFilter()
+    {
+        QStandardItemModel source;
+        source.appendRow(note(u"Plan.md"_s, "# Plan\n#project/opus #home\n- [ ] Call Ada", 10));
+        source.appendRow(note(u"Home.md"_s, "# Home\n#home\nSee [[Plan]]", 20));
+        source.appendRow(note(u"Done.md"_s, "# Done\n#project\n- [x] Called", 30));
+
+        NoteListModel model;
+        model.setSourceModel(&source);
+        KMail::NoteFilter filter;
+        filter.tags = {u"project"_s, u"home"_s};
+        model.setFilter(filter);
+        QCOMPARE(model.filter(), filter);
+        QCOMPARE(titles(model), QStringList{u"Plan"_s});
+        filter.matchAll = false;
+        model.setFilter(filter);
+        QCOMPARE(titles(model), (QStringList{u"Done"_s, u"Home"_s, u"Plan"_s}));
+        // With the Tags list's tag and the search too.
+        model.setTag(u"home"_s);
+        QCOMPARE(titles(model), (QStringList{u"Home"_s, u"Plan"_s}));
+        model.setSearchText(u"Ada"_s);
+        QCOMPARE(titles(model), QStringList{u"Plan"_s});
+        model.setSearchText(QString());
+        model.setTag(QString());
+        filter = {};
+        filter.openTasks = true;
+        model.setFilter(filter);
+        QCOMPARE(titles(model), QStringList{u"Plan"_s});
+        filter.openTasks = false;
+        filter.links = true;
+        model.setFilter(filter);
+        QCOMPARE(titles(model), QStringList{u"Home"_s});
+        model.setFilter({});
+        QCOMPARE(model.rowCount(), 3);
+    }
 };
 
 QTEST_GUILESS_MAIN(NoteListModelTest)

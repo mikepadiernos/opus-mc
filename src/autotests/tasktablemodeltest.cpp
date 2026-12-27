@@ -8,6 +8,7 @@
 #include <KCalendarCore/MemoryCalendar>
 
 #include <QAbstractItemModelTester>
+#include <QSignalSpy>
 #include <QSortFilterProxyModel>
 #include <QTest>
 #include <QTimeZone>
@@ -93,6 +94,92 @@ private Q_SLOTS:
         model.setTag(QString());
         calendar->addTodo(task(u"Added"_s));
         QTRY_COMPARE(model.rowCount(), 5);
+    }
+
+    void editsCells()
+    {
+        auto calendar = KCalendarCore::MemoryCalendar::Ptr(new KCalendarCore::MemoryCalendar(QTimeZone::systemTimeZone()));
+        auto report = task(u"Report"_s, QDate(2026, 12, 30), 5, 40);
+        report->setCategories({u"work"_s});
+        calendar->addTodo(report);
+        auto meeting = task(u"Meeting notes"_s);
+        const QTimeZone zone = QTimeZone::systemTimeZone();
+        meeting->setDtStart(QDateTime(QDate(2026, 12, 21), QTime(14, 30), zone));
+        meeting->setDtDue(QDateTime(QDate(2026, 12, 22), QTime(16, 0), zone), true);
+        meeting->setAllDay(false);
+        calendar->addTodo(meeting);
+        auto holidays = task(u"Holidays"_s);
+        calendar->addTodo(holidays);
+
+        TaskTableModel model(calendar);
+        model.setWritable([holidays](const KCalendarCore::Todo::Ptr &todo) {
+            return todo != holidays;
+        });
+        QSignalSpy edited(&model, &TaskTableModel::todoEdited);
+        // Rows by title: Holidays, Meeting notes, Report.
+        const auto cell = [&model](int row, int column) {
+            return model.index(row, column);
+        };
+        const auto lastChange = [&edited]() {
+            return edited.constLast().at(1).value<KCalendarCore::Todo::Ptr>();
+        };
+
+        // What the editors start with.
+        QCOMPARE(cell(2, TaskTableModel::TitleColumn).data(Qt::EditRole).toString(), u"Report"_s);
+        QCOMPARE(cell(2, TaskTableModel::StatusColumn).data(Qt::EditRole).toInt(), int(TaskTableModel::InProgress));
+        QCOMPARE(cell(2, TaskTableModel::DueColumn).data(Qt::EditRole).toDate(), QDate(2026, 12, 30));
+        QCOMPARE(cell(2, TaskTableModel::StartColumn).data(Qt::EditRole).toDate(), QDate());
+        QCOMPARE(cell(2, TaskTableModel::PriorityColumn).data(Qt::EditRole).toInt(), 5);
+        QCOMPARE(cell(2, TaskTableModel::ProgressColumn).data(Qt::EditRole).toInt(), 40);
+        QCOMPARE(cell(2, TaskTableModel::TagsColumn).data(Qt::EditRole).toString(), u"work"_s);
+
+        // A read-only list, the list column, and unchanged values are left alone.
+        QVERIFY(!(model.flags(cell(0, TaskTableModel::TitleColumn)) & Qt::ItemIsEditable));
+        QVERIFY(!model.setData(cell(0, TaskTableModel::TitleColumn), u"Trip"_s));
+        QVERIFY(!(model.flags(cell(2, TaskTableModel::ListColumn)) & Qt::ItemIsEditable));
+        QVERIFY(!model.setData(cell(2, TaskTableModel::TitleColumn), u" Report "_s));
+        QVERIFY(!model.setData(cell(2, TaskTableModel::TitleColumn), u"  "_s));
+        QVERIFY(!model.setData(cell(2, TaskTableModel::PriorityColumn), 12));
+        QCOMPARE(edited.size(), 0);
+
+        // Each change is to a copy, handed over to be saved.
+        QVERIFY(model.setData(cell(2, TaskTableModel::TitleColumn), u"Year report"_s));
+        QCOMPARE(edited.constLast().at(0).value<KCalendarCore::Todo::Ptr>(), report);
+        QCOMPARE(lastChange()->summary(), u"Year report"_s);
+        QCOMPARE(report->summary(), u"Report"_s);
+
+        QVERIFY(model.setData(cell(2, TaskTableModel::StatusColumn), int(TaskTableModel::Completed)));
+        QVERIFY(lastChange()->isCompleted());
+        QVERIFY(model.setData(cell(2, TaskTableModel::StatusColumn), int(TaskTableModel::Cancelled)));
+        QCOMPARE(lastChange()->status(), KCalendarCore::Incidence::StatusCanceled);
+        QVERIFY(model.setData(cell(2, TaskTableModel::StatusColumn), int(TaskTableModel::NeedsAction)));
+        QCOMPARE(lastChange()->percentComplete(), 0);
+        QCOMPARE(TaskTableModel::statusText(lastChange()), u"Needs action"_s);
+
+        QVERIFY(model.setData(cell(2, TaskTableModel::DueColumn), QDate(2027, 1, 8)));
+        QCOMPARE(lastChange()->dtDue().date(), QDate(2027, 1, 8));
+        QVERIFY(lastChange()->allDay());
+        QVERIFY(model.setData(cell(2, TaskTableModel::DueColumn), QDate()));
+        QVERIFY(!lastChange()->hasDueDate());
+        QVERIFY(model.setData(cell(2, TaskTableModel::StartColumn), QDate(2026, 12, 28)));
+        QCOMPARE(lastChange()->dtStart().date(), QDate(2026, 12, 28));
+
+        // A timed task keeps its times.
+        QVERIFY(model.setData(cell(1, TaskTableModel::DueColumn), QDate(2026, 12, 29)));
+        QCOMPARE(lastChange()->dtDue(), QDateTime(QDate(2026, 12, 29), QTime(16, 0), zone));
+        QVERIFY(!lastChange()->allDay());
+        QVERIFY(model.setData(cell(1, TaskTableModel::StartColumn), QDate(2026, 12, 28)));
+        QCOMPARE(lastChange()->dtStart(), QDateTime(QDate(2026, 12, 28), QTime(14, 30), zone));
+
+        QVERIFY(model.setData(cell(2, TaskTableModel::PriorityColumn), 1));
+        QCOMPARE(lastChange()->priority(), 1);
+        QVERIFY(model.setData(cell(2, TaskTableModel::ProgressColumn), 70));
+        QCOMPARE(lastChange()->percentComplete(), 70);
+        QVERIFY(model.setData(cell(2, TaskTableModel::ProgressColumn), 100));
+        QVERIFY(lastChange()->isCompleted());
+        QVERIFY(model.setData(cell(2, TaskTableModel::TagsColumn), u" work, Q1 ,, q1, home"_s));
+        QCOMPARE(lastChange()->categories(), (QStringList{u"work"_s, u"Q1"_s, u"home"_s}));
+        QCOMPARE(edited.size(), 13);
     }
 
     void exportsCsv()

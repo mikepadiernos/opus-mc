@@ -4,14 +4,18 @@
 */
 
 #include "dayview.h"
+#include "eventtiming.h"
 
 #include <KLocalizedString>
 
+#include <QApplication>
 #include <QEvent>
 #include <QKeyEvent>
+#include <QLineEdit>
 #include <QLocale>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPointer>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QTimeZone>
@@ -19,6 +23,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cmath>
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -35,6 +40,17 @@ double hoursInto(QDate day, const QDateTime &time)
     const qint64 days = day.daysTo(local.date());
     return days * 24.0 + local.time().msecsSinceStartOfDay() / 3600000.0;
 }
+
+QString timesText(const QDateTime &start, const QDateTime &end)
+{
+    return i18nc("@item start and end time of an event",
+                 "%1–%2",
+                 QLocale().toString(start.toTimeZone(QTimeZone::systemTimeZone()).time(), QLocale::ShortFormat),
+                 QLocale().toString(end.toTimeZone(QTimeZone::systemTimeZone()).time(), QLocale::ShortFormat));
+}
+
+/** Within this many pixels of its bottom edge, dragging an event changes its end. */
+constexpr int resizeMargin = 5;
 
 bool sameOccurrence(const MonthModel::Occurrence &a, const MonthModel::Occurrence &b)
 {
@@ -145,10 +161,68 @@ protected:
             const int start = left + column * width;
             painter.drawLine(start, y, mView->mColumns.size() == 1 ? this->width() : start + width - 2, y);
         }
+        // The hours chosen for a new event.
+        if ((mSelecting && mMoved) || mTitle) {
+            QColor fill = palette().color(QPalette::Highlight);
+            fill.setAlpha(60);
+            painter.fillRect(selectionRect(), fill);
+        }
+    }
+
+    void mousePressEvent(QMouseEvent *event) override
+    {
+        cancelTitle();
+        if (event->button() != Qt::LeftButton || mView->mColumns.isEmpty() || event->position().x() < mView->gutter()) {
+            return;
+        }
+        mSelecting = true;
+        mMoved = false;
+        mPress = event->position().toPoint();
+        mColumn = mView->columnAt(mPress.x());
+        select(mPress.y());
+    }
+
+    void mouseMoveEvent(QMouseEvent *event) override
+    {
+        if (!mSelecting || !(event->buttons() & Qt::LeftButton)) {
+            return;
+        }
+        if ((event->position().toPoint() - mPress).manhattanLength() >= QApplication::startDragDistance()) {
+            mMoved = true;
+        }
+        select(static_cast<int>(event->position().y()));
+        update();
+    }
+
+    void mouseReleaseEvent(QMouseEvent *event) override
+    {
+        if (!mSelecting || event->button() != Qt::LeftButton) {
+            return;
+        }
+        mSelecting = false;
+        if (mMoved) {
+            showTitle();
+        }
+        update();
+    }
+
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (watched == mTitle && event->type() == QEvent::KeyPress && static_cast<QKeyEvent *>(event)->key() == Qt::Key_Escape) {
+            cancelTitle();
+            return true;
+        }
+        if (watched == mTitle && event->type() == QEvent::FocusOut) {
+            // Clicking elsewhere leaves the new event out.
+            QMetaObject::invokeMethod(this, &DayCanvas::cancelTitle, Qt::QueuedConnection);
+        }
+        return QWidget::eventFilter(watched, event);
     }
 
     void mouseDoubleClickEvent(QMouseEvent *event) override
     {
+        cancelTitle();
+        mSelecting = false;
         if (mView->mColumns.isEmpty()) {
             return;
         }
@@ -160,7 +234,74 @@ protected:
     }
 
 private:
+    /** Selects the quarter hours from the press to @p y, at least one. */
+    void select(int y)
+    {
+        const double hour = mView->hourHeight();
+        const double from = std::min(mPress.y(), y) / hour;
+        const double to = std::max(mPress.y(), y) / hour;
+        mFrom = std::clamp(std::floor(from * 4) / 4, 0.0, 23.75);
+        mTo = std::clamp(std::ceil(to * 4) / 4, mFrom + 0.25, 24.0);
+    }
+
+    [[nodiscard]] QRect selectionRect() const
+    {
+        const int hour = mView->hourHeight();
+        const int width = mView->columnWidth();
+        return QRect(mView->gutter() + mColumn * width, static_cast<int>(mFrom * hour), width - 2, static_cast<int>((mTo - mFrom) * hour));
+    }
+
+    void showTitle()
+    {
+        const QDate day = mView->mColumns.value(mColumn).day;
+        const QDateTime start = EventTiming::timeAt(day, mFrom);
+        const QDateTime end = EventTiming::timeAt(day, mTo);
+        mTitle = new QLineEdit(this);
+        mTitle->setObjectName(u"dayNewEventTitle"_s);
+        mTitle->setPlaceholderText(i18nc("@info:placeholder %1 is a start and end time", "New event, %1", timesText(start, end)));
+        mTitle->setAccessibleName(i18nc("@info:whatsthis %1 is a start and end time", "Title of a new event, %1", timesText(start, end)));
+        mTitle->setToolTip(i18nc("@info:tooltip", "Type a title and press Enter to add the event, or Escape to leave it out"));
+        const QRect area = selectionRect();
+        mTitle->setGeometry(area.x(), area.y(), area.width(), std::max(area.height(), mTitle->sizeHint().height()));
+        mTitle->installEventFilter(this);
+        connect(mTitle, &QLineEdit::returnPressed, this, [this, start, end]() {
+            const QString title = mTitle->text().simplified();
+            if (title.isEmpty()) {
+                return;
+            }
+            cancelTitle();
+            QMetaObject::invokeMethod(
+                mView,
+                [view = QPointer<DayView>(mView), start, end, title]() {
+                    if (view) {
+                        Q_EMIT view->newEventTyped(start, end, title);
+                    }
+                },
+                Qt::QueuedConnection);
+        });
+        mTitle->show();
+        mTitle->setFocus(Qt::MouseFocusReason);
+    }
+
+    void cancelTitle()
+    {
+        if (mTitle) {
+            mTitle->removeEventFilter(this);
+            mTitle->hide();
+            mTitle->deleteLater();
+            mTitle = nullptr;
+            update();
+        }
+    }
+
     DayView *const mView;
+    bool mSelecting = false;
+    bool mMoved = false;
+    QPoint mPress;
+    int mColumn = 0;
+    double mFrom = 0;
+    double mTo = 0;
+    QLineEdit *mTitle = nullptr;
 };
 
 QList<DayView::Placement> DayView::layOut(const QList<MonthModel::Occurrence> &occurrences, QDate day)
@@ -316,7 +457,132 @@ QToolButton *DayView::makeButton(int column, int index, const MonthModel::Occurr
         Q_EMIT occurrenceChosen(day, index);
     });
     button->installEventFilter(this);
+    // Timed events show where dragging changes their end.
+    button->setMouseTracking(parent == mCanvas);
     return button;
+}
+
+int DayView::columnAt(int x) const
+{
+    return std::clamp((x - gutter()) / std::max(1, columnWidth()), 0, std::max(0, static_cast<int>(mColumns.size()) - 1));
+}
+
+const DayView::Placement *DayView::placementOf(int column, int index) const
+{
+    if (column < 0 || column >= mColumns.size()) {
+        return nullptr;
+    }
+    for (const Placement &placement : mColumns.at(column).placements) {
+        if (placement.index == index) {
+            return &placement;
+        }
+    }
+    return nullptr;
+}
+
+void DayView::reportRetimed(QDate day, int index, const QDateTime &start, const QDateTime &end)
+{
+    // After the mouse or key event is done, as saving may ask a question first.
+    QMetaObject::invokeMethod(
+        this,
+        [this, day, index, start, end]() {
+            Q_EMIT occurrenceRetimed(day, index, start, end);
+        },
+        Qt::QueuedConnection);
+}
+
+void DayView::dragTo(const QPoint &position)
+{
+    const Placement *placement = placementOf(mDrag.column, mDrag.index);
+    if (!placement) {
+        return;
+    }
+    const Column &column = mColumns.at(mDrag.column);
+    const MonthModel::Occurrence &occurrence = column.occurrences.at(mDrag.index);
+    const int hour = hourHeight();
+    const double moved = double(position.y() - mDrag.press.y()) / hour;
+    const QString title = occurrence.incidence && !occurrence.incidence->summary().isEmpty() ? occurrence.incidence->summary()
+                                                                                             : i18nc("@item an event without a title", "(No title)");
+    QRect geometry = mDrag.button->geometry();
+    if (mDrag.resize) {
+        const double endHour = std::max(EventTiming::snapped(placement->endHour + moved), placement->startHour + EventTiming::stepMinutes / 60.0);
+        mDrag.start = occurrence.start;
+        mDrag.end = EventTiming::timeAt(column.day, endHour);
+        geometry.setHeight(std::max(static_cast<int>((endHour - placement->startHour) * hour) - 1, 4));
+    } else {
+        const int target = columnAt(position.x());
+        const double length = placement->endHour - placement->startHour;
+        const double startHour = std::clamp(EventTiming::snapped(placement->startHour + moved), 0.0, std::max(0.0, 24.0 - std::max(length, 0.25)));
+        const qint64 shift = std::llround((startHour - placement->startHour) * 3600000.0);
+        const qint64 days = column.day.daysTo(mColumns.at(target).day);
+        mDrag.start = occurrence.start.addMSecs(shift).addDays(days);
+        mDrag.end = (occurrence.end.isValid() ? occurrence.end : occurrence.start).addMSecs(shift).addDays(days);
+        geometry = QRect(gutter() + target * columnWidth(), static_cast<int>(startHour * hour), columnWidth() - 2, geometry.height());
+    }
+    mDrag.button->setGeometry(geometry);
+    mDrag.button->setText(i18nc("@item time then title of an event", "%1 %2", timesText(mDrag.start, mDrag.end), title));
+}
+
+void DayView::finishDrag(bool apply)
+{
+    const Drag drag = mDrag;
+    mDrag = {};
+    if (!drag.button) {
+        return;
+    }
+    drag.button->setText(drag.text);
+    placeButtons();
+    const Column &column = mColumns.at(drag.column);
+    const MonthModel::Occurrence &occurrence = column.occurrences.at(drag.index);
+    if (apply && drag.start.isValid() && (drag.start != occurrence.start || drag.end != occurrence.end)) {
+        reportRetimed(column.day, drag.index, drag.start, drag.end);
+    }
+}
+
+bool DayView::nudge(QToolButton *button, const QKeyEvent *event)
+{
+    if (!(event->modifiers() & Qt::AltModifier)) {
+        return false;
+    }
+    const int columnIndex = button->property(columnProperty).toInt();
+    const int index = button->property(indexProperty).toInt();
+    if (columnIndex < 0 || columnIndex >= mColumns.size() || index < 0 || index >= mColumns.at(columnIndex).occurrences.size()) {
+        return false;
+    }
+    const Column &column = mColumns.at(columnIndex);
+    const MonthModel::Occurrence &occurrence = column.occurrences.at(index);
+    QDateTime start = occurrence.start;
+    QDateTime end = occurrence.end.isValid() ? occurrence.end : occurrence.start;
+    const qint64 step = qint64(EventTiming::stepMinutes) * 60;
+    const bool resize = event->modifiers() & Qt::ShiftModifier;
+    switch (event->key()) {
+    case Qt::Key_Up:
+    case Qt::Key_Down: {
+        const qint64 by = event->key() == Qt::Key_Up ? -step : step;
+        if (resize) {
+            end = end.addSecs(by);
+            if (start.secsTo(end) < step) {
+                return true;
+            }
+        } else {
+            start = start.addSecs(by);
+            end = end.addSecs(by);
+        }
+        break;
+    }
+    case Qt::Key_Left:
+    case Qt::Key_Right:
+        if (resize) {
+            return false;
+        }
+        start = start.addDays(event->key() == Qt::Key_Left ? -1 : 1);
+        end = end.addDays(event->key() == Qt::Key_Left ? -1 : 1);
+        break;
+    default:
+        return false;
+    }
+    reportRetimed(column.day, index, start, end);
+    return true;
 }
 
 bool DayView::sameAsShown(const QList<QDate> &days, const QList<QList<MonthModel::Occurrence>> &occurrences) const
@@ -483,15 +749,74 @@ bool DayView::eventFilter(QObject *watched, QEvent *event)
         return QWidget::eventFilter(watched, event);
     }
     const int index = button->property(indexProperty).toInt();
-    const QDate day = mColumns.value(button->property(columnProperty).toInt()).day;
+    const int column = button->property(columnProperty).toInt();
+    const QDate day = mColumns.value(column).day;
+    const bool timed = button->parentWidget() == mCanvas && !mColumns.value(column).occurrences.value(index).allDay;
     switch (event->type()) {
+    case QEvent::MouseButtonPress: {
+        const auto mouse = static_cast<QMouseEvent *>(event);
+        if (timed && mouse->button() == Qt::LeftButton) {
+            mDrag = {};
+            mDrag.button = button;
+            mDrag.column = column;
+            mDrag.index = index;
+            mDrag.press = button->mapTo(mCanvas, mouse->position().toPoint());
+            mDrag.resize = mouse->position().y() >= button->height() - resizeMargin;
+        }
+        break;
+    }
+    case QEvent::MouseMove: {
+        const auto mouse = static_cast<QMouseEvent *>(event);
+        if (!timed) {
+            break;
+        }
+        if (!(mouse->buttons() & Qt::LeftButton)) {
+            if (mouse->position().y() >= button->height() - resizeMargin) {
+                button->setCursor(Qt::SizeVerCursor);
+            } else {
+                button->unsetCursor();
+            }
+            break;
+        }
+        if (mDrag.button != button) {
+            break;
+        }
+        const QPoint position = button->mapTo(mCanvas, mouse->position().toPoint());
+        if (!mDrag.active) {
+            if ((position - mDrag.press).manhattanLength() < QApplication::startDragDistance()) {
+                break;
+            }
+            mDrag.active = true;
+            mDrag.text = button->text();
+            button->setDown(false);
+            button->raise();
+        }
+        dragTo(position);
+        return true;
+    }
+    case QEvent::MouseButtonRelease:
+        if (mDrag.button == button && mDrag.active) {
+            finishDrag(true);
+            return true;
+        }
+        mDrag = {};
+        break;
     case QEvent::MouseButtonDblClick:
         setCurrent(day, index);
         Q_EMIT occurrenceChosen(day, index);
         Q_EMIT occurrenceActivated(day, index);
         return true;
     case QEvent::KeyPress: {
-        const int key = static_cast<QKeyEvent *>(event)->key();
+        const auto keyEvent = static_cast<QKeyEvent *>(event);
+        const int key = keyEvent->key();
+        if (key == Qt::Key_Escape && mDrag.active) {
+            finishDrag(false);
+            return true;
+        }
+        if (timed && nudge(button, keyEvent)) {
+            setCurrent(day, index);
+            return true;
+        }
         if (key == Qt::Key_Return || key == Qt::Key_Enter) {
             setCurrent(day, index);
             Q_EMIT occurrenceChosen(day, index);

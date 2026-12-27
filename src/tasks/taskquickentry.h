@@ -28,4 +28,10 @@ struct Entry {
  * the title; when nothing else is left, the whole text stays the title.
  */
 [[nodiscard]] Entry parse(const QString &text, QDate today, const QLocale &locale = QLocale());
+
+/**
+ * Reads @p text typed on @p today as a date and nothing else, such as
+ * "tomorrow", "next friday", or a date; returns an invalid date otherwise.
+ */
+[[nodiscard]] QDate parseDate(const QString &text, QDate today, const QLocale &locale = QLocale());
 }

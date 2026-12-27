@@ -155,6 +155,8 @@ void FolderAccordionButton::keyPressEvent(QKeyEvent *event)
 {
     if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
         click();
+    } else if (event->key() == Qt::Key_F2 && event->modifiers() == Qt::NoModifier && reorderable) {
+        Q_EMIT renameRequested();
     } else if (event->key() == Qt::Key_Up || event->key() == Qt::Key_Down) {
         const int direction = event->key() == Qt::Key_Up ? -1 : 1;
         if (event->modifiers() == Qt::AltModifier && reorderable) {

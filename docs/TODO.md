@@ -238,7 +238,11 @@ authoritative for fork issue status.
   `vcardtransfertest`. **Move To** and **Copy To** in the context menu (#22)
   list the other address books that take the entry from
   `KMail::ContactDestinations`, covered by `contactdestinationstest`, and move
-  only out of address books that allow removing.
+  only out of address books that allow removing. **Find Duplicates…** (#518)
+  uses `KMail::ContactDuplicates` to match, merge, and point groups at the
+  contact kept, covered by `contactduplicatestest`, and
+  `KMail::DuplicatesDialog` to choose; a vCard copy is saved under
+  `contact-merges` in the app's data folder before anything changes.
 - **Remaining work:** Run it in a Plasma session with real address books, then
   the M00 accordion presentation.
 - **Prerequisites:** A disposable profile with local vCard and, if available,
@@ -257,7 +261,11 @@ authoritative for fork issue status.
   reconnecting. Move a contact from Local Address Book to a CardDAV address
   book and copy a group the other way; confirm each lands once, the moved one
   leaves its address book, and a read-only address book offers only
-  **Copy To**.
+  **Copy To**. Add two contacts with the same email address and a third with
+  the same phone number written another way, put one in a group, and use
+  **Find Duplicates…**: confirm they are one set, the merged contact has
+  every address and number, the group lists it, the others are gone here and
+  on the server, and importing the saved copy brings them back.
 
 ### Finish feature flags
 
@@ -475,6 +483,10 @@ authoritative for fork issue status.
   (#453); `dayviewtest` covers placing overlapping, short, and
   midnight-crossing events, several days' columns, choosing and activating
   events, keeping them when nothing changed, and adding one at an hour.
+  Moving, resizing, and adding events in the grid (#523) are covered by
+  `dayviewtest`, with the new times from `KMail::EventTiming` covered by
+  `eventtimingtest`; **Undo** uses the change history of Akonadi's
+  `IncidenceChanger`.
   **Join** (#357) finds meeting links with `KMail::MeetingLinks`, covered by
   `meetinglinkstest`.
   `KMail::SourceLabelModel` marks read-only calendars and task lists and
@@ -486,6 +498,9 @@ authoritative for fork issue status.
   `KMail::RepeatRule` reads, sets, and describes the repeat rules the event
   dialog offers (#454); `repeatruletest` covers each kind, their ends, dates
   left out, and rules left alone.
+  `.ics` import and export (#511) use `KMail::IcsTransfer`; `icstransfertest`
+  covers reading events and tasks, skipping what a calendar has by UID, and a
+  file that reads back.
 - **Remaining work:** The M00 accordion for sources, and invitations. Tracked
   in
   [#454](https://github.com/mikepadiernos/opus-mc/issues/454).
@@ -515,7 +530,13 @@ authoritative for fork issue status.
   clicking one or pressing Enter on it opens it in **Day**. In **Day**, confirm
   overlapping events sit side by side, Tab and Enter reach and edit them,
   double-clicking an empty hour starts a new event at that hour, and Page Down
-  moves a day. Add an event whose place is a Nextcloud Talk link and confirm
+  moves a day. In **Week**, drag an event in the DAV calendar to another day
+  and hour, drag another's bottom edge, and use Alt+Down on a third; confirm
+  each reaches the server, and **Undo** puts the last back. Drag a daily
+  event, choose **This Occurrence**, and confirm only that day moves. Drag
+  across empty hours, type a title, press Enter, and confirm the event is
+  added; go offline, move it, reconnect, and confirm the change is sent. Add
+  an event whose place is a Nextcloud Talk link and confirm
   **Join** opens the call; an event with an ordinary web link shows no **Join**.
   Subscribe to a read-only calendar on the server and confirm it reads
   "(read-only)" and its tooltip names the account.
@@ -532,6 +553,12 @@ authoritative for fork issue status.
   rule and both reminders, both reminders appear, and Nextcloud shows the
   same rule. Open an event whose rule was set in Nextcloud as "every second
   Tuesday of the month" and confirm the dialog keeps it.
+  Choose the DAV calendar, use **Export .ics File…**, then go offline and use
+  **Import .ics File…** with that file into Local Calendar: confirm the events
+  appear there, a repeating event keeps its changed occurrences, and a second
+  import of the same file reports every event as there already. Reconnect,
+  import a file exported from another app into the DAV calendar, and confirm
+  its events reach the server.
 
 ### Verify the Tasks workspace
 
@@ -548,7 +575,13 @@ authoritative for fork issue status.
   only the tasks with the chosen tag (#459); `taskmodeltest` covers the tags
   offered and the filter. **Table** (#485) shows `KMail::TaskTableModel`,
   covered by `tasktablemodeltest`, with the column layout and the view kept in
-  `[Tasks]`, and **More > Export as CSV…** writes its rows.
+  `[Tasks]`, and **More > Export as CSV…** writes its rows. Its cells are
+  edited in place (#514) through `KMail::TaskTableDelegate`, for every chosen
+  row; `tasktablemodeltest` covers each column's editing and read-only lists,
+  and `taskquickentrytest` reading a date on its own. **Board** (#516) shows
+  `KMail::TaskBoardView` with the columns from `KMail::TaskBoard`, covered by
+  `taskboardtest`; the grouping is kept in `[Tasks] BoardColumns`, and
+  **Undo** uses the change history of Akonadi's `IncidenceChanger`.
 - **Remaining work:** The M00 accordion for lists, and message-to-task.
   Tracked in
   [#459](https://github.com/mikepadiernos/opus-mc/issues/459),
@@ -566,6 +599,18 @@ authoritative for fork issue status.
   the tag from the last such task lists every task again. Choose **Table**,
   sort by Due and Priority, hide Tags, move Status first, restart, and confirm
   the table comes back as left; export it and open the CSV in a spreadsheet.
+  In the table, press F2 on a title and rename it, type `friday` in a Due
+  cell, clear a Start cell, and set a priority; confirm each change reaches
+  the server and the row stays chosen. Choose three tasks with Ctrl, set
+  Status to Completed on one, and confirm all three are completed. Go offline,
+  edit a cell, reconnect, and confirm it is sent. Confirm a task in a
+  read-only list cannot be edited.
+  Choose **Board**, **By Status**, and drag a task to **Completed**; confirm it
+  is completed here and on the server, and **Undo** reopens it. Choose **By
+  Tag**, move a task tagged `work` and `home` from `work` to `errands` with the
+  Menu key and **Move To**, and confirm its tags are `home` and `errands`.
+  Restart and confirm **Board** and **By Tag** are kept. Confirm a task in a
+  read-only list cannot be dragged.
 
 ### Verify the Markdown notes resource
 
@@ -597,7 +642,8 @@ authoritative for fork issue status.
   on the editor (#29) copy files next to the note with
   `KMail::NoteAttachments`, covered by `noteattachmentstest`, and the preview
   opens attachments inside the notes folder only, covered by
-  `notepreviewtest`.
+  `notepreviewtest`. **Filter** (#521) applies a `KMail::NoteFilter`, covered
+  by `notefiltertest` and `notelistmodeltest`, kept in `[Notes]`.
 - **Verify:** In a Plasma session, choose **Notes**, add a note, type, and
   confirm the file appears in the documents folder's Notes with the text. Edit
   a note in another editor while the app runs and confirm the change appears;
@@ -621,7 +667,11 @@ authoritative for fork issue status.
   drop another photo with the same name on the editor; confirm the files are
   next to the note, the second photo is named `(2)`, the photos show in
   Preview, clicking the PDF opens it, and **Attach File…** is disabled for a
-  Nextcloud note.
+  Nextcloud note. Under **Filter**, tick `idea` and `project` with **Match
+  All**, then **Match Any**, and confirm the list follows; turn on **Open
+  Checklist Items**, tick an item in a note, and confirm it leaves the list
+  once saved; set **Changed** to **Today**, restart, and confirm the filters
+  are kept and the button says how many are on.
 
 ### Verify the Nextcloud sign-in
 

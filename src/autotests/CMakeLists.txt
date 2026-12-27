@@ -1079,6 +1079,20 @@ if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
     ecm_mark_as_test(vcardtransfertest)
 
     add_executable(
+        contactduplicatestest
+        contactduplicatestest.cpp
+        ../contacts/contactduplicates.cpp
+        ../contacts/contactduplicates.h
+    )
+    target_link_libraries(
+        contactduplicatestest
+        Qt::Test
+        KF6::Contacts
+    )
+    add_test(NAME contactduplicatestest COMMAND contactduplicatestest)
+    ecm_mark_as_test(contactduplicatestest)
+
+    add_executable(
         contactdestinationstest
         contactdestinationstest.cpp
         ../contacts/contactdestinations.cpp
@@ -1203,6 +1217,8 @@ if(OPUS_MC_WITH_CALENDAR)
         dayviewtest.cpp
         ../calendar/dayview.cpp
         ../calendar/dayview.h
+        ../calendar/eventtiming.cpp
+        ../calendar/eventtiming.h
     )
     target_link_libraries(
         dayviewtest
@@ -1227,6 +1243,22 @@ if(OPUS_MC_WITH_CALENDAR)
     )
     add_test(NAME recurrenceedittest COMMAND recurrenceedittest)
     ecm_mark_as_test(recurrenceedittest)
+
+    add_executable(
+        eventtimingtest
+        eventtimingtest.cpp
+        ../calendar/eventtiming.cpp
+        ../calendar/eventtiming.h
+        ../calendar/recurrenceedit.cpp
+        ../calendar/recurrenceedit.h
+    )
+    target_link_libraries(
+        eventtimingtest
+        Qt::Test
+        KF6::CalendarCore
+    )
+    add_test(NAME eventtimingtest COMMAND eventtimingtest)
+    ecm_mark_as_test(eventtimingtest)
 
     add_executable(
         meetinglinkstest
@@ -1256,6 +1288,20 @@ if(OPUS_MC_WITH_CALENDAR)
     )
     add_test(NAME eventreminderstest COMMAND eventreminderstest)
     ecm_mark_as_test(eventreminderstest)
+
+    add_executable(
+        icstransfertest
+        icstransfertest.cpp
+        ../calendar/icstransfer.cpp
+        ../calendar/icstransfer.h
+    )
+    target_link_libraries(
+        icstransfertest
+        Qt::Test
+        KF6::CalendarCore
+    )
+    add_test(NAME icstransfertest COMMAND icstransfertest)
+    ecm_mark_as_test(icstransfertest)
 
     add_executable(
         repeatruletest
@@ -1310,6 +1356,23 @@ if(OPUS_MC_WITH_TASKS)
     ecm_mark_as_test(tasktablemodeltest)
 
     add_executable(
+        taskboardtest
+        taskboardtest.cpp
+        ../tasks/taskboard.cpp
+        ../tasks/taskboard.h
+        ../tasks/tasktablemodel.cpp
+        ../tasks/tasktablemodel.h
+    )
+    target_link_libraries(
+        taskboardtest
+        Qt::Test
+        KF6::I18n
+        KF6::CalendarCore
+    )
+    add_test(NAME taskboardtest COMMAND taskboardtest)
+    ecm_mark_as_test(taskboardtest)
+
+    add_executable(
         taskquickentrytest
         taskquickentrytest.cpp
         ../tasks/taskquickentry.cpp
@@ -1328,6 +1391,10 @@ if(OPUS_MC_WITH_NOTES)
     add_executable(
         notelistmodeltest
         notelistmodeltest.cpp
+        ../notes/notefilter.cpp
+        ../notes/notefilter.h
+        ../notes/notelinks.cpp
+        ../notes/notelinks.h
         ../notes/notelistmodel.cpp
         ../notes/notelistmodel.h
         ../notes/notetags.cpp
@@ -1343,6 +1410,24 @@ if(OPUS_MC_WITH_NOTES)
     )
     add_test(NAME notelistmodeltest COMMAND notelistmodeltest)
     ecm_mark_as_test(notelistmodeltest)
+
+    add_executable(
+        notefiltertest
+        notefiltertest.cpp
+        ../notes/notefilter.cpp
+        ../notes/notefilter.h
+        ../notes/notelinks.cpp
+        ../notes/notelinks.h
+        ../notes/notetags.cpp
+        ../notes/notetags.h
+    )
+    target_link_libraries(
+        notefiltertest
+        Qt::Test
+        Qt::Core
+    )
+    add_test(NAME notefiltertest COMMAND notefiltertest)
+    ecm_mark_as_test(notefiltertest)
 
     add_executable(
         notepreviewtest
