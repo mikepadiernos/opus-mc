@@ -557,7 +557,10 @@ authoritative for fork issue status.
   only the tasks with the chosen tag (#459); `taskmodeltest` covers the tags
   offered and the filter. **Table** (#485) shows `KMail::TaskTableModel`,
   covered by `tasktablemodeltest`, with the column layout and the view kept in
-  `[Tasks]`, and **More > Export as CSV…** writes its rows.
+  `[Tasks]`, and **More > Export as CSV…** writes its rows. Its cells are
+  edited in place (#514) through `KMail::TaskTableDelegate`, for every chosen
+  row; `tasktablemodeltest` covers each column's editing and read-only lists,
+  and `taskquickentrytest` reading a date on its own.
 - **Remaining work:** The M00 accordion for lists, and message-to-task.
   Tracked in
   [#459](https://github.com/mikepadiernos/opus-mc/issues/459),
@@ -575,6 +578,12 @@ authoritative for fork issue status.
   the tag from the last such task lists every task again. Choose **Table**,
   sort by Due and Priority, hide Tags, move Status first, restart, and confirm
   the table comes back as left; export it and open the CSV in a spreadsheet.
+  In the table, press F2 on a title and rename it, type `friday` in a Due
+  cell, clear a Start cell, and set a priority; confirm each change reaches
+  the server and the row stays chosen. Choose three tasks with Ctrl, set
+  Status to Completed on one, and confirm all three are completed. Go offline,
+  edit a cell, reconnect, and confirm it is sent. Confirm a task in a
+  read-only list cannot be edited.
 
 ### Verify the Markdown notes resource
 

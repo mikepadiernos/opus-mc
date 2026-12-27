@@ -203,7 +203,7 @@ session as listed under "Verify" in [TODO](../TODO.md).
   `sourcelabelmodeltest`, and `icstransfertest` (`.ics` import and export).
 - **Tasks:** `taskmodeltest` (groups, ordering, completion, the tag filter, and
   the edit dialog), `taskquickentrytest`, and `tasktablemodeltest` (the table's
-  fields, sorting by value, and CSV export).
+  fields, sorting by value, editing cells, and CSV export).
 - **Contacts:** `contacthandoffstest`, `vcardtransfertest`, and
   `contactdestinationstest` (where a contact can move or copy to).
 - **Notes:** `notefilestest`, `akonadi-sqlite-markdownnotesresourcetest` (the

@@ -1621,7 +1621,8 @@ are planning estimates, not commitments:
      - [ ] Show, hide, reorder, and resize columns; sort, filter, and group.
            The **Table** view ([#485]) shows, hides, reorders, resizes, and
            sorts columns, filtered by tag; grouping remains.
-     - [ ] Edit cells in place from the keyboard, and edit several rows at once.
+     - [x] Edit cells in place from the keyboard, and edit several rows at once
+           ([#514]).
      - [x] Export as CSV ([#485]): the table's tasks as sorted, with the shown
            columns in their order.
   8. [ ] **Links and capture** (P2, M; [#128]): capture from a message, a note
@@ -2597,6 +2598,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#459]: https://github.com/mikepadiernos/opus-mc/issues/459
 [#460]: https://github.com/mikepadiernos/opus-mc/issues/460
 [#485]: https://github.com/mikepadiernos/opus-mc/issues/485
+[#514]: https://github.com/mikepadiernos/opus-mc/issues/514
 [#463]: https://github.com/mikepadiernos/opus-mc/issues/463
 [#465]: https://github.com/mikepadiernos/opus-mc/issues/465
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
