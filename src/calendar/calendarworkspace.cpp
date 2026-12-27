@@ -457,6 +457,15 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
         fillViewOptions(optionsMenu);
     });
     optionsButton->setMenu(optionsMenu);
+    // Today in Day, from the views of several days; Agenda and Day show today already.
+    mTodayButton = new QToolButton(this);
+    mTodayButton->setObjectName(u"viewToday"_s);
+    mTodayButton->setIcon(QIcon::fromTheme(u"go-jump-today-symbolic"_s));
+    mTodayButton->setText(i18nc("@action:button open the current day", "Today"));
+    mTodayButton->setToolTip(i18nc("@info:tooltip", "Open today in the Day view"));
+    mTodayButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    connect(mTodayButton, &QToolButton::clicked, this, &CalendarWorkspace::goToToday);
+    viewRow->addWidget(mTodayButton);
     viewRow->addWidget(optionsButton);
     auto agendaColumn = new QWidget(this);
     auto agendaLayout = new QVBoxLayout(agendaColumn);
@@ -597,6 +606,7 @@ void CalendarWorkspace::setView(View view)
     mCustomButton->setChecked(view == View::Custom);
     mYearButton->setChecked(view == View::Year);
     mDayButton->setChecked(view == View::Day);
+    mTodayButton->setVisible(view != View::Agenda && view != View::Day);
     const bool week = view == View::Week || view == View::WorkWeek;
     // Day, Week, and Work Week are hour grids (#372, #453).
     const bool hours = view == View::Day || week;
@@ -1243,6 +1253,16 @@ void CalendarWorkspace::addTypedEvent(const QDateTime &start, const QDateTime &e
     event->setAllDay(false);
     mChanger->createIncidence(event, target, this);
     showUndo(i18nc("@info %1 is an event title, %2 a calendar", "Added “%1” to %2.", title, target.displayName()));
+}
+
+void CalendarWorkspace::goToToday()
+{
+    const QDate today = QDate::currentDate();
+    mChosenDay = today;
+    mMonth->setToday(today);
+    mYearView->setToday(today);
+    setView(View::Day);
+    mDayView->setFocus(Qt::OtherFocusReason);
 }
 
 void CalendarWorkspace::importIcs()
