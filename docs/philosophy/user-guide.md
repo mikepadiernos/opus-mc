@@ -739,6 +739,15 @@ can be added, edited, and completed offline.
   the titles to show or hide columns. The view and the columns are kept.
   **More > Export as CSV…** saves the table's tasks, as sorted, with the shown
   columns.
+- **Editing in the table:** press F2, or start typing, to change the chosen
+  cell: the title, status, due or start date, priority, progress, or tags; Enter
+  saves and Escape cancels. A date takes the same words as the entry line, such
+  as `tomorrow`, `friday`, or `next week`, or a date; clear it for no date.
+  Tags are separated by commas. Setting the progress to 100% completes the task.
+  To change several tasks at once, choose them with Ctrl or Shift and edit a
+  cell in one of them: each chosen task takes the new value. Tasks in lists you
+  can only read cannot be changed, and the **List** column is not edited here.
+  Double-click a row to open the full edit dialog.
 
 Turn Tasks off in **Settings → Misc → Features** to hide it. See the
 [Tasks workspace](../../src/tasks/tasksworkspace.cpp).
