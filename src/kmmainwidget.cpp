@@ -41,6 +41,7 @@
 #include <TextAddonsWidgets/ExecutableUtils>
 
 #include "accounts/accountcolors.h"
+#include "accounts/accountnames.h"
 #include "dialog/archivefolderdialog.h"
 #include "foldershortcutactionmanager.h"
 #include "job/markallmessagesasreadinfolderandsubfolderjob.h"
@@ -1178,6 +1179,11 @@ void KMMainWidget::createWidgets()
     mFolderAccordion = new KMail::FolderAccordion(mFolderTreeWidget->folderTreeView(), KConfigGroup(mConfig, u"FolderAccordion"_s));
     mAccountColors = new KMail::AccountColors(mConfig, this);
     mFolderAccordion->setAccountColors(mAccountColors);
+    auto accountNames = KMail::AccountNames::self();
+    mFolderAccordion->setAccountNames(&KMail::AccountNames::name, [this, accountNames](const QString &identifier) {
+        accountNames->askAndRename(identifier, this);
+    });
+    connect(accountNames, &KMail::AccountNames::nameChanged, mFolderAccordion, &KMail::FolderAccordion::refresh);
     connect(mFolderAccordion, &KMail::FolderAccordion::enabledChanged, this, [this](bool enabled) {
         if (auto action = actionCollection()->action(u"view_folder_accordion"_s)) {
             action->setChecked(enabled);

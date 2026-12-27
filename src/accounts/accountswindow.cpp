@@ -8,6 +8,7 @@
 
 #include "accountcolors.h"
 #include "accountlistmodel.h"
+#include "accountnames.h"
 #include "changejournal.h"
 #include "conflictreport.h"
 #include "features/featureregistry.h"
@@ -169,6 +170,7 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     , mSignInAction(new QAction(QIcon::fromTheme(u"internet-services-symbolic"_s), i18nc("@action:button", "Sign In Again…"), this))
     , mSignInButton(new QToolButton(this))
     , mConfigureAction(new QAction(QIcon::fromTheme(u"configure-symbolic"_s), i18nc("@action:button", "Settings…"), this))
+    , mRenameAction(new QAction(QIcon::fromTheme(u"edit-rename-symbolic"_s), i18nc("@action:button", "Rename…"), this))
     , mRemoveAction(new QAction(QIcon::fromTheme(u"list-remove-symbolic"_s), i18nc("@action:button", "Remove…"), this))
     , mColorAction(new QAction(QIcon::fromTheme(u"color-management-symbolic"_s), i18nc("@action:button account color", "Color"), this))
     , mColors(colors)
@@ -213,6 +215,12 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     connect(mSyncAction, &QAction::triggered, this, &AccountsWindow::syncCurrentAccount);
     connect(mToggleOnlineAction, &QAction::triggered, this, &AccountsWindow::toggleCurrentAccountOnline);
     connect(mConfigureAction, &QAction::triggered, this, &AccountsWindow::configureCurrentAccount);
+    mRenameAction->setObjectName(u"renameAccount"_s);
+    mRenameAction->setShortcut(Qt::Key_F2);
+    mRenameAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    connect(mRenameAction, &QAction::triggered, this, [this]() {
+        AccountNames::self()->askAndRename(currentAccount(), this);
+    });
     mRemoveAction->setObjectName(u"removeAccount"_s);
     mRemoveAction->setToolTip(i18nc("@info:tooltip", "Remove the account and its copy on this computer; the server is not changed"));
     connect(mRemoveAction, &QAction::triggered, this, &AccountsWindow::removeCurrentAccount);
@@ -259,7 +267,7 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     auto actionRow = new QHBoxLayout;
     actionRow->addWidget(addButton);
     QWidget *previous = addButton;
-    for (QAction *action : {mSyncAction, mToggleOnlineAction, mSignInAction, mConfigureAction, mColorAction, mRemoveAction}) {
+    for (QAction *action : {mSyncAction, mToggleOnlineAction, mSignInAction, mConfigureAction, mRenameAction, mColorAction, mRemoveAction}) {
         auto button = action == mSignInAction ? mSignInButton : new QToolButton(this);
         button->setDefaultAction(action);
         button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -549,7 +557,7 @@ void AccountsWindow::updateAccountActions()
     mSignInAction->setVisible(gmail);
     mSignInButton->setVisible(gmail);
     if (row < 0) {
-        for (QAction *action : {mSyncAction, mToggleOnlineAction, mConfigureAction, mColorAction, mRemoveAction}) {
+        for (QAction *action : {mSyncAction, mToggleOnlineAction, mConfigureAction, mRenameAction, mColorAction, mRemoveAction}) {
             action->setEnabled(false);
         }
         mToggleOnlineAction->setText(i18nc("@action:button", "Work Offline"));
@@ -562,6 +570,9 @@ void AccountsWindow::updateAccountActions()
     mToggleOnlineAction->setEnabled(actions.testFlag(AccountListModel::Action::ToggleOnline));
     mConfigureAction->setEnabled(actions.testFlag(AccountListModel::Action::Configure));
     mRemoveAction->setEnabled(actions.testFlag(AccountListModel::Action::Remove));
+    mRenameAction->setEnabled(actions.testFlag(AccountListModel::Action::Rename));
+    mRenameAction->setToolTip(record.essential ? i18nc("@info:tooltip", "Opus MC needs this account, so it keeps its name")
+                                               : i18nc("@info:tooltip", "Change the account's name on this computer"));
     mRemoveAction->setToolTip(record.essential ? i18nc("@info:tooltip", "Opus MC needs this account, so it cannot be removed")
                                                : i18nc("@info:tooltip", "Remove the account and its copy on this computer; the server is not changed"));
     mColorAction->setEnabled(true);

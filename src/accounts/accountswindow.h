@@ -126,6 +126,7 @@ private:
     QAction *const mSignInAction;
     QToolButton *const mSignInButton;
     QAction *const mConfigureAction;
+    QAction *const mRenameAction;
     QAction *const mRemoveAction;
     QAction *const mColorAction;
     AccountColors *const mColors;
