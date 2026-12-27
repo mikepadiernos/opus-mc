@@ -502,10 +502,12 @@ keys local to navigation; do not intercept text editing or existing shortcuts in
 the message list and reader. Provide a visible, accessible selector control as
 an alternative entry point.
 
-This is a navigation contract, not implemented behavior: the current KMail shell
-does not yet provide an in-app feature selector or Calendar/Notes workspaces.
-Implement the selector and focus routing as a scoped workspace change rather
-than adding placeholder views or implicitly launching external applications.
+The selector is implemented
+([#530](https://github.com/mikepadiernos/opus-mc/issues/530)): **Go To** opens
+from the first column of every feature with columns, lists the features shown
+on the toolbar, dims unavailable ones with their reason, and switches through
+the same actions as the toolbar buttons, without placeholder views or external
+applications.
 Track implementation under
 [the workspace shell issue](https://github.com/mikepadiernos/opus-mc/issues/12).
 
@@ -669,7 +671,10 @@ Keep existing configurable shortcuts and pointer-accessible actions available.
 Opening or dismissing a composer must preserve the originating navigation
 context; verify empty/loading mailboxes, unavailable messages, and long threads.
 
-This workflow is planned, not implemented. M00 owns the shared column
+Space in the folders, Enter on a message, and Enter in the preview are
+implemented ([#532](https://github.com/mikepadiernos/opus-mc/issues/532)); a
+link or button in the message keeps its Enter, and double-click still opens a
+message's window. Nested columns remain. M00 owns the shared column
 navigation: column layout, focus, backtracking, and nested columns. M01 owns
 thread, reply, composition, and identity behavior; M07 owns the feature-selector
 control. Track the slices under the

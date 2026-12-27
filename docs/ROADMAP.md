@@ -266,9 +266,10 @@ are planning estimates, not commitments:
            focus; Enter and Space go to the owning feature's actions. Never
            intercept text entry or embedded controls, and keep bindings
            remappable. Text entry and item editors keep their keys ([#294]);
-           remappable letters and Enter/Space actions remain.
-     - [ ] Left from the primary column opens the feature selector; Escape or
-           Right returns without switching.
+           columns carry their feature's Enter and Space actions ([#532]);
+           remappable letters remain.
+     - [x] Left from the primary column opens the feature selector; Escape or
+           Right returns without switching ([#530]).
      - [ ] Nested columns to any backend-supported depth, built from stable
            collection IDs, with a parent's own items reachable by Tab.
      - [ ] Slide columns on narrow windows while keeping the full path visible.
@@ -786,22 +787,24 @@ are planning estimates, not commitments:
       - [ ] Check the KDE PIM add-ons for virus scanning, spam hooks, and
             attachment warnings before adding any; send no content to an
             external service without consent.
-  20. [ ] **Miller/Yazi-style mail workflow** (P2, M): start in the primary
+  20. [x] **Miller/Yazi-style mail workflow** (P2, M): start in the primary
           unified mailbox/accounts column, advance to messages, and press Enter
           on a message to open its thread in the preview. Enter from preview
           navigation starts a reply; Space from unified mailbox/accounts
           navigation opens a new-mail composer, never sends immediately.
           Preserve account, sender, and selection context. Column focus,
           backtracking, and nested columns come from M00's column navigation.
+          Space in the folders, Enter on a message, and Enter in the preview
+          came with [#532]; a link or button in the message keeps its Enter.
   21. [ ] **Attachment/contact navigation** (P2, M): follow the
           [message-context layout](development/layout.md#message-attachments-and-preview).
           Sending remains explicit.
       - [ ] Right/l from a selected message opens available attachments;
             selection previews safely in the right pane.
-      - [ ] Space in message-view navigation opens sender/Cc contacts; Enter
-            starts addressed composition.
-      - [ ] Ctrl+Space marks multiple contacts, and Enter starts one composer
-            for them.
+      - [x] Space in message-view navigation opens sender/Cc contacts; Enter
+            starts addressed composition ([#534]).
+      - [x] Ctrl+Space marks multiple contacts, and Enter starts one composer
+            for them ([#534]).
   22. [ ] **Reading and reader safety** (P2, L;
           [conversations](philosophy/design.md#conversations-proposed),
           [reader safety](philosophy/design.md#reader-display-and-safety-proposed)):
@@ -1182,7 +1185,8 @@ are planning estimates, not commitments:
   5. [ ] **Message Contacts panel** (P2, M; [#16]): carried from Plasma
          Impresario. See
          [contextual panels](philosophy/design.md#contextual-panels-proposed).
-     - [ ] List each From, Reply-To, To, and Cc address once with its roles.
+     - [x] List each From, Reply-To, To, and Cc address once with its roles
+           ([#534]): **Write To**, from Space in the preview.
      - [ ] Add address-book names, photos, and organizations, looked up locally
            only.
      - [ ] Offer write mail, copy address, and open in Contacts when enabled.
@@ -2616,5 +2620,8 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#465]: https://github.com/mikepadiernos/opus-mc/issues/465
 [#523]: https://github.com/mikepadiernos/opus-mc/issues/523
 [#526]: https://github.com/mikepadiernos/opus-mc/issues/526
+[#530]: https://github.com/mikepadiernos/opus-mc/issues/530
+[#532]: https://github.com/mikepadiernos/opus-mc/issues/532
+[#534]: https://github.com/mikepadiernos/opus-mc/issues/534
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518

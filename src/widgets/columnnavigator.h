@@ -25,7 +25,9 @@ namespace KMail
  * With letter keys on, h, j, k, and l act as Left, Down, Up, and Right. F6 and
  * Shift+F6 go to the next and previous column from anywhere inside them,
  * wrapping around, and Escape in a column after the list returns to the list
- * (#367). Hidden or disabled columns are skipped. Only focus moves, so each column keeps its
+ * (#367). Enter and Space run a column's own actions where the feature
+ * gives them, such as opening a message or starting a new one. Hidden or
+ * disabled columns are skipped. Only focus moves, so each column keeps its
  * selection and scroll position. Text fields, editors, and item editors keep
  * every key.
  */
@@ -34,10 +36,26 @@ class ColumnNavigator : public QObject
     Q_OBJECT
 public:
     struct Column {
+        Column() = default;
+        Column(QWidget *widget, std::function<void()> focus = {}, std::function<bool(QWidget *)> enter = {}, std::function<bool(QWidget *)> space = {})
+            : widget(widget)
+            , focus(std::move(focus))
+            , enter(std::move(enter))
+            , space(std::move(space))
+        {
+        }
+
         /** The column's widget; key presses anywhere inside it count. */
         QPointer<QWidget> widget;
         /** Gives the column focus; by default its widget takes it. */
         std::function<void()> focus;
+        /**
+         * The feature's action for Enter in this column, given the focused
+         * widget; returns whether it acted, otherwise the key goes on as usual.
+         */
+        std::function<bool(QWidget *target)> enter;
+        /** The feature's action for Space in this column, as for Enter. */
+        std::function<bool(QWidget *target)> space;
     };
 
     enum class Move {
@@ -74,11 +92,22 @@ public:
     /** Focuses the next usable column after @p from in @p step direction, wrapping around; returns whether one took focus. */
     bool cycleColumn(int from, int step);
 
+    /** Sends @p key to @p target as if typed, past navigation, such as an Enter a column's action passes on. */
+    void pass(QWidget *target, int key);
+
     /** The column Escape returns to from the ones after it, such as the message list; 1 by default, -1 for none. */
     void setListColumn(int column);
 
+    /**
+     * Opens feature choice for Left in a first column with nothing left to
+     * close, for every feature's navigator; @p open gets the focused widget and
+     * returns whether it opened. A navigator whose leftFirstColumn() signal is
+     * connected reports it there instead.
+     */
+    static void setFeatureChoice(const std::function<bool(QWidget *from)> &open);
+
 Q_SIGNALS:
-    /** Left was pressed in the first column with nothing left to close; the feature selector can open. */
+    /** Left was pressed in the first column with nothing left to close; feature choice can open. */
     void leftFirstColumn();
 
 protected:
