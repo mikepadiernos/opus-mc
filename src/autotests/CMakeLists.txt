@@ -1079,6 +1079,20 @@ if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
     ecm_mark_as_test(vcardtransfertest)
 
     add_executable(
+        contactduplicatestest
+        contactduplicatestest.cpp
+        ../contacts/contactduplicates.cpp
+        ../contacts/contactduplicates.h
+    )
+    target_link_libraries(
+        contactduplicatestest
+        Qt::Test
+        KF6::Contacts
+    )
+    add_test(NAME contactduplicatestest COMMAND contactduplicatestest)
+    ecm_mark_as_test(contactduplicatestest)
+
+    add_executable(
         contactdestinationstest
         contactdestinationstest.cpp
         ../contacts/contactdestinations.cpp
