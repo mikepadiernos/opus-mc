@@ -817,7 +817,15 @@ one a sync program keeps up to date.
   below it, in every note; the notes that will change are listed first.
 - **Notes:** the middle column lists the chosen folder's notes, newest first,
   titled by their first heading. Type in **Search notes…** to find words in
-  titles and text. **New Note** starts one in the chosen folder. **Today**
+  titles and text. **Filter** beside it narrows the list further: under
+  **Tags**, tick several tags and choose **Match All** for notes with every
+  one, or **Match Any** for notes with one of them; **Open Checklist Items**
+  lists notes with an unticked `- [ ]` item, **Links to Notes** those with a
+  `[[link]]`, and **Changed** those changed today or in the past 7 or 30 days.
+  Filters work together with the search and the tag chosen in **Tags**, the
+  button shows how many are on, its tooltip how many notes match, and they
+  are kept until **Clear Filters**. **New Note** starts one in the chosen
+  folder. **Today**
   opens today's journal note, named for the date such as `2026-12-23`, or
   starts it in a folder called **Journal**, or in the notes folder when there
   is none.

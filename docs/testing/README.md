@@ -211,6 +211,7 @@ session as listed under "Verify" in [TODO](../TODO.md).
   `contactduplicatestest` (finding and merging duplicates).
 - **Notes:** `notefilestest`, `akonadi-sqlite-markdownnotesresourcetest` (the
   Markdown folder resource with conflict copies), `notelistmodeltest`,
+  `notefiltertest` (tags all or any, checklist items, links, and dates),
   `notetagstest`, `notelinkstest` (links, headings, sections, and embeds),
   `notepreviewtest` (images and attachments only from the notes folder, embeds,
   and headings), `notejournaltest`, and `noteattachmentstest`.

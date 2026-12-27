@@ -669,6 +669,8 @@ if(OPUS_MC_WITH_NOTES)
         PRIVATE
             notes/notejournal.cpp
             notes/notejournal.h
+            notes/notefilter.cpp
+            notes/notefilter.h
             notes/notelinks.cpp
             notes/notelinks.h
             notes/notelistmodel.cpp

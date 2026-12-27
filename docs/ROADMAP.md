@@ -1507,7 +1507,9 @@ are planning estimates, not commitments:
            came with [#327]; **Rename Tag…** with [#361].
      - [ ] Filters by tags (all or any), category, linked items, open tasks,
            favorites, and date, combined with search; saved filters as pinned
-           views.
+           views. **Filter** takes tags (all or any), open checklist items,
+           links, and when a note changed ([#521]); categories, favorites,
+           and saved filters as pinned views remain.
      - [ ] Use the M00 accordion component: All Notes, Favorites, Recent,
            Today's journal, and saved filters as pinned views, vaults as
            sections, and nested categories as rows.
@@ -2607,6 +2609,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#514]: https://github.com/mikepadiernos/opus-mc/issues/514
 [#516]: https://github.com/mikepadiernos/opus-mc/issues/516
 [#463]: https://github.com/mikepadiernos/opus-mc/issues/463
+[#521]: https://github.com/mikepadiernos/opus-mc/issues/521
 [#465]: https://github.com/mikepadiernos/opus-mc/issues/465
 [#523]: https://github.com/mikepadiernos/opus-mc/issues/523
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511

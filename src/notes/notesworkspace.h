@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "notefilter.h"
 #include "notelinks.h"
 
 #include <Akonadi/AgentInstance>
@@ -20,6 +21,7 @@ class QAbstractItemModel;
 class QButtonGroup;
 class QLabel;
 class QLineEdit;
+class QMenu;
 class QListView;
 class QListWidget;
 class QModelIndex;
@@ -129,6 +131,12 @@ private:
     void showFolderNotes();
     /** Renames @p tag in every note that carries it, after showing which (#361). */
     void renameTag(const QString &tag);
+    /** Fills the Filter menu (#521): tags, all or any, open checklist items, links, and when changed. */
+    void fillFilterMenu(QMenu *menu);
+    /** Lists only the notes @p filter accepts, and keeps it. */
+    void setFilter(const NoteFilter &filter);
+    /** Shows on the Filter button whether filters are on and how many notes match. */
+    void updateFilterButton();
 
     Akonadi::AgentInstance mInstance;
     QToolButton *mAttachButton = nullptr;
@@ -147,6 +155,9 @@ private:
     QLabel *mOutgoingLabel = nullptr;
     QListWidget *mOutgoing = nullptr;
     QTimer mTagTimer;
+    /** Every tag in the notes, for the Filter menu. */
+    QStringList mKnownTags;
+    QToolButton *mFilterButton = nullptr;
     QTreeView *const mFolderView;
     QLineEdit *const mSearch;
     QListView *const mNoteView;

@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "notefilter.h"
+
 #include <QSortFilterProxyModel>
 
 namespace KMail
@@ -26,6 +28,9 @@ public:
     /** Shows only notes that carry @p tag or a tag nested below it (#327); an empty tag shows every note. */
     void setTag(const QString &tag);
     [[nodiscard]] QString tag() const;
+    /** Shows only notes @p filter accepts (#521), as well as the search and tag. */
+    void setFilter(const NoteFilter &filter);
+    [[nodiscard]] NoteFilter filter() const;
     /**
      * Keeps the note with item id @p id listed while it is edited, even when
      * an edit removes what the search or tag matched. Choosing another search
@@ -42,6 +47,7 @@ protected:
 private:
     QString mSearch;
     QString mTag;
+    NoteFilter mFilter;
     qint64 mKept = -1;
 };
 } // namespace KMail

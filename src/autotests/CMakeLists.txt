@@ -1391,6 +1391,10 @@ if(OPUS_MC_WITH_NOTES)
     add_executable(
         notelistmodeltest
         notelistmodeltest.cpp
+        ../notes/notefilter.cpp
+        ../notes/notefilter.h
+        ../notes/notelinks.cpp
+        ../notes/notelinks.h
         ../notes/notelistmodel.cpp
         ../notes/notelistmodel.h
         ../notes/notetags.cpp
@@ -1406,6 +1410,24 @@ if(OPUS_MC_WITH_NOTES)
     )
     add_test(NAME notelistmodeltest COMMAND notelistmodeltest)
     ecm_mark_as_test(notelistmodeltest)
+
+    add_executable(
+        notefiltertest
+        notefiltertest.cpp
+        ../notes/notefilter.cpp
+        ../notes/notefilter.h
+        ../notes/notelinks.cpp
+        ../notes/notelinks.h
+        ../notes/notetags.cpp
+        ../notes/notetags.h
+    )
+    target_link_libraries(
+        notefiltertest
+        Qt::Test
+        Qt::Core
+    )
+    add_test(NAME notefiltertest COMMAND notefiltertest)
+    ecm_mark_as_test(notefiltertest)
 
     add_executable(
         notepreviewtest
