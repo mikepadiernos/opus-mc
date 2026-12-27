@@ -20,6 +20,16 @@ namespace KMail
 namespace
 {
 bool sLetterKeys = false;
+std::function<bool(QWidget *)> &featureChoice()
+{
+    static std::function<bool(QWidget *)> open;
+    return open;
+}
+}
+
+void ColumnNavigator::setFeatureChoice(const std::function<bool(QWidget *from)> &open)
+{
+    featureChoice() = open;
 }
 
 ColumnNavigator::ColumnNavigator(QObject *parent)
@@ -246,6 +256,10 @@ bool ColumnNavigator::eventFilter(QObject *watched, QEvent *event)
     }
     if (move == Move::Previous && isSignalConnected(QMetaMethod::fromSignal(&ColumnNavigator::leftFirstColumn))) {
         Q_EMIT leftFirstColumn();
+        return true;
+    }
+    // Left from the first column opens feature choice.
+    if (move == Move::Previous && featureChoice() && featureChoice()(target)) {
         return true;
     }
     // Nowhere to go: letters do nothing, arrows keep their usual meaning.

@@ -77,8 +77,16 @@ public:
     /** The column Escape returns to from the ones after it, such as the message list; 1 by default, -1 for none. */
     void setListColumn(int column);
 
+    /**
+     * Opens feature choice for Left in a first column with nothing left to
+     * close, for every feature's navigator; @p open gets the focused widget and
+     * returns whether it opened. A navigator whose leftFirstColumn() signal is
+     * connected reports it there instead.
+     */
+    static void setFeatureChoice(const std::function<bool(QWidget *from)> &open);
+
 Q_SIGNALS:
-    /** Left was pressed in the first column with nothing left to close; the feature selector can open. */
+    /** Left was pressed in the first column with nothing left to close; feature choice can open. */
     void leftFirstColumn();
 
 protected:

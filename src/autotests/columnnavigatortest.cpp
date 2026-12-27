@@ -127,6 +127,35 @@ private Q_SLOTS:
         QCOMPARE(left.count(), 1);
     }
 
+    void leftFromTheFirstColumnOpensFeatureChoice()
+    {
+        ColumnNavigator navigator;
+        navigator.setColumns({{mTree, {}}, {mList->parentWidget(), {}}});
+        QWidget *openedFrom = nullptr;
+        ColumnNavigator::setFeatureChoice([&openedFrom](QWidget *from) {
+            openedFrom = from;
+            return true;
+        });
+        mList->setFocus();
+        press(Qt::Key_Left);
+        QCOMPARE(QApplication::focusWidget(), mTree);
+        QVERIFY(!openedFrom);
+        // A tree entry closes or climbs first.
+        mTree->setCurrentIndex(mFolders.index(0, 0, mFolders.index(0, 0)));
+        press(Qt::Key_Left);
+        QVERIFY(!openedFrom);
+        QCOMPARE(mTree->currentIndex(), mFolders.index(0, 0));
+        mTree->collapse(mTree->currentIndex());
+        press(Qt::Key_Left);
+        QCOMPARE(openedFrom, mTree);
+        // Text keeps its keys.
+        openedFrom = nullptr;
+        mSearch->setFocus();
+        press(Qt::Key_Left);
+        QVERIFY(!openedFrom);
+        ColumnNavigator::setFeatureChoice({});
+    }
+
     void treeEntriesOpenBeforeMoving()
     {
         ColumnNavigator navigator;
