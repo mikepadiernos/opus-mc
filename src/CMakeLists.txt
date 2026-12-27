@@ -620,6 +620,8 @@ if(OPUS_MC_WITH_CALENDAR)
         PRIVATE
             calendar/agendamodel.cpp
             calendar/agendamodel.h
+            calendar/calendarsubscription.cpp
+            calendar/calendarsubscription.h
             calendar/calendarworkspace.cpp
             calendar/calendarworkspace.h
             calendar/eventeditdialog.cpp
@@ -639,6 +641,8 @@ if(OPUS_MC_WITH_CALENDAR)
             calendar/firstdayofweek.h
             calendar/recurrenceedit.cpp
             calendar/recurrenceedit.h
+            calendar/subscribedialog.cpp
+            calendar/subscribedialog.h
     )
 endif()
 if(OPUS_MC_WITH_TASKS)
