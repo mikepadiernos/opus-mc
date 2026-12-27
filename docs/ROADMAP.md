@@ -1098,6 +1098,9 @@ are planning estimates, not commitments:
   10. [ ] **Import and export** (P3, M): import/export `.ics` data where the
           backend permits.
       - [x] Import and export `.ics` files ([#511]).
+      - [x] Subscribe to published calendars by address, such as `webcal://`
+            or `.ics` links ([#526]): read-only, fetched again on a chosen
+            interval, and readable offline from their last copy.
       - [ ] Offer explicit, non-destructive import of existing KOrganizer or
             Kontact calendar sources into this app's profile.
 
@@ -2612,5 +2615,6 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#521]: https://github.com/mikepadiernos/opus-mc/issues/521
 [#465]: https://github.com/mikepadiernos/opus-mc/issues/465
 [#523]: https://github.com/mikepadiernos/opus-mc/issues/523
+[#526]: https://github.com/mikepadiernos/opus-mc/issues/526
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518

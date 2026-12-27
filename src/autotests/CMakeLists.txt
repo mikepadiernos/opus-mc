@@ -1304,6 +1304,29 @@ if(OPUS_MC_WITH_CALENDAR)
     ecm_mark_as_test(icstransfertest)
 
     add_executable(
+        calendarsubscriptiontest
+        calendarsubscriptiontest.cpp
+        ../calendar/calendarsubscription.cpp
+        ../calendar/calendarsubscription.h
+        ../calendar/icstransfer.cpp
+        ../calendar/icstransfer.h
+        ../calendar/subscribedialog.cpp
+        ../calendar/subscribedialog.h
+    )
+    target_link_libraries(
+        calendarsubscriptiontest
+        Qt::Test
+        Qt::Widgets
+        Qt::Network
+        Qt::DBus
+        KF6::I18n
+        KF6::CalendarCore
+        KPim6::AkonadiCore
+    )
+    add_test(NAME calendarsubscriptiontest COMMAND calendarsubscriptiontest)
+    ecm_mark_as_test(calendarsubscriptiontest)
+
+    add_executable(
         repeatruletest
         repeatruletest.cpp
         ../calendar/repeatrule.cpp
