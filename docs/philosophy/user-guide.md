@@ -440,6 +440,16 @@ right-clicking a contact also copies its email address or phone number, and
 such as from Local Address Book to a Nextcloud one.
 **More > Import vCard…** adds the contacts of a `.vcf` file to the chosen
 address book, and **Export vCard…** saves the listed contacts to one.
+**More > Find Duplicates…** looks through the chosen address book for contacts
+with the same email address, the same phone number, or the same name, and
+lists each set with why it matched. Tick the sets to merge; the contact in
+bold is kept, the most complete one at first, and **Keep This One** or a
+double-click keeps another. **Merge…** asks first, then saves a vCard of every
+contact involved under `contact-merges` in the app's data folder, adds the
+others' addresses, numbers, links, tags, and notes to the kept contact, fills
+its empty fields, and deletes the others. Groups that listed them list the
+kept contact instead. To undo a merge, import that file. Address books that do
+not allow changing and deleting contacts cannot be merged.
 **Address Book** in
 the menus still opens the separate address book application. While Contacts
 is shown, mail keyboard shortcuts do nothing, so they cannot act on mail you
