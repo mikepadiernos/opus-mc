@@ -128,6 +128,12 @@ private:
     void deleteEvent();
     void showError(const QString &message);
     void showNotice(const QString &message);
+    /** Shows @p message with Undo for the last change (#523). */
+    void showUndo(const QString &message);
+    /** Saves an occurrence moved or resized in the hour grid, asking first for a repeating event (#523). */
+    void retimeOccurrence(QDate day, int index, const QDateTime &start, const QDateTime &end);
+    /** Adds an event typed over empty hours in the grid (#523). */
+    void addTypedEvent(const QDateTime &start, const QDateTime &end, const QString &title);
     /** Adds the events of an iCalendar file that a calendar does not have yet (#511). */
     void importIcs();
     /** Saves the chosen calendar's events, or every calendar's, as an iCalendar file (#511). */
@@ -194,5 +200,6 @@ private:
         QString calendarName;
     };
     Import mImport;
+    QAction *mUndoAction = nullptr;
 };
 } // namespace KMail

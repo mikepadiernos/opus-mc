@@ -675,6 +675,18 @@ offline; the changes are sent when the account is online again.
   details on the right; double-click it or press Enter to edit it. Double-click
   an empty hour to add an event there. **Previous Day**, **Today**, and **Next
   Day**, or Page Up and Page Down, move between days.
+- **Changing events in the grid:** in **Day**, **Week**, and **Work Week**,
+  drag a timed event to another hour, or in a week to another day, and drag
+  its bottom edge to change when it ends; the times move in quarter hours and
+  show on the event as you drag, and Escape puts it back. With an event
+  chosen, Alt+Up and Alt+Down move it a quarter hour, Alt+Left and Alt+Right a
+  day, and Alt+Shift+Up and Alt+Shift+Down change its end. To add an event,
+  drag across empty hours, type its title, and press Enter, or press Escape to
+  leave it out; it goes to the calendar chosen on the left, or Local Calendar.
+  A repeating event asks whether to move **This Occurrence** or **All
+  Occurrences**, and events in calendars you can only read stay put. **Undo**
+  in the message above reverses the change, which is saved on this computer
+  at once and sent when the account is online.
 - **Year:** shows the twelve months of a year. Days with events are bold and
   underlined, and their tooltip says how many events they have. Click a day, or
   move to it with the arrow keys and press Enter, to open it in **Day**.

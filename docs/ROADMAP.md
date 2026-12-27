@@ -1069,7 +1069,9 @@ are planning estimates, not commitments:
            through Akonadi's `IncidenceChanger`, offline first. One
            occurrence of a repeating event can be changed or deleted on its
            own ([#332]).
-     - [ ] Inline creation and editing in the grid.
+     - [x] Inline creation and editing in the grid ([#523]): in the day and
+           week views, drag or Alt and the arrow keys move and resize events,
+           and dragging across empty hours adds one with a typed title.
      - [x] Reminders, where the backend delivers them. Reminders before the
            start, or on or before an all-day event's day, are set in the
            dialog and shown by KDE's reminder service ([#334]), as many as
@@ -2609,5 +2611,6 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#463]: https://github.com/mikepadiernos/opus-mc/issues/463
 [#521]: https://github.com/mikepadiernos/opus-mc/issues/521
 [#465]: https://github.com/mikepadiernos/opus-mc/issues/465
+[#523]: https://github.com/mikepadiernos/opus-mc/issues/523
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518

@@ -483,6 +483,10 @@ authoritative for fork issue status.
   (#453); `dayviewtest` covers placing overlapping, short, and
   midnight-crossing events, several days' columns, choosing and activating
   events, keeping them when nothing changed, and adding one at an hour.
+  Moving, resizing, and adding events in the grid (#523) are covered by
+  `dayviewtest`, with the new times from `KMail::EventTiming` covered by
+  `eventtimingtest`; **Undo** uses the change history of Akonadi's
+  `IncidenceChanger`.
   **Join** (#357) finds meeting links with `KMail::MeetingLinks`, covered by
   `meetinglinkstest`.
   `KMail::SourceLabelModel` marks read-only calendars and task lists and
@@ -526,7 +530,13 @@ authoritative for fork issue status.
   clicking one or pressing Enter on it opens it in **Day**. In **Day**, confirm
   overlapping events sit side by side, Tab and Enter reach and edit them,
   double-clicking an empty hour starts a new event at that hour, and Page Down
-  moves a day. Add an event whose place is a Nextcloud Talk link and confirm
+  moves a day. In **Week**, drag an event in the DAV calendar to another day
+  and hour, drag another's bottom edge, and use Alt+Down on a third; confirm
+  each reaches the server, and **Undo** puts the last back. Drag a daily
+  event, choose **This Occurrence**, and confirm only that day moves. Drag
+  across empty hours, type a title, press Enter, and confirm the event is
+  added; go offline, move it, reconnect, and confirm the change is sent. Add
+  an event whose place is a Nextcloud Talk link and confirm
   **Join** opens the call; an event with an ordinary web link shows no **Join**.
   Subscribe to a read-only calendar on the server and confirm it reads
   "(read-only)" and its tooltip names the account.

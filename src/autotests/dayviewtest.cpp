@@ -7,6 +7,7 @@
 
 #include <KCalendarCore/Event>
 
+#include <QLineEdit>
 #include <QSignalSpy>
 #include <QTest>
 #include <QTimeZone>
@@ -209,6 +210,110 @@ private Q_SLOTS:
         QTest::mouseDClick(canvas, Qt::LeftButton, {}, QPoint(tuesdayX, 15 * view.hourHeight() + 5));
         QCOMPARE(requested.size(), 1);
         QCOMPARE(requested.constFirst().at(0).toDateTime(), at(tuesday, 15));
+    }
+
+    void changesEventsInTheGrid()
+    {
+        DayView view;
+        view.resize(900, 600);
+        view.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&view));
+        const QDate monday = mDay.addDays(-2);
+        const QDate tuesday = mDay.addDays(-1);
+        view.setDays(
+            {monday, tuesday, mDay},
+            {{occurrence(u"Standup"_s, at(monday, 9), at(monday, 10))}, {}, {occurrence(u"Holiday"_s, QDateTime(mDay, {}), QDateTime(mDay, {}), true)}});
+        view.scrollToHour(0);
+        QSignalSpy retimed(&view, &DayView::occurrenceRetimed);
+        const auto last = [&retimed]() {
+            return std::pair{retimed.constLast().at(2).toDateTime(), retimed.constLast().at(3).toDateTime()};
+        };
+
+        // From the keyboard: a quarter hour, a day, or the end.
+        QToolButton *standup = view.button(monday, 0);
+        standup->setFocus();
+        QTest::keyClick(standup, Qt::Key_Down, Qt::AltModifier);
+        QTRY_COMPARE(retimed.size(), 1);
+        QCOMPARE(retimed.constLast().at(0).toDate(), monday);
+        QCOMPARE(retimed.constLast().at(1).toInt(), 0);
+        QCOMPARE(last(), std::pair(at(monday, 9, 15), at(monday, 10, 15)));
+        QTest::keyClick(standup, Qt::Key_Right, Qt::AltModifier);
+        QTRY_COMPARE(retimed.size(), 2);
+        QCOMPARE(last(), std::pair(at(tuesday, 9), at(tuesday, 10)));
+        QTest::keyClick(standup, Qt::Key_Up, Qt::AltModifier | Qt::ShiftModifier);
+        QTRY_COMPARE(retimed.size(), 3);
+        QCOMPARE(last(), std::pair(at(monday, 9), at(monday, 9, 45)));
+        // Whole-day events are left to the dialog.
+        QToolButton *holiday = view.button(mDay, 0);
+        holiday->setFocus();
+        QTest::keyClick(holiday, Qt::Key_Down, Qt::AltModifier);
+        QTest::qWait(20);
+        QCOMPARE(retimed.size(), 3);
+
+        // Dragging to another day and hour, in quarter hours.
+        auto canvas = view.findChild<QWidget *>(u"dayCanvas"_s);
+        const int hour = view.hourHeight();
+        // Positions on the hours, as the button moves while it is dragged.
+        const QPoint grab(standup->width() / 2, hour / 2);
+        const QPoint pressed = standup->mapTo(canvas, grab);
+        const QPoint tuesdayAt11 = pressed + QPoint(standup->width() + 4, 2 * hour);
+        QTest::mousePress(standup, Qt::LeftButton, {}, grab);
+        QTest::mouseMove(standup, standup->mapFrom(canvas, pressed + QPoint(0, 12)));
+        QTest::mouseMove(standup, standup->mapFrom(canvas, tuesdayAt11));
+        QVERIFY(standup->text().startsWith(u"11:00–12:00"_s));
+        QTest::mouseRelease(standup, Qt::LeftButton, {}, standup->mapFrom(canvas, tuesdayAt11));
+        QTRY_COMPARE(retimed.size(), 4);
+        QCOMPARE(last(), std::pair(at(tuesday, 11), at(tuesday, 12)));
+        // The button goes back until the change comes back.
+        QCOMPARE(standup->y(), 9 * hour);
+        QCOMPARE(standup->text(), u"09:00–10:00 Standup"_s);
+
+        // Dragging the bottom edge changes the end.
+        const QPoint edge(standup->width() / 2, standup->height() - 2);
+        QTest::mousePress(standup, Qt::LeftButton, {}, edge);
+        QTest::mouseMove(standup, edge + QPoint(0, hour / 2 + 2));
+        QTest::mouseRelease(standup, Qt::LeftButton, {}, edge + QPoint(0, hour / 2 + 2));
+        QTRY_COMPARE(retimed.size(), 5);
+        QCOMPARE(last(), std::pair(at(monday, 9), at(monday, 10, 30)));
+
+        // Escape leaves the event where it was.
+        QTest::mousePress(standup, Qt::LeftButton, {}, grab);
+        QTest::mouseMove(standup, standup->mapFrom(canvas, pressed + QPoint(0, 2 * hour)));
+        QTest::keyClick(standup, Qt::Key_Escape);
+        QTest::mouseRelease(standup, Qt::LeftButton, {}, standup->mapFrom(canvas, pressed + QPoint(0, 2 * hour)));
+        QTest::qWait(20);
+        QCOMPARE(retimed.size(), 5);
+        QCOMPARE(standup->y(), 9 * hour);
+
+        // Dragging across empty hours offers a title for a new event there.
+        QSignalSpy typed(&view, &DayView::newEventTyped);
+        const int tuesdayX = standup->x() + standup->width() + standup->width() / 2;
+        QTest::mousePress(canvas, Qt::LeftButton, {}, QPoint(tuesdayX, 14 * hour + 2));
+        QTest::mouseMove(canvas, QPoint(tuesdayX, 15 * hour + hour / 2 - 2));
+        QTest::mouseRelease(canvas, Qt::LeftButton, {}, QPoint(tuesdayX, 15 * hour + hour / 2 - 2));
+        auto title = canvas->findChild<QLineEdit *>(u"dayNewEventTitle"_s);
+        QVERIFY(title);
+        QVERIFY(title->hasFocus());
+        QTest::keyClick(title, Qt::Key_Return);
+        QCOMPARE(typed.size(), 0);
+        QTest::keyClicks(title, u"Planning"_s);
+        QTest::keyClick(title, Qt::Key_Return);
+        QTRY_COMPARE(typed.size(), 1);
+        QCOMPARE(typed.constFirst().at(0).toDateTime(), at(tuesday, 14));
+        QCOMPARE(typed.constFirst().at(1).toDateTime(), at(tuesday, 15, 30));
+        QCOMPARE(typed.constFirst().at(2).toString(), u"Planning"_s);
+        QTRY_VERIFY(!canvas->findChild<QLineEdit *>(u"dayNewEventTitle"_s));
+
+        // Escape leaves it out.
+        QTest::mousePress(canvas, Qt::LeftButton, {}, QPoint(tuesdayX, 16 * hour + 2));
+        QTest::mouseMove(canvas, QPoint(tuesdayX, 17 * hour - 2));
+        QTest::mouseRelease(canvas, Qt::LeftButton, {}, QPoint(tuesdayX, 17 * hour - 2));
+        title = canvas->findChild<QLineEdit *>(u"dayNewEventTitle"_s);
+        QVERIFY(title);
+        QTest::keyClicks(title, u"Gym"_s);
+        QTest::keyClick(title, Qt::Key_Escape);
+        QTRY_VERIFY(!canvas->findChild<QLineEdit *>(u"dayNewEventTitle"_s));
+        QCOMPARE(typed.size(), 1);
     }
 };
 
