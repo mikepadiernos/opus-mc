@@ -1201,7 +1201,9 @@ are planning estimates, not commitments:
            as vCard 3.0.
      - [x] Moves between address books ([#22]): **Move To** and **Copy To**
            in a contact's menu list the other address books that take it.
-     - [ ] Duplicate detection and resolution.
+     - [x] Duplicate detection and resolution ([#518]): **Find Duplicates…**
+           matches by email, phone, or name in the chosen address book and
+           merges the chosen sets after saving a vCard copy.
      - [ ] Explicit, non-destructive import of existing KAddressBook sources
            into this app's profile.
 
@@ -2605,3 +2607,4 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#465]: https://github.com/mikepadiernos/opus-mc/issues/465
 [#523]: https://github.com/mikepadiernos/opus-mc/issues/523
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
+[#518]: https://github.com/mikepadiernos/opus-mc/issues/518

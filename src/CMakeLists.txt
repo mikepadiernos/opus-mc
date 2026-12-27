@@ -585,10 +585,14 @@ if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
         PRIVATE
             contacts/contactdestinations.cpp
             contacts/contactdestinations.h
+            contacts/contactduplicates.cpp
+            contacts/contactduplicates.h
             contacts/contacthandoffs.cpp
             contacts/contacthandoffs.h
             contacts/contactsworkspace.cpp
             contacts/contactsworkspace.h
+            contacts/duplicatesdialog.cpp
+            contacts/duplicatesdialog.h
             contacts/vcardtransfer.cpp
             contacts/vcardtransfer.h
     )
