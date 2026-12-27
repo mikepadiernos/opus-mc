@@ -86,6 +86,10 @@ public:
 
     /** The status shown for @p todo: needs action, in progress, completed, or cancelled. */
     [[nodiscard]] static QString statusText(const KCalendarCore::Todo::Ptr &todo);
+    /** Which of the shown statuses @p todo has. */
+    [[nodiscard]] static Status statusOf(const KCalendarCore::Todo::Ptr &todo);
+    /** Gives @p todo the status @p status; completing a repeating task moves it to its next occurrence. */
+    static void setStatus(const KCalendarCore::Todo::Ptr &todo, Status status);
 
     /**
      * Returns the rows of @p model as CSV (RFC 4180): a header line, then one
