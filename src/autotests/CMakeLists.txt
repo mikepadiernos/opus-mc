@@ -669,6 +669,23 @@ add_test(NAME featureselectortest COMMAND featureselectortest)
 ecm_mark_as_test(featureselectortest)
 
 add_executable(
+    messagecontactstest
+    messagecontactstest.cpp
+    ../widgets/messagecontacts.cpp
+    ../widgets/messagecontacts.h
+    ../widgets/messagecontactsselector.cpp
+    ../widgets/messagecontactsselector.h
+)
+target_link_libraries(
+    messagecontactstest
+    Qt::Test
+    Qt::Widgets
+    KF6::I18n
+)
+add_test(NAME messagecontactstest COMMAND messagecontactstest)
+ecm_mark_as_test(messagecontactstest)
+
+add_executable(
     statusindicatorstest
     statusindicatorstest.cpp
     ../widgets/statusindicators.cpp
