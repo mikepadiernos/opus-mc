@@ -71,6 +71,7 @@ namespace KMail
 class AccountColors;
 class AddressBookPhotos;
 class ColumnNavigator;
+class MessageContactsSelector;
 class FilterTabBar;
 class SearchFieldAction;
 class SearchFieldActions;
@@ -410,6 +411,8 @@ private Q_SLOTS:
     KMAIL_NO_EXPORT bool openInPreview();
     /** Starts a reply to the previewed message for Enter in the preview, unless a link or button in it has focus. */
     KMAIL_NO_EXPORT bool replyFromPreview(QWidget *target);
+    /** Lists the previewed message's people to write to, for Space in the preview (#534), unless a link or button in it has focus. */
+    KMAIL_NO_EXPORT bool showMessageContacts(QWidget *target);
     KMAIL_NO_EXPORT void slotPostToML();
     KMAIL_NO_EXPORT void slotExpireFolder();
     KMAIL_NO_EXPORT void slotExpireAll();
@@ -642,6 +645,7 @@ private:
     Akonadi::FavoriteCollectionsModel *mFavoritesModel = nullptr;
     KMReaderWin *mMsgView = nullptr;
     KMail::ColumnNavigator *mColumnNavigator = nullptr;
+    KMail::MessageContactsSelector *mMessageContacts = nullptr;
     QSplitter *mSplitter1 = nullptr;
     QSplitter *mSplitter2 = nullptr;
     QSplitter *mFolderViewSplitter = nullptr;
