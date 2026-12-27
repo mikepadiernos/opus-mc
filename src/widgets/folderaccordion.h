@@ -8,6 +8,7 @@
 #include <QList>
 #include <QObject>
 #include <QString>
+#include <functional>
 #include <memory>
 
 class KConfigGroup;
@@ -72,6 +73,13 @@ public:
      * headers follow the theme.
      */
     void setAccountColors(AccountColors *colors);
+    /**
+     * Titles account headers with the name @p name returns for the account's
+     * resource, unless it is empty, and offers @p rename in the header's
+     * context menu and with F2. Call refresh() when a name changes. Without
+     * them, headers show the name of the account's folder.
+     */
+    void setAccountNames(std::function<QString(const QString &)> name, std::function<void(const QString &)> rename);
 
 Q_SIGNALS:
     void enabledChanged(bool enabled);

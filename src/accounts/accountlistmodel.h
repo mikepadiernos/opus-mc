@@ -61,6 +61,7 @@ public:
         ToggleOnline = 0x2,
         Configure = 0x4,
         Remove = 0x8,
+        Rename = 0x10,
     };
     Q_DECLARE_FLAGS(Actions, Action)
 

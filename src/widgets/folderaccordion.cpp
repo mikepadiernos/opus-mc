@@ -121,7 +121,7 @@ public:
         QList<FolderAccordion::Section> list;
         for (int row = 0; row < model->rowCount(); ++row) {
             const auto index = model->index(row, 0);
-            list.append({sectionId(index), index.data(Qt::DisplayRole).toString(), shown(index)});
+            list.append({sectionId(index), title(index), shown(index)});
         }
         return list;
     }
@@ -213,6 +213,13 @@ public:
         }
     }
 
+    void askToRename(const QString &key)
+    {
+        if (renameAccount) {
+            renameAccount(accountResource(indexForKey(key)));
+        }
+    }
+
     void showMenu(const QString &key, const QPoint &globalPosition)
     {
         const auto index = indexForKey(key);
@@ -227,6 +234,13 @@ public:
         });
         if (sectionKind(index) == SectionKind::Account) {
             menu.addSeparator();
+            if (renameAccount) {
+                auto rename = menu.addAction(QIcon::fromTheme(u"edit-rename-symbolic"_s), i18nc("@action:inmenu", "Rename Account…"), q, [this, key]() {
+                    askToRename(key);
+                });
+                rename->setObjectName(u"renameAccount"_s);
+                rename->setShortcut(Qt::Key_F2);
+            }
             if (accountColors) {
                 accountColors->addMenu(&menu, accountResource(index), view);
             }
@@ -272,6 +286,9 @@ public:
         });
         QObject::connect(section->toggle, &FolderAccordionButton::moveAccount, q, [this, key](int direction) {
             q->moveAccount(key, direction);
+        });
+        QObject::connect(section->toggle, &FolderAccordionButton::renameRequested, q, [this, key]() {
+            askToRename(key);
         });
         QObject::connect(section->toggle, &FolderAccordionButton::accountDropped, q, [this, key](const QString &source) {
             auto keys = accountKeys();
@@ -420,6 +437,13 @@ public:
         return index.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>().resource();
     }
 
+    /** Returns the title of the section at @p index: an account's own name, which changes before its folder's does. */
+    QString title(const QModelIndex &index) const
+    {
+        const QString name = accountName && sectionKind(index) == SectionKind::Account ? accountName(accountResource(index)) : QString();
+        return name.isEmpty() ? index.data(Qt::DisplayRole).toString() : name;
+    }
+
     /** Fills a colored account's header with its color and black or white text; others follow the theme. */
     void applyAccountColor(SectionWidget *section, const QModelIndex &index) const
     {
@@ -466,7 +490,7 @@ public:
         section->setPalette(view->palette());
         applyAccountColor(section, index);
         section->setLayoutDirection(view->layoutDirection());
-        const QString title = index.data(Qt::DisplayRole).toString();
+        const QString title = this->title(index);
         section->toggle->setText(title);
         section->toggle->setShortcut({});
         section->toggle->setIcon(index.data(Qt::DecorationRole).value<QIcon>());
@@ -562,6 +586,8 @@ public:
     bool refreshPending = false;
     QHash<QString, QPointer<SectionWidget>> headers;
     QPointer<AccountColors> accountColors;
+    std::function<QString(const QString &)> accountName;
+    std::function<void(const QString &)> renameAccount;
 };
 
 FolderAccordion::FolderAccordion(QTreeView *view, const KConfigGroup &config)
@@ -655,6 +681,13 @@ void FolderAccordion::setAccountColors(AccountColors *colors)
         connect(colors, &AccountColors::colorChanged, this, &FolderAccordion::refresh);
         connect(colors, &AccountColors::highContrastChanged, this, &FolderAccordion::refresh);
     }
+    refresh();
+}
+
+void FolderAccordion::setAccountNames(std::function<QString(const QString &)> name, std::function<void(const QString &)> rename)
+{
+    d->accountName = std::move(name);
+    d->renameAccount = std::move(rename);
     refresh();
 }
 
