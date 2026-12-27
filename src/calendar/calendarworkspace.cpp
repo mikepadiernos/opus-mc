@@ -10,6 +10,7 @@
 #include "dayview.h"
 #include "eventeditdialog.h"
 #include "eventreminders.h"
+#include "eventtiming.h"
 #include "firstdayofweek.h"
 #include "icstransfer.h"
 #include "meetinglinks.h"
@@ -23,6 +24,7 @@
 #include <Akonadi/CalendarUtils>
 #include <Akonadi/ETMCalendar>
 #include <Akonadi/EntityTreeModel>
+#include <Akonadi/History>
 #include <Akonadi/IncidenceChanger>
 
 #include <KCalendarCore/Event>
@@ -33,6 +35,7 @@
 #include <KSharedConfig>
 #include <KStandardGuiItem>
 
+#include <QAction>
 #include <QDesktopServices>
 #include <QFile>
 #include <QFileDialog>
@@ -364,6 +367,13 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
         editEvent();
     });
     connect(mDayView, &DayView::newEventRequested, this, &CalendarWorkspace::newEventAt);
+    connect(mDayView, &DayView::occurrenceRetimed, this, &CalendarWorkspace::retimeOccurrence);
+    connect(mDayView, &DayView::newEventTyped, this, &CalendarWorkspace::addTypedEvent);
+    mUndoAction = new QAction(QIcon::fromTheme(u"edit-undo-symbolic"_s), i18nc("@action:button", "Undo"), this);
+    connect(mUndoAction, &QAction::triggered, this, [this]() {
+        mMessage->animatedHide();
+        mChanger->history()->undo(this);
+    });
     connect(mDayList, &QListWidget::currentRowChanged, this, [this](int row) {
         if (mViewStack->currentWidget() == mDayPage) {
             mDayView->setCurrent(mChosenDay, row);
@@ -1151,6 +1161,7 @@ void CalendarWorkspace::deleteException(const KCalendarCore::Incidence::Ptr &exc
 
 void CalendarWorkspace::showError(const QString &message)
 {
+    mMessage->removeAction(mUndoAction);
     mMessage->setMessageType(KMessageWidget::Error);
     mMessage->setText(message);
     mMessage->animatedShow();
@@ -1158,9 +1169,80 @@ void CalendarWorkspace::showError(const QString &message)
 
 void CalendarWorkspace::showNotice(const QString &message)
 {
+    mMessage->removeAction(mUndoAction);
     mMessage->setMessageType(KMessageWidget::Positive);
     mMessage->setText(message);
     mMessage->animatedShow();
+}
+
+void CalendarWorkspace::showUndo(const QString &message)
+{
+    mMessage->removeAction(mUndoAction);
+    mMessage->addAction(mUndoAction);
+    mMessage->setMessageType(KMessageWidget::Information);
+    mMessage->setText(message);
+    mMessage->animatedShow();
+}
+
+void CalendarWorkspace::retimeOccurrence(QDate day, int index, const QDateTime &start, const QDateTime &end)
+{
+    const MonthModel::Occurrence occurrence = mMonth->occurrencesOn(day).value(index);
+    const auto event = occurrence.incidence.dynamicCast<KCalendarCore::Event>();
+    if (!event || !start.isValid() || !end.isValid()) {
+        return;
+    }
+    Akonadi::Item item = mCalendar->item(event);
+    const Akonadi::Collection collection = mCalendar->collection(item.parentCollection().id());
+    const QString title = event->summary().isEmpty() ? i18nc("@item an event without a title", "(No title)") : event->summary();
+    if (!item.isValid() || !(collection.rights() & Akonadi::Collection::CanChangeItem)) {
+        showError(i18nc("@info %1 is an event title", "“%1” is in a calendar that can only be read, so it was not moved.", title));
+        return;
+    }
+    if (event->recurs()) {
+        const Scope scope = askScope(i18nc("@info %1 is an event title", "“%1” repeats. Move only this occurrence, or every time it happens?", title),
+                                     i18nc("@title:window", "Move Repeating Event"));
+        if (scope == Scope::Cancel) {
+            return;
+        }
+        if (scope == Scope::ThisOccurrence) {
+            // Saved beside the series as an exception for that date.
+            const KCalendarCore::Event::Ptr exception = RecurrenceEdit::occurrenceException(event, occurrence.start);
+            if (!exception) {
+                return;
+            }
+            mChanger->createIncidence(EventTiming::retimed(exception, exception->dtStart(), start, end), collection, this);
+            showUndo(i18nc("@info %1 is an event title", "Moved this occurrence of “%1”.", title));
+            return;
+        }
+    }
+    // Saved on this computer at once, and sent to the account when it is online.
+    item.setPayload<KCalendarCore::Incidence::Ptr>(EventTiming::retimed(event, occurrence.start, start, end));
+    mChanger->modifyIncidence(item, event, this);
+    showUndo(i18nc("@info %1 is an event title", "Moved “%1”.", title));
+}
+
+void CalendarWorkspace::addTypedEvent(const QDateTime &start, const QDateTime &end, const QString &title)
+{
+    const Akonadi::Collection::List calendars = writableCalendars();
+    if (calendars.isEmpty()) {
+        showError(i18nc("@info", "There is no calendar to add the event to yet. Add one in Application > Accounts…, or wait for the local copy to load."));
+        return;
+    }
+    // The calendar chosen in the list when it takes new events, else the first, which is Local Calendar.
+    const auto chosen = mCalendarView->currentIndex().data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+    Akonadi::Collection target = calendars.constFirst();
+    for (const Akonadi::Collection &calendar : calendars) {
+        if (calendar.id() == chosen.id()) {
+            target = calendar;
+        }
+    }
+    KCalendarCore::Event::Ptr event(new KCalendarCore::Event);
+    event->setSummary(title);
+    event->setDtStart(start);
+    event->setDtEnd(end);
+    event->setAllDay(false);
+    mChanger->createIncidence(event, target, this);
+    showUndo(i18nc("@info %1 is an event title, %2 a calendar", "Added “%1” to %2.", title, target.displayName()));
 }
 
 void CalendarWorkspace::importIcs()
