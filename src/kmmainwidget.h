@@ -406,6 +406,10 @@ private Q_SLOTS:
     KMAIL_NO_EXPORT void slotFilter();
     KMAIL_NO_EXPORT void slotManageSieveScripts();
     KMAIL_NO_EXPORT void slotCompose();
+    /** Shows the chosen message in the preview and focuses it, for Enter in the list; false without a preview. */
+    KMAIL_NO_EXPORT bool openInPreview();
+    /** Starts a reply to the previewed message for Enter in the preview, unless a link or button in it has focus. */
+    KMAIL_NO_EXPORT bool replyFromPreview(QWidget *target);
     KMAIL_NO_EXPORT void slotPostToML();
     KMAIL_NO_EXPORT void slotExpireFolder();
     KMAIL_NO_EXPORT void slotExpireAll();

@@ -395,7 +395,10 @@ authoritative for fork issue status.
   skips hidden columns. Mail (folders, messages, preview), News, and Contacts
   use it. **Go > Vim-Style Navigation Keys** adds h, j, k, and l. F6 and
   Shift+F6 cycle the columns, wrapping around, and Escape after the list
-  returns to it (#367).
+  returns to it (#367). Columns can carry Enter and Space actions (#532): in
+  Mail, Space in the folders composes, Enter on a message focuses the preview,
+  and Enter in the preview replies unless an element in the message has focus,
+  which `KMReaderWin::checkFocusedElement` asks the page.
   `columnnavigatortest` covers it with plain Qt views.
 - **Remaining work:** Nested folder columns, narrow-window sliding, and
   attachment columns; Left from the first column opens the feature selector
@@ -410,6 +413,11 @@ authoritative for fork issue status.
   from the quick search field and confirm the preview takes focus, and F6
   again returns to the folders; Shift+F6 goes the other way. Press Escape in
   the preview and confirm the message list takes focus with its selection.
+  Press Space in the folders and confirm a composer opens for that account and
+  nothing scrolls; press Enter on a message and confirm the preview shows it
+  with focus, and Enter again opens a reply. Tab to a link in the message and
+  confirm Enter opens the link instead. Turn the preview off and confirm Enter
+  opens the message window, and in Drafts confirm Enter edits the draft.
 
 ### Verify the operations center
 
