@@ -26,6 +26,8 @@
 #include "widgets/filtertabbar.h"
 #include "widgets/iconnormalizer.h"
 #include "widgets/maintoolbaractions.h"
+#include "widgets/messagecontacts.h"
+#include "widgets/messagecontactsselector.h"
 #include "widgets/messagelistselection.h"
 #include "widgets/messagelistspacing.h"
 #include "widgets/messagelisttoolbar.h"
@@ -1462,7 +1464,9 @@ void KMMainWidget::createWidgets()
                                                       [this](QWidget *target) {
                                                           return replyFromPreview(target);
                                                       },
-                                                      {}});
+                                                      [this](QWidget *target) {
+                                                          return showMessageContacts(target);
+                                                      }});
     }
     mColumnNavigator->setColumns(columns);
 }
@@ -1656,6 +1660,62 @@ bool KMMainWidget::replyFromPreview(QWidget *target)
             // Opens the composer only; sending stays a separate action.
             action->trigger();
         }
+    });
+    return true;
+}
+
+bool KMMainWidget::showMessageContacts(QWidget *target)
+{
+    if (!mMsgView) {
+        return false;
+    }
+    const Akonadi::Item item = mMsgView->messageItem();
+    if (!item.hasPayload<std::shared_ptr<KMime::Message>>()) {
+        return false;
+    }
+    // From, Reply-To, To, and Cc, in that order, as the message has them.
+    const auto message = item.payload<std::shared_ptr<KMime::Message>>();
+    const KMime::Message &headers = std::as_const(*message);
+    QList<KMail::MessageContacts::Address> addresses;
+    // From is a mailbox list and the others address lists; both list mailboxes.
+    const auto add = [&addresses](const auto *list, KMail::MessageContacts::Role role) {
+        if (!list) {
+            return;
+        }
+        const QList<KMime::Types::Mailbox> mailboxes = list->mailboxes();
+        for (const KMime::Types::Mailbox &mailbox : mailboxes) {
+            addresses.append({mailbox.name(), QString::fromLatin1(mailbox.address()), role});
+        }
+    };
+    add(headers.from(), KMail::MessageContacts::From);
+    add(headers.replyTo(), KMail::MessageContacts::ReplyTo);
+    add(headers.to(), KMail::MessageContacts::To);
+    add(headers.cc(), KMail::MessageContacts::Cc);
+    const QList<KMail::MessageContacts::Participant> people = KMail::MessageContacts::participants(addresses);
+    if (people.isEmpty()) {
+        return false;
+    }
+    // A link or button in the message keeps its own Space.
+    QPointer<QWidget> focused = target;
+    mMsgView->checkFocusedElement([this, focused, people](bool elementFocused) {
+        if (elementFocused) {
+            if (mColumnNavigator && focused) {
+                mColumnNavigator->pass(focused, Qt::Key_Space);
+            }
+            return;
+        }
+        if (!mMessageContacts) {
+            mMessageContacts = new KMail::MessageContactsSelector(this);
+            connect(mMessageContacts, &KMail::MessageContactsSelector::composeRequested, this, [this](const QStringList &recipients) {
+                // From the message's folder, so its identity writes; opening never sends.
+                auto job = new ComposeNewMessageJob;
+                job->setFolderSettings(mCurrentFolderSettings);
+                job->setCurrentCollection(mCurrentCollection);
+                job->setRecipients(recipients);
+                job->start();
+            });
+        }
+        mMessageContacts->open(people, mMsgView->mapToGlobal(QPoint(0, 0)), focused);
     });
     return true;
 }

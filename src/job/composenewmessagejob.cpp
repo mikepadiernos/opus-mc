@@ -37,6 +37,11 @@ static void copyAddresses(const KMime::Headers::Generics::AddressList *from, KMi
     }
 }
 
+void ComposeNewMessageJob::setRecipients(const QStringList &recipients)
+{
+    mRecipients = recipients;
+}
+
 void ComposeNewMessageJob::start()
 {
     mMsg = std::shared_ptr<KMime::Message>(new KMime::Message());
@@ -50,6 +55,14 @@ void ComposeNewMessageJob::start()
         parser->process(mMsg, mCurrentCollection.id());
     } else {
         parser->process(std::shared_ptr<KMime::Message>());
+    }
+
+    for (const QString &recipient : std::as_const(mRecipients)) {
+        KMime::Types::Mailbox mailbox;
+        mailbox.fromUnicodeString(recipient);
+        if (mailbox.hasAddress()) {
+            mMsg->to()->addAddress(mailbox);
+        }
     }
 
     if (mRecipientsFrom.isValid()) {
