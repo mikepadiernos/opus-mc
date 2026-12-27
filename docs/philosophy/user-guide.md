@@ -383,6 +383,12 @@ single-key shortcuts such as **J**. Search fields and other text keep every key.
 **F6** and **Shift+F6** go to the next and previous column from anywhere in
 them, also from a search field, and wrap around from the last to the first.
 **Escape** in the preview or details returns to the list.
+**Left** in a feature's first column, once nothing there is left to close,
+opens **Go To**, a list of the features with the current one chosen: **Up** and
+**Down** (or **j** and **k**) choose without switching, **Enter** switches to
+the chosen feature and focuses its first column, and **Escape**, **Right**, or
+**l** go back where you were. Features that are not available are dimmed, and
+choosing one says why.
 **Settings > Configure Keyboard Shortcuts…** lists every shortcut, with a
 search field.
 

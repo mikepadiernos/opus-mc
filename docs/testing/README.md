@@ -226,8 +226,8 @@ session as listed under "Verify" in [TODO](../TODO.md).
   `messagelisttoolbareditortest`, `searchfieldactiontest`,
   `searchfieldactionstest`, `statusfilteractionstest`, `filtertabbartest`,
   `searchfilterssettingswidgettest`, `statusindicatorstest`,
-  `operationlogtest`, `columnnavigatortest`, `foldericonsizetest`,
-  `folderrolestest`, and `mainmenutest`.
+  `operationlogtest`, `columnnavigatortest`, `featureselectortest`,
+  `foldericonsizetest`, `folderrolestest`, and `mainmenutest`.
 
 The offline scenario has opt-in checks against the local services:
 `imapofflinescenariotest`, `davofflinescenariotest`, and

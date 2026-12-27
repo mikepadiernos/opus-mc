@@ -267,8 +267,8 @@ are planning estimates, not commitments:
            intercept text entry or embedded controls, and keep bindings
            remappable. Text entry and item editors keep their keys ([#294]);
            remappable letters and Enter/Space actions remain.
-     - [ ] Left from the primary column opens the feature selector; Escape or
-           Right returns without switching.
+     - [x] Left from the primary column opens the feature selector; Escape or
+           Right returns without switching ([#530]).
      - [ ] Nested columns to any backend-supported depth, built from stable
            collection IDs, with a parent's own items reachable by Tab.
      - [ ] Slide columns on narrow windows while keeping the full path visible.
@@ -2616,5 +2616,6 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#465]: https://github.com/mikepadiernos/opus-mc/issues/465
 [#523]: https://github.com/mikepadiernos/opus-mc/issues/523
 [#526]: https://github.com/mikepadiernos/opus-mc/issues/526
+[#530]: https://github.com/mikepadiernos/opus-mc/issues/530
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518

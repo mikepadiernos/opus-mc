@@ -502,10 +502,12 @@ keys local to navigation; do not intercept text editing or existing shortcuts in
 the message list and reader. Provide a visible, accessible selector control as
 an alternative entry point.
 
-This is a navigation contract, not implemented behavior: the current KMail shell
-does not yet provide an in-app feature selector or Calendar/Notes workspaces.
-Implement the selector and focus routing as a scoped workspace change rather
-than adding placeholder views or implicitly launching external applications.
+The selector is implemented
+([#530](https://github.com/mikepadiernos/opus-mc/issues/530)): **Go To** opens
+from the first column of every feature with columns, lists the features shown
+on the toolbar, dims unavailable ones with their reason, and switches through
+the same actions as the toolbar buttons, without placeholder views or external
+applications.
 Track implementation under
 [the workspace shell issue](https://github.com/mikepadiernos/opus-mc/issues/12).
 
