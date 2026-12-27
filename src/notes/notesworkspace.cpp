@@ -37,6 +37,7 @@
 #include <KSharedConfig>
 #include <KStandardGuiItem>
 
+#include <QActionGroup>
 #include <QButtonGroup>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -187,6 +188,34 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     mSearch->setClearButtonEnabled(true);
     connect(mSearch, &QLineEdit::textChanged, mNotes, &NoteListModel::setSearchText);
 
+    // Filters combine with the search and the chosen tag (#521).
+    mFilterButton = new QToolButton(this);
+    mFilterButton->setObjectName(u"noteFilter"_s);
+    mFilterButton->setIcon(QIcon::fromTheme(u"view-filter-symbolic"_s));
+    mFilterButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    mFilterButton->setAutoRaise(true);
+    mFilterButton->setPopupMode(QToolButton::InstantPopup);
+    auto filterMenu = new QMenu(mFilterButton);
+    connect(filterMenu, &QMenu::aboutToShow, this, [this, filterMenu]() {
+        fillFilterMenu(filterMenu);
+    });
+    mFilterButton->setMenu(filterMenu);
+    {
+        const KConfigGroup group = KSharedConfig::openConfig()->group(u"Notes"_s);
+        NoteFilter filter;
+        filter.tags = group.readEntry("FilterTags", QStringList());
+        filter.matchAll = group.readEntry("FilterMatchAll", true);
+        filter.openTasks = group.readEntry("FilterOpenTasks", false);
+        filter.links = group.readEntry("FilterLinks", false);
+        filter.changed = static_cast<NoteFilter::Changed>(std::clamp(group.readEntry("FilterChanged", 0), 0, int(NoteFilter::Changed::PastMonth)));
+        mNotes->setFilter(filter);
+    }
+    connect(mNotes, &QAbstractItemModel::rowsInserted, this, &NotesWorkspace::updateFilterButton);
+    connect(mNotes, &QAbstractItemModel::rowsRemoved, this, &NotesWorkspace::updateFilterButton);
+    connect(mNotes, &QAbstractItemModel::modelReset, this, &NotesWorkspace::updateFilterButton);
+    connect(mNotes, &QAbstractItemModel::layoutChanged, this, &NotesWorkspace::updateFilterButton);
+    updateFilterButton();
+
     mEditor->setObjectName(u"noteEditor"_s);
     mEditor->setAccessibleName(i18nc("@info:whatsthis", "Note text in Markdown"));
     mEditor->setPlaceholderText(i18nc("@info:placeholder", "Choose a note, or start a new one."));
@@ -235,7 +264,10 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     auto noteColumn = new QWidget(this);
     auto noteLayout = new QVBoxLayout(noteColumn);
     noteLayout->setContentsMargins({});
-    noteLayout->addWidget(mSearch);
+    auto searchRow = new QHBoxLayout;
+    searchRow->addWidget(mSearch, 1);
+    searchRow->addWidget(mFilterButton);
+    noteLayout->addLayout(searchRow);
     noteLayout->addWidget(mNoteView, 1);
     mTodayButton = new QPushButton(QIcon::fromTheme(u"view-calendar-day-symbolic"_s), i18nc("@action:button today's journal note", "Today"), this);
     mTodayButton->setObjectName(u"noteToday"_s);
@@ -761,6 +793,10 @@ void NotesWorkspace::updateTags()
     QHash<QString, QTreeWidgetItem *> items;
     QTreeWidgetItem *chosenItem = nullptr;
     const QList<NoteTags::Count> counts = NoteTags::count(notes);
+    mKnownTags.clear();
+    for (const NoteTags::Count &count : counts) {
+        mKnownTags.append(count.tag);
+    }
     for (const NoteTags::Count &count : counts) {
         // A nested tag goes under the tag above it, which sorts first.
         const qsizetype slash = count.tag.lastIndexOf(u'/');
@@ -1039,6 +1075,123 @@ void NotesWorkspace::renameTag(const QString &tag)
             }
         });
     }
+}
+
+void NotesWorkspace::fillFilterMenu(QMenu *menu)
+{
+    menu->clear();
+    const NoteFilter filter = mNotes->filter();
+    QMenu *tags = menu->addMenu(QIcon::fromTheme(u"tag-symbolic"_s), i18nc("@title:menu", "Tags"));
+    // Chosen tags stay listed while no note carries them any more.
+    QStringList listed = mKnownTags;
+    for (const QString &tag : filter.tags) {
+        if (!listed.contains(tag, Qt::CaseInsensitive)) {
+            listed.append(tag);
+        }
+    }
+    if (listed.isEmpty()) {
+        tags->addAction(i18nc("@item:inmenu", "No tags in the notes yet"))->setEnabled(false);
+    }
+    for (const QString &tag : std::as_const(listed)) {
+        QAction *action = tags->addAction(u"#"_s + tag);
+        action->setCheckable(true);
+        const bool chosen = filter.tags.contains(tag, Qt::CaseInsensitive);
+        action->setChecked(chosen);
+        connect(action, &QAction::triggered, this, [this, tag, chosen]() {
+            NoteFilter changed = mNotes->filter();
+            if (chosen) {
+                changed.tags.removeIf([&tag](const QString &candidate) {
+                    return candidate.compare(tag, Qt::CaseInsensitive) == 0;
+                });
+            } else {
+                changed.tags.append(tag);
+            }
+            setFilter(changed);
+        });
+    }
+    tags->addSeparator();
+    auto matchGroup = new QActionGroup(tags);
+    for (const bool all : {true, false}) {
+        QAction *action = tags->addAction(all ? i18nc("@action:inmenu notes with every chosen tag", "Match All")
+                                              : i18nc("@action:inmenu notes with one of the chosen tags", "Match Any"));
+        action->setCheckable(true);
+        action->setChecked(filter.matchAll == all);
+        action->setActionGroup(matchGroup);
+        connect(action, &QAction::triggered, this, [this, all]() {
+            NoteFilter changed = mNotes->filter();
+            changed.matchAll = all;
+            setFilter(changed);
+        });
+    }
+
+    QAction *openTasks = menu->addAction(i18nc("@action:inmenu", "Open Checklist Items"));
+    openTasks->setToolTip(i18nc("@info:tooltip", "Notes with an unticked item, such as - [ ] Call Ada"));
+    openTasks->setCheckable(true);
+    openTasks->setChecked(filter.openTasks);
+    connect(openTasks, &QAction::toggled, this, [this](bool on) {
+        NoteFilter changed = mNotes->filter();
+        changed.openTasks = on;
+        setFilter(changed);
+    });
+    QAction *links = menu->addAction(i18nc("@action:inmenu", "Links to Notes"));
+    links->setToolTip(i18nc("@info:tooltip", "Notes that link to another note, such as [[Plan]]"));
+    links->setCheckable(true);
+    links->setChecked(filter.links);
+    connect(links, &QAction::toggled, this, [this](bool on) {
+        NoteFilter changed = mNotes->filter();
+        changed.links = on;
+        setFilter(changed);
+    });
+
+    QMenu *changedMenu = menu->addMenu(QIcon::fromTheme(u"view-calendar-symbolic"_s), i18nc("@title:menu notes changed when", "Changed"));
+    auto changedGroup = new QActionGroup(changedMenu);
+    const QList<std::pair<NoteFilter::Changed, QString>> ranges{
+        {NoteFilter::Changed::Any, i18nc("@action:inmenu notes changed", "Any Time")},
+        {NoteFilter::Changed::Today, i18nc("@action:inmenu notes changed", "Today")},
+        {NoteFilter::Changed::PastWeek, i18nc("@action:inmenu notes changed", "In the Past 7 Days")},
+        {NoteFilter::Changed::PastMonth, i18nc("@action:inmenu notes changed", "In the Past 30 Days")},
+    };
+    for (const auto &[range, text] : ranges) {
+        QAction *action = changedMenu->addAction(text);
+        action->setCheckable(true);
+        action->setChecked(filter.changed == range);
+        action->setActionGroup(changedGroup);
+        connect(action, &QAction::triggered, this, [this, range]() {
+            NoteFilter changed = mNotes->filter();
+            changed.changed = range;
+            setFilter(changed);
+        });
+    }
+
+    menu->addSeparator();
+    QAction *clear = menu->addAction(QIcon::fromTheme(u"edit-clear-all-symbolic"_s), i18nc("@action:inmenu", "Clear Filters"), this, [this]() {
+        setFilter({});
+    });
+    clear->setEnabled(!filter.isEmpty());
+}
+
+void NotesWorkspace::setFilter(const NoteFilter &filter)
+{
+    mNotes->setFilter(filter);
+    KConfigGroup group = KSharedConfig::openConfig()->group(u"Notes"_s);
+    group.writeEntry("FilterTags", filter.tags);
+    group.writeEntry("FilterMatchAll", filter.matchAll);
+    group.writeEntry("FilterOpenTasks", filter.openTasks);
+    group.writeEntry("FilterLinks", filter.links);
+    group.writeEntry("FilterChanged", int(filter.changed));
+    updateFilterButton();
+}
+
+void NotesWorkspace::updateFilterButton()
+{
+    const int active = mNotes->filter().activeCount();
+    mFilterButton->setText(active > 0 ? i18nc("@action:button %1 is how many filters are on", "Filter (%1)", active) : i18nc("@action:button", "Filter"));
+    mFilterButton->setToolTip(active > 0 ? i18ncp("@info:tooltip %2 is how many notes match",
+                                                  "1 filter is on; %2 notes match.",
+                                                  "%1 filters are on; %2 notes match.",
+                                                  active,
+                                                  mNotes->rowCount())
+                                         : i18nc("@info:tooltip", "Filter the notes by tags, open checklist items, links, or when they changed"));
 }
 
 void NotesWorkspace::showTag(const QString &tag)
