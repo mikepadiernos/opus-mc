@@ -7,6 +7,7 @@
 #include "accounts/localsources.h"
 #include "agendamodel.h"
 #include "calendarsources.h"
+#include "calendarsubscription.h"
 #include "dayview.h"
 #include "eventeditdialog.h"
 #include "eventreminders.h"
@@ -18,9 +19,11 @@
 #include "monthmodel.h"
 #include "recurrenceedit.h"
 #include "repeatrule.h"
+#include "subscribedialog.h"
 #include "widgets/columnnavigator.h"
 #include "yearview.h"
 
+#include <Akonadi/AgentManager>
 #include <Akonadi/CalendarUtils>
 #include <Akonadi/ETMCalendar>
 #include <Akonadi/EntityTreeModel>
@@ -36,9 +39,11 @@
 #include <KStandardGuiItem>
 
 #include <QAction>
+#include <QClipboard>
 #include <QDesktopServices>
 #include <QFile>
 #include <QFileDialog>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QInputDialog>
@@ -120,6 +125,8 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     mCalendarView->setObjectName(u"calendarList"_s);
     mCalendarView->setAccessibleName(i18nc("@info:whatsthis", "Calendars"));
     mCalendarView->setModel(mSources->model());
+    mCalendarView->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(mCalendarView, &QWidget::customContextMenuRequested, this, &CalendarWorkspace::showCalendarMenu);
     mCalendarView->header()->setVisible(false);
     connect(mCalendarView->model(), &QAbstractItemModel::rowsInserted, mCalendarView, [this]() {
         mCalendarView->expandAll();
@@ -449,7 +456,7 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     auto optionsButton = new QToolButton(this);
     optionsButton->setObjectName(u"viewOptions"_s);
     optionsButton->setIcon(QIcon::fromTheme(u"configure-symbolic"_s));
-    optionsButton->setToolTip(i18nc("@info:tooltip", "First day of the week, the custom view's length, and .ics files"));
+    optionsButton->setToolTip(i18nc("@info:tooltip", "First day of the week, the custom view's length, .ics files, and calendar subscriptions"));
     optionsButton->setAccessibleName(i18nc("@action:button", "View Options"));
     optionsButton->setPopupMode(QToolButton::InstantPopup);
     auto optionsMenu = new QMenu(optionsButton);
@@ -799,6 +806,10 @@ void CalendarWorkspace::fillViewOptions(QMenu *menu)
     menu->addSeparator();
     menu->addAction(QIcon::fromTheme(u"document-import-symbolic"_s), i18nc("@action:inmenu", "Import .ics File…"), this, &CalendarWorkspace::importIcs);
     menu->addAction(QIcon::fromTheme(u"document-export-symbolic"_s), i18nc("@action:inmenu", "Export .ics File…"), this, &CalendarWorkspace::exportIcs);
+    menu->addAction(QIcon::fromTheme(u"internet-services-symbolic"_s),
+                    i18nc("@action:inmenu", "Subscribe to Calendar…"),
+                    this,
+                    &CalendarWorkspace::subscribeToCalendar);
 }
 
 void CalendarWorkspace::showDay(QDate day)
@@ -1263,6 +1274,100 @@ void CalendarWorkspace::goToToday()
     mYearView->setToday(today);
     setView(View::Day);
     mDayView->setFocus(Qt::OtherFocusReason);
+}
+
+QStringList CalendarWorkspace::subscriptions() const
+{
+    return KSharedConfig::openConfig()->group(configGroupName).readEntry("Subscriptions", QStringList());
+}
+
+void CalendarWorkspace::subscribeToCalendar()
+{
+    if (!mSubscription) {
+        mSubscription = new CalendarSubscription(this);
+        connect(mSubscription, &CalendarSubscription::failed, this, &CalendarWorkspace::showError);
+        connect(mSubscription, &CalendarSubscription::checked, this, [this](const QUrl &url, int events) {
+            mSubscribedEvents = events;
+            mSubscription->subscribe(url, mSubscribedName, mSubscribedMinutes);
+        });
+        connect(mSubscription, &CalendarSubscription::subscribed, this, [this](const QString &name, const QString &identifier) {
+            KConfigGroup group = KSharedConfig::openConfig()->group(configGroupName);
+            QStringList known = group.readEntry("Subscriptions", QStringList());
+            known.append(identifier);
+            group.writeEntry("Subscriptions", known);
+            const QString often = mSubscribedMinutes < 60
+                ? i18ncp("@info how often a calendar is fetched", "every minute", "every %1 minutes", mSubscribedMinutes)
+                : i18ncp("@info how often a calendar is fetched", "every hour", "every %1 hours", mSubscribedMinutes / 60);
+            showNotice(i18ncp("@info %2 is a calendar, %3 how often it is fetched",
+                              "Subscribed to %2, with 1 event. It is read-only, is fetched again %3 while online, and stays readable offline.",
+                              "Subscribed to %2, with %1 events. It is read-only, is fetched again %3 while online, and stays readable offline.",
+                              mSubscribedEvents,
+                              name,
+                              often));
+        });
+    }
+    QPointer<SubscribeDialog> dialog = new SubscribeDialog(this);
+    // A copied calendar link is filled in.
+    const QString copied = QGuiApplication::clipboard()->text().trimmed();
+    if ((copied.startsWith("webcal"_L1, Qt::CaseInsensitive) || copied.contains(u"ics"_s, Qt::CaseInsensitive))
+        && CalendarSubscription::normalized(copied).isValid()) {
+        dialog->setAddress(copied);
+    }
+    if (dialog->exec() != QDialog::Accepted || !dialog) {
+        delete dialog;
+        return;
+    }
+    const QUrl url = dialog->url();
+    mSubscribedName = dialog->name();
+    mSubscribedMinutes = dialog->minutes();
+    delete dialog;
+    // Fetched once first, so a wrong address is said at once rather than as an empty calendar.
+    mMessage->removeAction(mUndoAction);
+    mMessage->setMessageType(KMessageWidget::Information);
+    mMessage->setText(i18nc("@info %1 is a web address", "Checking %1…", url.toDisplayString()));
+    mMessage->animatedShow();
+    mSubscription->check(url);
+}
+
+void CalendarWorkspace::showCalendarMenu(const QPoint &position)
+{
+    const auto collection = mCalendarView->indexAt(position).data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+    QMenu menu(this);
+    if (collection.isValid() && subscriptions().contains(collection.resource())) {
+        const QString resource = collection.resource();
+        const QString name = collection.displayName();
+        menu.addAction(QIcon::fromTheme(u"view-refresh-symbolic"_s), i18nc("@action:inmenu", "Update Now"), this, [resource]() {
+            Akonadi::AgentInstance instance = Akonadi::AgentManager::self()->instance(resource);
+            if (instance.isValid()) {
+                instance.synchronize();
+            }
+        });
+        menu.addAction(QIcon::fromTheme(u"list-remove-symbolic"_s), i18nc("@action:inmenu", "Unsubscribe…"), this, [this, resource, name]() {
+            if (KMessageBox::warningContinueCancel(
+                    this,
+                    i18nc("@info %1 is a calendar", "Unsubscribe from %1? Its events leave this app; the published calendar is not changed.", name),
+                    i18nc("@title:window", "Unsubscribe"),
+                    KGuiItem(i18nc("@action:button", "Unsubscribe"), u"list-remove"_s))
+                != KMessageBox::Continue) {
+                return;
+            }
+            const Akonadi::AgentInstance instance = Akonadi::AgentManager::self()->instance(resource);
+            if (instance.isValid()) {
+                Akonadi::AgentManager::self()->removeInstance(instance);
+            }
+            KConfigGroup group = KSharedConfig::openConfig()->group(configGroupName);
+            QStringList known = group.readEntry("Subscriptions", QStringList());
+            known.removeAll(resource);
+            group.writeEntry("Subscriptions", known);
+            showNotice(i18nc("@info %1 is a calendar", "Unsubscribed from %1.", name));
+        });
+        menu.addSeparator();
+    }
+    menu.addAction(QIcon::fromTheme(u"internet-services-symbolic"_s),
+                   i18nc("@action:inmenu", "Subscribe to Calendar…"),
+                   this,
+                   &CalendarWorkspace::subscribeToCalendar);
+    menu.exec(mCalendarView->viewport()->mapToGlobal(position));
 }
 
 void CalendarWorkspace::importIcs()
