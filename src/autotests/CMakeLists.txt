@@ -754,6 +754,31 @@ add_test(NAME googleaccountdialogtest COMMAND googleaccountdialogtest)
 ecm_mark_as_test(googleaccountdialogtest)
 
 add_executable(
+    googlesignindialogtest
+    googlesignindialogtest.cpp
+    ../accounts/googleaccountsetup.cpp
+    ../accounts/googleaccountsetup.h
+    ../accounts/googlemailsignin.cpp
+    ../accounts/googlemailsignin.h
+    ../accounts/googlesignindialog.cpp
+    ../accounts/googlesignindialog.h
+)
+target_link_libraries(
+    googlesignindialogtest
+    Qt::Test
+    Qt::Widgets
+    Qt::DBus
+    KF6::ConfigCore
+    KF6::I18n
+    KPim6::AkonadiCore
+    KPim6::GAPICore
+    KPim6::IdentityManagementCore
+    KPim6::MailTransport
+)
+add_test(NAME googlesignindialogtest COMMAND googlesignindialogtest)
+ecm_mark_as_test(googlesignindialogtest)
+
+add_executable(
     nextcloudaccountdialogtest
     nextcloudaccountdialogtest.cpp
     ../accounts/nextcloudaccountdialog.cpp

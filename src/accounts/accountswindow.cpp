@@ -13,6 +13,7 @@
 #include "features/featureregistry.h"
 #include "googleaccountdialog.h"
 #include "googleaccountsetup.h"
+#include "googlesignindialog.h"
 #include "localsources.h"
 #include "nextcloudaccountdialog.h"
 #include "nextcloudsignin.h"
@@ -165,6 +166,8 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     , mDismissConflictsAction(new QAction(QIcon::fromTheme(u"dialog-ok-symbolic"_s), i18nc("@action:button", "Dismiss"), this))
     , mSyncAction(new QAction(QIcon::fromTheme(u"view-refresh-symbolic"_s), i18nc("@action:button", "Sync Now"), this))
     , mToggleOnlineAction(new QAction(this))
+    , mSignInAction(new QAction(QIcon::fromTheme(u"internet-services-symbolic"_s), i18nc("@action:button", "Sign In Again…"), this))
+    , mSignInButton(new QToolButton(this))
     , mConfigureAction(new QAction(QIcon::fromTheme(u"configure-symbolic"_s), i18nc("@action:button", "Settings…"), this))
     , mRemoveAction(new QAction(QIcon::fromTheme(u"list-remove-symbolic"_s), i18nc("@action:button", "Remove…"), this))
     , mColorAction(new QAction(QIcon::fromTheme(u"color-management-symbolic"_s), i18nc("@action:button account color", "Color"), this))
@@ -200,6 +203,11 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     mSyncAction->setObjectName(u"syncAccount"_s);
     mSyncAction->setToolTip(i18nc("@info:tooltip", "Download what changed and send waiting changes now"));
     mToggleOnlineAction->setObjectName(u"toggleAccountOnline"_s);
+    mSignInAction->setObjectName(u"signInAccount"_s);
+    mSignInAction->setToolTip(i18nc("@info:tooltip", "Sign in to Google again, for example after changing the password"));
+    connect(mSignInAction, &QAction::triggered, this, [this]() {
+        GoogleSignInDialog::signInAgain(Akonadi::AgentManager::self()->instance(currentAccount()), this);
+    });
     mConfigureAction->setObjectName(u"configureAccount"_s);
     mConfigureAction->setToolTip(i18nc("@info:tooltip", "Change the account's server, sign-in, and sync settings"));
     connect(mSyncAction, &QAction::triggered, this, &AccountsWindow::syncCurrentAccount);
@@ -250,14 +258,18 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
 
     auto actionRow = new QHBoxLayout;
     actionRow->addWidget(addButton);
-    for (QAction *action : {mSyncAction, mToggleOnlineAction, mConfigureAction, mColorAction, mRemoveAction}) {
-        auto button = new QToolButton(this);
+    QWidget *previous = addButton;
+    for (QAction *action : {mSyncAction, mToggleOnlineAction, mSignInAction, mConfigureAction, mColorAction, mRemoveAction}) {
+        auto button = action == mSignInAction ? mSignInButton : new QToolButton(this);
         button->setDefaultAction(action);
         button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         if (action == mColorAction) {
             button->setPopupMode(QToolButton::InstantPopup);
         }
         actionRow->addWidget(button);
+        // The sign-in button is made before the others.
+        QWidget::setTabOrder(previous, button);
+        previous = button;
         mView->addAction(action);
     }
     actionRow->addStretch();
@@ -532,6 +544,10 @@ QString AccountsWindow::currentAccount() const
 void AccountsWindow::updateAccountActions()
 {
     const int row = mModel->rowOf(currentAccount());
+    // Only Gmail accounts sign in through the browser here.
+    const bool gmail = row >= 0 && !GoogleAccountSetup::mailAddress(Akonadi::AgentManager::self()->instance(currentAccount())).isEmpty();
+    mSignInAction->setVisible(gmail);
+    mSignInButton->setVisible(gmail);
     if (row < 0) {
         for (QAction *action : {mSyncAction, mToggleOnlineAction, mConfigureAction, mColorAction, mRemoveAction}) {
             action->setEnabled(false);
@@ -673,11 +689,13 @@ void AccountsWindow::addGoogleAccount()
 
     auto setup = new GoogleAccountSetup(KIdentityManagementCore::IdentityManager::self(), this);
     // One sign-in at a time: mail starts its own once the other account is done.
-    const auto addMail = [setup, address, mail]() {
-        if (mail) {
-            setup->addMail(address);
-        } else {
+    const auto addMail = [this, setup, address, mail]() {
+        // Added only once Google confirmed the sign-in, so no account is left waiting for one.
+        const QString signedInAs = mail ? GoogleSignInDialog::signIn(address, false, this) : QString();
+        if (signedInAs.isEmpty()) {
             setup->deleteLater();
+        } else {
+            setup->addMail(signedInAs);
         }
     };
     connect(setup, &GoogleAccountSetup::mailReady, setup, &QObject::deleteLater);

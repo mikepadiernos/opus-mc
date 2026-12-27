@@ -470,8 +470,14 @@ stays open beside the main window and follows changes as they happen.
 contacts, and tasks for one address. Enter the address, untick anything you do
 not want, and choose **Add Account**. For calendars, contacts, and tasks a
 settings window opens: choose **Configure…**, sign in in the browser, pick the
-calendars and task lists, and confirm; cancelling adds nothing. Google's sign-in
-page then opens once more for mail, because Google grants the two separately.
+calendars and task lists, and confirm; cancelling adds nothing. A second window
+then guides the mail sign-in, because Google grants the two separately: choose
+**Open Sign-In Page**, choose the same address in the browser, and allow access
+to your mail. The window waits for Google, and **Open Page Again** brings the
+page back if you closed or missed it. The Gmail account is added once Google
+confirmed the sign-in; cancelling adds no mail account. If Google later refuses
+the account, for example after you changed your password, select it and choose
+**Sign In Again…**; **Sign In…** in Mail Operations does the same.
 Every message is downloaded for reading offline, and sending uses the same mail
 sign-in. An outgoing account or identity the address already has is kept. A
 service already added for the address cannot be chosen again. A Google account

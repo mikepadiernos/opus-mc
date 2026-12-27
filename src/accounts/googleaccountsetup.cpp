@@ -88,18 +88,25 @@ bool GoogleAccountSetup::isInstalled(Service service)
     return Akonadi::AgentManager::self()->type(resourceType(service)).isValid();
 }
 
+QString GoogleAccountSetup::mailAddress(const Akonadi::AgentInstance &instance)
+{
+    if (instance.type().identifier() != resourceType(Service::Mail)) {
+        return {};
+    }
+    const KConfig settings(Akonadi::ServerManager::addNamespace(instance.identifier()) + u"rc"_s, KConfig::SimpleConfig);
+    const KConfigGroup network(&settings, u"network"_s);
+    return network.readEntry("ImapServer", QString()) == imapServer ? network.readEntry("UserName", QString()) : QString();
+}
+
 QSet<GoogleAccountSetup::Service> GoogleAccountSetup::existingServices(const QString &address)
 {
     QSet<Service> existing;
     const Akonadi::AgentInstance::List instances = Akonadi::AgentManager::self()->instances();
     for (const Akonadi::AgentInstance &instance : instances) {
-        const KConfig settings(Akonadi::ServerManager::addNamespace(instance.identifier()) + u"rc"_s, KConfig::SimpleConfig);
-        if (instance.type().identifier() == resourceType(Service::Mail)) {
-            const KConfigGroup network(&settings, u"network"_s);
-            if (network.readEntry("ImapServer", QString()) == imapServer && sameAddress(network.readEntry("UserName", QString()), address)) {
-                existing.insert(Service::Mail);
-            }
+        if (sameAddress(mailAddress(instance), address)) {
+            existing.insert(Service::Mail);
         } else if (instance.type().identifier() == resourceType(Service::Groupware)) {
+            const KConfig settings(Akonadi::ServerManager::addNamespace(instance.identifier()) + u"rc"_s, KConfig::SimpleConfig);
             if (sameAddress(KConfigGroup(&settings, u"General"_s).readEntry("Account", QString()), address)) {
                 existing.insert(Service::Groupware);
             }
@@ -116,9 +123,7 @@ void GoogleAccountSetup::addMail(const QString &address)
             Q_EMIT failed(Service::Mail, create->errorString());
             return;
         }
-        Akonadi::AgentInstance instance = create->instance();
-        instance.setName(i18nc("@item account name, %1 is the address", "Gmail (%1)", address));
-        configureMail(instance.identifier(), address, ensureIdentity(address, ensureTransport(address)), 0);
+        configureMail(create->instance().identifier(), address, ensureIdentity(address, ensureTransport(address)), 0);
     });
     create->start();
 }
@@ -201,6 +206,8 @@ void GoogleAccountSetup::configureMail(const QString &identifier, const QString 
         }
         // Calls arrive in order; save comes after every setting.
         const std::initializer_list<std::pair<QString, QVariant>> settings{
+            // The resource takes its name from its settings, over any other it was given.
+            {u"setName"_s, i18nc("@item account name, %1 is the address", "Gmail (%1)", address)},
             {u"setImapPort"_s, imapPort},
             {u"setSafety"_s, u"SSL"_s},
             {u"setUserName"_s, address},
@@ -220,7 +227,7 @@ void GoogleAccountSetup::configureMail(const QString &identifier, const QString 
                 Q_EMIT failed(Service::Mail, saveCall->error().message());
                 return;
             }
-            // Connecting without a saved sign-in opens Google's page in the browser.
+            // Connects with the saved sign-in.
             Akonadi::AgentManager::self()->instance(identifier).reconfigure();
             Q_EMIT mailReady(identifier);
         });
