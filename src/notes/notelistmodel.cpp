@@ -63,6 +63,21 @@ QString NoteListModel::tag() const
     return mTag;
 }
 
+void NoteListModel::setFilter(const NoteFilter &filter)
+{
+    if (mFilter == filter) {
+        return;
+    }
+    mFilter = filter;
+    mKept = -1;
+    invalidateFilter();
+}
+
+NoteFilter NoteListModel::filter() const
+{
+    return mFilter;
+}
+
 void NoteListModel::keepVisible(qint64 id)
 {
     mKept = id;
@@ -100,6 +115,9 @@ bool NoteListModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourcePar
     }
     const QByteArray content = contentOf(item);
     if (!mTag.isEmpty() && !NoteTags::matches(NoteTags::extract(QString::fromUtf8(content)), mTag)) {
+        return false;
+    }
+    if (!mFilter.isEmpty() && !mFilter.accepts(QString::fromUtf8(content), item.modificationTime(), QDate::currentDate())) {
         return false;
     }
     if (mSearch.isEmpty()) {
