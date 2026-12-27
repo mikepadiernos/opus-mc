@@ -169,6 +169,39 @@ int TaskTableModel::columnCount(const QModelIndex &parent) const
     return parent.isValid() ? 0 : ColumnCount;
 }
 
+TaskTableModel::Status TaskTableModel::statusOf(const KCalendarCore::Todo::Ptr &todo)
+{
+    if (todo->isCompleted()) {
+        return Completed;
+    }
+    if (todo->status() == KCalendarCore::Incidence::StatusCanceled) {
+        return Cancelled;
+    }
+    return inProgress(todo) ? InProgress : NeedsAction;
+}
+
+void TaskTableModel::setStatus(const KCalendarCore::Todo::Ptr &todo, Status status)
+{
+    switch (status) {
+    case NeedsAction:
+        todo->setCompleted(false);
+        todo->setPercentComplete(0);
+        todo->setStatus(KCalendarCore::Incidence::StatusNeedsAction);
+        break;
+    case InProgress:
+        todo->setCompleted(false);
+        todo->setStatus(KCalendarCore::Incidence::StatusInProcess);
+        break;
+    case Completed:
+        todo->setCompleted(QDateTime::currentDateTimeUtc());
+        break;
+    case Cancelled:
+        todo->setCompleted(false);
+        todo->setStatus(KCalendarCore::Incidence::StatusCanceled);
+        break;
+    }
+}
+
 QString TaskTableModel::statusText(const KCalendarCore::Todo::Ptr &todo)
 {
     if (todo->isCompleted()) {
@@ -197,13 +230,7 @@ QVariant TaskTableModel::data(const QModelIndex &index, int role) const
         case TitleColumn:
             return todo->summary();
         case StatusColumn:
-            if (todo->isCompleted()) {
-                return Completed;
-            }
-            if (todo->status() == KCalendarCore::Incidence::StatusCanceled) {
-                return Cancelled;
-            }
-            return inProgress(todo) ? InProgress : NeedsAction;
+            return statusOf(todo);
         case DueColumn:
             return todo->hasDueDate() ? localDate(todo->dtDue(), todo->allDay()) : QDate();
         case StartColumn:
@@ -314,30 +341,10 @@ bool TaskTableModel::setData(const QModelIndex &index, const QVariant &value, in
     }
     case StatusColumn: {
         const int status = value.toInt();
-        if (status == data(index, Qt::EditRole).toInt()) {
+        if (status < NeedsAction || status > Cancelled || status == statusOf(original)) {
             return false;
         }
-        switch (status) {
-        case NeedsAction:
-            changed->setCompleted(false);
-            changed->setPercentComplete(0);
-            changed->setStatus(KCalendarCore::Incidence::StatusNeedsAction);
-            break;
-        case InProgress:
-            changed->setCompleted(false);
-            changed->setStatus(KCalendarCore::Incidence::StatusInProcess);
-            break;
-        case Completed:
-            // A repeating task moves on to its next occurrence instead.
-            changed->setCompleted(QDateTime::currentDateTimeUtc());
-            break;
-        case Cancelled:
-            changed->setCompleted(false);
-            changed->setStatus(KCalendarCore::Incidence::StatusCanceled);
-            break;
-        default:
-            return false;
-        }
+        setStatus(changed, static_cast<Status>(status));
         break;
     }
     case DueColumn:

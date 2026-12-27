@@ -1635,11 +1635,13 @@ are planning estimates, not commitments:
   9. [ ] **Kanban view** (P3, M): evaluate an optional board as an alternate
          view of the same tasks; the list view remains, and the board must not
          be the only way to access or update tasks.
-     - [ ] The board with user-selectable status columns.
-     - [ ] Let users choose list or Kanban presentation and configure useful
-           status columns without creating a second task model.
+     - [x] The board with user-selectable status columns ([#516]).
+     - [x] Let users choose list or Kanban presentation and configure useful
+           status columns without creating a second task model ([#516]).
      - [ ] Columns by status (default), priority, list, or tag; moving a card
            changes that field with undo, and card order is only a view setting.
+           Status, priority, and tag columns, with undo, are done ([#516]);
+           columns by list remain.
      - [ ] Nextcloud Deck boards with their stacks as columns; moving a card
            moves it between stacks on the server ([#374]).
 - **Implementation path:** verify an existing to-do store; ship list-based
@@ -2603,6 +2605,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#460]: https://github.com/mikepadiernos/opus-mc/issues/460
 [#485]: https://github.com/mikepadiernos/opus-mc/issues/485
 [#514]: https://github.com/mikepadiernos/opus-mc/issues/514
+[#516]: https://github.com/mikepadiernos/opus-mc/issues/516
 [#463]: https://github.com/mikepadiernos/opus-mc/issues/463
 [#465]: https://github.com/mikepadiernos/opus-mc/issues/465
 [#523]: https://github.com/mikepadiernos/opus-mc/issues/523

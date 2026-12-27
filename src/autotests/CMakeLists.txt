@@ -1356,6 +1356,23 @@ if(OPUS_MC_WITH_TASKS)
     ecm_mark_as_test(tasktablemodeltest)
 
     add_executable(
+        taskboardtest
+        taskboardtest.cpp
+        ../tasks/taskboard.cpp
+        ../tasks/taskboard.h
+        ../tasks/tasktablemodel.cpp
+        ../tasks/tasktablemodel.h
+    )
+    target_link_libraries(
+        taskboardtest
+        Qt::Test
+        KF6::I18n
+        KF6::CalendarCore
+    )
+    add_test(NAME taskboardtest COMMAND taskboardtest)
+    ecm_mark_as_test(taskboardtest)
+
+    add_executable(
         taskquickentrytest
         taskquickentrytest.cpp
         ../tasks/taskquickentry.cpp

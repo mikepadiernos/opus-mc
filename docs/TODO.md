@@ -578,7 +578,10 @@ authoritative for fork issue status.
   `[Tasks]`, and **More > Export as CSV…** writes its rows. Its cells are
   edited in place (#514) through `KMail::TaskTableDelegate`, for every chosen
   row; `tasktablemodeltest` covers each column's editing and read-only lists,
-  and `taskquickentrytest` reading a date on its own.
+  and `taskquickentrytest` reading a date on its own. **Board** (#516) shows
+  `KMail::TaskBoardView` with the columns from `KMail::TaskBoard`, covered by
+  `taskboardtest`; the grouping is kept in `[Tasks] BoardColumns`, and
+  **Undo** uses the change history of Akonadi's `IncidenceChanger`.
 - **Remaining work:** The M00 accordion for lists, and message-to-task.
   Tracked in
   [#459](https://github.com/mikepadiernos/opus-mc/issues/459),
@@ -602,6 +605,12 @@ authoritative for fork issue status.
   Status to Completed on one, and confirm all three are completed. Go offline,
   edit a cell, reconnect, and confirm it is sent. Confirm a task in a
   read-only list cannot be edited.
+  Choose **Board**, **By Status**, and drag a task to **Completed**; confirm it
+  is completed here and on the server, and **Undo** reopens it. Choose **By
+  Tag**, move a task tagged `work` and `home` from `work` to `errands` with the
+  Menu key and **Move To**, and confirm its tags are `home` and `errands`.
+  Restart and confirm **Board** and **By Tag** are kept. Confirm a task in a
+  read-only list cannot be dragged.
 
 ### Verify the Markdown notes resource
 
