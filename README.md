@@ -48,7 +48,8 @@ Local Address Book, Local Feeds, and Local Notes.
 - **Calendar** has Agenda, Day, Week, Work Week, Month, custom, and Year views
   (the day and week views hour by hour, with events moved, resized, and added
   in place), an event dialog with repeat rules and several reminders, **Join**
-  for online meetings, and `.ics` import and export.
+  for online meetings, `.ics` import and export, and subscriptions to
+  published calendars.
 - **Contacts** shows, edits, imports, exports, moves, and copies contacts and
   groups, and finds and merges duplicates.
 - **News** is an RSS and Atom reader with folders, OPML, per-feed settings, full

@@ -498,6 +498,11 @@ authoritative for fork issue status.
   `KMail::RepeatRule` reads, sets, and describes the repeat rules the event
   dialog offers (#454); `repeatruletest` covers each kind, their ends, dates
   left out, and rules left alone.
+  Calendar subscriptions (#526) use `KMail::CalendarSubscription`, which checks
+  the address and sets up a read-only `akonadi_ical_resource` that fetches it
+  periodically, and `KMail::SubscribeDialog`, covered by
+  `calendarsubscriptiontest`; subscribed resources are kept in
+  `[CalendarWorkspace] Subscriptions`.
   `.ics` import and export (#511) use `KMail::IcsTransfer`; `icstransfertest`
   covers reading events and tasks, skipping what a calendar has by UID, and a
   file that reads back.
@@ -553,6 +558,15 @@ authoritative for fork issue status.
   rule and both reminders, both reminders appear, and Nextcloud shows the
   same rule. Open an event whose rule was set in Nextcloud as "every second
   Tuesday of the month" and confirm the dialog keeps it.
+  In **Week**, **Month**, and **Year**, confirm **Today** sits beside the
+  settings button and opens today in **Day**, and that it is hidden in Agenda
+  and Day. Copy the school calendar address in
+  [#526](https://github.com/mikepadiernos/opus-mc/issues/526), choose
+  **Subscribe to Calendar…**, and confirm the address is filled in, the
+  name is `eastrockawayschools.org`, and the calendar appears read-only with
+  its events; go offline, restart, and confirm they are still shown; choose
+  **Update Now** online, then **Unsubscribe…**, and confirm it is gone. Try a
+  web page that is not a calendar and confirm it is refused.
   Choose the DAV calendar, use **Export .ics File…**, then go offline and use
   **Import .ics File…** with that file into Local Calendar: confirm the events
   appear there, a repeating event keeps its changed occurrences, and a second
