@@ -398,7 +398,10 @@ authoritative for fork issue status.
   returns to it (#367). Columns can carry Enter and Space actions (#532): in
   Mail, Space in the folders composes, Enter on a message focuses the preview,
   and Enter in the preview replies unless an element in the message has focus,
-  which `KMReaderWin::checkFocusedElement` asks the page.
+  which `KMReaderWin::checkFocusedElement` asks the page. Space in the preview
+  opens `KMail::MessageContactsSelector` with the people from
+  `KMail::MessageContacts` (#534), covered by `messagecontactstest`, and
+  writes through `ComposeNewMessageJob::setRecipients`.
   `columnnavigatortest` covers it with plain Qt views.
 - **Remaining work:** Nested folder columns, narrow-window sliding, and
   attachment columns; Left from the first column opens the feature selector
@@ -418,6 +421,11 @@ authoritative for fork issue status.
   with focus, and Enter again opens a reply. Tab to a link in the message and
   confirm Enter opens the link instead. Turn the preview off and confirm Enter
   opens the message window, and in Drafts confirm Enter edits the draft.
+  Press Space in the preview of a message with a Reply-To and two Cc
+  addresses: confirm **Write To** lists each address once with its roles,
+  Ctrl+Space marks two, the count says so, and Enter opens one composer to
+  both from the account's identity, without sending. Escape returns to the
+  message, and opening it again starts without marks.
 
 ### Verify the operations center
 

@@ -801,10 +801,10 @@ are planning estimates, not commitments:
           Sending remains explicit.
       - [ ] Right/l from a selected message opens available attachments;
             selection previews safely in the right pane.
-      - [ ] Space in message-view navigation opens sender/Cc contacts; Enter
-            starts addressed composition.
-      - [ ] Ctrl+Space marks multiple contacts, and Enter starts one composer
-            for them.
+      - [x] Space in message-view navigation opens sender/Cc contacts; Enter
+            starts addressed composition ([#534]).
+      - [x] Ctrl+Space marks multiple contacts, and Enter starts one composer
+            for them ([#534]).
   22. [ ] **Reading and reader safety** (P2, L;
           [conversations](philosophy/design.md#conversations-proposed),
           [reader safety](philosophy/design.md#reader-display-and-safety-proposed)):
@@ -1185,7 +1185,8 @@ are planning estimates, not commitments:
   5. [ ] **Message Contacts panel** (P2, M; [#16]): carried from Plasma
          Impresario. See
          [contextual panels](philosophy/design.md#contextual-panels-proposed).
-     - [ ] List each From, Reply-To, To, and Cc address once with its roles.
+     - [x] List each From, Reply-To, To, and Cc address once with its roles
+           ([#534]): **Write To**, from Space in the preview.
      - [ ] Add address-book names, photos, and organizations, looked up locally
            only.
      - [ ] Offer write mail, copy address, and open in Contacts when enabled.
@@ -2621,5 +2622,6 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#526]: https://github.com/mikepadiernos/opus-mc/issues/526
 [#530]: https://github.com/mikepadiernos/opus-mc/issues/530
 [#532]: https://github.com/mikepadiernos/opus-mc/issues/532
+[#534]: https://github.com/mikepadiernos/opus-mc/issues/534
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518

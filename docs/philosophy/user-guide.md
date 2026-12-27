@@ -390,6 +390,13 @@ starts a reply, unless a link or button in the message has focus. With the
 preview turned off, Enter opens the message's window as before, and in Drafts,
 the outbox, and Templates it still edits or uses the message. These only open a
 composer; nothing is sent until you send it.
+**Space** in the preview opens **Write To**, the people on the message: each
+From, Reply-To, To, and Cc address once, with its name, address, and roles.
+**Up** and **Down** (or **j** and **k**) move, **Ctrl+Space** marks several
+people, and **Enter** opens a message to the marked people, or to the chosen one
+when none is marked, from the folder's identity; a double-click writes to one
+person. **Escape**, **Left**, or **h** go back to the message. Nothing is added
+to an address book, and a link or button in the message keeps its Space.
 **Left** in a feature's first column, once nothing there is left to close,
 opens **Go To**, a list of the features with the current one chosen: **Up** and
 **Down** (or **j** and **k**) choose without switching, **Enter** switches to
