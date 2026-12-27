@@ -75,6 +75,8 @@ private:
     void transferEntry(const Akonadi::Item &entry, const Akonadi::Collection &addressBook, bool copy);
     void importVCard();
     void exportVCard();
+    /** Finds duplicate contacts in the chosen address book and merges the ones chosen (#518). */
+    void findDuplicates();
     void showInformation(const QString &message);
     void showError(const QString &message);
 
