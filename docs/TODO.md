@@ -615,7 +615,8 @@ authoritative for fork issue status.
   on the editor (#29) copy files next to the note with
   `KMail::NoteAttachments`, covered by `noteattachmentstest`, and the preview
   opens attachments inside the notes folder only, covered by
-  `notepreviewtest`.
+  `notepreviewtest`. **Filter** (#521) applies a `KMail::NoteFilter`, covered
+  by `notefiltertest` and `notelistmodeltest`, kept in `[Notes]`.
 - **Verify:** In a Plasma session, choose **Notes**, add a note, type, and
   confirm the file appears in the documents folder's Notes with the text. Edit
   a note in another editor while the app runs and confirm the change appears;
@@ -639,7 +640,11 @@ authoritative for fork issue status.
   drop another photo with the same name on the editor; confirm the files are
   next to the note, the second photo is named `(2)`, the photos show in
   Preview, clicking the PDF opens it, and **Attach File…** is disabled for a
-  Nextcloud note.
+  Nextcloud note. Under **Filter**, tick `idea` and `project` with **Match
+  All**, then **Match Any**, and confirm the list follows; turn on **Open
+  Checklist Items**, tick an item in a note, and confirm it leaves the list
+  once saved; set **Changed** to **Today**, restart, and confirm the filters
+  are kept and the button says how many are on.
 
 ### Verify the Nextcloud sign-in
 

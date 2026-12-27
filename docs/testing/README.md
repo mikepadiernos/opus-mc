@@ -208,6 +208,7 @@ session as listed under "Verify" in [TODO](../TODO.md).
   `contactdestinationstest` (where a contact can move or copy to).
 - **Notes:** `notefilestest`, `akonadi-sqlite-markdownnotesresourcetest` (the
   Markdown folder resource with conflict copies), `notelistmodeltest`,
+  `notefiltertest` (tags all or any, checklist items, links, and dates),
   `notetagstest`, `notelinkstest` (links, headings, sections, and embeds),
   `notepreviewtest` (images and attachments only from the notes folder, embeds,
   and headings), `notejournaltest`, and `noteattachmentstest`.

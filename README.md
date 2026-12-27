@@ -57,7 +57,7 @@ Local Address Book, Local Feeds, and Local Notes.
 - **Tasks** lists tasks by due date, or as a sortable table, edited in place
   and exported as CSV, with quick entry, tags, priorities, and reminders.
 - **Notes** is a folder of Markdown files with tags, `[[links]]` and embeds,
-  attachments, a daily journal, and optional Nextcloud Notes sync.
+  filters, attachments, a daily journal, and optional Nextcloud Notes sync.
 - **Accounts** is a window of its own; one Nextcloud sign-in sets up calendars,
   tasks, contacts, News, and Notes.
 
