@@ -25,6 +25,7 @@ class AccountsWindow;
 class OperationLog;
 class OperationsWindow;
 class FeatureRegistry;
+class FeatureSelector;
 class FeatureWorkspaceStack;
 class StatusIndicators;
 class MainToolBarActions;
@@ -78,6 +79,8 @@ private:
     KMAIL_NO_EXPORT void showOperationsWindow();
     KMAIL_NO_EXPORT void setupStatusIndicators();
     KMAIL_NO_EXPORT void showOutbox();
+    /** Opens the feature selector from @p from, in this window; returns whether it opened. */
+    KMAIL_NO_EXPORT bool openFeatureChoice(QWidget *from);
     KMAIL_NO_EXPORT void slotShortcutSaved();
     KMAIL_NO_EXPORT void slotFullScreen(bool t);
     KPIM::ProgressStatusBarWidget *mProgressBar = nullptr;
@@ -89,6 +92,7 @@ private:
     KMail::MainToolBarActions *mMainToolBarActions = nullptr;
     KMail::FeatureWorkspaceStack *mWorkspaceStack = nullptr;
     KMail::FeatureRegistry *mFeatureRegistry = nullptr;
+    KMail::FeatureSelector *mFeatureSelector = nullptr;
     QPointer<KMail::AccountsWindow> mAccountsWindow;
     KMail::OperationLog *mOperationLog = nullptr;
     QPointer<KMail::OperationsWindow> mOperationsWindow;
