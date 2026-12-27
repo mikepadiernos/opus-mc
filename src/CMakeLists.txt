@@ -205,6 +205,8 @@ target_sources(
         accounts/changejournal.cpp
         accounts/googleaccountdialog.cpp
         accounts/googleaccountsetup.cpp
+        accounts/googlemailsignin.cpp
+        accounts/googlesignindialog.cpp
         accounts/nextcloudaccountdialog.cpp
         accounts/nextcloudsignin.cpp
         accounts/conflictreport.cpp
@@ -403,6 +405,8 @@ target_sources(
         accounts/changejournal.h
         accounts/googleaccountdialog.h
         accounts/googleaccountsetup.h
+        accounts/googlemailsignin.h
+        accounts/googlesignindialog.h
         accounts/nextcloudaccountdialog.h
         accounts/nextcloudsignin.h
         accounts/conflictreport.h
@@ -735,6 +739,7 @@ target_link_libraries(
         KF6::NotifyConfig
         KF6::Codecs
         KPim6::MailTransport
+        KPim6::GAPICore
         KF6::KCMUtils
         KPim6::Libkleo
         KPim6::KSieveUi

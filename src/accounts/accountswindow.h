@@ -11,6 +11,7 @@ class KMessageWidget;
 class QAction;
 class QLabel;
 class QSortFilterProxyModel;
+class QToolButton;
 class QTreeView;
 class QUrl;
 
@@ -74,7 +75,7 @@ private:
     /**
      * Asks for a Google address, then sets up what the user chose (#500):
      * calendars, contacts, and tasks first, in that account's own settings,
-     * then Gmail, which signs in through the browser.
+     * then Gmail, which is added once its sign-in is confirmed (#506).
      */
     void addGoogleAccount();
     void removeCurrentAccount();
@@ -122,6 +123,8 @@ private:
     QAction *const mDismissConflictsAction;
     QAction *const mSyncAction;
     QAction *const mToggleOnlineAction;
+    QAction *const mSignInAction;
+    QToolButton *const mSignInButton;
     QAction *const mConfigureAction;
     QAction *const mRemoveAction;
     QAction *const mColorAction;

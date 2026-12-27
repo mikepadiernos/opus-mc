@@ -9,6 +9,11 @@
 #include <QSet>
 #include <QString>
 
+namespace Akonadi
+{
+class AgentInstance;
+}
+
 namespace KIdentityManagementCore
 {
 class IdentityManager;
@@ -41,13 +46,15 @@ public:
     [[nodiscard]] static QString resourceType(Service service);
     /** Returns whether the resource behind @p service is installed. */
     [[nodiscard]] static bool isInstalled(Service service);
+    /** Returns the address of @p instance when it is a Gmail account, or an empty string. */
+    [[nodiscard]] static QString mailAddress(const Akonadi::AgentInstance &instance);
     /** Returns the services that already have an account for @p address. */
     [[nodiscard]] static QSet<Service> existingServices(const QString &address);
 
     /**
-     * Adds Gmail for @p address. A transport or identity the address already
-     * has is kept. Reports mailReady() once the account has its settings,
-     * when it opens Google's sign-in page in the browser, or failed().
+     * Adds Gmail for @p address, which GoogleMailSignIn signed in before. A
+     * transport or identity the address already has is kept. Reports
+     * mailReady() once the account has its settings, or failed().
      */
     void addMail(const QString &address);
     /** Adds an account for calendars, contacts, and tasks. Reports groupwareCreated() or failed(); its own settings hold the sign-in. */
