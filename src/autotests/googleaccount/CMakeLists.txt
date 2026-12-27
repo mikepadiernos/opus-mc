@@ -12,3 +12,13 @@ add_akonadi_isolated_test(SOURCE googleaccountsetuptest.cpp ADDITIONAL_SOURCES .
     KF6::ConfigCore
     KF6::I18n
 )
+# Renaming accounts (#509) with KDE's IMAP and Google resources; each case skips
+# itself where its resource is not installed.
+add_akonadi_isolated_test(SOURCE accountnamestest.cpp ADDITIONAL_SOURCES ../../accounts/accountnames.cpp LINK_LIBRARIES
+    Qt::Test
+    Qt::DBus
+    Qt::Widgets
+    KPim6::AkonadiCore
+    KF6::ConfigCore
+    KF6::I18n
+)

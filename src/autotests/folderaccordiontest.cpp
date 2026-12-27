@@ -20,6 +20,7 @@
 #include <QAccessible>
 #include <QApplication>
 #include <QDragEnterEvent>
+#include <QHash>
 #include <QHeaderView>
 #include <QImage>
 #include <QMimeData>
@@ -285,6 +286,52 @@ private Q_SLOTS:
         colors.setHighContrastOverride(false);
         QCOMPARE(toggle(4)->palette().color(QPalette::Base), blue);
         QVERIFY(!static_cast<KMail::FolderAccordionButton *>(toggle(4))->stripe.isValid());
+    }
+
+    void accountNamesTitleAndRenameAccounts()
+    {
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(QStringLiteral("settings")), KConfig::SimpleConfig);
+        QStandardItemModel source;
+        populate(source);
+        FolderTreePane pane;
+        auto &view = pane.view;
+        view.setModel(&source);
+        KMail::FolderAccordion accordion(&view, KConfigGroup(&config, QStringLiteral("FolderAccordion")));
+        const auto toggle = [&view](qint64 id) {
+            return view.parentWidget()
+                ->findChild<QWidget *>(QStringLiteral("folderAccordionSection_%1").arg(id))
+                ->findChild<QToolButton *>(QStringLiteral("folderAccordionToggle"));
+        };
+        accordion.refresh();
+        const QString folderName = toggle(5)->text();
+        const QString localName = toggle(3)->text();
+
+        QHash<QString, QString> names{{QStringLiteral("akonadi_imap_resource_1"), QStringLiteral("Work")},
+                                      {QStringLiteral("akonadi_maildir_resource_0"), QStringLiteral("Other")}};
+        QStringList renamed;
+        accordion.setAccountNames(
+            [&names](const QString &resource) {
+                return names.value(resource);
+            },
+            [&renamed](const QString &resource) {
+                renamed.append(resource);
+            });
+        QCOMPARE(toggle(4)->text(), QStringLiteral("Work"));
+        // An account without a name yet keeps its folder's; Local Folders is not an account section.
+        QCOMPARE(toggle(5)->text(), folderName);
+        QCOMPARE(toggle(3)->text(), localName);
+
+        QSignalSpy sections(&accordion, &KMail::FolderAccordion::sectionsChanged);
+        names[QStringLiteral("akonadi_imap_resource_1")] = QStringLiteral("Home");
+        accordion.refresh();
+        QCOMPARE(toggle(4)->text(), QStringLiteral("Home"));
+        QVERIFY(toggle(4)->accessibleName().startsWith(QStringLiteral("Home")));
+        QCOMPARE(sections.size(), 1);
+
+        QTest::keyClick(toggle(4), Qt::Key_F2);
+        QTest::keyClick(toggle(3), Qt::Key_F2);
+        QCOMPARE(renamed, QStringList{QStringLiteral("akonadi_imap_resource_1")});
     }
 
     void flatTopAlignedHeaders_data()

@@ -202,6 +202,7 @@ target_sources(
         widgets/featureworkspacestack.cpp
         features/featureregistry.cpp
         accounts/accountcolors.cpp
+        accounts/accountnames.cpp
         accounts/changejournal.cpp
         accounts/googleaccountdialog.cpp
         accounts/googleaccountsetup.cpp
@@ -402,6 +403,7 @@ target_sources(
         widgets/featureworkspacestack.h
         features/featureregistry.h
         accounts/accountcolors.h
+        accounts/accountnames.h
         accounts/changejournal.h
         accounts/googleaccountdialog.h
         accounts/googleaccountsetup.h
