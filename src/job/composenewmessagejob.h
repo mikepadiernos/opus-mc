@@ -10,6 +10,7 @@
 #include <MailCommon/FolderSettings>
 #include <QObject>
 #include <QSharedPointer>
+#include <QStringList>
 #include <memory>
 
 namespace KMime
@@ -29,12 +30,15 @@ public:
 
     void setCurrentCollection(const Akonadi::Collection &col);
     void setRecipientsFromMessage(const Akonadi::Item &from);
+    /** Addresses the new message to @p recipients, such as "Ada Lovelace <ada@example.org>". */
+    void setRecipients(const QStringList &recipients);
 
 private:
     void slotOpenComposer(bool forceCursorPosition);
     QSharedPointer<MailCommon::FolderSettings> mFolder;
     Akonadi::Collection mCurrentCollection;
     Akonadi::Item mRecipientsFrom;
+    QStringList mRecipients;
     uint mIdentity = 0;
     std::shared_ptr<KMime::Message> mMsg = nullptr;
 };
