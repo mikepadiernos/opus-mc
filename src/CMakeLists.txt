@@ -630,6 +630,8 @@ if(OPUS_MC_WITH_CALENDAR)
             calendar/yearview.h
             calendar/dayview.cpp
             calendar/dayview.h
+            calendar/eventtiming.cpp
+            calendar/eventtiming.h
             calendar/firstdayofweek.h
             calendar/recurrenceedit.cpp
             calendar/recurrenceedit.h

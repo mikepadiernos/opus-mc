@@ -1203,6 +1203,8 @@ if(OPUS_MC_WITH_CALENDAR)
         dayviewtest.cpp
         ../calendar/dayview.cpp
         ../calendar/dayview.h
+        ../calendar/eventtiming.cpp
+        ../calendar/eventtiming.h
     )
     target_link_libraries(
         dayviewtest
@@ -1227,6 +1229,22 @@ if(OPUS_MC_WITH_CALENDAR)
     )
     add_test(NAME recurrenceedittest COMMAND recurrenceedittest)
     ecm_mark_as_test(recurrenceedittest)
+
+    add_executable(
+        eventtimingtest
+        eventtimingtest.cpp
+        ../calendar/eventtiming.cpp
+        ../calendar/eventtiming.h
+        ../calendar/recurrenceedit.cpp
+        ../calendar/recurrenceedit.h
+    )
+    target_link_libraries(
+        eventtimingtest
+        Qt::Test
+        KF6::CalendarCore
+    )
+    add_test(NAME eventtimingtest COMMAND eventtimingtest)
+    ecm_mark_as_test(eventtimingtest)
 
     add_executable(
         meetinglinkstest
