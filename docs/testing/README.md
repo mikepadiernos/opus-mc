@@ -184,7 +184,9 @@ it. `akonadi-sqlite-googleaccountsetuptest` adds Gmail in an isolated Akonadi
 environment and checks the IMAP resource's settings, the transport, and the
 identity, the account's name, and that adding the address again reuses the
 transport and identity. `googlesignindialogtest` covers the mail sign-in window
-with a stand-in for Google. Signing in to Google is not covered; it needs a real
+with a stand-in for Google. `akonadi-sqlite-accountnamestest` renames accounts
+of KDE's IMAP and Google resources and checks that the names survive a restart
+and new settings. Signing in to Google is not covered; it needs a real
 account.
 
 ### Feature workspaces
@@ -198,7 +200,7 @@ session as listed under "Verify" in [TODO](../TODO.md).
   hour), `yearviewtest`, `eventeditdialogtest`, `eventreminderstest` (one or
   several reminders), `repeatruletest` (reading, setting, and describing repeat
   rules), `recurrenceedittest` (one occurrence of a series), `meetinglinkstest`,
-  and `sourcelabelmodeltest`.
+  `sourcelabelmodeltest`, and `icstransfertest` (`.ics` import and export).
 - **Tasks:** `taskmodeltest` (groups, ordering, completion, the tag filter, and
   the edit dialog), `taskquickentrytest`, and `tasktablemodeltest` (the table's
   fields, sorting by value, editing cells, and CSV export).

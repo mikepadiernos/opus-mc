@@ -348,11 +348,13 @@ the choice is saved. **View > Folder Sections** shows or hides **Unified
 Mailboxes**, **Snoozed**, **Local Folders**, and each account section in
 accordion mode; hiding the open section opens the next shown one. Hidden
 sections keep their mail, folders, and counts, and stay hidden after a restart.
-**Account Color** in an account header's context menu fills the header with a
-color from the palette or a custom one, with black or white text, whichever is
-easier to read; **None**, the default, follows the theme. With high contrast
-turned on in System Settings, the color shows as a stripe at the header's edge.
-See the [folder accordion implementation](../../src/widgets/folderaccordion.cpp).
+**Rename Account…** in an account header's context menu, or **F2** on the
+header, changes the account's name on this computer; nothing on the server is
+renamed. **Account Color** in the same menu fills the header with a color from
+the palette or a custom one, with black or white text, whichever is easier to
+read; **None**, the default, follows the theme. With high contrast turned on in
+System Settings, the color shows as a stripe at the header's edge. See the
+[folder accordion implementation](../../src/widgets/folderaccordion.cpp).
 
 ### Going to folders
 
@@ -455,16 +457,17 @@ account that keeps only recent events says so, with **Keep Everything Offline**
 to download the whole calendar. For the selected account, **Sync Now** syncs it
 at once, **Work Offline** or **Work Online** stops or resumes its syncing while
 its changes wait on this computer, **Settings…** (or a double-click) opens its
-settings, **Color** sets its account color, and **Remove…** removes it after
-asking; the server is not changed. **Local Folders**, **Local Feeds**, **Local
-Calendar**, **Local Address Book**, and **Local Notes** need no account and
-cannot be removed: they are where mail, feeds, events, tasks, contacts, and
-notes go when no account is chosen. Local Calendar and Local Address Book are
-made the first time Calendar, Tasks, or Contacts opens, keep their data on this
-computer, and take over an existing local calendar file or Personal Contacts
-instead of making a second one. **Add Account** starts the mail account wizard,
-adds a Google or Nextcloud account, or adds another kind of account. The window
-stays open beside the main window and follows changes as they happen.
+settings, **Rename…** (or **F2**) changes its name on this computer, **Color**
+sets its account color, and **Remove…** removes it after asking; the server is
+not changed. **Local Folders**, **Local Feeds**, **Local Calendar**, **Local
+Address Book**, and **Local Notes** need no account and cannot be renamed or
+removed: they are where mail, feeds, events, tasks, contacts, and notes go when
+no account is chosen. Local Calendar and Local Address Book are made the first
+time Calendar, Tasks, or Contacts opens, keep their data on this computer, and
+take over an existing local calendar file or Personal Contacts instead of making
+a second one. **Add Account** starts the mail account wizard, adds a Google or
+Nextcloud account, or adds another kind of account. The window stays open beside
+the main window and follows changes as they happen.
 
 **Add Account > Google Account…** sets up Gmail and Google's calendars,
 contacts, and tasks for one address. Enter the address, untick anything you do
@@ -698,6 +701,15 @@ offline; the changes are sent when the account is online again.
   offline, and the details list them. Reminders set elsewhere that the dialog
   cannot show, such as one at a fixed time, are kept unless you choose
   another.
+- **.ics files:** the settings button beside the views has **Import .ics
+  File…** and **Export .ics File…**. Import adds a file's events to the
+  calendar chosen on the left, or asks which one when there are several. It
+  never changes or replaces an event: one whose identifier is in the calendar
+  already is skipped, so importing a file twice adds nothing the second time.
+  Tasks and journal entries in the file are left out, and the message says how
+  many events were added, skipped, or left out. The events are saved on this
+  computer at once and reach the account when it is online. Export saves the
+  chosen calendar's events, or every calendar's when none is chosen.
 
 Left and Right move between the columns, as in Mail.
 

@@ -202,6 +202,7 @@ target_sources(
         widgets/featureworkspacestack.cpp
         features/featureregistry.cpp
         accounts/accountcolors.cpp
+        accounts/accountnames.cpp
         accounts/changejournal.cpp
         accounts/googleaccountdialog.cpp
         accounts/googleaccountsetup.cpp
@@ -402,6 +403,7 @@ target_sources(
         widgets/featureworkspacestack.h
         features/featureregistry.h
         accounts/accountcolors.h
+        accounts/accountnames.h
         accounts/changejournal.h
         accounts/googleaccountdialog.h
         accounts/googleaccountsetup.h
@@ -599,6 +601,8 @@ if(OPUS_MC_WITH_CALENDAR OR OPUS_MC_WITH_TASKS)
             calendar/calendarsources.h
             calendar/eventreminders.cpp
             calendar/eventreminders.h
+            calendar/icstransfer.cpp
+            calendar/icstransfer.h
             calendar/repeatrule.cpp
             calendar/repeatrule.h
             calendar/sourcelabelmodel.cpp

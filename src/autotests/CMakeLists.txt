@@ -1258,6 +1258,20 @@ if(OPUS_MC_WITH_CALENDAR)
     ecm_mark_as_test(eventreminderstest)
 
     add_executable(
+        icstransfertest
+        icstransfertest.cpp
+        ../calendar/icstransfer.cpp
+        ../calendar/icstransfer.h
+    )
+    target_link_libraries(
+        icstransfertest
+        Qt::Test
+        KF6::CalendarCore
+    )
+    add_test(NAME icstransfertest COMMAND icstransfertest)
+    ecm_mark_as_test(icstransfertest)
+
+    add_executable(
         repeatruletest
         repeatruletest.cpp
         ../calendar/repeatrule.cpp

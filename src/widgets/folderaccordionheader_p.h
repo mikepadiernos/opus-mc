@@ -28,6 +28,8 @@ Q_SIGNALS:
     void navigate(int direction);
     void moveAccount(int direction);
     void accountDropped(const QString &source);
+    /** F2 was pressed on an account's header. */
+    void renameRequested();
 
 protected:
     void paintEvent(QPaintEvent *) override;

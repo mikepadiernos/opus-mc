@@ -9,6 +9,7 @@
 #include <Akonadi/ETMCalendar>
 
 #include <QDate>
+#include <QSet>
 #include <QUrl>
 #include <QWidget>
 
@@ -126,6 +127,13 @@ private:
     void editEvent();
     void deleteEvent();
     void showError(const QString &message);
+    void showNotice(const QString &message);
+    /** Adds the events of an iCalendar file that a calendar does not have yet (#511). */
+    void importIcs();
+    /** Saves the chosen calendar's events, or every calendar's, as an iCalendar file (#511). */
+    void exportIcs();
+    /** Reports an import once the last of its events is added, or could not be. */
+    void finishImportStep(int changeId, bool added);
 
     const Akonadi::ETMCalendar::Ptr mCalendar;
     CalendarSources *mSources = nullptr;
@@ -177,5 +185,14 @@ private:
     QPushButton *mJoinButton = nullptr;
     QUrl mMeeting;
     KMessageWidget *const mMessage;
+    struct Import {
+        QSet<int> pending;
+        int added = 0;
+        int failed = 0;
+        int alreadyThere = 0;
+        int leftOut = 0;
+        QString calendarName;
+    };
+    Import mImport;
 };
 } // namespace KMail
