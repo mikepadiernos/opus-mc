@@ -486,6 +486,9 @@ authoritative for fork issue status.
   `KMail::RepeatRule` reads, sets, and describes the repeat rules the event
   dialog offers (#454); `repeatruletest` covers each kind, their ends, dates
   left out, and rules left alone.
+  `.ics` import and export (#511) use `KMail::IcsTransfer`; `icstransfertest`
+  covers reading events and tasks, skipping what a calendar has by UID, and a
+  file that reads back.
 - **Remaining work:** The M00 accordion for sources, and invitations. Tracked
   in
   [#454](https://github.com/mikepadiernos/opus-mc/issues/454).
@@ -532,6 +535,12 @@ authoritative for fork issue status.
   rule and both reminders, both reminders appear, and Nextcloud shows the
   same rule. Open an event whose rule was set in Nextcloud as "every second
   Tuesday of the month" and confirm the dialog keeps it.
+  Choose the DAV calendar, use **Export .ics File…**, then go offline and use
+  **Import .ics File…** with that file into Local Calendar: confirm the events
+  appear there, a repeating event keeps its changed occurrences, and a second
+  import of the same file reports every event as there already. Reconnect,
+  import a file exported from another app into the DAV calendar, and confirm
+  its events reach the server.
 
 ### Verify the Tasks workspace
 

@@ -1095,7 +1095,7 @@ are planning estimates, not commitments:
          configurable where the backend persists them.
   10. [ ] **Import and export** (P3, M): import/export `.ics` data where the
           backend permits.
-      - [ ] Import and export `.ics` files.
+      - [x] Import and export `.ics` files ([#511]).
       - [ ] Offer explicit, non-destructive import of existing KOrganizer or
             Kontact calendar sources into this app's profile.
 
@@ -2599,3 +2599,4 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#485]: https://github.com/mikepadiernos/opus-mc/issues/485
 [#463]: https://github.com/mikepadiernos/opus-mc/issues/463
 [#465]: https://github.com/mikepadiernos/opus-mc/issues/465
+[#511]: https://github.com/mikepadiernos/opus-mc/issues/511
