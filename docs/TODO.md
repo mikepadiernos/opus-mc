@@ -27,17 +27,24 @@ authoritative for fork issue status.
   resource isolation, single model updates, and persistence in a disposable
   Akonadi profile. Distinguish local writes from provider synchronization.
 
-### Implement keyboard feature selection
+### Verify keyboard feature selection
 
-- **Tracking:** [#12](https://github.com/mikepadiernos/opus-mc/issues/12) owns
-  the workspace shell and feature entry points.
-- **Remaining work:** Implement the
-  [keyboard feature-selection contract](philosophy/design.md#keyboard-feature-selection):
-  Left from the primary column opens the feature selector; Up/Down chooses;
-  Enter activates; Escape or Right returns without switching. The selector and
-  optional feature workspaces are not implemented.
-- **Prerequisites:** A real feature-selector control, verified available feature
-  destinations, and scoped focus/shortcut routing.
+- **Tracking:** [#530](https://github.com/mikepadiernos/opus-mc/issues/530),
+  part of M00 item 7 and
+  [#12](https://github.com/mikepadiernos/opus-mc/issues/12).
+- **Current implementation:** `KMail::FeatureSelector` lists the features
+  shown on the toolbar, with unavailable ones dimmed and their reason, and
+  switches through the toolbar's feature actions. `KMail::ColumnNavigator`
+  opens it for Left in any feature's first column through
+  `ColumnNavigator::setFeatureChoice`, which the main window sets.
+  `featureselectortest` and `columnnavigatortest` cover it.
+- **Verify:** In a Plasma session, select a top-level folder in Mail and press
+  Left: **Go To** opens with Mail chosen. Press Down twice and confirm nothing
+  switches, then Enter and confirm that feature opens with its first column
+  focused. Press Left in its first column, then Escape, and confirm focus is
+  back where it was; do the same with Right and, with Vim-style keys on, with h
+  and l. Turn a feature off and confirm it is not listed. Confirm Left in a
+  search field moves the cursor and never opens the selector.
 - **Verify:** Current-feature focus on entry, choice versus activation,
   unavailable features, restoration of primary-column focus and selection,
   preserved unsaved work, and no interference with text editing or message
@@ -390,8 +397,9 @@ authoritative for fork issue status.
   Shift+F6 cycle the columns, wrapping around, and Escape after the list
   returns to it (#367).
   `columnnavigatortest` covers it with plain Qt views.
-- **Remaining work:** Nested folder columns, narrow-window sliding, the feature
-  selector on Left from the primary column, and attachment columns. Tracked in
+- **Remaining work:** Nested folder columns, narrow-window sliding, and
+  attachment columns; Left from the first column opens the feature selector
+  (#530). Tracked in
   [#457](https://github.com/mikepadiernos/opus-mc/issues/457),
   [#12](https://github.com/mikepadiernos/opus-mc/issues/12).
 - **Verify:** In a Plasma session, select a folder and press Right: the message
