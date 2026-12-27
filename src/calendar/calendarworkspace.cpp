@@ -10,7 +10,9 @@
 #include "dayview.h"
 #include "eventeditdialog.h"
 #include "eventreminders.h"
+#include "eventtiming.h"
 #include "firstdayofweek.h"
+#include "icstransfer.h"
 #include "meetinglinks.h"
 #include "monthdelegate.h"
 #include "monthmodel.h"
@@ -22,6 +24,7 @@
 #include <Akonadi/CalendarUtils>
 #include <Akonadi/ETMCalendar>
 #include <Akonadi/EntityTreeModel>
+#include <Akonadi/History>
 #include <Akonadi/IncidenceChanger>
 
 #include <KCalendarCore/Event>
@@ -32,9 +35,13 @@
 #include <KSharedConfig>
 #include <KStandardGuiItem>
 
+#include <QAction>
 #include <QDesktopServices>
+#include <QFile>
+#include <QFileDialog>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QInputDialog>
 #include <QItemSelectionModel>
 #include <QKeyEvent>
 #include <QLabel>
@@ -43,6 +50,7 @@
 #include <QMenu>
 #include <QPointer>
 #include <QPushButton>
+#include <QSaveFile>
 #include <QSignalBlocker>
 #include <QSplitter>
 #include <QStackedWidget>
@@ -359,6 +367,13 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
         editEvent();
     });
     connect(mDayView, &DayView::newEventRequested, this, &CalendarWorkspace::newEventAt);
+    connect(mDayView, &DayView::occurrenceRetimed, this, &CalendarWorkspace::retimeOccurrence);
+    connect(mDayView, &DayView::newEventTyped, this, &CalendarWorkspace::addTypedEvent);
+    mUndoAction = new QAction(QIcon::fromTheme(u"edit-undo-symbolic"_s), i18nc("@action:button", "Undo"), this);
+    connect(mUndoAction, &QAction::triggered, this, [this]() {
+        mMessage->animatedHide();
+        mChanger->history()->undo(this);
+    });
     connect(mDayList, &QListWidget::currentRowChanged, this, [this](int row) {
         if (mViewStack->currentWidget() == mDayPage) {
             mDayView->setCurrent(mChosenDay, row);
@@ -381,8 +396,10 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     connect(mChanger,
             &Akonadi::IncidenceChanger::createFinished,
             this,
-            [this](int, const Akonadi::Item &, Akonadi::IncidenceChanger::ResultCode result, const QString &error) {
-                if (result != Akonadi::IncidenceChanger::ResultCodeSuccess) {
+            [this](int changeId, const Akonadi::Item &, Akonadi::IncidenceChanger::ResultCode result, const QString &error) {
+                if (mImport.pending.contains(changeId)) {
+                    finishImportStep(changeId, result == Akonadi::IncidenceChanger::ResultCodeSuccess);
+                } else if (result != Akonadi::IncidenceChanger::ResultCodeSuccess) {
                     showError(i18nc("@info %1 is the error message", "The event could not be added: %1", error));
                 }
             });
@@ -432,7 +449,7 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     auto optionsButton = new QToolButton(this);
     optionsButton->setObjectName(u"viewOptions"_s);
     optionsButton->setIcon(QIcon::fromTheme(u"configure-symbolic"_s));
-    optionsButton->setToolTip(i18nc("@info:tooltip", "First day of the week and the custom view's length"));
+    optionsButton->setToolTip(i18nc("@info:tooltip", "First day of the week, the custom view's length, and .ics files"));
     optionsButton->setAccessibleName(i18nc("@action:button", "View Options"));
     optionsButton->setPopupMode(QToolButton::InstantPopup);
     auto optionsMenu = new QMenu(optionsButton);
@@ -769,6 +786,9 @@ void CalendarWorkspace::fillViewOptions(QMenu *menu)
         action->setCheckable(true);
         action->setChecked(mCustomWeeks && mMonth->customWeeks() == weeks);
     }
+    menu->addSeparator();
+    menu->addAction(QIcon::fromTheme(u"document-import-symbolic"_s), i18nc("@action:inmenu", "Import .ics File…"), this, &CalendarWorkspace::importIcs);
+    menu->addAction(QIcon::fromTheme(u"document-export-symbolic"_s), i18nc("@action:inmenu", "Export .ics File…"), this, &CalendarWorkspace::exportIcs);
 }
 
 void CalendarWorkspace::showDay(QDate day)
@@ -1141,8 +1161,231 @@ void CalendarWorkspace::deleteException(const KCalendarCore::Incidence::Ptr &exc
 
 void CalendarWorkspace::showError(const QString &message)
 {
+    mMessage->removeAction(mUndoAction);
+    mMessage->setMessageType(KMessageWidget::Error);
     mMessage->setText(message);
     mMessage->animatedShow();
+}
+
+void CalendarWorkspace::showNotice(const QString &message)
+{
+    mMessage->removeAction(mUndoAction);
+    mMessage->setMessageType(KMessageWidget::Positive);
+    mMessage->setText(message);
+    mMessage->animatedShow();
+}
+
+void CalendarWorkspace::showUndo(const QString &message)
+{
+    mMessage->removeAction(mUndoAction);
+    mMessage->addAction(mUndoAction);
+    mMessage->setMessageType(KMessageWidget::Information);
+    mMessage->setText(message);
+    mMessage->animatedShow();
+}
+
+void CalendarWorkspace::retimeOccurrence(QDate day, int index, const QDateTime &start, const QDateTime &end)
+{
+    const MonthModel::Occurrence occurrence = mMonth->occurrencesOn(day).value(index);
+    const auto event = occurrence.incidence.dynamicCast<KCalendarCore::Event>();
+    if (!event || !start.isValid() || !end.isValid()) {
+        return;
+    }
+    Akonadi::Item item = mCalendar->item(event);
+    const Akonadi::Collection collection = mCalendar->collection(item.parentCollection().id());
+    const QString title = event->summary().isEmpty() ? i18nc("@item an event without a title", "(No title)") : event->summary();
+    if (!item.isValid() || !(collection.rights() & Akonadi::Collection::CanChangeItem)) {
+        showError(i18nc("@info %1 is an event title", "“%1” is in a calendar that can only be read, so it was not moved.", title));
+        return;
+    }
+    if (event->recurs()) {
+        const Scope scope = askScope(i18nc("@info %1 is an event title", "“%1” repeats. Move only this occurrence, or every time it happens?", title),
+                                     i18nc("@title:window", "Move Repeating Event"));
+        if (scope == Scope::Cancel) {
+            return;
+        }
+        if (scope == Scope::ThisOccurrence) {
+            // Saved beside the series as an exception for that date.
+            const KCalendarCore::Event::Ptr exception = RecurrenceEdit::occurrenceException(event, occurrence.start);
+            if (!exception) {
+                return;
+            }
+            mChanger->createIncidence(EventTiming::retimed(exception, exception->dtStart(), start, end), collection, this);
+            showUndo(i18nc("@info %1 is an event title", "Moved this occurrence of “%1”.", title));
+            return;
+        }
+    }
+    // Saved on this computer at once, and sent to the account when it is online.
+    item.setPayload<KCalendarCore::Incidence::Ptr>(EventTiming::retimed(event, occurrence.start, start, end));
+    mChanger->modifyIncidence(item, event, this);
+    showUndo(i18nc("@info %1 is an event title", "Moved “%1”.", title));
+}
+
+void CalendarWorkspace::addTypedEvent(const QDateTime &start, const QDateTime &end, const QString &title)
+{
+    const Akonadi::Collection::List calendars = writableCalendars();
+    if (calendars.isEmpty()) {
+        showError(i18nc("@info", "There is no calendar to add the event to yet. Add one in Application > Accounts…, or wait for the local copy to load."));
+        return;
+    }
+    // The calendar chosen in the list when it takes new events, else the first, which is Local Calendar.
+    const auto chosen = mCalendarView->currentIndex().data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+    Akonadi::Collection target = calendars.constFirst();
+    for (const Akonadi::Collection &calendar : calendars) {
+        if (calendar.id() == chosen.id()) {
+            target = calendar;
+        }
+    }
+    KCalendarCore::Event::Ptr event(new KCalendarCore::Event);
+    event->setSummary(title);
+    event->setDtStart(start);
+    event->setDtEnd(end);
+    event->setAllDay(false);
+    mChanger->createIncidence(event, target, this);
+    showUndo(i18nc("@info %1 is an event title, %2 a calendar", "Added “%1” to %2.", title, target.displayName()));
+}
+
+void CalendarWorkspace::importIcs()
+{
+    if (!mImport.pending.isEmpty()) {
+        showError(i18nc("@info", "An import is still being added. Try again when it is done."));
+        return;
+    }
+    const Akonadi::Collection::List calendars = writableCalendars();
+    if (calendars.isEmpty()) {
+        showError(i18nc("@info", "There is no calendar to import into yet. Add one in Application > Accounts…, or wait for the local copy to load."));
+        return;
+    }
+    const QString path = QFileDialog::getOpenFileName(this,
+                                                      i18nc("@title:window", "Import .ics File"),
+                                                      QString(),
+                                                      i18nc("@item:inlistbox file type", "iCalendar files (*.ics *.ical *.ifb)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        showError(i18nc("@info %1 is a file name, %2 the error", "“%1” could not be read: %2", path, file.errorString()));
+        return;
+    }
+    const IcsTransfer::Reading reading = IcsTransfer::read(file.readAll());
+    if (!reading.valid) {
+        showError(i18nc("@info %1 is a file name", "“%1” is not an iCalendar file.", path));
+        return;
+    }
+    // The calendar chosen in the list, when it takes new events; otherwise the first, which is Local Calendar.
+    const auto chosen = mCalendarView->currentIndex().data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+    int current = 0;
+    QStringList names;
+    for (int i = 0; i < calendars.size(); ++i) {
+        names.append(calendars.at(i).displayName());
+        if (calendars.at(i).id() == chosen.id()) {
+            current = i;
+        }
+    }
+    Akonadi::Collection target = calendars.at(current);
+    if (calendars.size() > 1) {
+        bool ok = false;
+        const QString name =
+            QInputDialog::getItem(this, i18nc("@title:window", "Import .ics File"), i18nc("@label:listbox", "Add the events to:"), names, current, false, &ok);
+        if (!ok) {
+            return;
+        }
+        target = calendars.at(std::max(0, int(names.indexOf(name))));
+    }
+    // Only events: what the calendar has is known by event, so nothing is added twice.
+    KCalendarCore::Incidence::List events;
+    int leftOut = reading.unsupported;
+    for (const KCalendarCore::Incidence::Ptr &incidence : reading.incidences) {
+        if (incidence->type() == KCalendarCore::IncidenceBase::TypeEvent) {
+            events.append(incidence);
+        } else {
+            ++leftOut;
+        }
+    }
+    QSet<QString> existing;
+    const KCalendarCore::Incidence::List present = mCalendar->incidences();
+    for (const KCalendarCore::Incidence::Ptr &incidence : present) {
+        if (mCalendar->item(incidence).parentCollection().id() == target.id()) {
+            existing.insert(incidence->uid());
+        }
+    }
+    const IcsTransfer::Plan plan = IcsTransfer::plan(events, existing);
+    mImport = Import{};
+    mImport.alreadyThere = plan.alreadyThere;
+    mImport.leftOut = leftOut;
+    mImport.calendarName = target.displayName();
+    if (plan.toAdd.isEmpty()) {
+        finishImportStep(-1, false);
+        return;
+    }
+    // Saved on this computer at once, and sent to the account when it is online.
+    for (const KCalendarCore::Incidence::Ptr &incidence : plan.toAdd) {
+        const int changeId = mChanger->createIncidence(incidence, target, this);
+        if (changeId < 0) {
+            ++mImport.failed;
+        } else {
+            mImport.pending.insert(changeId);
+        }
+    }
+    if (mImport.pending.isEmpty()) {
+        finishImportStep(-1, false);
+    }
+}
+
+void CalendarWorkspace::finishImportStep(int changeId, bool added)
+{
+    if (mImport.pending.remove(changeId)) {
+        (added ? mImport.added : mImport.failed) += 1;
+    }
+    if (!mImport.pending.isEmpty()) {
+        return;
+    }
+    QStringList parts{i18ncp("@info", "Added 1 event to %2.", "Added %1 events to %2.", mImport.added, mImport.calendarName)};
+    if (mImport.alreadyThere > 0) {
+        parts.append(i18ncp("@info", "1 was there already.", "%1 were there already.", mImport.alreadyThere));
+    }
+    if (mImport.leftOut > 0) {
+        parts.append(i18ncp("@info", "1 task or journal entry was left out.", "%1 tasks or journal entries were left out.", mImport.leftOut));
+    }
+    if (mImport.failed > 0) {
+        parts.append(i18ncp("@info", "1 event could not be added.", "%1 events could not be added.", mImport.failed));
+        showError(parts.join(u' '));
+    } else {
+        showNotice(parts.join(u' '));
+    }
+}
+
+void CalendarWorkspace::exportIcs()
+{
+    const auto chosen = mCalendarView->currentIndex().data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+    const bool oneCalendar = chosen.isValid() && chosen.contentMimeTypes().contains(KCalendarCore::Event::eventMimeType());
+    KCalendarCore::Incidence::List events;
+    const KCalendarCore::Event::List all = mCalendar->events();
+    for (const KCalendarCore::Event::Ptr &event : all) {
+        if (!oneCalendar || mCalendar->item(event).parentCollection().id() == chosen.id()) {
+            events.append(event);
+        }
+    }
+    if (events.isEmpty()) {
+        showError(oneCalendar ? i18nc("@info %1 is a calendar", "%1 has no events to export.", chosen.displayName())
+                              : i18nc("@info", "There are no events to export."));
+        return;
+    }
+    const QString suggested = (oneCalendar ? chosen.displayName() : i18nc("@item default file name", "calendar")) + u".ics"_s;
+    const QString path = QFileDialog::getSaveFileName(this,
+                                                      i18nc("@title:window", "Export .ics File"),
+                                                      suggested,
+                                                      i18nc("@item:inlistbox file type", "iCalendar files (*.ics)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(IcsTransfer::write(events)) < 0 || !file.commit()) {
+        showError(i18nc("@info %1 is a file name, %2 the error", "“%1” could not be written: %2", path, file.errorString()));
+        return;
+    }
+    showNotice(i18ncp("@info", "Exported 1 event.", "Exported %1 events.", events.size()));
 }
 } // namespace KMail
 

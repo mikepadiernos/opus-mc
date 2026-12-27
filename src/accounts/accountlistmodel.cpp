@@ -108,6 +108,7 @@ AccountListModel::Actions AccountListModel::availableActions(const AccountRecord
     }
     if (!record.essential) {
         actions |= Action::Remove;
+        actions |= Action::Rename;
     }
     return actions;
 }

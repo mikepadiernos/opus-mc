@@ -7,7 +7,9 @@
 #include "accounts/localfirstproxymodel.h"
 #include "accounts/localsources.h"
 #include "contactdestinations.h"
+#include "contactduplicates.h"
 #include "contacthandoffs.h"
+#include "duplicatesdialog.h"
 #include "vcardtransfer.h"
 #include "widgets/columnnavigator.h"
 
@@ -27,16 +29,20 @@
 #include <Akonadi/ItemCreateJob>
 #include <Akonadi/ItemDeleteJob>
 #include <Akonadi/ItemFetchScope>
+#include <Akonadi/ItemModifyJob>
 #include <Akonadi/ItemMoveJob>
 #include <Akonadi/Monitor>
 #include <Akonadi/SelectionProxyModel>
 #include <KContacts/Addressee>
 #include <KContacts/ContactGroup>
+#include <KGuiItem>
 #include <KLocalizedString>
 #include <KMessageBox>
 #include <KMessageWidget>
 #include <KStandardGuiItem>
 #include <QClipboard>
+#include <QDateTime>
+#include <QDir>
 #include <QFile>
 #include <QFileDialog>
 #include <QGuiApplication>
@@ -49,6 +55,7 @@
 #include <QSaveFile>
 #include <QSplitter>
 #include <QStackedWidget>
+#include <QStandardPaths>
 #include <QToolButton>
 #include <QTreeView>
 #include <QVBoxLayout>
@@ -178,12 +185,14 @@ ContactsWorkspace::ContactsWorkspace(QWidget *parent)
     moreButton->setObjectName(u"contactsMore"_s);
     moreButton->setIcon(QIcon::fromTheme(u"overflow-menu-symbolic"_s));
     moreButton->setText(i18nc("@action:button", "More"));
-    moreButton->setToolTip(i18nc("@info:tooltip", "Import and export contacts"));
+    moreButton->setToolTip(i18nc("@info:tooltip", "Import, export, and find duplicate contacts"));
     moreButton->setAutoRaise(true);
     moreButton->setPopupMode(QToolButton::InstantPopup);
     auto moreMenu = new QMenu(moreButton);
     moreMenu->addAction(QIcon::fromTheme(u"document-import-symbolic"_s), i18nc("@action:inmenu", "Import vCard…"), this, &ContactsWorkspace::importVCard);
     moreMenu->addAction(QIcon::fromTheme(u"document-export-symbolic"_s), i18nc("@action:inmenu", "Export vCard…"), this, &ContactsWorkspace::exportVCard);
+    moreMenu->addSeparator();
+    moreMenu->addAction(QIcon::fromTheme(u"edit-find-symbolic"_s), i18nc("@action:inmenu", "Find Duplicates…"), this, &ContactsWorkspace::findDuplicates);
     moreButton->setMenu(moreMenu);
     newRow->addWidget(moreButton);
     listLayout->addLayout(newRow);
@@ -566,6 +575,154 @@ void ContactsWorkspace::exportVCard()
         return;
     }
     showInformation(i18ncp("@info", "Exported 1 contact.", "Exported %1 contacts.", contacts.size()));
+}
+void ContactsWorkspace::findDuplicates()
+{
+    const auto book = mAddressBookView->currentIndex().data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+    if (!book.isValid()) {
+        showError(i18nc("@info", "Choose an address book to look for duplicates in."));
+        return;
+    }
+    // Every contact of the address book, not only those the search lists.
+    const QAbstractItemModel *items = mFilterModel->sourceModel();
+    QList<Akonadi::Item> contactItems;
+    QList<Akonadi::Item> groupItems;
+    KContacts::Addressee::List contacts;
+    for (int row = 0, rows = items->rowCount(); row < rows; ++row) {
+        const auto item = items->index(row, 0).data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
+        if (item.hasPayload<KContacts::Addressee>()) {
+            contactItems.append(item);
+            contacts.append(item.payload<KContacts::Addressee>());
+        } else if (item.hasPayload<KContacts::ContactGroup>()) {
+            groupItems.append(item);
+        }
+    }
+    const QList<ContactDuplicates::Group> groups = ContactDuplicates::find(contacts);
+    if (groups.isEmpty()) {
+        showInformation(i18nc("@info %1 is an address book", "No duplicate contacts were found in %1.", book.displayName()));
+        return;
+    }
+    if (!(book.rights() & Akonadi::Collection::CanChangeItem) || !(book.rights() & Akonadi::Collection::CanDeleteItem)) {
+        showError(i18ncp("@info %2 is an address book",
+                         "%2 has 1 set of contacts that look the same, but it does not allow changing and deleting contacts, so they cannot be merged.",
+                         "%2 has %1 sets of contacts that look the same, but it does not allow changing and deleting contacts, so they cannot be merged.",
+                         groups.size(),
+                         book.displayName()));
+        return;
+    }
+    QPointer<DuplicatesDialog> dialog = new DuplicatesDialog(contacts, groups, this);
+    const bool accepted = dialog->exec() == QDialog::Accepted && dialog;
+    const QList<DuplicatesDialog::Merge> merges = accepted ? dialog->merges() : QList<DuplicatesDialog::Merge>();
+    delete dialog;
+    if (merges.isEmpty()) {
+        return;
+    }
+
+    // A copy of every contact involved comes first, so a merge can be undone by importing it.
+    KContacts::Addressee::List involved;
+    int removedCount = 0;
+    for (const DuplicatesDialog::Merge &merge : merges) {
+        involved.append(contacts.at(merge.kept));
+        for (const int other : merge.others) {
+            involved.append(contacts.at(other));
+            ++removedCount;
+        }
+    }
+    const QString folder = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + u"/contact-merges"_s;
+    const QString path = folder + u"/merge-"_s + QDateTime::currentDateTime().toString(u"yyyyMMdd-HHmmss"_s) + u".vcf"_s;
+    if (KMessageBox::warningContinueCancel(this,
+                                           i18ncp("@info %2 is a file",
+                                                  "Merge 1 contact into the one kept? It is deleted once its details are added. A copy of every "
+                                                  "contact involved is saved first to “%2”; import it to get them back.",
+                                                  "Merge %1 contacts into the ones kept? They are deleted once their details are added. A copy of "
+                                                  "every contact involved is saved first to “%2”; import it to get them back.",
+                                                  removedCount,
+                                                  path),
+                                           i18nc("@title:window", "Merge Contacts"),
+                                           KGuiItem(i18nc("@action:button", "Merge"), u"merge"_s))
+        != KMessageBox::Continue) {
+        return;
+    }
+    QSaveFile backup(path);
+    if (!QDir().mkpath(folder) || !backup.open(QIODevice::WriteOnly) || backup.write(VCardTransfer::write(involved)) < 0 || !backup.commit()) {
+        showError(i18nc("@info %1 is a file name, %2 the error", "Nothing was merged: the copy “%1” could not be saved: %2", path, backup.errorString()));
+        return;
+    }
+
+    // Saved on this computer at once, and sent to the account when it is online.
+    struct Progress {
+        int remaining = 0;
+        int merged = 0;
+        int failed = 0;
+    };
+    auto progress = std::make_shared<Progress>();
+    progress->remaining = int(merges.size());
+    const auto finish = [this, progress, path]() {
+        if (--progress->remaining > 0) {
+            return;
+        }
+        const QString done = i18ncp("@info %2 is a file",
+                                    "Merged 1 contact. The contacts from before are in “%2”.",
+                                    "Merged %1 contacts. The contacts from before are in “%2”.",
+                                    progress->merged,
+                                    path);
+        if (progress->failed > 0) {
+            showError(done + u' ' + i18ncp("@info", "1 set could not be merged.", "%1 sets could not be merged.", progress->failed));
+        } else {
+            showInformation(done);
+        }
+    };
+    const auto referenceTo = [&contactItems, &contacts](int index) {
+        return ContactDuplicates::Reference{QString::number(contactItems.at(index).id()), contacts.at(index).uid()};
+    };
+    // Groups that list a merged contact list the one kept instead, each saved once for every merge.
+    for (Akonadi::Item group : std::as_const(groupItems)) {
+        auto payload = group.payload<KContacts::ContactGroup>();
+        bool changed = false;
+        for (const DuplicatesDialog::Merge &merge : merges) {
+            QList<ContactDuplicates::Reference> removed;
+            for (const int other : merge.others) {
+                removed.append(referenceTo(other));
+            }
+            changed = ContactDuplicates::redirect(payload, removed, referenceTo(merge.kept)) || changed;
+        }
+        if (changed) {
+            group.setPayload<KContacts::ContactGroup>(payload);
+            auto job = new Akonadi::ItemModifyJob(group, this);
+            connect(job, &KJob::result, this, [this, job]() {
+                if (job->error()) {
+                    showError(i18nc("@info %1 is the error message", "A group could not be updated to list the contact kept: %1", job->errorString()));
+                }
+            });
+        }
+    }
+    for (const DuplicatesDialog::Merge &merge : merges) {
+        Akonadi::Item kept = contactItems.at(merge.kept);
+        KContacts::Addressee::List others;
+        Akonadi::Item::List removedItems;
+        for (const int other : merge.others) {
+            others.append(contacts.at(other));
+            removedItems.append(contactItems.at(other));
+        }
+        kept.setPayload<KContacts::Addressee>(ContactDuplicates::merged(contacts.at(merge.kept), others));
+        auto modify = new Akonadi::ItemModifyJob(kept, this);
+        connect(modify, &KJob::result, this, [this, modify, removedItems, progress, finish]() {
+            if (modify->error()) {
+                ++progress->failed;
+                finish();
+                return;
+            }
+            auto remove = new Akonadi::ItemDeleteJob(removedItems, this);
+            connect(remove, &KJob::result, this, [remove, removedItems, progress, finish]() {
+                if (remove->error()) {
+                    ++progress->failed;
+                } else {
+                    progress->merged += int(removedItems.size());
+                }
+                finish();
+            });
+        });
+    }
 }
 } // namespace KMail
 

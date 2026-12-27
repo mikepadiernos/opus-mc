@@ -154,25 +154,25 @@ private Q_SLOTS:
     {
         using Action = AccountListModel::Action;
         AccountRecord record = account(u"a"_s, u"A"_s, {u"message/rfc822"_s});
-        QCOMPARE(AccountListModel::availableActions(record), Action::Sync | Action::ToggleOnline | Action::Configure | Action::Remove);
+        QCOMPARE(AccountListModel::availableActions(record), Action::Sync | Action::ToggleOnline | Action::Configure | Action::Remove | Action::Rename);
         QCOMPARE(AccountListModel::toggleOnlineText(record), u"Work Offline"_s);
 
         // Offline: no sync, but it can go online again.
         record.online = false;
-        QCOMPARE(AccountListModel::availableActions(record), Action::ToggleOnline | Action::Configure | Action::Remove);
+        QCOMPARE(AccountListModel::availableActions(record), Action::ToggleOnline | Action::Configure | Action::Remove | Action::Rename);
         QCOMPARE(AccountListModel::toggleOnlineText(record), u"Work Online"_s);
 
         // A problem leaves every action available, so it can be retried or fixed.
         record.online = true;
         record.status = AccountRecord::Status::NeedsAttention;
-        QCOMPARE(AccountListModel::availableActions(record), Action::Sync | Action::ToggleOnline | Action::Configure | Action::Remove);
+        QCOMPARE(AccountListModel::availableActions(record), Action::Sync | Action::ToggleOnline | Action::Configure | Action::Remove | Action::Rename);
 
         // Not set up yet: its settings, or removing it.
         record.status = AccountRecord::Status::NotSetUp;
-        QCOMPARE(AccountListModel::availableActions(record), Action::Configure | Action::Remove);
+        QCOMPARE(AccountListModel::availableActions(record), Action::Configure | Action::Remove | Action::Rename);
 
         record.configurable = false;
-        QCOMPARE(AccountListModel::availableActions(record), AccountListModel::Actions(Action::Remove));
+        QCOMPARE(AccountListModel::availableActions(record), AccountListModel::Actions(Action::Remove | Action::Rename));
 
         // An account the app needs, such as Local Folders, cannot be removed.
         record.essential = true;

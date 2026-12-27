@@ -1069,7 +1069,9 @@ are planning estimates, not commitments:
            through Akonadi's `IncidenceChanger`, offline first. One
            occurrence of a repeating event can be changed or deleted on its
            own ([#332]).
-     - [ ] Inline creation and editing in the grid.
+     - [x] Inline creation and editing in the grid ([#523]): in the day and
+           week views, drag or Alt and the arrow keys move and resize events,
+           and dragging across empty hours adds one with a typed title.
      - [x] Reminders, where the backend delivers them. Reminders before the
            start, or on or before an all-day event's day, are set in the
            dialog and shown by KDE's reminder service ([#334]), as many as
@@ -1095,7 +1097,7 @@ are planning estimates, not commitments:
          configurable where the backend persists them.
   10. [ ] **Import and export** (P3, M): import/export `.ics` data where the
           backend permits.
-      - [ ] Import and export `.ics` files.
+      - [x] Import and export `.ics` files ([#511]).
       - [ ] Offer explicit, non-destructive import of existing KOrganizer or
             Kontact calendar sources into this app's profile.
 
@@ -1199,7 +1201,9 @@ are planning estimates, not commitments:
            as vCard 3.0.
      - [x] Moves between address books ([#22]): **Move To** and **Copy To**
            in a contact's menu list the other address books that take it.
-     - [ ] Duplicate detection and resolution.
+     - [x] Duplicate detection and resolution ([#518]): **Find Duplicates…**
+           matches by email, phone, or name in the chosen address book and
+           merges the chosen sets after saving a vCard copy.
      - [ ] Explicit, non-destructive import of existing KAddressBook sources
            into this app's profile.
 
@@ -1503,7 +1507,9 @@ are planning estimates, not commitments:
            came with [#327]; **Rename Tag…** with [#361].
      - [ ] Filters by tags (all or any), category, linked items, open tasks,
            favorites, and date, combined with search; saved filters as pinned
-           views.
+           views. **Filter** takes tags (all or any), open checklist items,
+           links, and when a note changed ([#521]); categories, favorites,
+           and saved filters as pinned views remain.
      - [ ] Use the M00 accordion component: All Notes, Favorites, Recent,
            Today's journal, and saved filters as pinned views, vaults as
            sections, and nested categories as rows.
@@ -1621,7 +1627,8 @@ are planning estimates, not commitments:
      - [ ] Show, hide, reorder, and resize columns; sort, filter, and group.
            The **Table** view ([#485]) shows, hides, reorders, resizes, and
            sorts columns, filtered by tag; grouping remains.
-     - [ ] Edit cells in place from the keyboard, and edit several rows at once.
+     - [x] Edit cells in place from the keyboard, and edit several rows at once
+           ([#514]).
      - [x] Export as CSV ([#485]): the table's tasks as sorted, with the shown
            columns in their order.
   8. [ ] **Links and capture** (P2, M; [#128]): capture from a message, a note
@@ -1630,11 +1637,13 @@ are planning estimates, not commitments:
   9. [ ] **Kanban view** (P3, M): evaluate an optional board as an alternate
          view of the same tasks; the list view remains, and the board must not
          be the only way to access or update tasks.
-     - [ ] The board with user-selectable status columns.
-     - [ ] Let users choose list or Kanban presentation and configure useful
-           status columns without creating a second task model.
+     - [x] The board with user-selectable status columns ([#516]).
+     - [x] Let users choose list or Kanban presentation and configure useful
+           status columns without creating a second task model ([#516]).
      - [ ] Columns by status (default), priority, list, or tag; moving a card
            changes that field with undo, and card order is only a view setting.
+           Status, priority, and tag columns, with undo, are done ([#516]);
+           columns by list remain.
      - [ ] Nextcloud Deck boards with their stacks as columns; moving a card
            moves it between stacks on the server ([#374]).
 - **Implementation path:** verify an existing to-do store; ship list-based
@@ -2597,5 +2606,11 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#459]: https://github.com/mikepadiernos/opus-mc/issues/459
 [#460]: https://github.com/mikepadiernos/opus-mc/issues/460
 [#485]: https://github.com/mikepadiernos/opus-mc/issues/485
+[#514]: https://github.com/mikepadiernos/opus-mc/issues/514
+[#516]: https://github.com/mikepadiernos/opus-mc/issues/516
 [#463]: https://github.com/mikepadiernos/opus-mc/issues/463
+[#521]: https://github.com/mikepadiernos/opus-mc/issues/521
 [#465]: https://github.com/mikepadiernos/opus-mc/issues/465
+[#523]: https://github.com/mikepadiernos/opus-mc/issues/523
+[#511]: https://github.com/mikepadiernos/opus-mc/issues/511
+[#518]: https://github.com/mikepadiernos/opus-mc/issues/518

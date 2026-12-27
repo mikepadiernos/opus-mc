@@ -11,6 +11,7 @@
 #include <QList>
 #include <QWidget>
 
+class QKeyEvent;
 class QScrollArea;
 class QToolButton;
 
@@ -29,6 +30,11 @@ class DayAllDay;
  * title, and their day when several days are shown. Choosing one reports its
  * day and its position in that day's occurrences; double-clicking an empty
  * hour asks for a new event there.
+ *
+ * Timed events can be changed in place (#523): dragged to another time or
+ * day, or by their bottom edge to another end, in quarter hours, and with
+ * Alt and the arrow keys. Dragging across empty hours offers a title field
+ * for a new event there.
  */
 class DayView : public QWidget
 {
@@ -88,6 +94,10 @@ Q_SIGNALS:
     void occurrenceActivated(QDate day, int index);
     /** An empty hour was double-clicked; @p time is that hour on its day. */
     void newEventRequested(const QDateTime &time);
+    /** The occurrence at @p index on @p day was moved or resized to run from @p start to @p end. */
+    void occurrenceRetimed(QDate day, int index, const QDateTime &start, const QDateTime &end);
+    /** A title was typed for a new event over empty hours, from @p start to @p end. */
+    void newEventTyped(const QDateTime &start, const QDateTime &end, const QString &title);
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -106,7 +116,32 @@ private:
         QList<QToolButton *> buttons;
     };
 
+    /** A timed event being dragged to another time, or by its bottom edge. */
+    struct Drag {
+        QToolButton *button = nullptr;
+        int column = -1;
+        int index = -1;
+        /** Where the press was, in the hours' coordinates. */
+        QPoint press;
+        bool resize = false;
+        bool active = false;
+        QString text;
+        QDateTime start;
+        QDateTime end;
+    };
+
     QToolButton *makeButton(int column, int index, const MonthModel::Occurrence &occurrence, QWidget *parent);
+    /** The day column under @p x, in the hours' coordinates. */
+    [[nodiscard]] int columnAt(int x) const;
+    [[nodiscard]] const Placement *placementOf(int column, int index) const;
+    /** Follows the dragged event to @p position, in the hours' coordinates. */
+    void dragTo(const QPoint &position);
+    /** Ends the drag, reporting the new times with @p apply. */
+    void finishDrag(bool apply);
+    /** Moves or resizes the event of @p button for Alt and an arrow key; returns whether it did. */
+    bool nudge(QToolButton *button, const QKeyEvent *event);
+    /** Reports new times once the event that asked for them is done. */
+    void reportRetimed(QDate day, int index, const QDateTime &start, const QDateTime &end);
     /** The left edge of the day columns and each column's width, in the hours' coordinates. */
     [[nodiscard]] int gutter() const;
     [[nodiscard]] int columnWidth() const;
@@ -114,6 +149,7 @@ private:
     [[nodiscard]] bool sameAsShown(const QList<QDate> &days, const QList<QList<MonthModel::Occurrence>> &occurrences) const;
 
     QList<Column> mColumns;
+    Drag mDrag;
     DayHeader *const mHeader;
     DayAllDay *const mAllDay;
     QScrollArea *const mScroll;
