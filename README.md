@@ -54,8 +54,9 @@ Local Address Book, Local Feeds, and Local Notes.
 - **News** is an RSS and Atom reader with folders, OPML, per-feed settings, full
   article text, and optional Nextcloud News sync; feeds move or copy between
   sources.
-- **Tasks** lists tasks by due date, or as a sortable table, edited in place
-  and exported as CSV, with quick entry, tags, priorities, and reminders.
+- **Tasks** lists tasks by due date, as a sortable table, edited in place and
+  exported as CSV, or as a board by status, priority, or tag, with quick
+  entry, tags, priorities, and reminders.
 - **Notes** is a folder of Markdown files with tags, `[[links]]` and embeds,
   attachments, a daily journal, and optional Nextcloud Notes sync.
 - **Accounts** is a window of its own; one Nextcloud sign-in sets up calendars,

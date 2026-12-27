@@ -8,6 +8,7 @@
 #include "calendar/calendarsources.h"
 #include "calendar/eventreminders.h"
 #include "calendar/firstdayofweek.h"
+#include "taskboardview.h"
 #include "taskeditdialog.h"
 #include "taskmodel.h"
 #include "taskquickentry.h"
@@ -16,6 +17,7 @@
 #include "widgets/columnnavigator.h"
 
 #include <Akonadi/EntityTreeModel>
+#include <Akonadi/History>
 #include <Akonadi/IncidenceChanger>
 
 #include <KConfigGroup>
@@ -25,6 +27,7 @@
 #include <KSharedConfig>
 #include <KStandardGuiItem>
 
+#include <QAction>
 #include <QComboBox>
 #include <QFileDialog>
 #include <QHBoxLayout>
@@ -48,6 +51,7 @@
 #include <QTreeView>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <functional>
 
 using namespace Qt::Literals::StringLiterals;
@@ -159,8 +163,7 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
         this);
     // Tasks in lists that cannot be changed, such as a subscribed calendar, are read-only.
     mTable->setWritable([this](const KCalendarCore::Todo::Ptr &todo) {
-        const Akonadi::Item item = mCalendar->item(todo);
-        return item.isValid() && (mCalendar->collection(item.parentCollection().id()).rights() & Akonadi::Collection::CanChangeItem);
+        return writable(todo);
     });
     connect(mTable, &TaskTableModel::todoEdited, this, &TasksWorkspace::saveEdit);
     connect(mTable, &QAbstractItemModel::modelAboutToBeReset, this, &TasksWorkspace::keepTableSelection);
@@ -223,11 +226,40 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
     };
     mListButton = viewButton(u"taskViewList"_s, i18nc("@action:button tasks view", "List"), u"view-list-tree-symbolic"_s);
     mTableButton = viewButton(u"taskViewTable"_s, i18nc("@action:button tasks view", "Table"), u"view-list-details-symbolic"_s);
+    mBoardButton = viewButton(u"taskViewBoard"_s, i18nc("@action:button tasks view", "Board"), u"view-split-left-right-symbolic"_s);
     connect(mListButton, &QToolButton::clicked, this, [this]() {
-        showTable(false);
+        showView(View::List);
     });
     connect(mTableButton, &QToolButton::clicked, this, [this]() {
-        showTable(true);
+        showView(View::Table);
+    });
+    connect(mBoardButton, &QToolButton::clicked, this, [this]() {
+        showView(View::Board);
+    });
+
+    // The same tasks as a board (#516), in columns by status, priority, or tag.
+    mBoard = new TaskBoardView(this);
+    connect(mBoard, &TaskBoardView::currentTodoChanged, this, &TasksWorkspace::showTodo);
+    connect(mBoard, &TaskBoardView::todoActivated, this, &TasksWorkspace::editCurrent);
+    connect(mBoard, &TaskBoardView::moveRequested, this, &TasksWorkspace::moveOnBoard);
+    connect(mTable, &QAbstractItemModel::modelReset, this, &TasksWorkspace::fillBoard);
+    mBoardGrouping = new QComboBox(this);
+    mBoardGrouping->setObjectName(u"taskBoardGrouping"_s);
+    mBoardGrouping->setAccessibleName(i18nc("@info:whatsthis", "Board columns"));
+    mBoardGrouping->setToolTip(i18nc("@info:tooltip", "What the board's columns are"));
+    mBoardGrouping->addItem(i18nc("@item:inlistbox board columns", "By Status"), TaskBoard::groupingName(TaskBoard::Grouping::Status));
+    mBoardGrouping->addItem(i18nc("@item:inlistbox board columns", "By Priority"), TaskBoard::groupingName(TaskBoard::Grouping::Priority));
+    mBoardGrouping->addItem(i18nc("@item:inlistbox board columns", "By Tag"), TaskBoard::groupingName(TaskBoard::Grouping::Tag));
+    mBoardGrouping->setCurrentIndex(std::max(0, mBoardGrouping->findData(KSharedConfig::openConfig()->group(u"Tasks"_s).readEntry("BoardColumns", QString()))));
+    connect(mBoardGrouping, &QComboBox::activated, this, [this]() {
+        KConfigGroup group = KSharedConfig::openConfig()->group(u"Tasks"_s);
+        group.writeEntry("BoardColumns", mBoardGrouping->currentData().toString());
+        fillBoard();
+    });
+    mUndoAction = new QAction(QIcon::fromTheme(u"edit-undo-symbolic"_s), i18nc("@action:button", "Undo"), this);
+    connect(mUndoAction, &QAction::triggered, this, [this]() {
+        mMessage->animatedHide();
+        mChanger->history()->undo(this);
     });
     auto moreButton = new QToolButton(this);
     moreButton->setObjectName(u"tasksMore"_s);
@@ -239,15 +271,19 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
     auto moreMenu = new QMenu(moreButton);
     moreMenu->addAction(QIcon::fromTheme(u"document-export-symbolic"_s), i18nc("@action:inmenu", "Export as CSV…"), this, &TasksWorkspace::exportCsv);
     moreButton->setMenu(moreMenu);
+    entryRow->addWidget(mBoardGrouping);
     entryRow->addWidget(mListButton);
     entryRow->addWidget(mTableButton);
+    entryRow->addWidget(mBoardButton);
     entryRow->addWidget(moreButton);
     taskLayout->addLayout(entryRow);
     mTaskViews = new QStackedWidget(taskColumn);
     mTaskViews->addWidget(mTaskView);
     mTaskViews->addWidget(mTableView);
+    mTaskViews->addWidget(mBoard);
     taskLayout->addWidget(mTaskViews, 1);
-    showTable(KSharedConfig::openConfig()->group(u"Tasks"_s).readEntry("View", QString()) == "table"_L1);
+    const QString view = KSharedConfig::openConfig()->group(u"Tasks"_s).readEntry("View", QString());
+    showView(view == "table"_L1 ? View::Table : (view == "board"_L1 ? View::Board : View::List));
 
     mDetails->setObjectName(u"taskDetails"_s);
     mDetails->setOpenLinks(false);
@@ -392,18 +428,76 @@ void TasksWorkspace::setCompleted(const KCalendarCore::Todo::Ptr &todo, bool com
 
 KCalendarCore::Todo::Ptr TasksWorkspace::currentTodo() const
 {
+    if (mTaskViews->currentWidget() == mBoard) {
+        return mBoard->currentTodo();
+    }
     const QAbstractItemView *view = mTaskViews->currentWidget() == mTableView ? static_cast<QAbstractItemView *>(mTableView) : mTaskView;
     return view->currentIndex().data(TaskModel::TodoRole).value<KCalendarCore::Todo::Ptr>();
 }
 
-void TasksWorkspace::showTable(bool table)
+void TasksWorkspace::showView(View view)
 {
-    mTaskViews->setCurrentWidget(table ? static_cast<QWidget *>(mTableView) : mTaskView);
-    mListButton->setChecked(!table);
-    mTableButton->setChecked(table);
-    showTask(table ? mTableView->currentIndex() : mTaskView->currentIndex());
+    mListButton->setChecked(view == View::List);
+    mTableButton->setChecked(view == View::Table);
+    mBoardButton->setChecked(view == View::Board);
+    mBoardGrouping->setVisible(view == View::Board);
+    QString name = u"list"_s;
+    switch (view) {
+    case View::List:
+        mTaskViews->setCurrentWidget(mTaskView);
+        showTask(mTaskView->currentIndex());
+        break;
+    case View::Table:
+        name = u"table"_s;
+        mTaskViews->setCurrentWidget(mTableView);
+        showTask(mTableView->currentIndex());
+        break;
+    case View::Board:
+        name = u"board"_s;
+        mTaskViews->setCurrentWidget(mBoard);
+        fillBoard();
+        break;
+    }
     KConfigGroup group = KSharedConfig::openConfig()->group(u"Tasks"_s);
-    group.writeEntry("View", table ? u"table"_s : u"list"_s);
+    group.writeEntry("View", name);
+}
+
+void TasksWorkspace::fillBoard()
+{
+    if (!mTaskViews || mTaskViews->currentWidget() != mBoard) {
+        return;
+    }
+    // The table's tasks: the same tasks, with the tag filter applied.
+    KCalendarCore::Todo::List todos;
+    for (int row = 0, rows = mTable->rowCount(); row < rows; ++row) {
+        if (const auto todo = mTable->index(row, 0).data(TaskTableModel::TodoRole).value<KCalendarCore::Todo::Ptr>()) {
+            todos.append(todo);
+        }
+    }
+    mBoard->setColumns(TaskBoard::columns(todos, TaskBoard::groupingNamed(mBoardGrouping->currentData().toString())),
+                       [this](const KCalendarCore::Todo::Ptr &todo) {
+                           return writable(todo);
+                       });
+}
+
+void TasksWorkspace::moveOnBoard(const KCalendarCore::Todo::Ptr &todo, const QString &from, const QString &to)
+{
+    if (!writable(todo)) {
+        return;
+    }
+    const KCalendarCore::Todo::Ptr changed = TaskBoard::moved(todo, TaskBoard::groupingNamed(mBoardGrouping->currentData().toString()), from, to);
+    if (!changed) {
+        return;
+    }
+    saveEdit(todo, changed);
+    const QString title = todo->summary().isEmpty() ? i18nc("@item a task without a title", "(No title)") : todo->summary();
+    showUndo(i18nc("@info %1 is a task", "Moved “%1”.", title));
+}
+
+bool TasksWorkspace::writable(const KCalendarCore::Todo::Ptr &todo) const
+{
+    const Akonadi::Item item = mCalendar->item(todo);
+    return item.isValid() && (mCalendar->collection(item.parentCollection().id()).rights() & Akonadi::Collection::CanChangeItem);
 }
 
 void TasksWorkspace::showTableHeaderMenu(const QPoint &position)
@@ -596,7 +690,11 @@ QString TasksWorkspace::detailsHtml(const KCalendarCore::Todo::Ptr &todo, const 
 
 void TasksWorkspace::showTask(const QModelIndex &index)
 {
-    const auto todo = index.data(TaskModel::TodoRole).value<KCalendarCore::Todo::Ptr>();
+    showTodo(index.data(TaskModel::TodoRole).value<KCalendarCore::Todo::Ptr>());
+}
+
+void TasksWorkspace::showTodo(const KCalendarCore::Todo::Ptr &todo)
+{
     mEditButton->setEnabled(todo != nullptr);
     mDeleteButton->setEnabled(todo != nullptr);
     if (!todo) {
@@ -633,6 +731,17 @@ void TasksWorkspace::updateTagFilter()
 
 void TasksWorkspace::showError(const QString &message)
 {
+    mMessage->removeAction(mUndoAction);
+    mMessage->setMessageType(KMessageWidget::Error);
+    mMessage->setText(message);
+    mMessage->animatedShow();
+}
+
+void TasksWorkspace::showUndo(const QString &message)
+{
+    mMessage->removeAction(mUndoAction);
+    mMessage->addAction(mUndoAction);
+    mMessage->setMessageType(KMessageWidget::Information);
     mMessage->setText(message);
     mMessage->animatedShow();
 }

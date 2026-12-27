@@ -770,6 +770,19 @@ can be added, edited, and completed offline.
   cell in one of them: each chosen task takes the new value. Tasks in lists you
   can only read cannot be changed, and the **List** column is not edited here.
   Double-click a row to open the full edit dialog.
+- **Board:** **Board** beside **Table** shows the same tasks as cards in
+  columns; the box beside the entry line sets the columns: **By Status**
+  (Needs Action, In Progress, Completed, and Cancelled), **By Priority**, or
+  **By Tag**, with a column for each tag and **No Tag** last. A task with
+  several tags is in each of their columns. Each card shows its title and due
+  date, and cards are ordered by due date, then priority. Drag a card to
+  another column, or press the Menu key, or right-click it, and choose **Move
+  To**, to change its status, priority, or tag: moving between tags replaces
+  that tag and keeps the others, and moving to **No Tag** removes its tags.
+  **Undo** in the message above puts it back. Enter or a double-click edits
+  the card. The tag box applies to the board too, tasks in read-only lists
+  cannot be moved, and the columns and the view are kept. The board only
+  arranges the tasks; the list and the table show and change the same tasks.
 
 Turn Tasks off in **Settings → Misc → Features** to hide it. See the
 [Tasks workspace](../../src/tasks/tasksworkspace.cpp).

@@ -13,6 +13,7 @@
 #include <QWidget>
 
 class KMessageWidget;
+class QAction;
 class QComboBox;
 class QLineEdit;
 class QModelIndex;
@@ -32,6 +33,7 @@ class IncidenceChanger;
 namespace KMail
 {
 class CalendarSources;
+class TaskBoardView;
 class TaskModel;
 class TaskTableModel;
 
@@ -69,8 +71,20 @@ private:
     void updateEntry();
     /** Lists the tasks' tags to filter by, keeping the chosen one while a task has it (#459). */
     void updateTagFilter();
-    /** Shows the list, or with @p table the table (#128), and keeps the choice. */
-    void showTable(bool table);
+    enum class View {
+        List,
+        Table,
+        Board,
+    };
+    /** Shows the list, the table (#128), or the board (#516), and keeps the choice. */
+    void showView(View view);
+    /** Fills the board from the table's tasks, by the chosen grouping. */
+    void fillBoard();
+    /** Moves @p todo on the board from the column @p from to @p to, with Undo (#516). */
+    void moveOnBoard(const KCalendarCore::Todo::Ptr &todo, const QString &from, const QString &to);
+    /** Whether @p todo's list lets it be changed. */
+    [[nodiscard]] bool writable(const KCalendarCore::Todo::Ptr &todo) const;
+    void showTodo(const KCalendarCore::Todo::Ptr &todo);
     /** Offers to show or hide each of the table's columns. */
     void showTableHeaderMenu(const QPoint &position);
     void saveTableLayout();
@@ -82,6 +96,8 @@ private:
     /** Saves the table's rows, as sorted, with its shown columns in their order, as CSV. */
     void exportCsv();
     void showError(const QString &message);
+    /** Shows @p message with Undo for the last change. */
+    void showUndo(const QString &message);
 
     const Akonadi::ETMCalendar::Ptr mCalendar;
     Akonadi::IncidenceChanger *const mChanger;
@@ -100,6 +116,10 @@ private:
     QStackedWidget *mTaskViews = nullptr;
     QToolButton *mListButton = nullptr;
     QToolButton *mTableButton = nullptr;
+    QToolButton *mBoardButton = nullptr;
+    TaskBoardView *mBoard = nullptr;
+    QComboBox *mBoardGrouping = nullptr;
+    QAction *mUndoAction = nullptr;
     QTextBrowser *const mDetails;
     QPushButton *const mEditButton;
     QPushButton *const mDeleteButton;
