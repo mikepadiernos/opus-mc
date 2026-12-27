@@ -54,6 +54,30 @@ private Q_SLOTS:
         QCOMPARE(entry.due, due);
         QCOMPARE(entry.priority, priority);
     }
+
+    void parseDate_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<QDate>("date");
+
+        // Typed on Wednesday, 23 December 2026.
+        QTest::newRow("today") << u" Today "_s << QDate(2026, 12, 23);
+        QTest::newRow("weekday") << u"fri"_s << QDate(2026, 12, 25);
+        QTest::newRow("next weekday") << u"next Friday"_s << QDate(2027, 1, 1);
+        QTest::newRow("next week") << u"next week"_s << QDate(2026, 12, 30);
+        QTest::newRow("iso") << u"2027-04-15"_s << QDate(2027, 4, 15);
+        QTest::newRow("locale") << u"15/04/2027"_s << QDate(2027, 4, 15);
+        QTest::newRow("empty") << QString() << QDate();
+        QTest::newRow("words before") << u"call tomorrow"_s << QDate();
+        QTest::newRow("not a date") << u"soon"_s << QDate();
+    }
+
+    void parseDate()
+    {
+        QFETCH(QString, text);
+        QFETCH(QDate, date);
+        QCOMPARE(TaskQuickEntry::parseDate(text, QDate(2026, 12, 23), QLocale(QLocale::English, QLocale::UnitedKingdom)), date);
+    }
 };
 
 QTEST_GUILESS_MAIN(TaskQuickEntryTest)
