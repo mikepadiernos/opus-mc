@@ -38,7 +38,7 @@ GoogleAccountDialog::GoogleAccountDialog(const QSet<Service> &installed, Existin
     auto intro = new QLabel(i18nc("@info",
                                   "Use your Gmail, Google calendars, contacts, and tasks here. Everything is kept on this computer as well, so it "
                                   "stays available offline. Google asks you to sign in once for mail and once for calendars, contacts, and tasks; "
-                                  "for those, choose Configure… in the window that opens."),
+                                  "for those, choose Configure… in the window that opens first."),
                             this);
     intro->setWordWrap(true);
     layout->addWidget(intro);

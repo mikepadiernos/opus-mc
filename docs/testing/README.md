@@ -182,8 +182,10 @@ offered), and `nextcloudnewsaccountdialogtest` the News account settings.
 `googleaccountdialogtest` covers the Google address and the services offered for
 it. `akonadi-sqlite-googleaccountsetuptest` adds Gmail in an isolated Akonadi
 environment and checks the IMAP resource's settings, the transport, and the
-identity, and that adding the address again reuses the last two. Signing in to
-Google is not covered; it needs a real account.
+identity, the account's name, and that adding the address again reuses the
+transport and identity. `googlesignindialogtest` covers the mail sign-in window
+with a stand-in for Google. Signing in to Google is not covered; it needs a real
+account.
 
 ### Feature workspaces
 

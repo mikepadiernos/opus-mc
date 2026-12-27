@@ -84,6 +84,11 @@ private Q_SLOTS:
         QCOMPARE(setting(identifier, u"disconnectedModeEnabled"_s).toBool(), true);
         QCOMPARE(setting(identifier, u"useDefaultIdentity"_s).toBool(), false);
 
+        // The resource writes its own name over one given any other way than through its settings.
+        const QString name = u"Gmail (%1)"_s.arg(mAddress);
+        QCOMPARE(setting(identifier, u"name"_s).toString(), name);
+        QTRY_COMPARE(Akonadi::AgentManager::self()->instance(identifier).name(), name);
+
         const auto &identity = IdentityManager::self()->identityForUoid(static_cast<uint>(setting(identifier, u"accountIdentity"_s).toInt()));
         QCOMPARE(identity.primaryEmailAddress(), mAddress);
         const Transport *transport = TransportManager::self()->transportById(identity.transport().toInt(), false);
@@ -91,6 +96,8 @@ private Q_SLOTS:
         QCOMPARE(transport->host(), u"smtp.gmail.com"_s);
         QCOMPARE(transport->userName(), mAddress);
         QCOMPARE(transport->authenticationType(), Transport::EnumAuthenticationType::XOAUTH2);
+
+        QCOMPARE(GoogleAccountSetup::mailAddress(Akonadi::AgentManager::self()->instance(identifier)), mAddress);
 
         // Saved, not only set: the address now counts as added, however it is typed.
         QCOMPARE(GoogleAccountSetup::existingServices(u"Ana@Gmail.com"_s), QSet<Service>{Service::Mail});
