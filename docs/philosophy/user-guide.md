@@ -648,7 +648,10 @@ offline; the changes are sent when the account is online again.
   view, such as **3 Days**, and **Year** above the middle column switch between
   the views; the last one used is kept. The settings button beside them sets the
   **First Day of the Week**, your region's by default or any day, and the custom
-  view's length: 2 to 14 days, or 2 to 6 weeks.
+  view's length: 2 to 14 days, or 2 to 6 weeks. In the views of several days,
+  **Week**, **Work Week**, **Month**, the custom view, and **Year**, **Today**
+  beside the settings button opens today in **Day**; Agenda and Day show
+  today already, so it is hidden there.
 - **Agenda:** lists the next 60 days from today, grouped as **Today**,
   **Tomorrow**, **This Week**, and **Later**, each with how many events it
   has. Recurring events appear once per occurrence, all-day events come first
@@ -732,6 +735,16 @@ offline; the changes are sent when the account is online again.
   many events were added, skipped, or left out. The events are saved on this
   computer at once and reach the account when it is online. Export saves the
   chosen calendar's events, or every calendar's when none is chosen.
+- **Subscriptions:** **Subscribe to Calendar…**, in the settings button's menu
+  or when you right-click the calendar list, adds a calendar someone publishes
+  at a web address, such as a school's or a team's `.ics` or `webcal://` link.
+  Paste the address (a copied calendar link is filled in), change the name if
+  you like, and choose how often it is fetched again, from every 15 minutes to
+  once a day. The address is checked first, and one that is not a calendar is
+  refused. The calendar is read-only, is fetched again while you are online,
+  and its last copy stays on this computer, so its events show offline too.
+  Right-click it for **Update Now** or **Unsubscribe…**, which removes it here
+  and leaves the published calendar as it is.
 
 Left and Right move between the columns, as in Mail.
 

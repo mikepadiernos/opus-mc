@@ -35,6 +35,7 @@ namespace KMail
 class AgendaModel;
 class CalendarSources;
 class MonthModel;
+class CalendarSubscription;
 class DayView;
 class YearView;
 
@@ -134,6 +135,14 @@ private:
     void retimeOccurrence(QDate day, int index, const QDateTime &start, const QDateTime &end);
     /** Adds an event typed over empty hours in the grid (#523). */
     void addTypedEvent(const QDateTime &start, const QDateTime &end, const QString &title);
+    /** Opens today in the Day view. */
+    void goToToday();
+    /** Asks for a published calendar's address, checks it, and subscribes to it. */
+    void subscribeToCalendar();
+    /** Offers to update or remove the subscription under @p position in the calendar list. */
+    void showCalendarMenu(const QPoint &position);
+    /** The resources of the calendars subscribed to from here. */
+    [[nodiscard]] QStringList subscriptions() const;
     /** Adds the events of an iCalendar file that a calendar does not have yet (#511). */
     void importIcs();
     /** Saves the chosen calendar's events, or every calendar's, as an iCalendar file (#511). */
@@ -201,5 +210,12 @@ private:
     };
     Import mImport;
     QAction *mUndoAction = nullptr;
+    /** Opens today in Day; shown in the views of several days. */
+    QToolButton *mTodayButton = nullptr;
+    CalendarSubscription *mSubscription = nullptr;
+    /** Events found when a calendar to subscribe to was checked. */
+    int mSubscribedEvents = 0;
+    int mSubscribedMinutes = 60;
+    QString mSubscribedName;
 };
 } // namespace KMail
