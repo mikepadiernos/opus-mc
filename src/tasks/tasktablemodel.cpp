@@ -27,6 +27,12 @@ QString dateText(const QDateTime &time, bool allDay)
     return allDay ? QLocale().toString(time.date(), QLocale::ShortFormat) : QLocale().toString(local, QLocale::ShortFormat);
 }
 
+/** The day @p time falls on here; an all-day date is the same everywhere. */
+QDate localDate(const QDateTime &time, bool allDay)
+{
+    return allDay ? time.date() : time.toTimeZone(QTimeZone::systemTimeZone()).date();
+}
+
 QString priorityText(int priority)
 {
     if (priority == 0) {
@@ -56,6 +62,33 @@ int statusRank(const KCalendarCore::Todo::Ptr &todo)
         return 2;
     }
     return inProgress(todo) ? 0 : 1;
+}
+
+/** Sets @p date on @p todo as its due or start date, keeping the time of a task that has one. */
+void setDate(const KCalendarCore::Todo::Ptr &todo, bool due, QDate date)
+{
+    if (!date.isValid()) {
+        if (due) {
+            todo->setDtDue(QDateTime());
+        } else {
+            todo->setDtStart(QDateTime());
+        }
+        return;
+    }
+    const bool timed = !todo->allDay() && (todo->hasDueDate() || todo->hasStartDate());
+    QDateTime time = date.startOfDay();
+    if (timed) {
+        // The date's own time, or else the other date's.
+        const QDateTime own = due ? todo->dtDue() : todo->dtStart();
+        const QDateTime existing = own.isValid() ? own : (due ? todo->dtStart() : todo->dtDue());
+        time = QDateTime(date, existing.time(), existing.timeZone());
+    }
+    if (due) {
+        todo->setDtDue(time, true);
+    } else {
+        todo->setDtStart(time);
+    }
+    todo->setAllDay(!timed);
 }
 
 QString csvField(QString text)
@@ -96,6 +129,11 @@ void TaskTableModel::setTag(const QString &tag)
     }
     mTag = tag;
     rebuild();
+}
+
+void TaskTableModel::setWritable(const Writable &writable)
+{
+    mWritable = writable;
 }
 
 void TaskTableModel::rebuild()
@@ -153,6 +191,31 @@ QVariant TaskTableModel::data(const QModelIndex &index, int role) const
     const KCalendarCore::Todo::Ptr todo = mTodos.at(index.row());
     if (role == TodoRole) {
         return QVariant::fromValue(todo);
+    }
+    if (role == Qt::EditRole) {
+        switch (index.column()) {
+        case TitleColumn:
+            return todo->summary();
+        case StatusColumn:
+            if (todo->isCompleted()) {
+                return Completed;
+            }
+            if (todo->status() == KCalendarCore::Incidence::StatusCanceled) {
+                return Cancelled;
+            }
+            return inProgress(todo) ? InProgress : NeedsAction;
+        case DueColumn:
+            return todo->hasDueDate() ? localDate(todo->dtDue(), todo->allDay()) : QDate();
+        case StartColumn:
+            return todo->hasStartDate() ? localDate(todo->dtStart(), todo->allDay()) : QDate();
+        case PriorityColumn:
+            return todo->priority();
+        case ProgressColumn:
+            return todo->percentComplete();
+        case TagsColumn:
+            return todo->categories().join(u", "_s);
+        }
+        return {};
     }
     if (role != Qt::DisplayRole && role != SortRole && role != Qt::ToolTipRole) {
         return {};
@@ -219,6 +282,116 @@ QVariant TaskTableModel::headerData(int section, Qt::Orientation orientation, in
         return i18nc("@title:column", "List");
     }
     return {};
+}
+
+Qt::ItemFlags TaskTableModel::flags(const QModelIndex &index) const
+{
+    Qt::ItemFlags result = QAbstractTableModel::flags(index);
+    if (!checkIndex(index, CheckIndexOption::IndexIsValid | CheckIndexOption::ParentIsInvalid) || index.column() == ListColumn) {
+        return result;
+    }
+    if (!mWritable || mWritable(mTodos.at(index.row()))) {
+        result |= Qt::ItemIsEditable;
+    }
+    return result;
+}
+
+bool TaskTableModel::setData(const QModelIndex &index, const QVariant &value, int role)
+{
+    if (role != Qt::EditRole || !(flags(index) & Qt::ItemIsEditable)) {
+        return false;
+    }
+    const KCalendarCore::Todo::Ptr original = mTodos.at(index.row());
+    KCalendarCore::Todo::Ptr changed(original->clone());
+    switch (index.column()) {
+    case TitleColumn: {
+        const QString title = value.toString().simplified();
+        if (title.isEmpty() || title == original->summary()) {
+            return false;
+        }
+        changed->setSummary(title);
+        break;
+    }
+    case StatusColumn: {
+        const int status = value.toInt();
+        if (status == data(index, Qt::EditRole).toInt()) {
+            return false;
+        }
+        switch (status) {
+        case NeedsAction:
+            changed->setCompleted(false);
+            changed->setPercentComplete(0);
+            changed->setStatus(KCalendarCore::Incidence::StatusNeedsAction);
+            break;
+        case InProgress:
+            changed->setCompleted(false);
+            changed->setStatus(KCalendarCore::Incidence::StatusInProcess);
+            break;
+        case Completed:
+            // A repeating task moves on to its next occurrence instead.
+            changed->setCompleted(QDateTime::currentDateTimeUtc());
+            break;
+        case Cancelled:
+            changed->setCompleted(false);
+            changed->setStatus(KCalendarCore::Incidence::StatusCanceled);
+            break;
+        default:
+            return false;
+        }
+        break;
+    }
+    case DueColumn:
+    case StartColumn: {
+        const QDate date = value.toDate();
+        if (date == data(index, Qt::EditRole).toDate()) {
+            return false;
+        }
+        setDate(changed, index.column() == DueColumn, date);
+        break;
+    }
+    case PriorityColumn: {
+        const int priority = value.toInt();
+        if (priority < 0 || priority > 9 || priority == original->priority()) {
+            return false;
+        }
+        changed->setPriority(priority);
+        break;
+    }
+    case ProgressColumn: {
+        const int percent = value.toInt();
+        if (percent < 0 || percent > 100 || percent == original->percentComplete()) {
+            return false;
+        }
+        if (percent == 100) {
+            changed->setCompleted(QDateTime::currentDateTimeUtc());
+        } else {
+            if (changed->isCompleted()) {
+                changed->setCompleted(false);
+            }
+            changed->setPercentComplete(percent);
+        }
+        break;
+    }
+    case TagsColumn: {
+        QStringList tags;
+        const QStringList parts = value.toString().split(u',');
+        for (const QString &part : parts) {
+            const QString tag = part.simplified();
+            if (!tag.isEmpty() && !tags.contains(tag, Qt::CaseInsensitive)) {
+                tags.append(tag);
+            }
+        }
+        if (tags == original->categories()) {
+            return false;
+        }
+        changed->setCategories(tags);
+        break;
+    }
+    default:
+        return false;
+    }
+    Q_EMIT todoEdited(original, changed);
+    return true;
 }
 
 QString TaskTableModel::toCsv(const QAbstractItemModel *model, const QList<int> &columns)
