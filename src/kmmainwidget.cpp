@@ -1432,20 +1432,37 @@ void KMMainWidget::createWidgets()
         mColumnNavigator = new KMail::ColumnNavigator(this);
         KMail::ColumnNavigator::setLetterKeys(KMKernel::self()->config()->group(u"Navigation"_s).readEntry("LetterKeys", false));
     }
+    // Space in the folders starts a new message; Enter on a message shows it in the
+    // preview and moves there; Enter in the preview starts a reply (#532). Composers
+    // only open: sending stays a separate, explicit action.
     QList<KMail::ColumnNavigator::Column> columns{
         {mFolderTreeWidget,
          [this]() {
              mFolderTreeWidget->folderTreeView()->setFocus(Qt::OtherFocusReason);
+         },
+         {},
+         [this](QWidget *) {
+             slotCompose();
+             return true;
          }},
         {mMessageListColumn,
          [this]() {
              mMessagePane->focusView();
-         }},
+         },
+         [this](QWidget *) {
+             return openInPreview();
+         },
+         {}},
     };
     if (mMsgView) {
-        columns.append(KMail::ColumnNavigator::Column{mMsgView, [this]() {
+        columns.append(KMail::ColumnNavigator::Column{mMsgView,
+                                                      [this]() {
                                                           mMsgView->viewer()->setFocus(Qt::OtherFocusReason);
-                                                      }});
+                                                      },
+                                                      [this](QWidget *target) {
+                                                          return replyFromPreview(target);
+                                                      },
+                                                      {}});
     }
     mColumnNavigator->setColumns(columns);
 }
@@ -1598,6 +1615,49 @@ void KMMainWidget::slotCheckMail()
 void KMMainWidget::slotCheckMailOnStartup()
 {
     kmkernel->checkMailOnStartup();
+}
+
+bool KMMainWidget::openInPreview()
+{
+    // Without a preview, Enter opens the message in its own window as before.
+    if (!mMsgView || !mMsgView->isVisible()) {
+        return false;
+    }
+    const Akonadi::Item item = mMessagePane->currentItem();
+    // Drafts, the outbox, and templates keep Enter for editing or using them.
+    if (!item.isValid() || !mCurrentCollection.isValid() || CommonKernel->folderIsDraftOrOutbox(mCurrentCollection)
+        || CommonKernel->folderIsTemplates(mCurrentCollection)) {
+        return false;
+    }
+    if (mMsgView->messageItem().id() != item.id()) {
+        slotMessageSelected(item);
+    }
+    mMsgView->viewer()->setFocus(Qt::OtherFocusReason);
+    return true;
+}
+
+bool KMMainWidget::replyFromPreview(QWidget *target)
+{
+    QAction *reply = actionCollection()->action(u"reply"_s);
+    if (!mMsgView || !reply || !reply->isEnabled() || !mMsgView->messageItem().isValid()) {
+        return false;
+    }
+    // A link or button in the message keeps its own Enter.
+    QPointer<QWidget> focused = target;
+    QPointer<QAction> action = reply;
+    mMsgView->checkFocusedElement([this, focused, action](bool elementFocused) {
+        if (elementFocused) {
+            if (mColumnNavigator && focused) {
+                mColumnNavigator->pass(focused, Qt::Key_Return);
+            }
+            return;
+        }
+        if (action && action->isEnabled()) {
+            // Opens the composer only; sending stays a separate action.
+            action->trigger();
+        }
+    });
+    return true;
 }
 
 void KMMainWidget::slotCompose()
