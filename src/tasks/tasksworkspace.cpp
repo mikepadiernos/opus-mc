@@ -11,6 +11,7 @@
 #include "taskeditdialog.h"
 #include "taskmodel.h"
 #include "taskquickentry.h"
+#include "tasktabledelegate.h"
 #include "tasktablemodel.h"
 #include "widgets/columnnavigator.h"
 
@@ -156,6 +157,14 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
             return mCalendar->collection(item.parentCollection().id()).displayName();
         },
         this);
+    // Tasks in lists that cannot be changed, such as a subscribed calendar, are read-only.
+    mTable->setWritable([this](const KCalendarCore::Todo::Ptr &todo) {
+        const Akonadi::Item item = mCalendar->item(todo);
+        return item.isValid() && (mCalendar->collection(item.parentCollection().id()).rights() & Akonadi::Collection::CanChangeItem);
+    });
+    connect(mTable, &TaskTableModel::todoEdited, this, &TasksWorkspace::saveEdit);
+    connect(mTable, &QAbstractItemModel::modelAboutToBeReset, this, &TasksWorkspace::keepTableSelection);
+    connect(mTable, &QAbstractItemModel::modelReset, this, &TasksWorkspace::restoreTableSelection);
     mTableSort = new QSortFilterProxyModel(this);
     mTableSort->setSourceModel(mTable);
     mTableSort->setSortRole(TaskTableModel::SortRole);
@@ -166,8 +175,10 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
     mTableView->setModel(mTableSort);
     mTableView->setSortingEnabled(true);
     mTableView->setSelectionBehavior(QAbstractItemView::SelectRows);
-    mTableView->setSelectionMode(QAbstractItemView::SingleSelection);
-    mTableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    // F2 or typing edits the chosen cell; with several rows chosen, each of them (#514).
+    mTableView->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    mTableView->setEditTriggers(QAbstractItemView::EditKeyPressed | QAbstractItemView::AnyKeyPressed);
+    mTableView->setItemDelegate(new TaskTableDelegate(mTableView));
     mTableView->setWordWrap(false);
     mTableView->verticalHeader()->hide();
     QHeaderView *header = mTableView->horizontalHeader();
@@ -417,6 +428,61 @@ void TasksWorkspace::saveTableLayout()
 {
     KConfigGroup group = KSharedConfig::openConfig()->group(u"Tasks"_s);
     group.writeEntry("TableHeader", mTableView->horizontalHeader()->saveState().toBase64());
+}
+
+void TasksWorkspace::saveEdit(const KCalendarCore::Todo::Ptr &original, const KCalendarCore::Todo::Ptr &changed)
+{
+    Akonadi::Item item = mCalendar->item(original);
+    if (!item.isValid()) {
+        return;
+    }
+    // Saved on this computer at once, and sent to the account when it is online.
+    item.setPayload<KCalendarCore::Incidence::Ptr>(changed);
+    mChanger->modifyIncidence(item, original, this);
+}
+
+void TasksWorkspace::keepTableSelection()
+{
+    mKeptRows.clear();
+    const QModelIndexList rows = mTableView->selectionModel()->selectedRows();
+    for (const QModelIndex &row : rows) {
+        if (const auto todo = row.data(TaskTableModel::TodoRole).value<KCalendarCore::Todo::Ptr>()) {
+            mKeptRows.append(todo->uid());
+        }
+    }
+    const QModelIndex current = mTableView->currentIndex();
+    const auto todo = current.data(TaskTableModel::TodoRole).value<KCalendarCore::Todo::Ptr>();
+    mKeptCurrent = todo ? todo->uid() : QString();
+    mKeptColumn = current.isValid() ? current.column() : 0;
+}
+
+void TasksWorkspace::restoreTableSelection()
+{
+    if (mKeptRows.isEmpty() && mKeptCurrent.isEmpty()) {
+        return;
+    }
+    QItemSelectionModel *selection = mTableView->selectionModel();
+    QItemSelection rows;
+    QModelIndex current;
+    for (int row = 0, count = mTableSort->rowCount(); row < count; ++row) {
+        const QModelIndex index = mTableSort->index(row, 0);
+        const auto todo = index.data(TaskTableModel::TodoRole).value<KCalendarCore::Todo::Ptr>();
+        if (!todo) {
+            continue;
+        }
+        if (mKeptRows.contains(todo->uid())) {
+            rows.select(index, index.siblingAtColumn(mTableSort->columnCount() - 1));
+        }
+        if (todo->uid() == mKeptCurrent) {
+            current = index.siblingAtColumn(mKeptColumn);
+        }
+    }
+    if (current.isValid()) {
+        selection->setCurrentIndex(current, QItemSelectionModel::NoUpdate);
+    }
+    selection->select(rows, QItemSelectionModel::ClearAndSelect);
+    mKeptRows.clear();
+    mKeptCurrent.clear();
 }
 
 void TasksWorkspace::exportCsv()

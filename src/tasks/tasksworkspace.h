@@ -74,6 +74,11 @@ private:
     /** Offers to show or hide each of the table's columns. */
     void showTableHeaderMenu(const QPoint &position);
     void saveTableLayout();
+    /** Saves a task changed in the table (#514). */
+    void saveEdit(const KCalendarCore::Todo::Ptr &original, const KCalendarCore::Todo::Ptr &changed);
+    /** Keeps the table's chosen rows and cell while it is built again, and chooses them again after. */
+    void keepTableSelection();
+    void restoreTableSelection();
     /** Saves the table's rows, as sorted, with its shown columns in their order, as CSV. */
     void exportCsv();
     void showError(const QString &message);
@@ -89,6 +94,9 @@ private:
     TaskTableModel *mTable = nullptr;
     QSortFilterProxyModel *mTableSort = nullptr;
     QTableView *mTableView = nullptr;
+    QStringList mKeptRows;
+    QString mKeptCurrent;
+    int mKeptColumn = 0;
     QStackedWidget *mTaskViews = nullptr;
     QToolButton *mListButton = nullptr;
     QToolButton *mTableButton = nullptr;
