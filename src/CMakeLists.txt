@@ -643,6 +643,10 @@ if(OPUS_MC_WITH_TASKS)
     target_sources(
         kmailprivate
         PRIVATE
+            tasks/taskboard.cpp
+            tasks/taskboard.h
+            tasks/taskboardview.cpp
+            tasks/taskboardview.h
             tasks/taskeditdialog.cpp
             tasks/taskeditdialog.h
             tasks/taskmodel.cpp
