@@ -4,6 +4,7 @@
 */
 
 #include "operationswindow.h"
+#include "accounts/googlesignindialog.h"
 #include "operationdetailsdialog.h"
 #include "operationlog.h"
 
@@ -89,7 +90,7 @@ OperationsWindow::OperationsWindow(OperationLog *log, QWidget *parent)
     layout->addWidget(mView, 1);
 
     mRetryAction->setToolTip(i18nc("@info:tooltip", "Sync the account or send the outbox again"));
-    mSignInAction->setToolTip(i18nc("@info:tooltip", "Open the account's settings to check how it signs in"));
+    mSignInAction->setToolTip(i18nc("@info:tooltip", "Sign in to the account again, or check how it signs in"));
     mReviewRuleAction->setToolTip(i18nc("@info:tooltip", "Show the filter log, with the rules that ran and what they did"));
     mDismissAction->setToolTip(i18nc("@info:tooltip", "Remove this failure from the list"));
     mClearAction->setToolTip(i18nc("@info:tooltip", "Remove the jobs that are done or canceled"));
@@ -210,7 +211,8 @@ void OperationsWindow::signIn()
         return;
     }
     const Akonadi::AgentInstance instance = Akonadi::AgentManager::self()->instance(mLog->operationAt(row).account);
-    if (!instance.isValid()) {
+    // Gmail's settings hold no password: it signs in through the browser.
+    if (!instance.isValid() || GoogleSignInDialog::signInAgain(instance, this)) {
         return;
     }
     QPointer<Akonadi::AgentConfigurationDialog> dialog = new Akonadi::AgentConfigurationDialog(instance, this);
