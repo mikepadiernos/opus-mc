@@ -654,6 +654,21 @@ add_test(NAME columnnavigatortest COMMAND columnnavigatortest)
 ecm_mark_as_test(columnnavigatortest)
 
 add_executable(
+    featureselectortest
+    featureselectortest.cpp
+    ../widgets/featureselector.cpp
+    ../widgets/featureselector.h
+)
+target_link_libraries(
+    featureselectortest
+    Qt::Test
+    Qt::Widgets
+    KF6::I18n
+)
+add_test(NAME featureselectortest COMMAND featureselectortest)
+ecm_mark_as_test(featureselectortest)
+
+add_executable(
     statusindicatorstest
     statusindicatorstest.cpp
     ../widgets/statusindicators.cpp
