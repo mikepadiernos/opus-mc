@@ -5,6 +5,7 @@
 
 #include "../widgets/columnnavigator.h"
 
+#include <QAction>
 #include <QHBoxLayout>
 #include <QLineEdit>
 #include <QListView>
@@ -154,6 +155,92 @@ private Q_SLOTS:
         press(Qt::Key_Left);
         QVERIFY(!openedFrom);
         ColumnNavigator::setFeatureChoice({});
+    }
+
+    void enterAndSpaceRunColumnActions()
+    {
+        ColumnNavigator navigator;
+        int composed = 0;
+        int opened = 0;
+        QWidget *openedFrom = nullptr;
+        bool openTakes = true;
+        navigator.setColumns({{mTree,
+                               {},
+                               {},
+                               [&composed](QWidget *) {
+                                   ++composed;
+                                   return true;
+                               }},
+                              {mList->parentWidget(),
+                               {},
+                               [&](QWidget *target) {
+                                   ++opened;
+                                   openedFrom = target;
+                                   return openTakes;
+                               },
+                               {}},
+                              {mPreview, {}}});
+        // Space is the column's action, not a window shortcut.
+        QAction readOn(u"Read On"_s, &mWindow);
+        readOn.setShortcut(QKeySequence(Qt::Key_Space));
+        mWindow.addAction(&readOn);
+        QSignalSpy readOnTriggered(&readOn, &QAction::triggered);
+
+        mTree->setFocus();
+        press(Qt::Key_Space);
+        QCOMPARE(composed, 1);
+        QCOMPARE(readOnTriggered.count(), 0);
+        // Enter has no action in the folders here, so the view keeps it.
+        press(Qt::Key_Return);
+        QCOMPARE(opened, 0);
+
+        mList->setFocus();
+        press(Qt::Key_Return);
+        QCOMPARE(opened, 1);
+        QCOMPARE(openedFrom, mList);
+        // No Space action in the messages: the window shortcut still works.
+        press(Qt::Key_Space);
+        QCOMPARE(composed, 1);
+        QCOMPARE(readOnTriggered.count(), 1);
+        // An action that does not act lets the key through.
+        openTakes = false;
+        QSignalSpy activated(mList, &QAbstractItemView::activated);
+        mList->setCurrentIndex(mMessages.index(0, 0));
+        press(Qt::Key_Return);
+        QCOMPARE(opened, 2);
+        QCOMPARE(activated.count(), 1);
+
+        // Text keeps both keys; modified keys are not the actions.
+        mSearch->setFocus();
+        press(Qt::Key_Return);
+        QTest::keyClick(mSearch, Qt::Key_Space);
+        QCOMPARE(opened, 2);
+        QCOMPARE(mSearch->text(), u" "_s);
+        mSearch->clear();
+        mTree->setFocus();
+        QTest::keyClick(mTree, Qt::Key_Space, Qt::ShiftModifier);
+        QCOMPARE(composed, 1);
+        mWindow.removeAction(&readOn);
+    }
+
+    void passedKeysSkipNavigation()
+    {
+        ColumnNavigator navigator;
+        int opened = 0;
+        navigator.setColumns({{mTree, {}},
+                              {mList->parentWidget(),
+                               {},
+                               [&opened](QWidget *) {
+                                   ++opened;
+                                   return true;
+                               },
+                               {}}});
+        QSignalSpy activated(mList, &QAbstractItemView::activated);
+        mList->setFocus();
+        mList->setCurrentIndex(mMessages.index(1, 0));
+        navigator.pass(mList, Qt::Key_Return);
+        QCOMPARE(opened, 0);
+        QCOMPARE(activated.count(), 1);
     }
 
     void treeEntriesOpenBeforeMoving()
