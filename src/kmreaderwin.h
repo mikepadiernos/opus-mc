@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include <functional>
+
 #include "kmail_export.h"
 #include "widgets/messageformattabbar.h"
 
@@ -138,6 +140,13 @@ public:
     [[nodiscard]] QAction *addToExistingContactAction() const;
 
     [[nodiscard]] Akonadi::Item messageItem() const;
+
+    /**
+     * Reports to @p done whether something inside the message has keyboard
+     * focus, such as a link or button reached with Tab, which keeps its own
+     * Enter. Reports false when there is no message page.
+     */
+    void checkFocusedElement(const std::function<void(bool focused)> &done) const;
 
     [[nodiscard]] QWidget *mainWindow() const;
     [[nodiscard]] QAction *openImageAction() const;

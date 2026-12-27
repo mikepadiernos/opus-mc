@@ -58,6 +58,8 @@ using namespace MessageViewer;
 #include <QMenu>
 #include <QPointer>
 #include <QUrl>
+#include <QWebEnginePage>
+#include <QWebEngineScript>
 #include <QWebEngineView>
 
 #include <QClipboard>
@@ -130,6 +132,21 @@ void KMReaderWin::createMessageFormatTabs(QVBoxLayout *layout)
     } else {
         qCWarning(KMAIL_LOG) << "MessageViewer web view not found";
     }
+}
+
+void KMReaderWin::checkFocusedElement(const std::function<void(bool focused)> &done) const
+{
+    const auto webView = mViewer ? mViewer->findChild<QWebEngineView *>() : nullptr;
+    if (!webView || !webView->page()) {
+        done(false);
+        return;
+    }
+    // The application's own script world, which runs while the message's scripts are off.
+    webView->page()->runJavaScript(u"(function(){var e=document.activeElement;return !!e&&e!==document.body&&e!==document.documentElement;})()"_s,
+                                   QWebEngineScript::ApplicationWorld,
+                                   [done](const QVariant &result) {
+                                       done(result.toBool());
+                                   });
 }
 
 void KMReaderWin::createActions()
