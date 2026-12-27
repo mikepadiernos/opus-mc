@@ -383,6 +383,26 @@ single-key shortcuts such as **J**. Search fields and other text keep every key.
 **F6** and **Shift+F6** go to the next and previous column from anywhere in
 them, also from a search field, and wrap around from the last to the first.
 **Escape** in the preview or details returns to the list.
+In Mail, **Space** in the folder list starts a new message, as **New Message**
+does; **Enter** on a message shows it in the preview and moves there, while a
+double-click still opens it in its own window; and **Enter** in the preview
+starts a reply, unless a link or button in the message has focus. With the
+preview turned off, Enter opens the message's window as before, and in Drafts,
+the outbox, and Templates it still edits or uses the message. These only open a
+composer; nothing is sent until you send it.
+**Space** in the preview opens **Write To**, the people on the message: each
+From, Reply-To, To, and Cc address once, with its name, address, and roles.
+**Up** and **Down** (or **j** and **k**) move, **Ctrl+Space** marks several
+people, and **Enter** opens a message to the marked people, or to the chosen one
+when none is marked, from the folder's identity; a double-click writes to one
+person. **Escape**, **Left**, or **h** go back to the message. Nothing is added
+to an address book, and a link or button in the message keeps its Space.
+**Left** in a feature's first column, once nothing there is left to close,
+opens **Go To**, a list of the features with the current one chosen: **Up** and
+**Down** (or **j** and **k**) choose without switching, **Enter** switches to
+the chosen feature and focuses its first column, and **Escape**, **Right**, or
+**l** go back where you were. Features that are not available are dimmed, and
+choosing one says why.
 **Settings > Configure Keyboard Shortcuts…** lists every shortcut, with a
 search field.
 

@@ -38,6 +38,8 @@
 #include "util.h"
 #include "widgets/accentselectionstyle.h"
 #include "widgets/areashortcuts.h"
+#include "widgets/columnnavigator.h"
+#include "widgets/featureselector.h"
 #include "widgets/featureworkspacestack.h"
 #include "widgets/linevisibilitystyle.h"
 #include "widgets/maintoolbaractions.h"
@@ -400,6 +402,40 @@ void KMMainWin::slotUpdateGui()
     // FIXME mKMMainWidget->initializePluginActions();
 }
 
+bool KMMainWin::openFeatureChoice(QWidget *from)
+{
+    if (!from || !mWorkspaceStack || !mMainToolBarActions || !mWorkspaceStack->isAncestorOf(from)) {
+        return false;
+    }
+    using Feature = KMail::MainToolBarActions::Feature;
+    QList<KMail::FeatureSelector::Entry> entries;
+    for (const Feature feature : {Feature::Mail, Feature::Calendar, Feature::Contacts, Feature::News, Feature::Tasks, Feature::Notes}) {
+        const QAction *action = mMainToolBarActions->featureAction(feature);
+        // Features turned off are not offered; ones not available yet say why.
+        if (!action || !action->isVisible()) {
+            continue;
+        }
+        const bool available = mMainToolBarActions->isFeatureAvailable(feature);
+        entries.append(
+            {static_cast<int>(feature), KMail::MainToolBarActions::featureName(feature), action->icon(), available, available ? QString() : action->toolTip()});
+    }
+    if (entries.size() < 2) {
+        return false;
+    }
+    if (!mFeatureSelector) {
+        mFeatureSelector = new KMail::FeatureSelector(this);
+        // As the toolbar button: switches and focuses the feature's first column, also for the current one.
+        connect(mFeatureSelector, &KMail::FeatureSelector::chosen, this, [this](int id) {
+            if (QAction *action = mMainToolBarActions->featureAction(static_cast<Feature>(id))) {
+                action->trigger();
+            }
+        });
+    }
+    const QPoint position = mWorkspaceStack->mapToGlobal(QPoint(0, 0));
+    mFeatureSelector->open(entries, static_cast<int>(mWorkspaceStack->currentFeature()), position, from);
+    return true;
+}
+
 void KMMainWin::setupMainToolBarActions()
 {
     // Registered before createGUI() so kmmainwin.rc can place them. The
@@ -455,6 +491,10 @@ void KMMainWin::setupMainToolBarActions()
         }
 #endif
         Q_UNUSED(workspace)
+    });
+    // Left from a feature's first column opens feature choice (roadmap M00 item 7).
+    KMail::ColumnNavigator::setFeatureChoice([window = QPointer<KMMainWin>(this)](QWidget *from) {
+        return window && window->openFeatureChoice(from);
     });
     connect(mMainToolBarActions, &KMail::MainToolBarActions::accountsRequested, this, &KMMainWin::showAccountsWindow);
     // The operations center records jobs from the start, whether or not it is open.

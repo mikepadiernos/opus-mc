@@ -20,6 +20,16 @@ namespace KMail
 namespace
 {
 bool sLetterKeys = false;
+std::function<bool(QWidget *)> &featureChoice()
+{
+    static std::function<bool(QWidget *)> open;
+    return open;
+}
+}
+
+void ColumnNavigator::setFeatureChoice(const std::function<bool(QWidget *from)> &open)
+{
+    featureChoice() = open;
 }
 
 ColumnNavigator::ColumnNavigator(QObject *parent)
@@ -157,6 +167,19 @@ void ColumnNavigator::forward(QWidget *target, int key)
     mForwarding = false;
 }
 
+void ColumnNavigator::pass(QWidget *target, int key)
+{
+    if (!target) {
+        return;
+    }
+    mForwarding = true;
+    QKeyEvent press(QEvent::KeyPress, key, Qt::NoModifier);
+    QCoreApplication::sendEvent(target, &press);
+    QKeyEvent release(QEvent::KeyRelease, key, Qt::NoModifier);
+    QCoreApplication::sendEvent(target, &release);
+    mForwarding = false;
+}
+
 void ColumnNavigator::setListColumn(int column)
 {
     mListColumn = column;
@@ -196,6 +219,25 @@ bool ColumnNavigator::eventFilter(QObject *watched, QEvent *event)
         }
         focusColumn(mListColumn, -1);
         return true;
+    }
+    // Enter and Space are the feature's actions in columns that have them; text and other columns keep them.
+    if ((keyEvent->key() == Qt::Key_Return || keyEvent->key() == Qt::Key_Enter || keyEvent->key() == Qt::Key_Space)
+        && (keyEvent->modifiers() & ~Qt::KeypadModifier) == Qt::NoModifier) {
+        const int column = columnOf(target);
+        if (column < 0 || isTextEntry(target)) {
+            return false;
+        }
+        const Column &owner = mColumns.at(column);
+        const auto &action = keyEvent->key() == Qt::Key_Space ? owner.space : owner.enter;
+        if (!action) {
+            return false;
+        }
+        if (event->type() == QEvent::ShortcutOverride) {
+            // Here the key is the column's action, not a window shortcut such as Space for Read On.
+            event->accept();
+            return true;
+        }
+        return action(target);
     }
     // F6 and Shift+F6 cycle the regions from anywhere inside them; they type nothing.
     if (keyEvent->key() == Qt::Key_F6) {
@@ -246,6 +288,10 @@ bool ColumnNavigator::eventFilter(QObject *watched, QEvent *event)
     }
     if (move == Move::Previous && isSignalConnected(QMetaMethod::fromSignal(&ColumnNavigator::leftFirstColumn))) {
         Q_EMIT leftFirstColumn();
+        return true;
+    }
+    // Left from the first column opens feature choice.
+    if (move == Move::Previous && featureChoice() && featureChoice()(target)) {
         return true;
     }
     // Nowhere to go: letters do nothing, arrows keep their usual meaning.

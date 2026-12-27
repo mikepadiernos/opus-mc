@@ -200,6 +200,9 @@ target_sources(
         widgets/folderaccordionheader.cpp
         widgets/maintoolbaractions.cpp
         widgets/featureworkspacestack.cpp
+        widgets/featureselector.cpp
+        widgets/messagecontacts.cpp
+        widgets/messagecontactsselector.cpp
         features/featureregistry.cpp
         accounts/accountcolors.cpp
         accounts/accountnames.cpp
