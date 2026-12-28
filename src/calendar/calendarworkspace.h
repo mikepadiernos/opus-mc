@@ -147,6 +147,10 @@ private:
     void subscribeToCalendar();
     /** Offers to update or remove the subscription under @p position in the calendar list. */
     void showCalendarMenu(const QPoint &position);
+    /** Lists the hidden calendars and accounts in @p menu, each to show again. */
+    void fillHiddenMenu(QMenu *menu);
+    /** The account's name, as the Accounts window shows it. */
+    [[nodiscard]] static QString accountDisplayName(const QString &resource);
     /** The resources of the calendars subscribed to from here. */
     [[nodiscard]] QStringList subscriptions() const;
     /** Adds the events of an iCalendar file that a calendar does not have yet (#511). */

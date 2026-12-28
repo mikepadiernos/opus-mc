@@ -613,6 +613,8 @@ if(OPUS_MC_WITH_CALENDAR OR OPUS_MC_WITH_TASKS)
     target_sources(
         kmailprivate
         PRIVATE
+            calendar/calendarsourcefiltermodel.cpp
+            calendar/calendarsourcefiltermodel.h
             calendar/calendarsources.cpp
             calendar/calendarsources.h
             calendar/eventreminders.cpp

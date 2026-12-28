@@ -577,7 +577,14 @@ authoritative for fork issue status.
 - **Tracking:** [#299](https://github.com/mikepadiernos/opus-mc/issues/299).
 - **Current implementation:** `KMail::CalendarWorkspace` reads events through
   Akonadi's `ETMCalendar` with collection filtering; every calendar starts
-  checked and unchecked ones are kept in `[CalendarWorkspace] HiddenCalendars`.
+  checked. `KMail::CalendarSources` keeps the choices in `[CalendarWorkspace]`:
+  unchecked calendars in `CalendarsUnchecked`, hidden calendars in
+  `CalendarsHiddenIds`, and hidden accounts in `CalendarsHiddenAccounts`.
+  `KMail::CalendarSourceFilterModel` records a choice only when the user clicks
+  a check box, so calendars that leave the model while Akonadi resyncs or shuts
+  down keep their state; the older `HiddenCalendars` list, which that bug
+  filled, is discarded once. `calendarsourcestest` covers restarts, resyncs,
+  nested calendars, and hiding.
   `KMail::AgendaModel` expands occurrences for 60 days and groups them;
   `agendamodeltest` covers grouping, recurrences, all-day and ongoing events,
   the range, and changes. `KMail::EventEditDialog` creates and edits events,
@@ -695,7 +702,9 @@ authoritative for fork issue status.
 - **Tracking:** [#303](https://github.com/mikepadiernos/opus-mc/issues/303).
 - **Current implementation:** `KMail::TasksWorkspace` reads to-dos through
   Akonadi's `ETMCalendar`, shows or hides lists with the Calendar workspace's
-  `KMail::CalendarSources` (kept in `[CalendarWorkspace] HiddenTaskLists`), and
+  `KMail::CalendarSources` (kept in `[CalendarWorkspace]` under
+  `TaskListsUnchecked`, `TaskListsHiddenIds`, and `TaskListsHiddenAccounts`),
+  and
   saves every change with Akonadi's `IncidenceChanger`. `KMail::TaskModel`
   groups the tasks; `taskmodeltest` covers grouping, ordering, completion
   requests, changes, and the edit dialog, including tags and reminders (#343),
