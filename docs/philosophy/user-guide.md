@@ -726,9 +726,14 @@ works from the local copy, so events can be read, added, changed, and deleted
 offline; the changes are sent when the account is online again.
 
 - **Calendars:** the left column lists them by source. Uncheck one to hide its
-  events; the choice is kept. A calendar you can only read, such as a
-  subscribed holiday calendar, reads "(read-only)", and its tooltip names its
-  account.
+  events; the choice is kept across restarts, also while an account resyncs or
+  goes offline. A calendar you can only read, such as a subscribed holiday
+  calendar, reads "(read-only)", and its tooltip names its account.
+- **Hiding:** right-click a calendar and choose **Hide Calendar**, or **Hide
+  Account** to hide every calendar of its account, to leave it out of the list
+  and the views. It keeps syncing. **Hidden Calendars**, in the settings
+  button's menu or the right-click menu, shows one again, checked or unchecked
+  as before, or all of them with **Show All**.
 - **Pinned views:** above the calendars, **Today** opens today hour by hour in
   **Day** and counts today's events, and **Upcoming** opens the agenda and
   counts its events. The one that matches the view shown is marked. Moving
