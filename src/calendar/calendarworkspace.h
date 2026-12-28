@@ -33,6 +33,7 @@ class IncidenceChanger;
 namespace KMail
 {
 class AgendaModel;
+class PinnedViews;
 class CalendarSources;
 class MonthModel;
 class CalendarSubscription;
@@ -138,6 +139,10 @@ private:
     void addTypedEvent(const QDateTime &start, const QDateTime &end, const QString &title);
     /** Opens today in the Day view. */
     void goToToday();
+    /** Shows today in the Day view, leaving keyboard focus where it is. */
+    void showToday();
+    /** Chooses the pinned view that matches the view shown (#566). */
+    void updatePinned();
     /** Asks for a published calendar's address, checks it, and subscribes to it. */
     void subscribeToCalendar();
     /** Offers to update or remove the subscription under @p position in the calendar list. */
@@ -157,6 +162,8 @@ private:
     MonthModel *mMonth = nullptr;
     View mView = View::Agenda;
     QDate mChosenDay;
+    /** Today and Upcoming above the calendars (#566). */
+    PinnedViews *mPinned = nullptr;
     QTreeView *const mCalendarView;
     /** The calendar list in its column, with the accordion's headers (#556). */
     QWidget *mCalendarColumn = nullptr;
