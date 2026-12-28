@@ -1315,6 +1315,36 @@ if(OPUS_MC_WITH_CALENDAR OR OPUS_MC_WITH_TASKS)
     )
     add_test(NAME sourcelabelmodeltest COMMAND sourcelabelmodeltest)
     ecm_mark_as_test(sourcelabelmodeltest)
+
+    # Check box choices that survive a resync and a restart, and hidden
+    # calendars and accounts.
+    add_executable(
+        calendarsourcestest
+        calendarsourcestest.cpp
+        ../calendar/calendarsourcefiltermodel.cpp
+        ../calendar/calendarsourcefiltermodel.h
+        ../calendar/calendarsources.cpp
+        ../calendar/calendarsources.h
+        ../calendar/sourcelabelmodel.cpp
+        ../calendar/sourcelabelmodel.h
+        ../accounts/localfirstproxymodel.cpp
+        ../accounts/localfirstproxymodel.h
+        ../accounts/localsources.cpp
+        ../accounts/localsources.h
+    )
+    target_include_directories(calendarsourcestest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
+    target_link_libraries(
+        calendarsourcestest
+        Qt::Test
+        Qt::DBus
+        Qt::Widgets
+        KF6::ConfigCore
+        KF6::I18n
+        KPim6::AkonadiCore
+        KPim6::AkonadiCalendar
+    )
+    add_test(NAME calendarsourcestest COMMAND calendarsourcestest)
+    ecm_mark_as_test(calendarsourcestest)
 endif()
 
 if(OPUS_MC_WITH_CALENDAR)
