@@ -66,90 +66,108 @@ private Q_SLOTS:
         window.resize(900, 400);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
+        const QModelIndex projects = mProjects->index();
+        const QModelIndex clientA = mProjects->child(0)->index();
+        const QModelIndex year = mProjects->child(0)->child(0)->index();
+        const QModelIndex december = mProjects->child(0)->child(0)->child(0)->index();
 
-        // Off: nothing opens.
-        tree->setCurrentIndex(mWork->index());
+        // Off: the folder list is a tree as before, and nothing opens.
+        tree->expand(mWork->index());
+        tree->expand(projects);
+        tree->setCurrentIndex(projects);
         QCOMPARE(columns->levels(), 0);
         QVERIFY(columns->isHidden());
+
+        // On: the folder list is flat below the accounts, and the subfolders open in a column.
         columns->setOn(true);
         QVERIFY(columns->isOn());
+        QVERIFY(tree->isExpanded(mWork->index()));
+        QVERIFY(!tree->isExpanded(projects));
         QCOMPARE(columns->levels(), 1);
         QVERIFY(columns->isVisible());
-        QCOMPARE(names(columns->column(0)), u"Inbox, Projects, Sent"_s);
-        QCOMPARE(columns->path(), u"Work"_s);
-
-        // Into the first column: its first folder is chosen, through the folder list.
-        QVERIFY(columns->enter());
-        QCOMPARE(QApplication::focusWidget(), columns->column(0));
-        QCOMPARE(tree->currentIndex().data().toString(), u"Inbox"_s);
-        QCOMPARE(columns->levels(), 1);
-        columns->column(0)->setCurrentIndex(mProjects->index());
-        QCOMPARE(tree->currentIndex(), mProjects->index());
-        QCOMPARE(columns->levels(), 2);
-        QCOMPARE(names(columns->column(1)), u"Client A, Client B"_s);
+        QCOMPARE(names(columns->column(0)), u"Client A, Client B"_s);
         QCOMPARE(columns->path(), u"Work › Projects"_s);
 
-        // Deeper, to any depth.
-        QVERIFY(columns->step(columns->column(0), true));
-        QCOMPARE(QApplication::focusWidget(), columns->column(1));
-        QCOMPARE(tree->currentIndex().data().toString(), u"Client A"_s);
-        QVERIFY(columns->step(columns->column(1), true));
-        QVERIFY(columns->step(columns->column(2), true));
-        QCOMPARE(columns->levels(), 4);
-        QCOMPARE(tree->currentIndex().data().toString(), u"December"_s);
-        QCOMPARE(columns->path(), u"Work › Projects › Client A › 2026 › December"_s);
-        // A folder without subfolders: the messages come next.
-        QVERIFY(!columns->step(columns->column(3), true));
+        // An account's folders are in the folder list: no column for them.
+        tree->setCurrentIndex(mWork->index());
+        QCOMPARE(columns->levels(), 0);
+        tree->setCurrentIndex(projects);
+        QCOMPARE(columns->levels(), 1);
 
-        // Back one column: its folder is chosen again, and its column after it stays.
-        QVERIFY(columns->step(columns->column(3), false));
-        QCOMPARE(QApplication::focusWidget(), columns->column(2));
-        QCOMPARE(tree->currentIndex().data().toString(), u"2026"_s);
-        QCOMPARE(columns->levels(), 4);
-        QCOMPARE(columns->column(3)->currentIndex().data().toString(), u"December"_s);
+        // Into the first column: its first folder is chosen through the folder list, which stays flat.
+        QVERIFY(columns->enter());
+        QCOMPARE(QApplication::focusWidget(), columns->column(0));
+        QCOMPARE(tree->currentIndex(), clientA);
+        QVERIFY(!tree->isExpanded(projects));
+        QCOMPARE(columns->levels(), 2);
+        QCOMPARE(names(columns->column(1)), u"2026"_s);
+
+        // Deeper, to any depth; a folder without subfolders leads to the messages.
+        QVERIFY(columns->step(columns->column(0), true));
+        QCOMPARE(tree->currentIndex(), year);
+        QVERIFY(columns->step(columns->column(1), true));
+        QCOMPARE(columns->levels(), 3);
+        QCOMPARE(tree->currentIndex(), december);
+        QCOMPARE(columns->path(), u"Work › Projects › Client A › 2026 › December"_s);
+        QVERIFY(!columns->step(columns->column(2), true));
+
+        // Back one column: its folder is chosen again, and the column after it stays.
+        QVERIFY(columns->step(columns->column(2), false));
+        QCOMPARE(QApplication::focusWidget(), columns->column(1));
+        QCOMPARE(tree->currentIndex(), year);
+        QCOMPARE(columns->levels(), 3);
+        QCOMPARE(columns->column(2)->currentIndex(), december);
 
         // Coming back from the messages lands on the chosen folder's column.
         tree->setFocus();
         columns->focusChosen();
-        QCOMPARE(QApplication::focusWidget(), columns->column(2));
-        QCOMPARE(tree->currentIndex().data().toString(), u"2026"_s);
+        QCOMPARE(QApplication::focusWidget(), columns->column(1));
 
         // Another branch higher up replaces the columns after it.
-        columns->column(1)->setCurrentIndex(mProjects->child(1)->index());
-        QCOMPARE(columns->levels(), 2);
+        columns->column(0)->setCurrentIndex(mProjects->child(1)->index());
+        QCOMPARE(columns->levels(), 1);
         QCOMPARE(columns->path(), u"Work › Projects › Client B"_s);
 
         // Before the first column, the folder list takes over on the folder the columns start from.
         QVERIFY(!columns->step(columns->column(0), false));
-        QCOMPARE(tree->currentIndex(), mWork->index());
-        QCOMPARE(columns->levels(), 2);
+        QCOMPARE(tree->currentIndex(), projects);
 
-        // Choosing in the folder list itself starts again.
+        // A folder chosen another way, such as Go to Folder, opens the columns along its path.
+        tree->setCurrentIndex(december);
+        QCOMPARE(columns->levels(), 3);
+        QCOMPARE(columns->column(0)->currentIndex(), clientA);
+        QCOMPARE(columns->column(1)->currentIndex(), year);
+        QCOMPARE(columns->column(2)->currentIndex(), december);
+        QCOMPARE(columns->path(), u"Work › Projects › Client A › 2026 › December"_s);
+
+        // The folder list stays flat when something opens a folder in it.
+        tree->expand(projects);
+        QTRY_VERIFY(!tree->isExpanded(projects));
+
+        // A folder that goes away closes its columns.
+        mProjects->removeRow(0);
+        QCOMPARE(columns->levels(), 1);
+
+        // Subfolders made later open their column.
+        const QModelIndex sent = mWork->child(2)->index();
+        tree->setCurrentIndex(sent);
+        QCOMPARE(columns->levels(), 0);
+        mWork->child(2)->appendRow(folder(u"Archive"_s));
+        QCOMPARE(columns->levels(), 1);
+        QCOMPARE(names(columns->column(0)), u"Archive"_s);
+
+        // A top entry without folders: nothing to show.
         tree->setCurrentIndex(mHome->index());
         QCOMPARE(columns->levels(), 0);
         QVERIFY(columns->isHidden());
         QVERIFY(!columns->enter());
-        tree->setCurrentIndex(mWork->index());
-        QCOMPARE(columns->levels(), 1);
-        QVERIFY(columns->column(0)->currentIndex() == QModelIndex() || columns->column(0)->currentIndex().isValid());
 
-        // A folder that goes away closes its columns.
-        columns->column(0)->setCurrentIndex(mProjects->index());
-        QVERIFY(columns->step(columns->column(0), true));
-        QCOMPARE(columns->levels(), 3);
-        mWork->removeRow(mProjects->row());
-        QCOMPARE(columns->levels(), 1);
-
-        // Subfolders made later open their column.
-        tree->setCurrentIndex(mHome->index());
-        QCOMPARE(columns->levels(), 0);
-        mHome->appendRow(folder(u"Family"_s));
-        QCOMPARE(columns->levels(), 1);
-        QCOMPARE(names(columns->column(0)), u"Family"_s);
-
+        // Off: the folders closed for the columns open again.
         columns->setOn(false);
         QCOMPARE(columns->levels(), 0);
         QVERIFY(columns->isHidden());
+        QVERIFY(tree->isExpanded(projects));
+        QVERIFY(tree->isExpanded(mWork->index()));
     }
 };
 
