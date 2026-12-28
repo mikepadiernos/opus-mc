@@ -51,9 +51,15 @@ Q_SIGNALS:
 
 protected:
     void keyPressEvent(QKeyEvent *event) override;
+    void focusInEvent(QFocusEvent *event) override;
 
 private:
+    /** Focuses the list from below, on the chosen view or else the last, choosing nothing. */
+    void focusFromBelow();
     [[nodiscard]] QListWidgetItem *itemFor(int id) const;
     void fitHeight();
+
+    /** While focus arrives, the row Qt makes current is not a choice. */
+    bool mQuiet = false;
 };
 } // namespace KMail
