@@ -119,6 +119,6 @@ Issues [#39](https://github.com/mikepadiernos/opus-mc/issues/39) and
 [#128](https://github.com/mikepadiernos/opus-mc/issues/128) track the workspace,
 file handoff, and linked-record work.
 
-[Plasma Opus Candies](plasma-opus-candies.md) |
+[Plasma Opus Kandies](plasma-opus-kandies.md) |
 [Workspace and Plasma Activities](workspace-activities.md) |
 [KDE integration](kde.md) | [Nextcloud](nextcloud.md) | [Roadmap](../ROADMAP.md)
