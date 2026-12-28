@@ -734,6 +734,45 @@ target_link_libraries(
 add_test(NAME foldercolumnsnavigationtest COMMAND foldercolumnsnavigationtest)
 ecm_mark_as_test(foldercolumnsnavigationtest)
 
+# The other features' accordions: counts, Show, the toggle, and the keys (#556).
+add_executable(
+    featureaccordiontest
+    featureaccordiontest.cpp
+    ../accounts/accountcolors.cpp
+    ../accounts/accountcolors.h
+    ../accounts/accountnames.cpp
+    ../accounts/accountnames.h
+    ../widgets/accentfoldericon.cpp
+    ../widgets/accentfoldericon.h
+    ../widgets/columnnavigator.cpp
+    ../widgets/columnnavigator.h
+    ../widgets/featureaccordion.cpp
+    ../widgets/featureaccordion.h
+    ../widgets/folderaccordion.cpp
+    ../widgets/folderaccordion.h
+    ../widgets/folderaccordionheader.cpp
+    ../widgets/folderaccordionheader_p.h
+    ../widgets/folderaccordionmodel_p.h
+    ../widgets/iconnormalizationstyle.cpp
+    ../widgets/iconnormalizationstyle.h
+    ../widgets/iconnormalizer.cpp
+    ../widgets/iconnormalizer.h
+)
+target_link_libraries(
+    featureaccordiontest
+    Qt::Test
+    Qt::Widgets
+    Qt::DBus
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::WidgetsAddons
+    KPim6::AkonadiCore
+    KPim6::AkonadiMime
+    KPim6::AkonadiWidgets
+)
+add_test(NAME featureaccordiontest COMMAND featureaccordiontest)
+ecm_mark_as_test(featureaccordiontest)
+
 add_executable(
     messagecontactstest
     messagecontactstest.cpp
