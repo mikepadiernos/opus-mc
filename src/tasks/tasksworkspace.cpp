@@ -324,9 +324,17 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
     auto navigator = new ColumnNavigator(this);
     navigator->setColumns({
         {mListView, {}},
+        // Enter on a task in the list or table moves to its details (#540); the board keeps Enter for editing.
         {taskColumn,
          [this]() {
              mTaskViews->currentWidget()->setFocus(Qt::OtherFocusReason);
+         },
+         [this](QWidget *target) {
+             if ((target != mTaskView && target != mTableView) || !currentTodo()) {
+                 return false;
+             }
+             mDetails->setFocus(Qt::OtherFocusReason);
+             return true;
          }},
         {detailColumn,
          [this]() {
