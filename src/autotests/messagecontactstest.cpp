@@ -4,6 +4,7 @@
 */
 
 #include "../widgets/messagecontacts.h"
+#include "../widgets/columnnavigator.h"
 #include "../widgets/messagecontactsselector.h"
 
 #include <QApplication>
@@ -104,6 +105,33 @@ private Q_SLOTS:
             QTRY_COMPARE(QApplication::focusWidget(), message);
         }
         QCOMPARE(compose.count(), 1);
+    }
+
+    void selectorFollowsChosenLetters()
+    {
+        QWidget window;
+        auto message = new QLineEdit(&window);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        message->setFocus();
+        QVERIFY(KMail::ColumnNavigator::setLetters(u"asdf"_s));
+
+        MessageContactsSelector selector(&window);
+        selector.open(sample(), window.mapToGlobal(QPoint(0, 0)), message);
+        auto list = selector.findChild<QListWidget *>(u"messageContactsList"_s);
+        QTRY_COMPARE(QApplication::focusWidget(), list);
+        press(Qt::Key_S);
+        QCOMPARE(list->currentRow(), 1);
+        press(Qt::Key_J);
+        QCOMPARE(list->currentRow(), 1);
+        press(Qt::Key_D);
+        QCOMPARE(list->currentRow(), 0);
+        // h no longer closes; the chosen Left does.
+        press(Qt::Key_H);
+        QVERIFY(selector.isVisible());
+        press(Qt::Key_A);
+        QVERIFY(!selector.isVisible());
+        QVERIFY(KMail::ColumnNavigator::setLetters(KMail::ColumnNavigator::defaultLetters()));
     }
 };
 
