@@ -190,11 +190,13 @@ public:
         q->refresh();
     }
 
-    void focusSection(const QModelIndex &index)
+    bool focusSection(const QModelIndex &index)
     {
         if (const auto section = headers.value(sectionKey(index))) {
             section->toggle->setFocus(Qt::TabFocusReason);
+            return true;
         }
+        return false;
     }
 
     void navigate(const QString &key, int direction, bool enterContents = true)
@@ -210,6 +212,10 @@ public:
                 focusSection(model->index(row, 0));
                 return;
             }
+        }
+        // Above the first header: whatever the feature put above the accordion.
+        if (direction < 0) {
+            Q_EMIT q->leftTop();
         }
     }
 
@@ -714,6 +720,19 @@ void FolderAccordion::setCountsText(std::function<QString(const QModelIndex &)> 
 {
     d->countsText = std::move(counts);
     refresh();
+}
+
+bool FolderAccordion::focusFirstSection()
+{
+    if (!d->enabled) {
+        return false;
+    }
+    for (int row = 0; row < d->model->rowCount(); ++row) {
+        if (!d->view->isRowHidden(row, {})) {
+            return d->focusSection(d->model->index(row, 0));
+        }
+    }
+    return false;
 }
 
 void FolderAccordion::refresh()
