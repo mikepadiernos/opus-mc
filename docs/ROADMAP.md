@@ -1176,9 +1176,10 @@ are planning estimates, not commitments:
          source and identify ownership and write permissions. Nextcloud address
          books arrive through the DAV resource, as in the
          [Nextcloud plan](integrations/nextcloud.md).
-     - [ ] Use the M00 accordion component: All Contacts and Favorites as pinned
+     - [x] Use the M00 accordion component: All Contacts and Favorites as pinned
            views, sources as sections, and address books and groups as rows.
-           Sources as sections are done ([#556]); pinned views remain.
+           Sources as sections ([#556]) and pinned **All Contacts** and
+           **Favorites** with counts ([#569]).
      - [x] The **Contacts** button opens the address book in the main window, in
            place of Mail, with address books, a searchable contact list, and a
            read-only viewer ([#127]). The **Address Book** action still opens
@@ -2654,6 +2655,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#564]: https://github.com/mikepadiernos/opus-mc/issues/564
 [#566]: https://github.com/mikepadiernos/opus-mc/issues/566
 [#568]: https://github.com/mikepadiernos/opus-mc/issues/568
+[#569]: https://github.com/mikepadiernos/opus-mc/issues/569
 [#556]: https://github.com/mikepadiernos/opus-mc/issues/556
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518

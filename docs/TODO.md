@@ -494,8 +494,10 @@ authoritative for fork issue status.
   Notes pins All Notes, Favorites, and Recent (#568) through
   `NoteListModel::Pinned`, with favorites kept by item id in the Notes
   settings group, covered by `notelistmodeltest`.
-- **Remaining work:** Calendar's pinned Invitations, and pinned views for
-  Contacts (Favorites).
+  Contacts pins All Contacts and Favorites (#569) through
+  `KMail::ContactFavoritesModel`, covered by `contactfavoritestest`.
+- **Remaining work:** Calendar's pinned Invitations, and Notes' Today's journal
+  and saved filters as pinned views.
 - **Verify:** In a Plasma session, open Calendar, Tasks, Contacts, Notes, and
   News and confirm each account is a header with its color and name, one open
   at a time. Choose a calendar at the top of a section, press Left, and confirm
@@ -513,7 +515,9 @@ authoritative for fork issue status.
   focus stays in the column. In Notes, mark a note with **Add to Favorites**,
   confirm the star, the **Favorites** count and list, and that it survives a
   restart; confirm **Recent** lists this week's notes and choosing a folder or
-  tag leaves the pinned view.
+  tag leaves the pinned view. In Contacts, add a contact to the favorites and
+  confirm the star, **Favorites**, and **All Contacts** across address books,
+  and that choosing an address book lists its contacts again.
 
 ### Verify the operations center
 

@@ -371,9 +371,10 @@ and account order on its own. To return to the plain tree, turn off
 **Accordion Calendar List** in Calendar's **View Options**, **Accordion Task
 Lists** or **Accordion Address Book List** in Tasks' or Contacts' **More**
 menu, **Accordion Feed List** in News' **More** menu, or **Accordion Folder
-List** in the menu of Notes' folder list. Calendar, Tasks, and Notes pin views
-above their sources, described under [Calendar](#calendar), [Tasks](#tasks),
-and [Notes](#notes); pinned views for Contacts are still to come.
+List** in the menu of Notes' folder list. Calendar, Tasks, Notes, and Contacts
+pin views above their sources, described under [Calendar](#calendar),
+[Tasks](#tasks), [Notes](#notes), and [Main toolbar](#main-toolbar) for
+Contacts; News pins All Unread and Starred.
 
 ### Going to folders
 
@@ -516,6 +517,12 @@ opens a message to the chosen contact, or to everyone in the chosen group, and
 right-clicking a contact also copies its email address or phone number, and
 **Move To** or **Copy To** puts it in another address book that takes it,
 such as from Local Address Book to a Nextcloud one.
+Above the address books, **All Contacts** lists the contacts and groups of
+every address book and **Favorites** the contacts you marked, each with its
+count; the search still applies. Right-click a contact and choose **Add to
+Favorites** or **Remove from Favorites**; favorites show a star and are kept on
+this computer. Choosing an address book lists its contacts again, and **Down**
+from **Favorites** goes on to the first address book header.
 **More > Import vCard…** adds the contacts of a `.vcf` file to the chosen
 address book, and **Export vCard…** saves the listed contacts to one.
 **More > Find Duplicates…** looks through the chosen address book for contacts
