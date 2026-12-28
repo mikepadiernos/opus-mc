@@ -595,6 +595,8 @@ if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
         PRIVATE
             contacts/contactdestinations.cpp
             contacts/contactdestinations.h
+            contacts/contactfavorites.cpp
+            contacts/contactfavorites.h
             contacts/contactduplicates.cpp
             contacts/contactduplicates.h
             contacts/contacthandoffs.cpp
