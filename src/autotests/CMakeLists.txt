@@ -684,6 +684,21 @@ add_test(NAME attachmentcolumntest COMMAND attachmentcolumntest)
 ecm_mark_as_test(attachmentcolumntest)
 
 add_executable(
+    foldercolumnstest
+    foldercolumnstest.cpp
+    ../widgets/foldercolumns.cpp
+    ../widgets/foldercolumns.h
+)
+target_link_libraries(
+    foldercolumnstest
+    Qt::Test
+    Qt::Widgets
+    KF6::I18n
+)
+add_test(NAME foldercolumnstest COMMAND foldercolumnstest)
+ecm_mark_as_test(foldercolumnstest)
+
+add_executable(
     messagecontactstest
     messagecontactstest.cpp
     ../widgets/messagecontacts.cpp

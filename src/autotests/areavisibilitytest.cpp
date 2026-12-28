@@ -139,7 +139,8 @@ private Q_SLOTS:
                                    u"view_show_unified_section"_s,
                                    u"view_show_snoozed_section"_s,
                                    u"view_local_folder_section"_s,
-                                   u"list:view_account_sections"_s};
+                                   u"list:view_account_sections"_s,
+                                   u"view_folder_columns"_s};
         QCOMPARE(entries.mid(0, sections.size()), sections);
         QCOMPARE(entries.mid(sections.size(), windowAreas.size()), windowAreas);
     }

@@ -325,6 +325,35 @@ private Q_SLOTS:
         delete attachments;
     }
 
+    void columnStepsComeFirst()
+    {
+        // A folder with subfolders steps into its columns instead of expanding in the tree.
+        ColumnNavigator navigator;
+        int forward = 0;
+        int back = 0;
+        navigator.setColumns({{mTree,
+                               {},
+                               {},
+                               {},
+                               {},
+                               [&](QWidget *, bool next) {
+                                   (next ? forward : back) += 1;
+                                   return next;
+                               }},
+                              {mList->parentWidget(), {}}});
+        mTree->setFocus();
+        mTree->setCurrentIndex(mFolders.index(0, 0));
+        mTree->collapse(mFolders.index(0, 0));
+        press(Qt::Key_Right);
+        QCOMPARE(forward, 1);
+        QVERIFY(!mTree->isExpanded(mFolders.index(0, 0)));
+        QCOMPARE(QApplication::focusWidget(), mTree);
+        // Not taken: the usual moves apply.
+        mTree->setCurrentIndex(mFolders.index(1, 0));
+        press(Qt::Key_Left);
+        QCOMPARE(back, 1);
+    }
+
     void treeEntriesOpenBeforeMoving()
     {
         ColumnNavigator navigator;

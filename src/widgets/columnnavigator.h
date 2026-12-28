@@ -41,12 +41,14 @@ public:
                std::function<void()> focus = {},
                std::function<bool(QWidget *)> enter = {},
                std::function<bool(QWidget *)> space = {},
-               std::function<bool(QWidget *)> next = {})
+               std::function<bool(QWidget *)> next = {},
+               std::function<bool(QWidget *, bool)> step = {})
             : widget(widget)
             , focus(std::move(focus))
             , enter(std::move(enter))
             , space(std::move(space))
             , next(std::move(next))
+            , step(std::move(step))
         {
         }
 
@@ -66,6 +68,12 @@ public:
          * as opening a message's attachments; returns whether it did.
          */
         std::function<bool(QWidget *target)> next;
+        /**
+         * Left or Right (with @p forward) handled within the column first,
+         * such as moving between the folder columns it holds; returns whether
+         * it did, otherwise the usual moves apply.
+         */
+        std::function<bool(QWidget *target, bool forward)> step;
     };
 
     enum class Move {

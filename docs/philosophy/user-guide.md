@@ -406,6 +406,14 @@ and **Save As…** saves it; files that could run as programs are only saved.
 **Left** goes back to the message, **Close** hides the attachments, and they
 close when you choose another message. A message still loading, or not
 available offline, says so.
+With **View > Folder Columns** on, choosing a folder that has subfolders opens
+them in a column beside the messages, and choosing one of those opens its own,
+to any depth, with the folder's path above them. **Right** on a folder with
+subfolders moves into their column, and at a folder without any it moves to the
+messages; **Left** goes back one column, choosing that folder again. Each
+column keeps what you chose in it, choosing a folder higher up replaces the
+columns after it, and the columns slide sideways when the window is narrow. It
+is off by default; the folder list works as before either way.
 The other features follow the same pattern: **Space** in Contacts' address
 books or Notes' folders starts a new contact or note, and **Enter** on a
 contact, note, article, or task (in the list or table) moves to its viewer,

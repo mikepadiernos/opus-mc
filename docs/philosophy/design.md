@@ -674,7 +674,9 @@ context; verify empty/loading mailboxes, unavailable messages, and long threads.
 Space in the folders, Enter on a message, and Enter in the preview are
 implemented ([#532](https://github.com/mikepadiernos/opus-mc/issues/532)); a
 link or button in the message keeps its Enter, and double-click still opens a
-message's window. Nested columns remain. M00 owns the shared column
+message's window. Nested folder columns came with
+[#546](https://github.com/mikepadiernos/opus-mc/issues/546) behind **View >
+Folder Columns**. M00 owns the shared column
 navigation: column layout, focus, backtracking, and nested columns. M01 owns
 thread, reply, composition, and identity behavior; M07 owns the feature-selector
 control. Track the slices under the
