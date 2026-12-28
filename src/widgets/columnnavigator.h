@@ -31,6 +31,10 @@ namespace KMail
  * disabled columns are skipped. Only focus moves, so each column keeps its
  * selection and scroll position. Text fields, editors, and item editors keep
  * every key.
+ *
+ * With one column at a time on (#562), only the column with focus shows; Left
+ * and Right slide to the column before or after it, and a path bar names the
+ * columns. Columns the feature hides itself stay hidden.
  */
 class ColumnNavigator : public QObject
 {
@@ -91,6 +95,34 @@ public:
 
     /** Sets the columns in navigation order, replacing earlier ones. */
     void setColumns(const QList<Column> &columns);
+
+    /**
+     * Names the columns, by their place in setColumns(), for the path bar;
+     * a column inside another, or without a name, is not listed there.
+     */
+    void setTitles(const QStringList &titles);
+
+    /** Whether only the column with focus shows, in every feature (#562). */
+    [[nodiscard]] static bool oneAtATime();
+    /** Turns one column at a time on or off for every navigator. */
+    static void setOneAtATime(bool on);
+
+    /**
+     * A bar naming the columns, with the one shown marked; choosing one goes
+     * there. It shows only while one column at a time is on; the feature
+     * places it above its columns.
+     */
+    [[nodiscard]] QWidget *pathBar(QWidget *parent);
+
+    /** The column one column at a time shows, by its place in setColumns(); -1 when off. */
+    [[nodiscard]] int shownColumn() const;
+
+    /**
+     * Shows or hides @p widget for the feature, such as View > Show Folder
+     * List; with one column at a time on, a shown column waits until it is
+     * the one shown, and a hidden one stays hidden when it is turned off.
+     */
+    void setColumnVisible(QWidget *widget, bool visible);
 
     /** Whether h, j, k, and l navigate; one choice for every feature. */
     [[nodiscard]] static bool letterKeys();
@@ -173,8 +205,19 @@ private:
     /** Returns whether the key belongs to the focused entry itself, such as expanding a tree entry. */
     [[nodiscard]] bool entryTakesKey(QWidget *target, Move move) const;
     void forward(QWidget *target, int key);
+    /** Returns the column, not inside another, that holds column @p index. */
+    [[nodiscard]] int outerColumn(int index) const;
+    /** Shows the outer column @p index alone while one column at a time is on, or every column when off. */
+    void arrange(int index);
+    void updatePathBar();
 
     QList<Column> mColumns;
+    QStringList mTitles;
+    /** Columns hidden for one column at a time, shown again when it is off. */
+    QList<QPointer<QWidget>> mHiddenColumns;
+    int mShownColumn = -1;
+    bool mArranging = false;
+    QPointer<QWidget> mPathBar;
     int mListColumn = 1;
     bool mForwarding = false;
 };

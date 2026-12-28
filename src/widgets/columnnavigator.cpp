@@ -10,11 +10,15 @@
 #include <QAbstractSpinBox>
 #include <QApplication>
 #include <QComboBox>
+#include <QHBoxLayout>
 #include <QKeyEvent>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMetaMethod>
 #include <QPlainTextEdit>
+#include <QScopedValueRollback>
 #include <QTextEdit>
+#include <QToolButton>
 #include <QTreeView>
 
 namespace KMail
@@ -22,6 +26,20 @@ namespace KMail
 namespace
 {
 bool sLetterKeys = false;
+bool sOneAtATime = false;
+
+/** Whether the feature hid @p widget itself; a widget not shown yet only waits for its window. */
+bool hiddenOnPurpose(const QWidget *widget)
+{
+    return widget->testAttribute(Qt::WA_WState_ExplicitShowHide) && widget->testAttribute(Qt::WA_WState_Hidden);
+}
+
+/** Every navigator, so one column at a time applies to all features at once. */
+QList<ColumnNavigator *> &navigators()
+{
+    static QList<ColumnNavigator *> all;
+    return all;
+}
 
 // Keys typed without Shift on most layouts; Qt's key codes for them are their uppercase characters.
 constexpr QLatin1StringView sSupportedLetters("abcdefghijklmnopqrstuvwxyz0123456789;,./'[]-=\\`");
@@ -47,10 +65,22 @@ ColumnNavigator::ColumnNavigator(QObject *parent)
     : QObject(parent)
 {
     qApp->installEventFilter(this);
+    navigators().append(this);
+    // A click or a feature's own focus change can choose another column too.
+    connect(qApp, &QApplication::focusChanged, this, [this](QWidget *, QWidget *now) {
+        // Hiding the focused column moves focus on its own; that is not a choice.
+        if (!sOneAtATime || !now || mArranging) {
+            return;
+        }
+        if (const int column = columnOf(now); column >= 0) {
+            arrange(outerColumn(column));
+        }
+    });
 }
 
 ColumnNavigator::~ColumnNavigator()
 {
+    navigators().removeAll(this);
     if (qApp) {
         qApp->removeEventFilter(this);
     }
@@ -58,7 +88,182 @@ ColumnNavigator::~ColumnNavigator()
 
 void ColumnNavigator::setColumns(const QList<Column> &columns)
 {
+    // The feature may lay its columns out again; start from all of them shown.
+    for (const QPointer<QWidget> &widget : std::as_const(mHiddenColumns)) {
+        if (widget) {
+            widget->show();
+        }
+    }
+    mHiddenColumns.clear();
     mColumns = columns;
+    mShownColumn = -1;
+    if (sOneAtATime) {
+        const int focused = columnOf(QApplication::focusWidget());
+        arrange(focused >= 0 ? outerColumn(focused) : outerColumn(0));
+    }
+    updatePathBar();
+}
+
+void ColumnNavigator::setTitles(const QStringList &titles)
+{
+    mTitles = titles;
+    updatePathBar();
+}
+
+bool ColumnNavigator::oneAtATime()
+{
+    return sOneAtATime;
+}
+
+void ColumnNavigator::setOneAtATime(bool on)
+{
+    sOneAtATime = on;
+    for (ColumnNavigator *navigator : std::as_const(navigators())) {
+        const int focused = navigator->columnOf(QApplication::focusWidget());
+        const int shown = navigator->mShownColumn >= 0 ? navigator->mShownColumn : navigator->outerColumn(0);
+        navigator->arrange(focused >= 0 ? navigator->outerColumn(focused) : shown);
+    }
+}
+
+int ColumnNavigator::shownColumn() const
+{
+    return sOneAtATime ? mShownColumn : -1;
+}
+
+int ColumnNavigator::outerColumn(int index) const
+{
+    if (index < 0 || index >= mColumns.size() || !mColumns.at(index).widget) {
+        return -1;
+    }
+    const QWidget *widget = mColumns.at(index).widget;
+    int outer = index;
+    for (int other = 0; other < mColumns.size(); ++other) {
+        const QWidget *candidate = mColumns.at(other).widget;
+        if (candidate && candidate != widget && candidate->isAncestorOf(widget) && (outer == index || candidate->isAncestorOf(mColumns.at(outer).widget))) {
+            outer = other;
+        }
+    }
+    return outer;
+}
+
+void ColumnNavigator::arrange(int index)
+{
+    if (!sOneAtATime) {
+        for (const QPointer<QWidget> &widget : std::as_const(mHiddenColumns)) {
+            if (widget) {
+                widget->show();
+            }
+        }
+        mHiddenColumns.clear();
+        mShownColumn = -1;
+        updatePathBar();
+        return;
+    }
+    if (index < 0) {
+        return;
+    }
+    mShownColumn = index;
+    const QScopedValueRollback arranging(mArranging, true);
+    for (int other = 0; other < mColumns.size(); ++other) {
+        QWidget *widget = mColumns.at(other).widget;
+        if (!widget || outerColumn(other) != other) {
+            continue;
+        }
+        if (other == index) {
+            if (mHiddenColumns.removeAll(widget) > 0) {
+                widget->show();
+            }
+        } else if (!hiddenOnPurpose(widget) && !mHiddenColumns.contains(widget)) {
+            // Only columns shown now; one the feature hid stays its own.
+            widget->hide();
+            mHiddenColumns.append(widget);
+        }
+    }
+    updatePathBar();
+}
+
+void ColumnNavigator::setColumnVisible(QWidget *widget, bool visible)
+{
+    if (!widget) {
+        return;
+    }
+    int index = -1;
+    for (int other = 0; other < mColumns.size(); ++other) {
+        if (mColumns.at(other).widget == widget && outerColumn(other) == other) {
+            index = other;
+        }
+    }
+    if (!sOneAtATime || index < 0) {
+        widget->setVisible(visible);
+        return;
+    }
+    if (!visible) {
+        mHiddenColumns.removeAll(widget);
+        widget->hide();
+    } else if (index == mShownColumn) {
+        widget->show();
+    } else if (!mHiddenColumns.contains(widget)) {
+        mHiddenColumns.append(widget);
+    }
+    updatePathBar();
+}
+
+QWidget *ColumnNavigator::pathBar(QWidget *parent)
+{
+    if (!mPathBar) {
+        mPathBar = new QWidget(parent);
+        mPathBar->setObjectName(QStringLiteral("columnPathBar"));
+        auto layout = new QHBoxLayout(mPathBar);
+        layout->setContentsMargins(2, 2, 2, 2);
+        layout->setSpacing(0);
+    }
+    updatePathBar();
+    return mPathBar;
+}
+
+void ColumnNavigator::updatePathBar()
+{
+    if (!mPathBar) {
+        return;
+    }
+    auto layout = static_cast<QHBoxLayout *>(mPathBar->layout());
+    while (QLayoutItem *item = layout->takeAt(0)) {
+        delete item->widget();
+        delete item;
+    }
+    mPathBar->setVisible(sOneAtATime);
+    if (!sOneAtATime) {
+        return;
+    }
+    bool first = true;
+    for (int index = 0; index < mColumns.size(); ++index) {
+        const QWidget *widget = mColumns.at(index).widget;
+        const QString title = mTitles.value(index);
+        // Outer columns with a name that are shown or hidden only for one at a time.
+        if (!widget || title.isEmpty() || outerColumn(index) != index || (hiddenOnPurpose(widget) && !mHiddenColumns.contains(widget))) {
+            continue;
+        }
+        if (!first) {
+            auto separator = new QLabel(mPathBar->isRightToLeft() ? QStringLiteral("\u2039") : QStringLiteral("\u203a"), mPathBar);
+            separator->setEnabled(false);
+            layout->addWidget(separator);
+        }
+        first = false;
+        auto button = new QToolButton(mPathBar);
+        button->setObjectName(QStringLiteral("columnPath_%1").arg(index));
+        button->setText(title);
+        button->setAutoRaise(true);
+        button->setCheckable(true);
+        button->setChecked(index == mShownColumn);
+        button->setFocusPolicy(Qt::NoFocus);
+        connect(button, &QToolButton::clicked, this, [this, index]() {
+            arrange(index);
+            focusColumn(index, 1);
+            updatePathBar();
+        });
+        layout->addWidget(button);
+    }
+    layout->addStretch(1);
 }
 
 bool ColumnNavigator::letterKeys()
@@ -197,9 +402,18 @@ int ColumnNavigator::columnOf(const QWidget *widget) const
 
 bool ColumnNavigator::focusColumn(int index, int step)
 {
+    const int shownBefore = mShownColumn;
     for (; index >= 0 && index < mColumns.size(); index += step) {
         const Column &column = mColumns.at(index);
-        if (!column.widget || !column.widget->isVisible() || !column.widget->isEnabled()) {
+        if (!column.widget || !column.widget->isEnabled()) {
+            continue;
+        }
+        // One column at a time hid it: it slides in.
+        const int outer = outerColumn(index);
+        if (sOneAtATime && outer >= 0 && mHiddenColumns.contains(mColumns.at(outer).widget)) {
+            arrange(outer);
+        }
+        if (!column.widget->isVisible()) {
             continue;
         }
         if (column.focus) {
@@ -208,6 +422,10 @@ bool ColumnNavigator::focusColumn(int index, int step)
             column.widget->setFocus(Qt::OtherFocusReason);
         }
         return true;
+    }
+    // Nothing took focus: keep the column that was shown.
+    if (sOneAtATime && mShownColumn != shownBefore && shownBefore >= 0) {
+        arrange(shownBefore);
     }
     return false;
 }
