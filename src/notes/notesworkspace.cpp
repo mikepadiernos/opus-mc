@@ -397,13 +397,29 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     // Folders > notes > editor, for Left and Right (roadmap M00 item 7).
     auto navigator = new ColumnNavigator(this);
     navigator->setColumns({
+        // Space in the folders starts a note; Enter on a note moves to the editor (#540).
         {folderColumn,
          [this]() {
              mFolderView->setFocus(Qt::OtherFocusReason);
+         },
+         {},
+         [this](QWidget *target) {
+             if (target != mFolderView || !mNewButton->isEnabled()) {
+                 return false;
+             }
+             newNote();
+             return true;
          }},
         {noteColumn,
          [this]() {
              mNoteView->setFocus(Qt::OtherFocusReason);
+         },
+         [this](QWidget *target) {
+             if (target != mNoteView || !mNoteView->currentIndex().isValid() || !mEditor->isEnabled()) {
+                 return false;
+             }
+             mEditor->setFocus(Qt::OtherFocusReason);
+             return true;
          }},
         {editorColumn,
          [this]() {

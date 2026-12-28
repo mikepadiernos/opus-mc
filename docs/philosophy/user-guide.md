@@ -397,6 +397,21 @@ people, and **Enter** opens a message to the marked people, or to the chosen one
 when none is marked, from the folder's identity; a double-click writes to one
 person. **Escape**, **Left**, or **h** go back to the message. Nothing is added
 to an address book, and a link or button in the message keeps its Space.
+**Right** in the preview opens the message's attachments beside it, when it
+has any. **Up** and **Down** (or **j** and **k**) choose one, and the pane to
+its right previews it: pictures are shown, text and HTML appear as plain text,
+and other files show their name, type, and size. Choosing an attachment never
+opens it: **Open** (or Enter, or a double-click) opens it in its application,
+and **Save As…** saves it; files that could run as programs are only saved.
+**Left** goes back to the message, **Close** hides the attachments, and they
+close when you choose another message. A message still loading, or not
+available offline, says so.
+The other features follow the same pattern: **Space** in Contacts' address
+books or Notes' folders starts a new contact or note, and **Enter** on a
+contact, note, article, or task (in the list or table) moves to its viewer,
+editor, reader, or details. In News, Space stays **Read On**. Buttons, boxes,
+and check boxes keep their own Enter and Space, so Space still shows or hides a
+calendar or task list.
 **Left** in a feature's first column, once nothing there is left to close,
 opens **Go To**, a list of the features with the current one chosen: **Up** and
 **Down** (or **j** and **k**) choose without switching, **Enter** switches to

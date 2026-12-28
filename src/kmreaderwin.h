@@ -26,6 +26,10 @@ class KToggleAction;
 class QMenu;
 class QUrl;
 class QVBoxLayout;
+namespace KMail
+{
+class AttachmentColumn;
+}
 namespace MessageViewer
 {
 class CSSHelper;
@@ -148,6 +152,17 @@ public:
      */
     void checkFocusedElement(const std::function<void(bool focused)> &done) const;
 
+    /** The message's attachments as a column beside it (#538), hidden until opened. */
+    [[nodiscard]] KMail::AttachmentColumn *attachmentColumn() const;
+    /**
+     * Shows the attachments of the message shown and focuses them, for Right
+     * in the preview. Returns false when the message has none; a message not
+     * loaded yet, or not available offline, says so in the column.
+     */
+    bool openAttachments();
+    /** Hides and empties the attachments, giving the message the room back. */
+    void closeAttachments();
+
     [[nodiscard]] QWidget *mainWindow() const;
     [[nodiscard]] QAction *openImageAction() const;
 
@@ -258,6 +273,7 @@ private:
 
     MessageViewer::Viewer *mViewer = nullptr;
     MessageFormatTabBar *mMessageFormatTabs = nullptr;
+    KMail::AttachmentColumn *mAttachments = nullptr;
     QWidget *mFormatIndicator = nullptr;
     KMime::Content *mMessagePart = nullptr;
     MessageViewer::Viewer::DisplayFormatMessage mDefaultDisplayFormat = MessageViewer::Viewer::UseGlobalSetting;

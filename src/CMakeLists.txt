@@ -201,6 +201,7 @@ target_sources(
         widgets/maintoolbaractions.cpp
         widgets/featureworkspacestack.cpp
         widgets/featureselector.cpp
+        widgets/attachmentcolumn.cpp
         widgets/messagecontacts.cpp
         widgets/messagecontactsselector.cpp
         features/featureregistry.cpp

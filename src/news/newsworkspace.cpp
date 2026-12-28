@@ -540,9 +540,17 @@ void NewsWorkspace::setupWidgets()
          [this]() {
              focusPrimaryColumn();
          }},
+        // Enter on an article moves to the reader (#540); Space stays Read On.
         {articlePane,
          [this]() {
              mArticleList->setFocus(Qt::OtherFocusReason);
+         },
+         [this](QWidget *target) {
+             if (target != mArticleList || !mArticleList->currentIndex().isValid()) {
+                 return false;
+             }
+             mReader->setFocus(Qt::OtherFocusReason);
+             return true;
          }},
         {readerPane,
          [this]() {

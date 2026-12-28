@@ -6,9 +6,12 @@
 #include "../widgets/columnnavigator.h"
 
 #include <QAction>
+#include <QCheckBox>
+#include <QComboBox>
 #include <QHBoxLayout>
 #include <QLineEdit>
 #include <QListView>
+#include <QPushButton>
 #include <QSignalSpy>
 #include <QStandardItemModel>
 #include <QStringListModel>
@@ -223,6 +226,48 @@ private Q_SLOTS:
         mWindow.removeAction(&readOn);
     }
 
+    void controlsAndCheckBoxesKeepTheirKeys()
+    {
+        QPushButton button(u"Add"_s);
+        QComboBox combo;
+        QCheckBox check(u"Shown"_s);
+        QVERIFY(ColumnNavigator::keepsActivationKeys(&button, Qt::Key_Return));
+        QVERIFY(ColumnNavigator::keepsActivationKeys(&combo, Qt::Key_Space));
+        QVERIFY(ColumnNavigator::keepsActivationKeys(&check, Qt::Key_Space));
+        QVERIFY(!ColumnNavigator::keepsActivationKeys(mList, Qt::Key_Space));
+
+        // A list whose entries tick keeps Space, and still gives Enter to its column.
+        QStandardItemModel calendars;
+        auto work = new QStandardItem(u"Work"_s);
+        work->setCheckable(true);
+        work->setCheckState(Qt::Checked);
+        calendars.appendRow(work);
+        QListView list(&mWindow);
+        list.setModel(&calendars);
+        list.show();
+        ColumnNavigator navigator;
+        int spaced = 0;
+        int entered = 0;
+        navigator.setColumns({{&list,
+                               {},
+                               [&entered](QWidget *) {
+                                   ++entered;
+                                   return true;
+                               },
+                               [&spaced](QWidget *) {
+                                   ++spaced;
+                                   return true;
+                               }}});
+        list.setFocus();
+        list.setCurrentIndex(calendars.index(0, 0));
+        QVERIFY(ColumnNavigator::keepsActivationKeys(&list, Qt::Key_Space));
+        press(Qt::Key_Space);
+        QCOMPARE(spaced, 0);
+        QCOMPARE(work->checkState(), Qt::Unchecked);
+        press(Qt::Key_Return);
+        QCOMPARE(entered, 1);
+    }
+
     void passedKeysSkipNavigation()
     {
         ColumnNavigator navigator;
@@ -241,6 +286,43 @@ private Q_SLOTS:
         navigator.pass(mList, Qt::Key_Return);
         QCOMPARE(opened, 0);
         QCOMPARE(activated.count(), 1);
+    }
+
+    void nestedColumnsAndRightActions()
+    {
+        // Attachments inside the preview, hidden until Right opens them.
+        auto attachments = new QListView(mPreview);
+        attachments->setModel(&mMessages);
+        attachments->hide();
+        ColumnNavigator navigator;
+        int opened = 0;
+        navigator.setColumns({{mTree, {}},
+                              {mList->parentWidget(), {}},
+                              {mPreview,
+                               {},
+                               {},
+                               {},
+                               [&](QWidget *) {
+                                   ++opened;
+                                   attachments->show();
+                                   attachments->setFocus();
+                                   return true;
+                               }},
+                              {attachments, {}}});
+        QCOMPARE(navigator.columnOf(attachments), 3);
+        QCOMPARE(navigator.columnOf(mPreview), 2);
+        mPreview->setFocus();
+        press(Qt::Key_Right);
+        QCOMPARE(opened, 1);
+        QCOMPARE(QApplication::focusWidget(), attachments);
+        // Left goes back to the message around it.
+        press(Qt::Key_Left);
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+        // Shown, it is the next column; the action is not needed.
+        press(Qt::Key_Right);
+        QCOMPARE(QApplication::focusWidget(), attachments);
+        QCOMPARE(opened, 1);
+        delete attachments;
     }
 
     void treeEntriesOpenBeforeMoving()
