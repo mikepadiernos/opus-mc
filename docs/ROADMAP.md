@@ -275,9 +275,11 @@ are planning estimates, not commitments:
            collection IDs, with a parent's own items reachable by Tab
            ([#546]): **View > Folder Columns**, over the folder list's own
            model and selection.
-     - [ ] Slide columns on narrow windows while keeping the full path visible.
+     - [x] Slide columns on narrow windows while keeping the full path visible.
            One-at-a-time is the narrowest arrangement. Folder columns slide
-           with the path above them ([#546]); one-at-a-time remains.
+           with the path above them ([#546]); **View > One Column at a Time**
+           shows only the focused column in every feature, with a path bar
+           naming the columns ([#562]).
      - [x] Replace stale descendant columns and previews when an ancestor
            changes; discard late results for an old selection ([#546]).
      - [x] Test at least three descendant levels, narrow-window sliding, and
@@ -1876,7 +1878,8 @@ are planning estimates, not commitments:
           and restore layouts without losing selection context.
       - [ ] Carry over the inherited KMail splitter sizes on first use.
       - [ ] Compact, wide, and one-at-a-time arrangements, keeping account,
-            folder, selection, and focus.
+            folder, selection, and focus. One at a time is done ([#562]);
+            compact and wide as named arrangements remain.
       - [ ] Compact, Comfortable, and Focus presets.
       - [ ] Per-arrangement region sizes and panel placement.
       - [ ] An optional header with account, folder, and status, off by default.
@@ -2642,6 +2645,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#540]: https://github.com/mikepadiernos/opus-mc/issues/540
 [#546]: https://github.com/mikepadiernos/opus-mc/issues/546
 [#560]: https://github.com/mikepadiernos/opus-mc/issues/560
+[#562]: https://github.com/mikepadiernos/opus-mc/issues/562
 [#556]: https://github.com/mikepadiernos/opus-mc/issues/556
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518

@@ -17,6 +17,7 @@
 #include <QStringListModel>
 #include <QTest>
 #include <QTextBrowser>
+#include <QToolButton>
 #include <QTreeView>
 
 using namespace Qt::Literals::StringLiterals;
@@ -527,6 +528,92 @@ private Q_SLOTS:
         press(Qt::Key_Left);
         QCOMPARE(QApplication::focusWidget(), mSearch);
         ColumnNavigator::setLetterKeys(false);
+    }
+
+    void oneColumnAtATime()
+    {
+        ColumnNavigator navigator;
+        QWidget *messages = mList->parentWidget();
+        navigator.setColumns({{mTree, {}},
+                              {messages,
+                               [this]() {
+                                   mList->setFocus();
+                               }},
+                              {mPreview, {}}});
+        navigator.setTitles({u"Folders"_s, u"Messages"_s, u"Preview"_s});
+        QWidget *bar = navigator.pathBar(&mWindow);
+        QVERIFY(!bar->isVisible());
+        QCOMPARE(navigator.shownColumn(), -1);
+        mTree->setFocus();
+        mTree->setCurrentIndex(mFolders.index(1, 0));
+
+        ColumnNavigator::setOneAtATime(true);
+        QVERIFY(mTree->isVisible());
+        QVERIFY(!messages->isVisible());
+        QVERIFY(!mPreview->isVisible());
+        QCOMPARE(navigator.shownColumn(), 0);
+        QVERIFY(bar->isVisible());
+        const auto path = [bar](int index) {
+            return bar->findChild<QToolButton *>(u"columnPath_%1"_s.arg(index));
+        };
+        QVERIFY(path(0) && path(1) && path(2));
+        QCOMPARE(path(1)->text(), u"Messages"_s);
+        QVERIFY(path(0)->isChecked());
+
+        // Right and Left slide to the next and previous column, keeping each one's place.
+        press(Qt::Key_Right);
+        QCOMPARE(QApplication::focusWidget(), mList);
+        QVERIFY(messages->isVisible());
+        QVERIFY(!mTree->isVisible());
+        QCOMPARE(navigator.shownColumn(), 1);
+        QVERIFY(path(1)->isChecked());
+        press(Qt::Key_Right);
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+        QVERIFY(!messages->isVisible());
+        press(Qt::Key_Left);
+        QCOMPARE(QApplication::focusWidget(), mList);
+        press(Qt::Key_Left);
+        QCOMPARE(QApplication::focusWidget(), mTree);
+        QCOMPARE(mTree->currentIndex(), mFolders.index(1, 0));
+
+        // The path bar goes straight to a column.
+        path(2)->click();
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+        QCOMPARE(navigator.shownColumn(), 2);
+        QVERIFY(!mTree->isVisible());
+
+        // A column the feature hides stays hidden, unlisted, and skipped.
+        ColumnNavigator::setOneAtATime(false);
+        QVERIFY(mTree->isVisible() && messages->isVisible() && mPreview->isVisible());
+        QVERIFY(!bar->isVisible());
+        mPreview->hide();
+        mList->setFocus();
+        ColumnNavigator::setOneAtATime(true);
+        QCOMPARE(navigator.shownColumn(), 1);
+        QVERIFY(!path(2));
+        press(Qt::Key_Right);
+        QCOMPARE(QApplication::focusWidget(), mList);
+        QVERIFY(!mPreview->isVisible());
+        QVERIFY(messages->isVisible());
+        ColumnNavigator::setOneAtATime(false);
+        QVERIFY(mTree->isVisible());
+        QVERIFY(!mPreview->isVisible());
+        mPreview->show();
+
+        // The feature's own show and hide go through the navigator while it is on.
+        mList->setFocus();
+        ColumnNavigator::setOneAtATime(true);
+        navigator.setColumnVisible(mTree, false);
+        QVERIFY(!path(0));
+        navigator.setColumnVisible(mTree, true);
+        QVERIFY(!mTree->isVisible());
+        QVERIFY(path(0));
+        navigator.setColumnVisible(mPreview, false);
+        ColumnNavigator::setOneAtATime(false);
+        QVERIFY(mTree->isVisible());
+        QVERIFY(!mPreview->isVisible());
+        navigator.setColumnVisible(mPreview, true);
+        QVERIFY(mPreview->isVisible());
     }
 
     void chosenLettersNavigate()
