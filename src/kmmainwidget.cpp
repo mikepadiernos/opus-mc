@@ -25,6 +25,7 @@
 #include "widgets/attachmentcolumn.h"
 #include "widgets/columnnavigator.h"
 #include "widgets/filtertabbar.h"
+#include "widgets/foldercolumns.h"
 #include "widgets/iconnormalizer.h"
 #include "widgets/maintoolbaractions.h"
 #include "widgets/messagecontacts.h"
@@ -173,6 +174,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QByteArray>
+#include <QHBoxLayout>
 #include <QKeyCombination>
 #include <QList>
 #include <QMenu>
@@ -1157,6 +1159,7 @@ void KMMainWidget::deleteWidgets()
     }
     mFolderTreeWidget = nullptr;
     mFolderAccordion = nullptr;
+    mFolderColumns = nullptr;
     mSplitter1 = nullptr;
     mSplitter2 = nullptr;
     mFavoritesModel = nullptr;
@@ -1262,7 +1265,17 @@ void KMMainWidget::createWidgets()
     auto columnLayout = new QVBoxLayout(mMessageListColumn);
     columnLayout->setContentsMargins({});
     columnLayout->setSpacing(0);
-    columnLayout->addWidget(mMessagePane, 1);
+    // Subfolders open in columns left of the messages when Folder Columns is on (#546).
+    auto listRow = new QWidget(mMessageListColumn);
+    listRow->setObjectName(u"messageListRow"_s);
+    auto listRowLayout = new QHBoxLayout(listRow);
+    listRowLayout->setContentsMargins({});
+    listRowLayout->setSpacing(2);
+    mFolderColumns = new KMail::FolderColumns(mFolderTreeWidget->folderTreeView(), listRow);
+    mFolderColumns->setOn(KConfigGroup(mConfig, u"FolderColumns"_s).readEntry("Enabled", false));
+    listRowLayout->addWidget(mFolderColumns);
+    listRowLayout->addWidget(mMessagePane, 1);
+    columnLayout->addWidget(listRow, 1);
     // Each tab has its own search row; the status filters follow the current one.
     connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::bindStatusFilters);
     // A new tab has its own list, which needs the spacing too.
@@ -1438,15 +1451,32 @@ void KMMainWidget::createWidgets()
     // Space in the folders starts a new message; Enter on a message shows it in the
     // preview and moves there; Enter in the preview starts a reply (#532). Composers
     // only open: sending stays a separate, explicit action.
+    const auto compose = [this](QWidget *) {
+        slotCompose();
+        return true;
+    };
     QList<KMail::ColumnNavigator::Column> columns{
+        // With Folder Columns on, Right on a folder with subfolders moves into their column (#546).
         {mFolderTreeWidget,
          [this]() {
              mFolderTreeWidget->folderTreeView()->setFocus(Qt::OtherFocusReason);
          },
          {},
-         [this](QWidget *) {
-             slotCompose();
-             return true;
+         compose,
+         {},
+         [this](QWidget *target, bool forward) {
+             return forward && mFolderColumns && target == mFolderTreeWidget->folderTreeView() && mFolderColumns->enter();
+         }},
+        // Inside the message list's column; the closest column counts.
+        {mFolderColumns,
+         [this]() {
+             mFolderColumns->focusChosen();
+         },
+         {},
+         compose,
+         {},
+         [this](QWidget *target, bool forward) {
+             return mFolderColumns->step(target, forward);
          }},
         {mMessageListColumn,
          [this]() {
@@ -3677,6 +3707,20 @@ void KMMainWidget::setupActions()
     }
     createMessageListToolBars();
     bindStatusFilters();
+
+    // Subfolders in columns, as in Yazi (#546); off by default.
+    auto folderColumnsAction = new KToggleAction(i18nc("@action:inmenu", "Folder Columns"), this);
+    folderColumnsAction->setToolTip(i18nc("@info:tooltip", "Open a folder's subfolders in columns beside the messages"));
+    folderColumnsAction->setChecked(KConfigGroup(mConfig, u"FolderColumns"_s).readEntry("Enabled", false));
+    actionCollection()->addAction(u"view_folder_columns"_s, folderColumnsAction);
+    connect(folderColumnsAction, &QAction::toggled, this, [this](bool enabled) {
+        KConfigGroup group(mConfig, u"FolderColumns"_s);
+        group.writeEntry("Enabled", enabled);
+        group.sync();
+        if (mFolderColumns) {
+            mFolderColumns->setOn(enabled);
+        }
+    });
 
     auto accordionAction = new QAction(i18nc("@action:inmenu", "Accordion Folder List"), this);
     accordionAction->setCheckable(true);
