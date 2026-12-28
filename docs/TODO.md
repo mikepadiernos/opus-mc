@@ -404,12 +404,15 @@ authoritative for fork issue status.
   writes through `ComposeNewMessageJob::setRecipients`. Right in the preview
   opens `KMail::AttachmentColumn` (#538) inside `KMReaderWin`, covered by
   `attachmentcolumntest`; a column can sit inside another and carry its own
-  Right action. Contacts, Notes, News, and Tasks give their columns Enter and
+  Right action. **View > Folder Columns** (#546) shows `KMail::FolderColumns`,
+  covered by `foldercolumnstest`, over the folder list's model and selection.
+  Contacts, Notes, News, and Tasks give their columns Enter and
   Space actions too (#540); buttons, boxes, and check-box entries keep those
   keys.
   `columnnavigatortest` covers it with plain Qt views.
-- **Remaining work:** Nested folder columns and narrow-window sliding; the
-  feature selector (#530) and the attachment column (#538) are done. Tracked in
+- **Remaining work:** The one-at-a-time arrangement for the narrowest windows;
+  the feature selector (#530), the attachment column (#538), and folder columns
+  (#546) are done. Tracked in
   [#457](https://github.com/mikepadiernos/opus-mc/issues/457),
   [#12](https://github.com/mikepadiernos/opus-mc/issues/12).
 - **Verify:** In a Plasma session, select a folder and press Right: the message
@@ -440,6 +443,14 @@ authoritative for fork issue status.
   column and confirm a new contact or note starts; in each feature, press
   Enter on an entry in the list and confirm its viewer, editor, reader, or
   details take focus. Confirm Space still ticks a calendar or task list.
+  Turn on **View > Folder Columns** with an IMAP account that has folders three
+  levels deep: choose a top folder and confirm its subfolders open beside the
+  messages; press Right repeatedly and confirm each level opens, the messages
+  follow the chosen folder, and at the deepest folder Right reaches the
+  messages. Press Left back to the folder list and confirm each column kept
+  its choice; choose another top folder and confirm the columns start again.
+  Narrow the window and confirm the columns slide with the path above them.
+  Turn it off and confirm the folder list behaves as before.
 
 ### Verify the operations center
 

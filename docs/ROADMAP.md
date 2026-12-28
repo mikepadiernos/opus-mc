@@ -270,14 +270,18 @@ are planning estimates, not commitments:
            [#540]), and controls keep theirs; remappable letters remain.
      - [x] Left from the primary column opens the feature selector; Escape or
            Right returns without switching ([#530]).
-     - [ ] Nested columns to any backend-supported depth, built from stable
-           collection IDs, with a parent's own items reachable by Tab.
+     - [x] Nested columns to any backend-supported depth, built from stable
+           collection IDs, with a parent's own items reachable by Tab
+           ([#546]): **View > Folder Columns**, over the folder list's own
+           model and selection.
      - [ ] Slide columns on narrow windows while keeping the full path visible.
-           One-at-a-time is the narrowest arrangement.
-     - [ ] Replace stale descendant columns and previews when an ancestor
-           changes; discard late results for an old selection.
-     - [ ] Test at least three descendant levels, narrow-window sliding, and
-           backtracking without reaching feature choice early.
+           One-at-a-time is the narrowest arrangement. Folder columns slide
+           with the path above them ([#546]); one-at-a-time remains.
+     - [x] Replace stale descendant columns and previews when an ancestor
+           changes; discard late results for an old selection ([#546]).
+     - [x] Test at least three descendant levels, narrow-window sliding, and
+           backtracking without reaching feature choice early ([#546]):
+           `foldercolumnstest` covers four levels and backtracking.
   8. [ ] **Native application foundation** (P1, L; [#47]; partly done): own
          executable, package, desktop, activation, D-Bus, profile, and agent
          identities. Preserve safe KMail coexistence and independently packaged
@@ -2626,5 +2630,6 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#534]: https://github.com/mikepadiernos/opus-mc/issues/534
 [#538]: https://github.com/mikepadiernos/opus-mc/issues/538
 [#540]: https://github.com/mikepadiernos/opus-mc/issues/540
+[#546]: https://github.com/mikepadiernos/opus-mc/issues/546
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518
