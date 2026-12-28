@@ -34,6 +34,7 @@
 #include "widgets/messagelistspacing.h"
 #include "widgets/messagelisttoolbar.h"
 #include "widgets/messagelisttoolbarlayout.h"
+#include "widgets/navigationlettersdialog.h"
 #include "widgets/searchfieldaction.h"
 #include "widgets/searchfieldactions.h"
 #include "widgets/senderavatarstrip.h"
@@ -1446,7 +1447,9 @@ void KMMainWidget::createWidgets()
     // Folders > messages > preview, for Left and Right (roadmap M00 item 7).
     if (!mColumnNavigator) {
         mColumnNavigator = new KMail::ColumnNavigator(this);
-        KMail::ColumnNavigator::setLetterKeys(KMKernel::self()->config()->group(u"Navigation"_s).readEntry("LetterKeys", false));
+        const KConfigGroup navigation = KMKernel::self()->config()->group(u"Navigation"_s);
+        KMail::ColumnNavigator::setLetterKeys(navigation.readEntry("LetterKeys", false));
+        KMail::ColumnNavigator::setLetters(navigation.readEntry("Letters", KMail::ColumnNavigator::defaultLetters()));
     }
     // Space in the folders starts a new message; Enter on a message shows it in the
     // preview and moves there; Enter in the preview starts a reply (#532). Composers
@@ -4486,14 +4489,42 @@ void KMMainWidget::setupActions()
         // h, j, k, and l move between and within the columns, as Left, Down, Up, and Right do.
         // Off by default: they replace single-key shortcuts such as J while a list has focus.
         auto action = new KToggleAction(i18nc("@action", "Vim-Style Navigation Keys"), this);
-        action->setToolTip(i18nc("@info:tooltip", "Use h, j, k, and l like the arrow keys in folder and message lists"));
-        action->setChecked(KMKernel::self()->config()->group(u"Navigation"_s).readEntry("LetterKeys", false));
+        const KConfigGroup navigation = KMKernel::self()->config()->group(u"Navigation"_s);
+        KMail::ColumnNavigator::setLetters(navigation.readEntry("Letters", KMail::ColumnNavigator::defaultLetters()));
+        // The tooltip names the letters in use, which Navigation Letters… changes (#560).
+        const auto describeLetters = [action]() {
+            const QString letters = KMail::ColumnNavigator::letters();
+            action->setToolTip(i18nc("@info:tooltip, %1 to %4 are the keys for Left, Down, Up, and Right",
+                                     "Use %1, %2, %3, and %4 like the arrow keys Left, Down, Up, and Right in every feature's columns",
+                                     letters.at(0),
+                                     letters.at(1),
+                                     letters.at(2),
+                                     letters.at(3)));
+        };
+        describeLetters();
+        action->setChecked(navigation.readEntry("LetterKeys", false));
         actionCollection()->addAction(u"opus_letter_navigation"_s, action);
         connect(action, &QAction::toggled, this, [this](bool enabled) {
             KConfigGroup group = KMKernel::self()->config()->group(u"Navigation"_s);
             group.writeEntry("LetterKeys", enabled);
             group.sync();
             KMail::ColumnNavigator::setLetterKeys(enabled);
+        });
+
+        auto choose = new QAction(i18nc("@action", "Navigation Letters…"), this);
+        choose->setToolTip(i18nc("@info:tooltip", "Choose the keys that act as the arrow keys when Vim-Style Navigation Keys is on"));
+        actionCollection()->addAction(u"opus_navigation_letters"_s, choose);
+        connect(choose, &QAction::triggered, this, [this, action, describeLetters]() {
+            KMail::NavigationLettersDialog dialog(KMail::ColumnNavigator::letters(), this);
+            if (dialog.exec() != QDialog::Accepted || !KMail::ColumnNavigator::setLetters(dialog.letters())) {
+                return;
+            }
+            KConfigGroup group = KMKernel::self()->config()->group(u"Navigation"_s);
+            group.writeEntry("Letters", KMail::ColumnNavigator::letters());
+            group.sync();
+            describeLetters();
+            // Choosing letters is for using them.
+            action->setChecked(true);
         });
     }
     // Folder roles of the current folder's account (docs/philosophy/design.md, "Folder roles and navigation").

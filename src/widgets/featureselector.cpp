@@ -4,6 +4,7 @@
 */
 
 #include "featureselector.h"
+#include "columnnavigator.h"
 
 #include <KLocalizedString>
 
@@ -149,33 +150,42 @@ bool FeatureSelector::eventFilter(QObject *watched, QEvent *event)
     if ((key->modifiers() & ~Qt::KeypadModifier) != Qt::NoModifier) {
         return QFrame::eventFilter(watched, event);
     }
+    // The navigation letters, h, j, k, and l unless chosen otherwise (#560).
+    const ColumnNavigator::Move letter = ColumnNavigator::letterMove(key->key(), key->modifiers());
     if (event->type() == QEvent::ShortcutOverride) {
         // The selector's letters are its own, never single-key shortcuts.
-        const int letter = key->key();
-        if (letter == Qt::Key_J || letter == Qt::Key_K || letter == Qt::Key_H || letter == Qt::Key_L) {
+        if (letter != ColumnNavigator::Move::None) {
             event->accept();
             return true;
         }
         return QFrame::eventFilter(watched, event);
     }
-    switch (key->key()) {
-    case Qt::Key_J:
+    switch (letter) {
+    case ColumnNavigator::Move::Down:
         mList->setCurrentRow(std::min(mList->currentRow() + 1, mList->count() - 1));
         return true;
-    case Qt::Key_K:
+    case ColumnNavigator::Move::Up:
         mList->setCurrentRow(std::max(mList->currentRow() - 1, 0));
         return true;
+    case ColumnNavigator::Move::Next:
+        dismiss();
+        return true;
+    case ColumnNavigator::Move::Previous:
+        // Already the leftmost place: nothing further to go back to.
+        return true;
+    case ColumnNavigator::Move::None:
+        break;
+    }
+    switch (key->key()) {
     case Qt::Key_Return:
     case Qt::Key_Enter:
         activate();
         return true;
     case Qt::Key_Escape:
     case Qt::Key_Right:
-    case Qt::Key_L:
         dismiss();
         return true;
     case Qt::Key_Left:
-    case Qt::Key_H:
         // Already the leftmost place: nothing further to go back to.
         return true;
     default:

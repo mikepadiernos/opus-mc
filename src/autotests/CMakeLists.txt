@@ -654,8 +654,27 @@ add_test(NAME columnnavigatortest COMMAND columnnavigatortest)
 ecm_mark_as_test(columnnavigatortest)
 
 add_executable(
+    navigationlettersdialogtest
+    navigationlettersdialogtest.cpp
+    ../widgets/columnnavigator.cpp
+    ../widgets/columnnavigator.h
+    ../widgets/navigationlettersdialog.cpp
+    ../widgets/navigationlettersdialog.h
+)
+target_link_libraries(
+    navigationlettersdialogtest
+    Qt::Test
+    Qt::Widgets
+    KF6::I18n
+)
+add_test(NAME navigationlettersdialogtest COMMAND navigationlettersdialogtest)
+ecm_mark_as_test(navigationlettersdialogtest)
+
+add_executable(
     featureselectortest
     featureselectortest.cpp
+    ../widgets/columnnavigator.cpp
+    ../widgets/columnnavigator.h
     ../widgets/featureselector.cpp
     ../widgets/featureselector.h
 )
@@ -776,6 +795,8 @@ ecm_mark_as_test(featureaccordiontest)
 add_executable(
     messagecontactstest
     messagecontactstest.cpp
+    ../widgets/columnnavigator.cpp
+    ../widgets/columnnavigator.h
     ../widgets/messagecontacts.cpp
     ../widgets/messagecontacts.h
     ../widgets/messagecontactsselector.cpp

@@ -81,6 +81,46 @@ private Q_SLOTS:
         QCOMPARE(ColumnNavigator::moveFor(Qt::Key_J, Qt::ShiftModifier, true), Move::None);
     }
 
+    void lettersCanBeChosen()
+    {
+        using Move = ColumnNavigator::Move;
+        using Problem = ColumnNavigator::LettersProblem;
+        QCOMPARE(ColumnNavigator::defaultLetters(), u"hjkl"_s);
+        QCOMPARE(ColumnNavigator::letters(), u"hjkl"_s);
+        QCOMPARE(ColumnNavigator::lettersProblem(u"hjkl"_s), Problem::None);
+        QCOMPARE(ColumnNavigator::lettersProblem(u"JKL;"_s), Problem::None);
+        QCOMPARE(ColumnNavigator::lettersProblem(u"hjk"_s), Problem::Count);
+        QCOMPARE(ColumnNavigator::lettersProblem(u"hjklm"_s), Problem::Count);
+        QCOMPARE(ColumnNavigator::lettersProblem(u"hj k"_s), Problem::Unsupported);
+        QCOMPARE(ColumnNavigator::lettersProblem(u"hj:k"_s), Problem::Unsupported);
+        QCOMPARE(ColumnNavigator::lettersProblem(u"hjék"_s), Problem::Unsupported);
+        QCOMPARE(ColumnNavigator::lettersProblem(u"hjhk"_s), Problem::Repeated);
+        QCOMPARE(ColumnNavigator::lettersProblem(u"hjHk"_s), Problem::Repeated);
+
+        // Invalid letters keep the ones in use.
+        QVERIFY(!ColumnNavigator::setLetters(u"hhhh"_s));
+        QCOMPARE(ColumnNavigator::letters(), u"hjkl"_s);
+
+        QVERIFY(ColumnNavigator::setLetters(u"JKL;"_s));
+        QCOMPARE(ColumnNavigator::letters(), u"jkl;"_s);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_J, Qt::NoModifier, true), Move::Previous);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_K, Qt::NoModifier, true), Move::Down);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_L, Qt::NoModifier, true), Move::Up);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_Semicolon, Qt::NoModifier, true), Move::Next);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_H, Qt::NoModifier, true), Move::None);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_Semicolon, Qt::NoModifier, false), Move::None);
+        // Lists that always take the letters, such as Go To, ask without the setting.
+        QCOMPARE(ColumnNavigator::letterMove(Qt::Key_Semicolon, Qt::NoModifier), Move::Next);
+        QCOMPARE(ColumnNavigator::letterMove(Qt::Key_Semicolon, Qt::ControlModifier), Move::None);
+        QCOMPARE(ColumnNavigator::letterMove(Qt::Key_Left, Qt::NoModifier), Move::None);
+
+        QVERIFY(ColumnNavigator::setLetters(u"[]\\`"_s));
+        QCOMPARE(ColumnNavigator::letterMove(Qt::Key_BracketLeft, Qt::NoModifier), Move::Previous);
+        QCOMPARE(ColumnNavigator::letterMove(Qt::Key_Backslash, Qt::NoModifier), Move::Up);
+        QCOMPARE(ColumnNavigator::letterMove(Qt::Key_QuoteLeft, Qt::NoModifier), Move::Next);
+        QVERIFY(ColumnNavigator::setLetters(ColumnNavigator::defaultLetters()));
+    }
+
     void textEntryKeepsItsKeys()
     {
         QLineEdit edit;
@@ -486,6 +526,32 @@ private Q_SLOTS:
         QCOMPARE(QApplication::focusWidget(), mSearch);
         press(Qt::Key_Left);
         QCOMPARE(QApplication::focusWidget(), mSearch);
+        ColumnNavigator::setLetterKeys(false);
+    }
+
+    void chosenLettersNavigate()
+    {
+        ColumnNavigator navigator;
+        navigator.setColumns({{mTree, {}}, {mList->parentWidget(), [this]() {
+                                                mList->setFocus();
+                                            }}});
+        ColumnNavigator::setLetterKeys(true);
+        QVERIFY(ColumnNavigator::setLetters(u"asdf"_s));
+        mTree->setFocus();
+        mTree->setCurrentIndex(mFolders.index(1, 0));
+        // The old letters are typed keys again; the chosen ones navigate.
+        press(Qt::Key_L);
+        QCOMPARE(QApplication::focusWidget(), mTree);
+        press(Qt::Key_F);
+        QCOMPARE(QApplication::focusWidget(), mList);
+        mList->setCurrentIndex(mMessages.index(0, 0));
+        press(Qt::Key_S);
+        QCOMPARE(mList->currentIndex().row(), 1);
+        press(Qt::Key_D);
+        QCOMPARE(mList->currentIndex().row(), 0);
+        press(Qt::Key_A);
+        QCOMPARE(QApplication::focusWidget(), mTree);
+        QVERIFY(ColumnNavigator::setLetters(ColumnNavigator::defaultLetters()));
         ColumnNavigator::setLetterKeys(false);
     }
 };

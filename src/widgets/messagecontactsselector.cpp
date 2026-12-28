@@ -4,6 +4,7 @@
 */
 
 #include "messagecontactsselector.h"
+#include "columnnavigator.h"
 
 #include <KLocalizedString>
 
@@ -136,7 +137,9 @@ bool MessageContactsSelector::eventFilter(QObject *watched, QEvent *event)
     const Qt::KeyboardModifiers modifiers = key->modifiers() & ~Qt::KeypadModifier;
     const bool plain = modifiers == Qt::NoModifier;
     const bool mark = key->key() == Qt::Key_Space && modifiers == Qt::ControlModifier;
-    const bool letter = plain && (key->key() == Qt::Key_J || key->key() == Qt::Key_K || key->key() == Qt::Key_H);
+    // The navigation letters for Down, Up, and Left, j, k, and h unless chosen otherwise (#560).
+    const ColumnNavigator::Move move = ColumnNavigator::letterMove(key->key(), key->modifiers());
+    const bool letter = move == ColumnNavigator::Move::Down || move == ColumnNavigator::Move::Up || move == ColumnNavigator::Move::Previous;
     if (event->type() == QEvent::ShortcutOverride) {
         // Ctrl+Space and the letters are the list's own here.
         if (mark || letter) {
@@ -152,13 +155,19 @@ bool MessageContactsSelector::eventFilter(QObject *watched, QEvent *event)
     if (!plain) {
         return QFrame::eventFilter(watched, event);
     }
-    switch (key->key()) {
-    case Qt::Key_J:
+    if (move == ColumnNavigator::Move::Down) {
         mList->setCurrentRow(std::min(mList->currentRow() + 1, mList->count() - 1));
         return true;
-    case Qt::Key_K:
+    }
+    if (move == ColumnNavigator::Move::Up) {
         mList->setCurrentRow(std::max(mList->currentRow() - 1, 0));
         return true;
+    }
+    if (move == ColumnNavigator::Move::Previous) {
+        hide();
+        return true;
+    }
+    switch (key->key()) {
     case Qt::Key_Return:
     case Qt::Key_Enter: {
         const QStringList to = recipients();
@@ -170,7 +179,6 @@ bool MessageContactsSelector::eventFilter(QObject *watched, QEvent *event)
     }
     case Qt::Key_Escape:
     case Qt::Key_Left:
-    case Qt::Key_H:
         hide();
         return true;
     case Qt::Key_Space:

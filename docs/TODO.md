@@ -393,7 +393,10 @@ authoritative for fork issue status.
 - **Current implementation:** `KMail::ColumnNavigator` moves focus between
   columns on Left and Right, after tree entries open or close in place, and
   skips hidden columns. Mail (folders, messages, preview), News, and Contacts
-  use it. **Go > Vim-Style Navigation Keys** adds h, j, k, and l. F6 and
+  use it. **Go > Vim-Style Navigation Keys** adds h, j, k, and l, or the keys
+  **Go > Navigation Letters…** chooses (#560), which `KMail::FeatureSelector`
+  and `KMail::MessageContactsSelector` follow too, covered by
+  `navigationlettersdialogtest` and `columnnavigatortest`. F6 and
   Shift+F6 cycle the columns, wrapping around, and Escape after the list
   returns to it (#367). Columns can carry Enter and Space actions (#532): in
   Mail, Space in the folders composes, Enter on a message focuses the preview,
@@ -455,6 +458,10 @@ authoritative for fork issue status.
   its choice; choose another top folder and confirm the columns start again.
   Narrow the window and confirm the columns slide with the path above them.
   Turn it off and confirm the folders open in the folder list as before.
+  Open **Go > Navigation Letters…**, choose a, s, d, and f, and confirm the
+  Vim-style toggle turns on, its tooltip names them, they move between and
+  within the columns and in **Go To**, h and l type nothing special, and the
+  choice survives a restart; **Restore Defaults** brings back h, j, k, and l.
 
 ### Verify feature accordions
 

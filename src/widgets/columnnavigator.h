@@ -22,7 +22,8 @@ namespace KMail
  * Right advances to the next column once the focused entry has nothing to open
  * in place: an entry of a tree with children still expands or descends first.
  * Left returns to the previous column once the entry is a closed top-level one.
- * With letter keys on, h, j, k, and l act as Left, Down, Up, and Right. F6 and
+ * With letter keys on, h, j, k, and l act as Left, Down, Up, and Right, or the
+ * letters chosen instead with setLetters() (#560). F6 and
  * Shift+F6 go to the next and previous column from anywhere inside them,
  * wrapping around, and Escape in a column after the list returns to the list
  * (#367). Enter and Space run a column's own actions where the feature
@@ -94,6 +95,36 @@ public:
     /** Whether h, j, k, and l navigate; one choice for every feature. */
     [[nodiscard]] static bool letterKeys();
     static void setLetterKeys(bool enabled);
+
+    /** Why letters cannot navigate. */
+    enum class LettersProblem {
+        None,
+        /** Not exactly four. */
+        Count,
+        /** One is not an unshifted letter, digit, or punctuation key. */
+        Unsupported,
+        /** The same key twice. */
+        Repeated,
+    };
+
+    /** The navigation letters for Left, Down, Up, and Right, in that order: "hjkl". */
+    [[nodiscard]] static QString defaultLetters();
+    /** The navigation letters in use, lowercase, in the order of defaultLetters(). */
+    [[nodiscard]] static QString letters();
+    /**
+     * Uses @p letters for Left, Down, Up, and Right in every feature, in either
+     * case; returns false and keeps the current ones when they cannot be used.
+     */
+    static bool setLetters(const QString &letters);
+    /** Returns why @p letters cannot navigate, or LettersProblem::None. */
+    [[nodiscard]] static LettersProblem lettersProblem(const QString &letters);
+
+    /**
+     * Returns the move a navigation letter makes, whether or not letter keys
+     * are on, for lists that always take them such as Go To; Move::None for
+     * any other key or with modifiers.
+     */
+    [[nodiscard]] static Move letterMove(int key, Qt::KeyboardModifiers modifiers);
 
     /** Returns what @p key with @p modifiers does; arrows Up and Down are left to the columns. */
     [[nodiscard]] static Move moveFor(int key, Qt::KeyboardModifiers modifiers, bool letterKeys);

@@ -262,12 +262,13 @@ are planning estimates, not commitments:
            scroll position. `KMail::ColumnNavigator` ([#294]) serves Mail,
            News, and Contacts; h/j/k/l follow **Go > Vim-Style Navigation
            Keys**, off by default.
-     - [ ] Scoped key routing: arrows and h/j/k/l apply only in navigation
+     - [x] Scoped key routing: arrows and h/j/k/l apply only in navigation
            focus; Enter and Space go to the owning feature's actions. Never
            intercept text entry or embedded controls, and keep bindings
            remappable. Text entry and item editors keep their keys ([#294]);
            columns carry their feature's Enter and Space actions ([#532],
-           [#540]), and controls keep theirs; remappable letters remain.
+           [#540]), and controls keep theirs. **Go > Navigation Letters…**
+           chooses the letters for every feature ([#560]).
      - [x] Left from the primary column opens the feature selector; Escape or
            Right returns without switching ([#530]).
      - [x] Nested columns to any backend-supported depth, built from stable
@@ -1854,7 +1855,9 @@ are planning estimates, not commitments:
           discoverable and adjustable without intercepting text entry or
           overriding saved bindings. Follow the
           [keyboard contract](development/layout.md#keyboard-workflow).
-      - [ ] Remappable bindings, with conflicts shown.
+      - [ ] Remappable bindings, with conflicts shown. The navigation letters
+            can be chosen ([#560]), and repeated ones are refused; showing
+            clashes with single-key shortcuts remains.
       - [ ] Key-hint discovery, and an optional which-key hint that is off by
             default.
   11. [ ] **Command palette** (P2, M;
@@ -2638,6 +2641,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#538]: https://github.com/mikepadiernos/opus-mc/issues/538
 [#540]: https://github.com/mikepadiernos/opus-mc/issues/540
 [#546]: https://github.com/mikepadiernos/opus-mc/issues/546
+[#560]: https://github.com/mikepadiernos/opus-mc/issues/560
 [#556]: https://github.com/mikepadiernos/opus-mc/issues/556
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518
