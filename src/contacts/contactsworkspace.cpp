@@ -12,6 +12,7 @@
 #include "duplicatesdialog.h"
 #include "vcardtransfer.h"
 #include "widgets/columnnavigator.h"
+#include "widgets/featureaccordion.h"
 
 #include <Akonadi/CollectionFetchScope>
 #include <Akonadi/ContactEditorDialog>
@@ -107,6 +108,9 @@ ContactsWorkspace::ContactsWorkspace(QWidget *parent)
     mAddressBookView->setAccessibleName(i18nc("@info:whatsthis", "Address books"));
     mAddressBookView->setModel(localFirst);
     mAddressBookView->header()->setVisible(false);
+    // One account at a time under its header, as in Mail (#556); before the contacts follow its selection.
+    mAddressBookColumn = FeatureAccordion::column(mAddressBookView, this);
+    mAccordion = FeatureAccordion::install(mAddressBookView, FeatureAccordion::Kind::AddressBooks, u"AddressBookAccordion"_s);
 
     // Contacts and groups of the selected address book, filtered by the search
     // line.
@@ -193,6 +197,8 @@ ContactsWorkspace::ContactsWorkspace(QWidget *parent)
     moreMenu->addAction(QIcon::fromTheme(u"document-export-symbolic"_s), i18nc("@action:inmenu", "Export vCard…"), this, &ContactsWorkspace::exportVCard);
     moreMenu->addSeparator();
     moreMenu->addAction(QIcon::fromTheme(u"edit-find-symbolic"_s), i18nc("@action:inmenu", "Find Duplicates…"), this, &ContactsWorkspace::findDuplicates);
+    moreMenu->addSeparator();
+    moreMenu->addAction(FeatureAccordion::toggleAction(mAccordion, FeatureAccordion::Kind::AddressBooks, this));
     moreButton->setMenu(moreMenu);
     newRow->addWidget(moreButton);
     listLayout->addLayout(newRow);
@@ -210,7 +216,7 @@ ContactsWorkspace::ContactsWorkspace(QWidget *parent)
 
     auto splitter = new QSplitter(Qt::Horizontal, this);
     splitter->setObjectName(u"contactsSplitter"_s);
-    splitter->addWidget(mAddressBookView);
+    splitter->addWidget(mAddressBookColumn);
     splitter->addWidget(listColumn);
     splitter->addWidget(viewerColumn);
     splitter->setStretchFactor(0, 1);
@@ -226,8 +232,10 @@ ContactsWorkspace::ContactsWorkspace(QWidget *parent)
     auto navigator = new KMail::ColumnNavigator(this);
     // Space in the address books starts a contact; Enter on a contact shows it in the viewer (#540).
     navigator->setColumns({
-        {mAddressBookView,
-         {},
+        {mAddressBookColumn,
+         [this]() {
+             mAddressBookView->setFocus(Qt::OtherFocusReason);
+         },
          {},
          [this](QWidget *) {
              if (!mNewContactButton->isEnabled()) {

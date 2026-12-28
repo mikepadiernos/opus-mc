@@ -552,6 +552,9 @@ object, native folder delegate, and source proxy chain; a permanent presentation
 proxy only orders section roots and supplies header heights. Local visibility
 hides a view row, not a collection, so its active mailbox is not removed from
 selection. Account reordering never calls a backend collection-move operation.
+Calendar, Tasks, Contacts, Notes, and News install the same accordion through
+`KMail::FeatureAccordion` (#556), each with its own settings group and toggle;
+their pinned views are still to come.
 
 Keep Unified first, Snoozed second, and optional Local third above account
 accordions in the primary column, as defined in the

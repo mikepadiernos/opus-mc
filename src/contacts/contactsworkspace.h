@@ -28,6 +28,7 @@ class Monitor;
 
 namespace KMail
 {
+class FolderAccordion;
 /**
  * The address book shown inside the main window when the toolbar's Contacts
  * button is chosen.
@@ -82,6 +83,9 @@ private:
 
     Akonadi::Monitor *const mMonitor;
     Akonadi::EntityTreeView *const mAddressBookView;
+    /** The address books in their column, with the accordion's headers (#556). */
+    QWidget *mAddressBookColumn = nullptr;
+    FolderAccordion *mAccordion = nullptr;
     QLineEdit *const mSearchLine;
     QTreeView *const mContactView;
     QStackedWidget *const mViewerStack;
