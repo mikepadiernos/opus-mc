@@ -15,6 +15,7 @@
 #include "kmkernel.h"
 #include "kmreadermainwin.h"
 #include "settings/kmailsettings.h"
+#include "widgets/attachmentcolumn.h"
 #include <MailCommon/MailKernel>
 
 #include "kmcommands.h"
@@ -31,6 +32,7 @@ using MessageViewer::CSSHelper;
 #include "util.h"
 #include <Akonadi/MessageFlags>
 #include <KMime/MDN>
+#include <KMime/Message>
 
 using namespace MessageViewer;
 #include <MessageCore/MessageCoreSettings>
@@ -57,6 +59,7 @@ using namespace MessageViewer;
 #include <QEvent>
 #include <QMenu>
 #include <QPointer>
+#include <QSplitter>
 #include <QUrl>
 #include <QWebEnginePage>
 #include <QWebEngineScript>
@@ -109,7 +112,21 @@ KMReaderWin::KMReaderWin(QWidget *aParent, QWidget *mainWindow, KActionCollectio
     connect(this, &KMReaderWin::zoomChangeRequested, mViewer, &MessageViewer::Viewer::setWebViewZoomFactor);
     mViewer->addMessageLoadedHandler(new MessageViewer::MarkMessageReadHandler(this));
 
-    vlay->addWidget(mViewer);
+    // The attachments open beside the message (#538), hidden until then.
+    auto viewerRow = new QSplitter(Qt::Horizontal, this);
+    viewerRow->setObjectName(u"readerAttachmentSplitter"_s);
+    viewerRow->setChildrenCollapsible(false);
+    viewerRow->addWidget(mViewer);
+    mAttachments = new KMail::AttachmentColumn(viewerRow);
+    mAttachments->hide();
+    viewerRow->addWidget(mAttachments);
+    viewerRow->setStretchFactor(0, 3);
+    viewerRow->setStretchFactor(1, 2);
+    connect(mAttachments, &KMail::AttachmentColumn::closeRequested, this, [this]() {
+        closeAttachments();
+        mViewer->setFocus(Qt::OtherFocusReason);
+    });
+    vlay->addWidget(viewerRow);
     readConfig();
 }
 
@@ -762,16 +779,78 @@ QAction *KMReaderWin::openImageAction() const
     return mOpenImageAction;
 }
 
+KMail::AttachmentColumn *KMReaderWin::attachmentColumn() const
+{
+    return mAttachments;
+}
+
+bool KMReaderWin::openAttachments()
+{
+    const Akonadi::Item item = messageItem();
+    if (!item.isValid()) {
+        return false;
+    }
+    const QString loading = i18nc("@info", "This message is still loading, or its attachments are not available offline. Try again once it is shown in full.");
+    if (!item.hasPayload<std::shared_ptr<KMime::Message>>()) {
+        mAttachments->setUnavailable(item.id(), loading);
+    } else {
+        const auto message = item.payload<std::shared_ptr<KMime::Message>>();
+        QList<KMail::AttachmentColumn::Attachment> attachments;
+        const QList<KMime::Content *> parts = message->attachments();
+        for (KMime::Content *part : parts) {
+            QString name;
+            if (const auto disposition = part->contentDisposition(KMime::CreatePolicy::DontCreate)) {
+                name = disposition->filename();
+            }
+            QString mimeType = u"application/octet-stream"_s;
+            if (const auto type = part->contentType(KMime::CreatePolicy::DontCreate)) {
+                if (name.isEmpty()) {
+                    name = type->name();
+                }
+                mimeType = QString::fromLatin1(type->mimeType());
+            }
+            attachments.append({name, mimeType, part->decodedBody()});
+        }
+        if (attachments.isEmpty()) {
+            // None: Right keeps its usual meaning in the message.
+            if (mAttachments->isVisible()) {
+                closeAttachments();
+            }
+            return false;
+        }
+        const auto subject = std::as_const(*message).subject();
+        mAttachments->setAttachments(item.id(), subject ? subject->asUnicodeString() : QString(), attachments);
+    }
+    mAttachments->show();
+    mAttachments->focusList();
+    return true;
+}
+
+void KMReaderWin::closeAttachments()
+{
+    if (!mAttachments) {
+        return;
+    }
+    mAttachments->hide();
+    mAttachments->clear();
+}
+
 void KMReaderWin::clear(bool force)
 {
     mMessageDisplayActive = false;
     mMessageFormatTabs->hide();
+    // Attachments belong to the message shown; none is shown now.
+    closeAttachments();
     mMessagePart = nullptr;
     mViewer->clear(force ? MimeTreeParser::Force : MimeTreeParser::Delayed);
 }
 
 void KMReaderWin::setMessage(const Akonadi::Item &item, MimeTreeParser::UpdateMode updateMode)
 {
+    // Another message's attachments never stay listed.
+    if (mAttachments && mAttachments->message() != item.id()) {
+        closeAttachments();
+    }
     prepareMessageFormatTabs();
     mViewer->setFolderIdentity(MailCommon::Util::folderIdentity(item));
     mViewer->setMessageItem(item, updateMode);
@@ -786,6 +865,7 @@ void KMReaderWin::setMessage(const Akonadi::Item &item, MimeTreeParser::UpdateMo
 
 void KMReaderWin::setMessage(const std::shared_ptr<KMime::Message> &message)
 {
+    closeAttachments();
     prepareMessageFormatTabs();
     mViewer->setFolderIdentity(0);
     mViewer->setMessage(message);
