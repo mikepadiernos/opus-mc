@@ -110,7 +110,7 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
                 }
             });
 
-    mSources = new CalendarSources(mCalendar, u"HiddenTaskLists"_s, KCalendarCore::Todo::todoMimeType(), this);
+    mSources = new CalendarSources(mCalendar, u"TaskLists"_s, KCalendarCore::Todo::todoMimeType(), this);
     mListView->setObjectName(u"taskLists"_s);
     mListView->setAccessibleName(i18nc("@info:whatsthis", "Task lists"));
     mListView->setModel(mSources->model());
