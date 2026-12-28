@@ -298,6 +298,9 @@ bool ColumnNavigator::eventFilter(QObject *watched, QEvent *event)
         forward(target, move == Move::Down ? Qt::Key_Down : Qt::Key_Up);
         return true;
     }
+    if (const auto &step = mColumns.at(column).step; step && step(target, move == Move::Next)) {
+        return true;
+    }
     if (entryTakesKey(target, move)) {
         if (isLetter) {
             forward(target, move == Move::Next ? Qt::Key_Right : Qt::Key_Left);
