@@ -356,6 +356,24 @@ read; **None**, the default, follows the theme. With high contrast turned on in
 System Settings, the color shows as a stripe at the header's edge. See the
 [folder accordion implementation](../../src/widgets/folderaccordion.cpp).
 
+Calendar's calendars, Tasks' lists, Contacts' address books, Notes' folders,
+and News' feeds use the same accordion: each account or source is a section
+under its header, one open at a time, in its color and with its name from the
+Accounts window. A header counts what it holds and how many are hidden, such as
+**(3 calendars, 1 hidden)**. The keys are Mail's: **Up** and **Down** go
+through the open section and on to the next header, **Left** on an entry at the
+top goes to its header, **Enter** or **Space** on a header opens or closes it,
+and **Left** on a header opens **Go To**. The **Menu** key, or a right-click, on
+a header offers **Open Calendar** (or list, address book, or folder), **Show**
+for a section that is itself a calendar or list, the section's actions,
+**Rename Account…**, and **Account Color**. Each feature saves its open section
+and account order on its own. To return to the plain tree, turn off
+**Accordion Calendar List** in Calendar's **View Options**, **Accordion Task
+Lists** or **Accordion Address Book List** in Tasks' or Contacts' **More**
+menu, **Accordion Feed List** in News' **More** menu, or **Accordion Folder
+List** in the menu of Notes' folder list. Pinned views such as Today, Overdue,
+and Favorites are not part of them yet.
+
 ### Going to folders
 
 **Go > Go to Folder…** (**J**) searches all folders and opens one. Below it,

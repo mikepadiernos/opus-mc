@@ -81,6 +81,19 @@ public:
      */
     void setAccountNames(std::function<QString(const QString &)> name, std::function<void(const QString &)> rename);
 
+    /**
+     * Words for a feature other than Mail (#556): @p openText and
+     * @p actionsText name the header menu's Open Folder and Folder Actions
+     * entries, such as "Open Calendar" and "Calendar Actions…".
+     */
+    void setMenuTexts(const QString &openText, const QString &actionsText);
+    /**
+     * Writes a section header's counts with @p counts, given the section's
+     * index in the view's model, instead of the unread and total messages;
+     * an empty text shows none.
+     */
+    void setCountsText(std::function<QString(const QModelIndex &)> counts);
+
 Q_SIGNALS:
     void enabledChanged(bool enabled);
     void localFoldersVisibleChanged(bool visible);

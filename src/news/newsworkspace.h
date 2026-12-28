@@ -35,6 +35,7 @@ class Monitor;
 
 namespace KMail
 {
+class FolderAccordion;
 class NewsPins;
 class FeatureRegistry;
 class NewsArticleBrowser;
@@ -175,6 +176,7 @@ private:
     std::unique_ptr<NewsPins> mPins;
     bool mPinnedFeedsUpdateScheduled = false;
     QTreeView *mFeedTree = nullptr;
+    FolderAccordion *mAccordion = nullptr;
     QListView *mArticleList = nullptr;
     NewsArticleBrowser *mReader = nullptr;
     QToolButton *mStarButton = nullptr;

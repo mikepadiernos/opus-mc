@@ -63,6 +63,10 @@ Local Address Book, Local Feeds, and Local Notes.
 - **Accounts** is a window of its own; one Nextcloud sign-in sets up calendars,
   tasks, contacts, News, and Notes.
 
+Every feature's first column lists its accounts as Mail's folder list does, one
+section at a time under a colored header, and Left and Right move between the
+columns from the keyboard.
+
 The [user guide](docs/philosophy/user-guide.md) describes them, and
 [TODO](docs/TODO.md) lists what still needs a check in a live Plasma session.
 

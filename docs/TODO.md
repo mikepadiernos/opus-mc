@@ -456,6 +456,28 @@ authoritative for fork issue status.
   Narrow the window and confirm the columns slide with the path above them.
   Turn it off and confirm the folders open in the folder list as before.
 
+### Verify feature accordions
+
+- **Tracking:** [#556](https://github.com/mikepadiernos/opus-mc/issues/556),
+  part of M00 item 11.
+- **Current implementation:** `KMail::FeatureAccordion` puts Calendar's,
+  Tasks', Contacts', Notes', and News' first column in a box and installs
+  `KMail::FolderAccordion` on it, with the feature's menu words, counts, account
+  colors, and account names, saved in its own settings group. A section that
+  is itself checkable gets **Show** in its header's menu. Each feature has a
+  toggle back to the plain tree. `featureaccordiontest` covers the counts, the
+  toggle, **Show**, and the keys with `KMail::ColumnNavigator`.
+- **Remaining work:** Pinned views (Calendar Today and Upcoming, Tasks Today and
+  Overdue, Notes Favorites and Recent, Contacts Favorites).
+- **Verify:** In a Plasma session, open Calendar, Tasks, Contacts, Notes, and
+  News and confirm each account is a header with its color and name, one open
+  at a time. Choose a calendar at the top of a section, press Left, and confirm
+  the header takes focus; Left again opens **Go To**. Press the Menu key on a
+  Local Calendar header and confirm **Show** hides and shows it. Rename an
+  account from a header and confirm the name changes in every feature. Turn
+  each toggle off and confirm the plain tree returns with the same selection,
+  and that the choice survives a restart.
+
 ### Verify the operations center
 
 - **Tracking:** [#291](https://github.com/mikepadiernos/opus-mc/issues/291),

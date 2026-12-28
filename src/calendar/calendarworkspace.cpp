@@ -21,6 +21,8 @@
 #include "repeatrule.h"
 #include "subscribedialog.h"
 #include "widgets/columnnavigator.h"
+#include "widgets/featureaccordion.h"
+#include "widgets/folderaccordion.h"
 #include "yearview.h"
 
 #include <Akonadi/AgentManager>
@@ -128,6 +130,10 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     mCalendarView->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(mCalendarView, &QWidget::customContextMenuRequested, this, &CalendarWorkspace::showCalendarMenu);
     mCalendarView->header()->setVisible(false);
+    // One account at a time under its header, as in Mail (#556).
+    mCalendarColumn = FeatureAccordion::column(mCalendarView, this);
+    mAccordion = FeatureAccordion::install(mCalendarView, FeatureAccordion::Kind::Calendars, u"CalendarAccordion"_s);
+    mAccordionAction = FeatureAccordion::toggleAction(mAccordion, FeatureAccordion::Kind::Calendars, this);
     connect(mCalendarView->model(), &QAbstractItemModel::rowsInserted, mCalendarView, [this]() {
         mCalendarView->expandAll();
     });
@@ -508,7 +514,7 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
 
     auto splitter = new QSplitter(Qt::Horizontal, this);
     splitter->setObjectName(u"calendarSplitter"_s);
-    splitter->addWidget(mCalendarView);
+    splitter->addWidget(mCalendarColumn);
     splitter->addWidget(agendaColumn);
     splitter->addWidget(detailColumn);
     splitter->setStretchFactor(0, 1);
@@ -522,7 +528,10 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     // Calendars > agenda or month > the day's events and details, for Left and Right (roadmap M00 item 7).
     auto navigator = new ColumnNavigator(this);
     navigator->setColumns({
-        {mCalendarView, {}},
+        {mCalendarColumn,
+         [this]() {
+             mCalendarView->setFocus(Qt::OtherFocusReason);
+         }},
         {agendaColumn,
          [this]() {
              if (mView == View::Day || mView == View::Week || mView == View::WorkWeek) {
@@ -772,6 +781,8 @@ void CalendarWorkspace::setCustomLength(int count, bool weeks)
 void CalendarWorkspace::fillViewOptions(QMenu *menu)
 {
     menu->clear();
+    menu->addAction(mAccordionAction);
+    menu->addSeparator();
     QMenu *firstDay = menu->addMenu(i18nc("@title:menu", "First Day of the Week"));
     auto addFirstDay = [this, firstDay](const QString &text, int setting) {
         QAction *action = firstDay->addAction(text, this, [this, setting]() {
@@ -1331,7 +1342,12 @@ void CalendarWorkspace::subscribeToCalendar()
 
 void CalendarWorkspace::showCalendarMenu(const QPoint &position)
 {
-    const auto collection = mCalendarView->indexAt(position).data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
+    // From an accordion header's menu the position is outside the rows; the header's calendar is current.
+    QModelIndex index = mCalendarView->indexAt(position);
+    if (!index.isValid()) {
+        index = mCalendarView->currentIndex();
+    }
+    const auto collection = index.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
     QMenu menu(this);
     if (collection.isValid() && subscriptions().contains(collection.resource())) {
         const QString resource = collection.resource();
