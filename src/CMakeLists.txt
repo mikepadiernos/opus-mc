@@ -229,6 +229,7 @@ target_sources(
         widgets/sidebarpresentation.cpp
         widgets/areashortcuts.cpp
         widgets/columnnavigator.cpp
+        widgets/navigationlettersdialog.cpp
         widgets/messagelistspacing.cpp
         widgets/plasmaaccent.cpp
         widgets/senderavatar.cpp
@@ -390,6 +391,7 @@ target_sources(
         widgets/folderaccordionmodel_p.h
         widgets/maintoolbaractions.h
         widgets/columnnavigator.h
+        widgets/navigationlettersdialog.h
         widgets/messagelistspacing.h
         widgets/accentselectionstyle.h
         widgets/plasmaaccent.h
