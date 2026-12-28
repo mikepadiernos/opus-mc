@@ -371,9 +371,9 @@ and account order on its own. To return to the plain tree, turn off
 **Accordion Calendar List** in Calendar's **View Options**, **Accordion Task
 Lists** or **Accordion Address Book List** in Tasks' or Contacts' **More**
 menu, **Accordion Feed List** in News' **More** menu, or **Accordion Folder
-List** in the menu of Notes' folder list. Tasks pins views above its lists,
-described under [Tasks](#tasks); pinned views for Calendar, Notes, and
-Contacts are still to come.
+List** in the menu of Notes' folder list. Calendar and Tasks pin views above
+their sources, described under [Calendar](#calendar) and [Tasks](#tasks);
+pinned views for Notes and Contacts are still to come.
 
 ### Going to folders
 
@@ -722,6 +722,11 @@ offline; the changes are sent when the account is online again.
   events; the choice is kept. A calendar you can only read, such as a
   subscribed holiday calendar, reads "(read-only)", and its tooltip names its
   account.
+- **Pinned views:** above the calendars, **Today** opens today hour by hour in
+  **Day** and counts today's events, and **Upcoming** opens the agenda and
+  counts its events. The one that matches the view shown is marked. Moving
+  through them with **Up** and **Down** changes the view and keeps you in the
+  column; **Down** from **Upcoming** goes on to the first calendar header.
 - **Views:** **Agenda**, **Day**, **Month**, **Week**, **Work Week**, a custom
   view, such as **3 Days**, and **Year** above the middle column switch between
   the views; the last one used is kept. The settings button beside them sets the

@@ -489,8 +489,10 @@ authoritative for fork issue status.
   Today, Overdue, and Scheduled through `TaskModel::Scope`, also filtering the
   table and board, covered by `taskmodeltest`, `tasktablemodeltest`, and
   `featureaccordiontest`.
-- **Remaining work:** Pinned views for Calendar (Today and Upcoming), Notes
-  (Favorites and Recent), and Contacts (Favorites).
+  Calendar pins Today and Upcoming (#566), counted by
+  `AgendaModel::occurrenceCount()`, covered by `agendamodeltest`.
+- **Remaining work:** Calendar's pinned Invitations, and pinned views for Notes
+  (Favorites and Recent) and Contacts (Favorites).
 - **Verify:** In a Plasma session, open Calendar, Tasks, Contacts, Notes, and
   News and confirm each account is a header with its color and name, one open
   at a time. Choose a calendar at the top of a section, press Left, and confirm
@@ -502,7 +504,10 @@ authoritative for fork issue status.
   **Overdue** and **Scheduled**, and confirm the list, table, and board show
   only those open tasks, the counts match, the choice survives a restart, Down
   from **Scheduled** reaches the first list header and Up comes back, and new
-  tasks still go to the chosen list.
+  tasks still go to the chosen list. In Calendar, choose **Today** and
+  **Upcoming** and confirm the Day view shows today and the agenda opens, the
+  counts match, the mark follows the view buttons and day navigation, and
+  focus stays in the column.
 
 ### Verify the operations center
 

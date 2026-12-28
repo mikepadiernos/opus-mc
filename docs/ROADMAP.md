@@ -1031,7 +1031,9 @@ are planning estimates, not commitments:
      - [ ] Use the M00 accordion component: Today, Upcoming, and Invitations as
            pinned views, sources as sections, and calendars as rows with their
            own color and a show or hide checkbox. Sources as sections, with
-           **Show** in a header's menu, are done ([#556]); pinned views remain.
+           **Show** in a header's menu ([#556]), and pinned **Today** and
+           **Upcoming** with counts ([#566]) are done; Invitations waits for
+           attendee responses ([#454]).
      - [x] Ownership and permissions ([#359]): calendars and task lists are
            listed under their accounts, read-only ones say so, and each one's
            tooltip names its account.
@@ -2648,6 +2650,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#560]: https://github.com/mikepadiernos/opus-mc/issues/560
 [#562]: https://github.com/mikepadiernos/opus-mc/issues/562
 [#564]: https://github.com/mikepadiernos/opus-mc/issues/564
+[#566]: https://github.com/mikepadiernos/opus-mc/issues/566
 [#556]: https://github.com/mikepadiernos/opus-mc/issues/556
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518
