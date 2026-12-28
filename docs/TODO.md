@@ -401,11 +401,13 @@ authoritative for fork issue status.
   which `KMReaderWin::checkFocusedElement` asks the page. Space in the preview
   opens `KMail::MessageContactsSelector` with the people from
   `KMail::MessageContacts` (#534), covered by `messagecontactstest`, and
-  writes through `ComposeNewMessageJob::setRecipients`.
+  writes through `ComposeNewMessageJob::setRecipients`. Right in the preview
+  opens `KMail::AttachmentColumn` (#538) inside `KMReaderWin`, covered by
+  `attachmentcolumntest`; a column can sit inside another and carry its own
+  Right action.
   `columnnavigatortest` covers it with plain Qt views.
-- **Remaining work:** Nested folder columns, narrow-window sliding, and
-  attachment columns; Left from the first column opens the feature selector
-  (#530). Tracked in
+- **Remaining work:** Nested folder columns and narrow-window sliding; the
+  feature selector (#530) and the attachment column (#538) are done. Tracked in
   [#457](https://github.com/mikepadiernos/opus-mc/issues/457),
   [#12](https://github.com/mikepadiernos/opus-mc/issues/12).
 - **Verify:** In a Plasma session, select a folder and press Right: the message
@@ -426,6 +428,13 @@ authoritative for fork issue status.
   Ctrl+Space marks two, the count says so, and Enter opens one composer to
   both from the account's identity, without sending. Escape returns to the
   message, and opening it again starts without marks.
+  Choose a message with a photo, a PDF, and a `.sh` file, and press Right
+  twice: confirm the attachments open beside the message, the photo is
+  previewed, the PDF shows its type and size, and the `.sh` file can only be
+  saved. Confirm choosing never opens anything, Enter on the PDF opens it,
+  Left returns to the message, and choosing another message closes the list.
+  Offline, with a message whose body was never downloaded, confirm the column
+  says it is not available.
 
 ### Verify the operations center
 

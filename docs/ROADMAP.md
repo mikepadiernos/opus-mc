@@ -799,8 +799,9 @@ are planning estimates, not commitments:
   21. [ ] **Attachment/contact navigation** (P2, M): follow the
           [message-context layout](development/layout.md#message-attachments-and-preview).
           Sending remains explicit.
-      - [ ] Right/l from a selected message opens available attachments;
-            selection previews safely in the right pane.
+      - [x] Right/l from a selected message opens available attachments;
+            selection previews safely in the right pane ([#538]): from the
+            preview, as a column beside the message.
       - [x] Space in message-view navigation opens sender/Cc contacts; Enter
             starts addressed composition ([#534]).
       - [x] Ctrl+Space marks multiple contacts, and Enter starts one composer
@@ -2623,5 +2624,6 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#530]: https://github.com/mikepadiernos/opus-mc/issues/530
 [#532]: https://github.com/mikepadiernos/opus-mc/issues/532
 [#534]: https://github.com/mikepadiernos/opus-mc/issues/534
+[#538]: https://github.com/mikepadiernos/opus-mc/issues/538
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518
