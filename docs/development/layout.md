@@ -455,8 +455,11 @@ Apply letter bindings only to navigation, never as application-global character
 shortcuts. Search fields, composers, note/contact/event/task editors, and
 embedded message controls retain their normal typing and activation behavior.
 Keep bindings discoverable and remappable; preserve saved shortcuts and expose
-conflicts rather than silently overriding them. Arrow-key alternatives, visible
-focus, accessible action names, and predictable focus restoration are required.
+conflicts rather than silently overriding them. **Go > Navigation Letters…**
+replaces h, j, k, and l (#560), and **View > One Column at a Time** (#562) shows
+only the focused column, with `KMail::ColumnNavigator::pathBar()` naming them.
+Arrow-key alternatives, visible focus, accessible action names, and predictable
+focus restoration are required.
 
 The toolbar provides a visible feature-selection entry point alongside the
 [keyboard feature selector](../philosophy/design.md#keyboard-feature-selection).

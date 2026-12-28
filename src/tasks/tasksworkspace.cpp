@@ -16,6 +16,7 @@
 #include "tasktablemodel.h"
 #include "widgets/columnnavigator.h"
 #include "widgets/featureaccordion.h"
+#include "widgets/pinnedviews.h"
 
 #include <Akonadi/EntityTreeModel>
 #include <Akonadi/History>
@@ -170,6 +171,59 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
         return writable(todo);
     });
     connect(mTable, &TaskTableModel::todoEdited, this, &TasksWorkspace::saveEdit);
+
+    // Pinned views above the task lists (#564): every task, or the open ones due today, overdue, or with a date.
+    mPinned = new PinnedViews(mListColumn);
+    mPinned->setObjectName(u"taskPinnedViews"_s);
+    mPinned->setAccessibleName(i18nc("@info:whatsthis", "Task views"));
+    mPinned->addView(TaskModel::AllTasks,
+                     QIcon::fromTheme(u"view-task-symbolic"_s),
+                     i18nc("@item pinned task view", "All Tasks"),
+                     i18nc("@info:tooltip", "Every task in the shown lists"));
+    mPinned->addView(TaskModel::DueToday,
+                     QIcon::fromTheme(u"go-jump-today-symbolic"_s),
+                     i18nc("@item pinned task view", "Today"),
+                     i18nc("@info:tooltip", "Open tasks due today or earlier"));
+    mPinned->addView(TaskModel::PastDue,
+                     QIcon::fromTheme(u"appointment-missed-symbolic"_s),
+                     i18nc("@item pinned task view", "Overdue"),
+                     i18nc("@info:tooltip", "Open tasks past their due date"));
+    mPinned->addView(TaskModel::Scheduled,
+                     QIcon::fromTheme(u"view-calendar-upcoming-events-symbolic"_s),
+                     i18nc("@item pinned task view", "Scheduled"),
+                     i18nc("@info:tooltip", "Open tasks with a due date"));
+    static_cast<QBoxLayout *>(mListColumn->layout())->insertWidget(0, mPinned);
+    mPinned->continueInto(mAccordion, mListView);
+    const auto applyScope = [this](int id) {
+        const auto scope = static_cast<TaskModel::Scope>(id);
+        mTasks->setScope(scope);
+        // The table, and the board built from it, list the same tasks.
+        TaskTableModel::Writable filter;
+        if (scope != TaskModel::AllTasks) {
+            filter = [this, scope](const KCalendarCore::Todo::Ptr &todo) {
+                return TaskModel::inScope(todo, scope, mTasks->today());
+            };
+        }
+        mTable->setFilter(filter);
+    };
+    connect(mPinned, &PinnedViews::chosen, this, [applyScope](int id) {
+        applyScope(id);
+        KConfigGroup group = KSharedConfig::openConfig()->group(u"Tasks"_s);
+        group.writeEntry("PinnedView", id);
+    });
+    const auto updateCounts = [this]() {
+        for (const TaskModel::Scope scope : {TaskModel::AllTasks, TaskModel::DueToday, TaskModel::PastDue, TaskModel::Scheduled}) {
+            mPinned->setCount(scope, mTasks->openCount(scope));
+        }
+    };
+    connect(mTasks, &TaskModel::rebuilt, this, updateCounts);
+    updateCounts();
+    int savedScope = KSharedConfig::openConfig()->group(u"Tasks"_s).readEntry("PinnedView", int(TaskModel::AllTasks));
+    if (savedScope < TaskModel::AllTasks || savedScope > TaskModel::Scheduled) {
+        savedScope = TaskModel::AllTasks;
+    }
+    mPinned->choose(savedScope);
+    applyScope(savedScope);
     connect(mTable, &QAbstractItemModel::modelAboutToBeReset, this, &TasksWorkspace::keepTableSelection);
     connect(mTable, &QAbstractItemModel::modelReset, this, &TasksWorkspace::restoreTableSelection);
     mTableSort = new QSortFilterProxyModel(this);
@@ -350,6 +404,9 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
              mDetails->setFocus(Qt::OtherFocusReason);
          }},
     });
+    // Names for one column at a time, above the columns (#562).
+    navigator->setTitles({i18nc("@title:column", "Lists"), i18nc("@title:column", "Tasks"), i18nc("@title:column", "Details")});
+    layout->insertWidget(layout->indexOf(splitter), navigator->pathBar(this));
 
     showTask({});
     updateEntry();

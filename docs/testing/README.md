@@ -208,8 +208,9 @@ session as listed under "Verify" in [TODO](../TODO.md).
   fields, sorting by value, editing cells, and CSV export), and
   `taskboardtest` (the board's columns and moving tasks between them).
 - **Contacts:** `contacthandoffstest`, `vcardtransfertest`,
-  `contactdestinationstest` (where a contact can move or copy to), and
-  `contactduplicatestest` (finding and merging duplicates).
+  `contactdestinationstest` (where a contact can move or copy to),
+  `contactduplicatestest` (finding and merging duplicates), and
+  `contactfavoritestest` (favorites behind the pinned Favorites).
 - **Notes:** `notefilestest`, `akonadi-sqlite-markdownnotesresourcetest` (the
   Markdown folder resource with conflict copies), `notelistmodeltest`,
   `notefiltertest` (tags all or any, checklist items, links, and dates),
@@ -226,7 +227,8 @@ session as listed under "Verify" in [TODO](../TODO.md).
   `messagelisttoolbareditortest`, `searchfieldactiontest`,
   `searchfieldactionstest`, `statusfilteractionstest`, `filtertabbartest`,
   `searchfilterssettingswidgettest`, `statusindicatorstest`,
-  `operationlogtest`, `columnnavigatortest`, `featureselectortest`,
+  `operationlogtest`, `columnnavigatortest`, `navigationlettersdialogtest`,
+  `featureselectortest`,
   `messagecontactstest`, `attachmentcolumntest`, `foldercolumnstest`,
   `foldercolumnsnavigationtest`, `foldericonsizetest`, `folderrolestest`,
   `featureaccordiontest` (the other features' accordions: counts, **Show**, the

@@ -371,8 +371,10 @@ and account order on its own. To return to the plain tree, turn off
 **Accordion Calendar List** in Calendar's **View Options**, **Accordion Task
 Lists** or **Accordion Address Book List** in Tasks' or Contacts' **More**
 menu, **Accordion Feed List** in News' **More** menu, or **Accordion Folder
-List** in the menu of Notes' folder list. Pinned views such as Today, Overdue,
-and Favorites are not part of them yet.
+List** in the menu of Notes' folder list. Calendar, Tasks, Notes, and Contacts
+pin views above their sources, described under [Calendar](#calendar),
+[Tasks](#tasks), [Notes](#notes), and [Main toolbar](#main-toolbar) for
+Contacts; News pins All Unread and Starred.
 
 ### Going to folders
 
@@ -398,6 +400,11 @@ and Contacts (address books, contacts, and the viewer) work the same way. With
 **Go > Vim-Style Navigation Keys** on, **h**, **j**, **k**, and **l** act as
 Left, Down, Up, and Right in these columns; while a list has focus they replace
 single-key shortcuts such as **J**. Search fields and other text keep every key.
+**Go > Navigation Letters…** chooses other keys for Left, Down, Up, and Right:
+one letter, digit, or punctuation key typed without Shift for each, all
+different, with **Restore Defaults** for h, j, k, and l. Choosing them turns
+Vim-Style Navigation Keys on, and the **Go To** and **Write To** lists use them
+too.
 **F6** and **Shift+F6** go to the next and previous column from anywhere in
 them, also from a search field, and wrap around from the last to the first.
 **Escape** in the preview or details returns to the list.
@@ -435,6 +442,14 @@ up replaces the columns after it, a folder chosen another way, such as with
 **Go to Folder**, opens the columns along its path, and the columns slide
 sideways when the window is narrow. It is off by default; turning it off opens
 the folders in the folder list again as they were.
+**View > One Column at a Time** shows only the column you are in, in every
+feature, for small windows or reading without distraction. **Right** and
+**Left** (or your navigation letters) slide to the next or previous column,
+each keeping its selection and scroll position, and a bar above the columns
+names them, such as **Folders > Messages > Message**, with the current one
+marked; click a name to go there. A folder list or preview you turned off
+stays off. Mail keeps its pane sizes from before, so turning it off brings the
+usual layout back. It is off by default.
 The other features follow the same pattern: **Space** in Contacts' address
 books or Notes' folders starts a new contact or note, and **Enter** on a
 contact, note, article, or task (in the list or table) moves to its viewer,
@@ -502,6 +517,12 @@ opens a message to the chosen contact, or to everyone in the chosen group, and
 right-clicking a contact also copies its email address or phone number, and
 **Move To** or **Copy To** puts it in another address book that takes it,
 such as from Local Address Book to a Nextcloud one.
+Above the address books, **All Contacts** lists the contacts and groups of
+every address book and **Favorites** the contacts you marked, each with its
+count; the search still applies. Right-click a contact and choose **Add to
+Favorites** or **Remove from Favorites**; favorites show a star and are kept on
+this computer. Choosing an address book lists its contacts again, and **Down**
+from **Favorites** goes on to the first address book header.
 **More > Import vCard…** adds the contacts of a `.vcf` file to the chosen
 address book, and **Export vCard…** saves the listed contacts to one.
 **More > Find Duplicates…** looks through the chosen address book for contacts
@@ -708,6 +729,11 @@ offline; the changes are sent when the account is online again.
   events; the choice is kept. A calendar you can only read, such as a
   subscribed holiday calendar, reads "(read-only)", and its tooltip names its
   account.
+- **Pinned views:** above the calendars, **Today** opens today hour by hour in
+  **Day** and counts today's events, and **Upcoming** opens the agenda and
+  counts its events. The one that matches the view shown is marked. Moving
+  through them with **Up** and **Down** changes the view and keeps you in the
+  column; **Down** from **Upcoming** goes on to the first calendar header.
 - **Views:** **Agenda**, **Day**, **Month**, **Week**, **Work Week**, a custom
   view, such as **3 Days**, and **Year** above the middle column switch between
   the views; the last one used is kept. The settings button beside them sets the
@@ -825,6 +851,12 @@ can be added, edited, and completed offline.
 
 - **Lists:** the left column lists them by source. Uncheck one to hide its
   tasks; the choice is kept.
+- **Pinned views:** above the lists, **All Tasks**, **Today** (open tasks due
+  today or earlier), **Overdue**, and **Scheduled** (open tasks with a due
+  date) each show how many open tasks they hold. Choosing one lists only those
+  tasks in the list, the table, and the board, together with the tag filter;
+  the choice is kept. **Down** from the last view goes on to the lists' first
+  header, and **Up** from it comes back. New tasks still go to the chosen list.
 - **Tasks:** the middle column groups them as **Overdue**, **Today**,
   **Upcoming**, **No Due Date**, and **Completed**, which starts closed. A
   task's check box completes it, or reopens it; a repeating task moves on to
@@ -884,6 +916,13 @@ Markdown editors can open them. **Folder…** chooses another folder, such as
 one a sync program keeps up to date.
 
 - **Folders:** the left column shows the folder and its subfolders.
+- **Pinned views:** above the folders, **All Notes** lists every note from
+  every folder, **Favorites** the notes you marked, and **Recent** the notes
+  changed in the past week, each with how many notes it holds; the search and
+  **Filter** still apply. Right-click a note, or press the **Menu** key, and
+  choose **Add to Favorites** or **Remove from Favorites**; favorites show a
+  star. They are kept on this computer. Choosing a folder or a tag leaves the
+  pinned view. **Down** from **Recent** goes on to the first folder header.
 - **Tags:** below the folders, **Tags** lists the tags written in the notes,
   such as `#idea`, nested ones such as `#project/opus` under `project`, and
   those in a `tags:` line at the top of a note, each with how many notes carry

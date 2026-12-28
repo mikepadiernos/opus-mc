@@ -229,6 +229,8 @@ target_sources(
         widgets/sidebarpresentation.cpp
         widgets/areashortcuts.cpp
         widgets/columnnavigator.cpp
+        widgets/navigationlettersdialog.cpp
+        widgets/pinnedviews.cpp
         widgets/messagelistspacing.cpp
         widgets/plasmaaccent.cpp
         widgets/senderavatar.cpp
@@ -390,6 +392,8 @@ target_sources(
         widgets/folderaccordionmodel_p.h
         widgets/maintoolbaractions.h
         widgets/columnnavigator.h
+        widgets/navigationlettersdialog.h
+        widgets/pinnedviews.h
         widgets/messagelistspacing.h
         widgets/accentselectionstyle.h
         widgets/plasmaaccent.h
@@ -591,6 +595,8 @@ if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
         PRIVATE
             contacts/contactdestinations.cpp
             contacts/contactdestinations.h
+            contacts/contactfavorites.cpp
+            contacts/contactfavorites.h
             contacts/contactduplicates.cpp
             contacts/contactduplicates.h
             contacts/contacthandoffs.cpp

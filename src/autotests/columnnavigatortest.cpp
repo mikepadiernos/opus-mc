@@ -17,6 +17,7 @@
 #include <QStringListModel>
 #include <QTest>
 #include <QTextBrowser>
+#include <QToolButton>
 #include <QTreeView>
 
 using namespace Qt::Literals::StringLiterals;
@@ -79,6 +80,46 @@ private Q_SLOTS:
         QCOMPARE(ColumnNavigator::moveFor(Qt::Key_J, Qt::NoModifier, true), Move::Down);
         QCOMPARE(ColumnNavigator::moveFor(Qt::Key_K, Qt::NoModifier, true), Move::Up);
         QCOMPARE(ColumnNavigator::moveFor(Qt::Key_J, Qt::ShiftModifier, true), Move::None);
+    }
+
+    void lettersCanBeChosen()
+    {
+        using Move = ColumnNavigator::Move;
+        using Problem = ColumnNavigator::LettersProblem;
+        QCOMPARE(ColumnNavigator::defaultLetters(), u"hjkl"_s);
+        QCOMPARE(ColumnNavigator::letters(), u"hjkl"_s);
+        QCOMPARE(ColumnNavigator::lettersProblem(u"hjkl"_s), Problem::None);
+        QCOMPARE(ColumnNavigator::lettersProblem(u"JKL;"_s), Problem::None);
+        QCOMPARE(ColumnNavigator::lettersProblem(u"hjk"_s), Problem::Count);
+        QCOMPARE(ColumnNavigator::lettersProblem(u"hjklm"_s), Problem::Count);
+        QCOMPARE(ColumnNavigator::lettersProblem(u"hj k"_s), Problem::Unsupported);
+        QCOMPARE(ColumnNavigator::lettersProblem(u"hj:k"_s), Problem::Unsupported);
+        QCOMPARE(ColumnNavigator::lettersProblem(u"hjék"_s), Problem::Unsupported);
+        QCOMPARE(ColumnNavigator::lettersProblem(u"hjhk"_s), Problem::Repeated);
+        QCOMPARE(ColumnNavigator::lettersProblem(u"hjHk"_s), Problem::Repeated);
+
+        // Invalid letters keep the ones in use.
+        QVERIFY(!ColumnNavigator::setLetters(u"hhhh"_s));
+        QCOMPARE(ColumnNavigator::letters(), u"hjkl"_s);
+
+        QVERIFY(ColumnNavigator::setLetters(u"JKL;"_s));
+        QCOMPARE(ColumnNavigator::letters(), u"jkl;"_s);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_J, Qt::NoModifier, true), Move::Previous);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_K, Qt::NoModifier, true), Move::Down);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_L, Qt::NoModifier, true), Move::Up);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_Semicolon, Qt::NoModifier, true), Move::Next);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_H, Qt::NoModifier, true), Move::None);
+        QCOMPARE(ColumnNavigator::moveFor(Qt::Key_Semicolon, Qt::NoModifier, false), Move::None);
+        // Lists that always take the letters, such as Go To, ask without the setting.
+        QCOMPARE(ColumnNavigator::letterMove(Qt::Key_Semicolon, Qt::NoModifier), Move::Next);
+        QCOMPARE(ColumnNavigator::letterMove(Qt::Key_Semicolon, Qt::ControlModifier), Move::None);
+        QCOMPARE(ColumnNavigator::letterMove(Qt::Key_Left, Qt::NoModifier), Move::None);
+
+        QVERIFY(ColumnNavigator::setLetters(u"[]\\`"_s));
+        QCOMPARE(ColumnNavigator::letterMove(Qt::Key_BracketLeft, Qt::NoModifier), Move::Previous);
+        QCOMPARE(ColumnNavigator::letterMove(Qt::Key_Backslash, Qt::NoModifier), Move::Up);
+        QCOMPARE(ColumnNavigator::letterMove(Qt::Key_QuoteLeft, Qt::NoModifier), Move::Next);
+        QVERIFY(ColumnNavigator::setLetters(ColumnNavigator::defaultLetters()));
     }
 
     void textEntryKeepsItsKeys()
@@ -486,6 +527,118 @@ private Q_SLOTS:
         QCOMPARE(QApplication::focusWidget(), mSearch);
         press(Qt::Key_Left);
         QCOMPARE(QApplication::focusWidget(), mSearch);
+        ColumnNavigator::setLetterKeys(false);
+    }
+
+    void oneColumnAtATime()
+    {
+        ColumnNavigator navigator;
+        QWidget *messages = mList->parentWidget();
+        navigator.setColumns({{mTree, {}},
+                              {messages,
+                               [this]() {
+                                   mList->setFocus();
+                               }},
+                              {mPreview, {}}});
+        navigator.setTitles({u"Folders"_s, u"Messages"_s, u"Preview"_s});
+        QWidget *bar = navigator.pathBar(&mWindow);
+        QVERIFY(!bar->isVisible());
+        QCOMPARE(navigator.shownColumn(), -1);
+        mTree->setFocus();
+        mTree->setCurrentIndex(mFolders.index(1, 0));
+
+        ColumnNavigator::setOneAtATime(true);
+        QVERIFY(mTree->isVisible());
+        QVERIFY(!messages->isVisible());
+        QVERIFY(!mPreview->isVisible());
+        QCOMPARE(navigator.shownColumn(), 0);
+        QVERIFY(bar->isVisible());
+        const auto path = [bar](int index) {
+            return bar->findChild<QToolButton *>(u"columnPath_%1"_s.arg(index));
+        };
+        QVERIFY(path(0) && path(1) && path(2));
+        QCOMPARE(path(1)->text(), u"Messages"_s);
+        QVERIFY(path(0)->isChecked());
+
+        // Right and Left slide to the next and previous column, keeping each one's place.
+        press(Qt::Key_Right);
+        QCOMPARE(QApplication::focusWidget(), mList);
+        QVERIFY(messages->isVisible());
+        QVERIFY(!mTree->isVisible());
+        QCOMPARE(navigator.shownColumn(), 1);
+        QVERIFY(path(1)->isChecked());
+        press(Qt::Key_Right);
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+        QVERIFY(!messages->isVisible());
+        press(Qt::Key_Left);
+        QCOMPARE(QApplication::focusWidget(), mList);
+        press(Qt::Key_Left);
+        QCOMPARE(QApplication::focusWidget(), mTree);
+        QCOMPARE(mTree->currentIndex(), mFolders.index(1, 0));
+
+        // The path bar goes straight to a column.
+        path(2)->click();
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+        QCOMPARE(navigator.shownColumn(), 2);
+        QVERIFY(!mTree->isVisible());
+
+        // A column the feature hides stays hidden, unlisted, and skipped.
+        ColumnNavigator::setOneAtATime(false);
+        QVERIFY(mTree->isVisible() && messages->isVisible() && mPreview->isVisible());
+        QVERIFY(!bar->isVisible());
+        mPreview->hide();
+        mList->setFocus();
+        ColumnNavigator::setOneAtATime(true);
+        QCOMPARE(navigator.shownColumn(), 1);
+        QVERIFY(!path(2));
+        press(Qt::Key_Right);
+        QCOMPARE(QApplication::focusWidget(), mList);
+        QVERIFY(!mPreview->isVisible());
+        QVERIFY(messages->isVisible());
+        ColumnNavigator::setOneAtATime(false);
+        QVERIFY(mTree->isVisible());
+        QVERIFY(!mPreview->isVisible());
+        mPreview->show();
+
+        // The feature's own show and hide go through the navigator while it is on.
+        mList->setFocus();
+        ColumnNavigator::setOneAtATime(true);
+        navigator.setColumnVisible(mTree, false);
+        QVERIFY(!path(0));
+        navigator.setColumnVisible(mTree, true);
+        QVERIFY(!mTree->isVisible());
+        QVERIFY(path(0));
+        navigator.setColumnVisible(mPreview, false);
+        ColumnNavigator::setOneAtATime(false);
+        QVERIFY(mTree->isVisible());
+        QVERIFY(!mPreview->isVisible());
+        navigator.setColumnVisible(mPreview, true);
+        QVERIFY(mPreview->isVisible());
+    }
+
+    void chosenLettersNavigate()
+    {
+        ColumnNavigator navigator;
+        navigator.setColumns({{mTree, {}}, {mList->parentWidget(), [this]() {
+                                                mList->setFocus();
+                                            }}});
+        ColumnNavigator::setLetterKeys(true);
+        QVERIFY(ColumnNavigator::setLetters(u"asdf"_s));
+        mTree->setFocus();
+        mTree->setCurrentIndex(mFolders.index(1, 0));
+        // The old letters are typed keys again; the chosen ones navigate.
+        press(Qt::Key_L);
+        QCOMPARE(QApplication::focusWidget(), mTree);
+        press(Qt::Key_F);
+        QCOMPARE(QApplication::focusWidget(), mList);
+        mList->setCurrentIndex(mMessages.index(0, 0));
+        press(Qt::Key_S);
+        QCOMPARE(mList->currentIndex().row(), 1);
+        press(Qt::Key_D);
+        QCOMPARE(mList->currentIndex().row(), 0);
+        press(Qt::Key_A);
+        QCOMPARE(QApplication::focusWidget(), mTree);
+        QVERIFY(ColumnNavigator::setLetters(ColumnNavigator::defaultLetters()));
         ColumnNavigator::setLetterKeys(false);
     }
 };

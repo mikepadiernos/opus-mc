@@ -79,6 +79,12 @@ public:
 
     /** Returns how many occurrences the agenda lists. */
     [[nodiscard]] int occurrenceCount() const;
+    /** Returns how many occurrences the agenda lists in @p group, such as today's for the pinned Today (#566). */
+    [[nodiscard]] int occurrenceCount(Group group) const;
+
+Q_SIGNALS:
+    /** The agenda was built again and has its rows. */
+    void rebuilt();
 
 private:
     void calendarIncidenceAdded(const KCalendarCore::Incidence::Ptr &incidence) override;

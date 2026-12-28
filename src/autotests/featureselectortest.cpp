@@ -4,6 +4,7 @@
 */
 
 #include "../widgets/featureselector.h"
+#include "../widgets/columnnavigator.h"
 
 #include <QApplication>
 #include <QLabel>
@@ -78,6 +79,29 @@ private Q_SLOTS:
         QCOMPARE(chosen.count(), 1);
         QCOMPARE(chosen.constFirst().at(0).toInt(), 0);
         QVERIFY(!selector.isVisible());
+    }
+
+    void chosenLettersMoveAndReturn()
+    {
+        QVERIFY(KMail::ColumnNavigator::setLetters(u"asdf"_s));
+        FeatureSelector selector(&mWindow);
+        QSignalSpy dismissed(&selector, &FeatureSelector::dismissed);
+        mFolders->setFocus();
+        selector.open(entries(), 0, mWindow.mapToGlobal(QPoint(0, 0)), mFolders);
+        QTRY_COMPARE(QApplication::focusWidget(), list(selector));
+        press(Qt::Key_S);
+        QCOMPARE(selector.chosenId(), 1);
+        // j is no longer a navigation letter.
+        press(Qt::Key_J);
+        QCOMPARE(selector.chosenId(), 1);
+        press(Qt::Key_D);
+        QCOMPARE(selector.chosenId(), 0);
+        press(Qt::Key_A);
+        QVERIFY(selector.isVisible());
+        press(Qt::Key_F);
+        QVERIFY(!selector.isVisible());
+        QCOMPARE(dismissed.count(), 1);
+        QVERIFY(KMail::ColumnNavigator::setLetters(KMail::ColumnNavigator::defaultLetters()));
     }
 
     void escapeOrRightReturnsWithoutSwitching()

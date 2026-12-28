@@ -132,6 +132,52 @@ QString TaskModel::tag() const
     return mTag;
 }
 
+bool TaskModel::inScope(const KCalendarCore::Todo::Ptr &todo, Scope scope, QDate today)
+{
+    const Group group = groupOf(todo, today);
+    switch (scope) {
+    case AllTasks:
+        return true;
+    case DueToday:
+        return group == Overdue || group == Today;
+    case PastDue:
+        return group == Overdue;
+    case Scheduled:
+        return group == Overdue || group == Today || group == Upcoming;
+    }
+    return true;
+}
+
+void TaskModel::setScope(Scope scope)
+{
+    if (scope == mScope) {
+        return;
+    }
+    mScope = scope;
+    rebuild();
+}
+
+TaskModel::Scope TaskModel::scope() const
+{
+    return mScope;
+}
+
+int TaskModel::openCount(Scope scope) const
+{
+    if (!mCalendar) {
+        return 0;
+    }
+    const KCalendarCore::Todo::List todos = mCalendar->todos();
+    return int(std::count_if(todos.cbegin(), todos.cend(), [this, scope](const KCalendarCore::Todo::Ptr &todo) {
+        return !todo->isCompleted() && inScope(todo, scope, mToday);
+    }));
+}
+
+QDate TaskModel::today() const
+{
+    return mToday;
+}
+
 QStringList TaskModel::tags() const
 {
     QStringList all;
@@ -185,6 +231,14 @@ void TaskModel::rebuild()
                                        return std::none_of(categories.cbegin(), categories.cend(), [this](const QString &category) {
                                            return category.trimmed().compare(mTag, Qt::CaseInsensitive) == 0;
                                        });
+                                   }),
+                    todos.end());
+    }
+    if (mScope != AllTasks) {
+        todos.erase(std::remove_if(todos.begin(),
+                                   todos.end(),
+                                   [this](const KCalendarCore::Todo::Ptr &todo) {
+                                       return !inScope(todo, mScope, mToday);
                                    }),
                     todos.end());
     }

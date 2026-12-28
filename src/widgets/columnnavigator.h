@@ -22,7 +22,8 @@ namespace KMail
  * Right advances to the next column once the focused entry has nothing to open
  * in place: an entry of a tree with children still expands or descends first.
  * Left returns to the previous column once the entry is a closed top-level one.
- * With letter keys on, h, j, k, and l act as Left, Down, Up, and Right. F6 and
+ * With letter keys on, h, j, k, and l act as Left, Down, Up, and Right, or the
+ * letters chosen instead with setLetters() (#560). F6 and
  * Shift+F6 go to the next and previous column from anywhere inside them,
  * wrapping around, and Escape in a column after the list returns to the list
  * (#367). Enter and Space run a column's own actions where the feature
@@ -30,6 +31,10 @@ namespace KMail
  * disabled columns are skipped. Only focus moves, so each column keeps its
  * selection and scroll position. Text fields, editors, and item editors keep
  * every key.
+ *
+ * With one column at a time on (#562), only the column with focus shows; Left
+ * and Right slide to the column before or after it, and a path bar names the
+ * columns. Columns the feature hides itself stay hidden.
  */
 class ColumnNavigator : public QObject
 {
@@ -91,9 +96,67 @@ public:
     /** Sets the columns in navigation order, replacing earlier ones. */
     void setColumns(const QList<Column> &columns);
 
+    /**
+     * Names the columns, by their place in setColumns(), for the path bar;
+     * a column inside another, or without a name, is not listed there.
+     */
+    void setTitles(const QStringList &titles);
+
+    /** Whether only the column with focus shows, in every feature (#562). */
+    [[nodiscard]] static bool oneAtATime();
+    /** Turns one column at a time on or off for every navigator. */
+    static void setOneAtATime(bool on);
+
+    /**
+     * A bar naming the columns, with the one shown marked; choosing one goes
+     * there. It shows only while one column at a time is on; the feature
+     * places it above its columns.
+     */
+    [[nodiscard]] QWidget *pathBar(QWidget *parent);
+
+    /** The column one column at a time shows, by its place in setColumns(); -1 when off. */
+    [[nodiscard]] int shownColumn() const;
+
+    /**
+     * Shows or hides @p widget for the feature, such as View > Show Folder
+     * List; with one column at a time on, a shown column waits until it is
+     * the one shown, and a hidden one stays hidden when it is turned off.
+     */
+    void setColumnVisible(QWidget *widget, bool visible);
+
     /** Whether h, j, k, and l navigate; one choice for every feature. */
     [[nodiscard]] static bool letterKeys();
     static void setLetterKeys(bool enabled);
+
+    /** Why letters cannot navigate. */
+    enum class LettersProblem {
+        None,
+        /** Not exactly four. */
+        Count,
+        /** One is not an unshifted letter, digit, or punctuation key. */
+        Unsupported,
+        /** The same key twice. */
+        Repeated,
+    };
+
+    /** The navigation letters for Left, Down, Up, and Right, in that order: "hjkl". */
+    [[nodiscard]] static QString defaultLetters();
+    /** The navigation letters in use, lowercase, in the order of defaultLetters(). */
+    [[nodiscard]] static QString letters();
+    /**
+     * Uses @p letters for Left, Down, Up, and Right in every feature, in either
+     * case; returns false and keeps the current ones when they cannot be used.
+     */
+    static bool setLetters(const QString &letters);
+    /** Returns why @p letters cannot navigate, or LettersProblem::None. */
+    [[nodiscard]] static LettersProblem lettersProblem(const QString &letters);
+
+    /**
+     * Returns the move a navigation letter makes, whether or not letter keys
+     * are on, for lists that always take them such as Go To; Move::None for
+     * any other key or with modifiers.
+     */
+    [[nodiscard]] static Move letterMove(int key, Qt::KeyboardModifiers modifiers);
 
     /** Returns what @p key with @p modifiers does; arrows Up and Down are left to the columns. */
     [[nodiscard]] static Move moveFor(int key, Qt::KeyboardModifiers modifiers, bool letterKeys);
@@ -142,8 +205,19 @@ private:
     /** Returns whether the key belongs to the focused entry itself, such as expanding a tree entry. */
     [[nodiscard]] bool entryTakesKey(QWidget *target, Move move) const;
     void forward(QWidget *target, int key);
+    /** Returns the column, not inside another, that holds column @p index. */
+    [[nodiscard]] int outerColumn(int index) const;
+    /** Shows the outer column @p index alone while one column at a time is on, or every column when off. */
+    void arrange(int index);
+    void updatePathBar();
 
     QList<Column> mColumns;
+    QStringList mTitles;
+    /** Columns hidden for one column at a time, shown again when it is off. */
+    QList<QPointer<QWidget>> mHiddenColumns;
+    int mShownColumn = -1;
+    bool mArranging = false;
+    QPointer<QWidget> mPathBar;
     int mListColumn = 1;
     bool mForwarding = false;
 };

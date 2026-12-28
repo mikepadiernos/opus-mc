@@ -34,6 +34,7 @@
 #include "widgets/messagelistspacing.h"
 #include "widgets/messagelisttoolbar.h"
 #include "widgets/messagelisttoolbarlayout.h"
+#include "widgets/navigationlettersdialog.h"
 #include "widgets/searchfieldaction.h"
 #include "widgets/searchfieldactions.h"
 #include "widgets/senderavatarstrip.h"
@@ -918,6 +919,13 @@ void KMMainWidget::layoutSplitters()
     //
     // Now add the splitters to the main layout
     //
+    // One column at a time names the columns above them (#562); it stays above relaid splitters.
+    if (mColumnNavigator) {
+        QWidget *pathBar = mColumnNavigator->pathBar(this);
+        if (mTopLayout->indexOf(pathBar) < 0) {
+            mTopLayout->addWidget(pathBar);
+        }
+    }
     mTopLayout->addWidget(mSplitter1);
     applyFolderListVisibility();
 
@@ -1054,6 +1062,8 @@ void KMMainWidget::writeConfig(bool force)
     // loaded, but not necessarily shown.
     // This prevents invalid sizes from being saved
     if (mWasEverShown) {
+        // One column at a time hides the others, so the sizes from before it was on stay (#562).
+        const bool sizesShown = !KMail::ColumnNavigator::oneAtATime();
         // The height of the header widget can be 0, this happens when the user
         // did not switch to the header widget onced and the "Welcome to KMail"
         // HTML widget was shown the whole time
@@ -1062,15 +1072,17 @@ void KMMainWidget::writeConfig(bool force)
             headersHeight = height() / 2;
         }
 
-        KMailSettings::self()->setSearchAndHeaderHeight(headersHeight);
+        if (sizesShown) {
+            KMailSettings::self()->setSearchAndHeaderHeight(headersHeight);
+        }
         // With a long folder list and the reader window below or hidden, the message list takes all
         // the remaining width, so its width isn't meaningful (and would squeeze a reader window at the side)
-        if (!mLongFolderList || (mReaderWindowActive && !mReaderWindowBelow)) {
+        if (sizesShown && (!mLongFolderList || (mReaderWindowActive && !mReaderWindowBelow))) {
             KMailSettings::self()->setSearchAndHeaderWidth(mMessagePane->width());
         }
         // A hidden folder list has no size; keep the sizes it had when shown.
         const bool folderListShown = KMailSettings::self()->showFolderList();
-        if (!folderListShown) {
+        if (!folderListShown || !sizesShown) {
         } else if (mFavoriteCollectionsView) {
             KMKernel::self()->mailCommonSettings()->setFavoriteCollectionViewHeight(mFavoriteCollectionsView->height());
             KMailSettings::self()->setFolderTreeHeight(mFolderTreeWidget->height());
@@ -1081,7 +1093,7 @@ void KMMainWidget::writeConfig(bool force)
             KMailSettings::self()->setFolderTreeHeight(mFolderTreeWidget->height());
         }
         if (mFolderTreeWidget) {
-            if (folderListShown) {
+            if (folderListShown && sizesShown) {
                 KMailSettings::self()->setFolderViewWidth(mFolderTreeWidget->width());
             }
             KSharedConfig::Ptr config = KMKernel::self()->config();
@@ -1107,11 +1119,13 @@ void KMMainWidget::writeConfig(bool force)
         }
 
         if (mMsgView) {
-            if (!mReaderWindowBelow) {
+            if (!mReaderWindowBelow && sizesShown) {
                 KMailSettings::self()->setReaderWindowWidth(mMsgView->width());
             }
             mMsgView->viewer()->writeConfig(force);
-            KMailSettings::self()->setReaderWindowHeight(mMsgView->height());
+            if (sizesShown) {
+                KMailSettings::self()->setReaderWindowHeight(mMsgView->height());
+            }
         }
     }
 }
@@ -1446,7 +1460,10 @@ void KMMainWidget::createWidgets()
     // Folders > messages > preview, for Left and Right (roadmap M00 item 7).
     if (!mColumnNavigator) {
         mColumnNavigator = new KMail::ColumnNavigator(this);
-        KMail::ColumnNavigator::setLetterKeys(KMKernel::self()->config()->group(u"Navigation"_s).readEntry("LetterKeys", false));
+        const KConfigGroup navigation = KMKernel::self()->config()->group(u"Navigation"_s);
+        KMail::ColumnNavigator::setLetterKeys(navigation.readEntry("LetterKeys", false));
+        KMail::ColumnNavigator::setLetters(navigation.readEntry("Letters", KMail::ColumnNavigator::defaultLetters()));
+        KMail::ColumnNavigator::setOneAtATime(navigation.readEntry("OneAtATime", false));
     }
     // Space in the folders starts a new message; Enter on a message shows it in the
     // preview and moves there; Enter in the preview starts a reply (#532). Composers
@@ -1455,6 +1472,8 @@ void KMMainWidget::createWidgets()
         slotCompose();
         return true;
     };
+    // Names for the path bar of one column at a time (#562); columns inside others have none.
+    QStringList titles{i18nc("@title:column", "Folders"), QString(), i18nc("@title:column", "Messages")};
     QList<KMail::ColumnNavigator::Column> columns{
         // With Folder Columns on, Right on a folder with subfolders moves into their column (#546).
         {mFolderTreeWidget,
@@ -1506,8 +1525,10 @@ void KMMainWidget::createWidgets()
         columns.append(KMail::ColumnNavigator::Column{mMsgView->attachmentColumn(), [this]() {
                                                           mMsgView->attachmentColumn()->focusList();
                                                       }});
+        titles << i18nc("@title:column the message preview", "Message") << QString();
     }
     mColumnNavigator->setColumns(columns);
+    mColumnNavigator->setTitles(titles);
 }
 
 void KMMainWidget::updateMoveAction(const Akonadi::CollectionStatistics &statistic)
@@ -3713,6 +3734,18 @@ void KMMainWidget::setupActions()
     folderColumnsAction->setToolTip(i18nc("@info:tooltip", "Open a folder's subfolders in columns beside the messages"));
     folderColumnsAction->setChecked(KConfigGroup(mConfig, u"FolderColumns"_s).readEntry("Enabled", false));
     actionCollection()->addAction(u"view_folder_columns"_s, folderColumnsAction);
+
+    // Only the column with focus, in every feature (#562); Left and Right slide between them.
+    auto oneColumnAction = new KToggleAction(i18nc("@action:inmenu", "One Column at a Time"), this);
+    oneColumnAction->setToolTip(i18nc("@info:tooltip", "Show only the column you are in, in every feature, with the columns named above it"));
+    oneColumnAction->setChecked(KMail::ColumnNavigator::oneAtATime());
+    actionCollection()->addAction(u"view_one_column"_s, oneColumnAction);
+    connect(oneColumnAction, &QAction::toggled, this, [](bool enabled) {
+        KConfigGroup group = KMKernel::self()->config()->group(u"Navigation"_s);
+        group.writeEntry("OneAtATime", enabled);
+        group.sync();
+        KMail::ColumnNavigator::setOneAtATime(enabled);
+    });
     connect(folderColumnsAction, &QAction::toggled, this, [this](bool enabled) {
         KConfigGroup group(mConfig, u"FolderColumns"_s);
         group.writeEntry("Enabled", enabled);
@@ -4486,14 +4519,42 @@ void KMMainWidget::setupActions()
         // h, j, k, and l move between and within the columns, as Left, Down, Up, and Right do.
         // Off by default: they replace single-key shortcuts such as J while a list has focus.
         auto action = new KToggleAction(i18nc("@action", "Vim-Style Navigation Keys"), this);
-        action->setToolTip(i18nc("@info:tooltip", "Use h, j, k, and l like the arrow keys in folder and message lists"));
-        action->setChecked(KMKernel::self()->config()->group(u"Navigation"_s).readEntry("LetterKeys", false));
+        const KConfigGroup navigation = KMKernel::self()->config()->group(u"Navigation"_s);
+        KMail::ColumnNavigator::setLetters(navigation.readEntry("Letters", KMail::ColumnNavigator::defaultLetters()));
+        // The tooltip names the letters in use, which Navigation Letters… changes (#560).
+        const auto describeLetters = [action]() {
+            const QString letters = KMail::ColumnNavigator::letters();
+            action->setToolTip(i18nc("@info:tooltip, %1 to %4 are the keys for Left, Down, Up, and Right",
+                                     "Use %1, %2, %3, and %4 like the arrow keys Left, Down, Up, and Right in every feature's columns",
+                                     letters.at(0),
+                                     letters.at(1),
+                                     letters.at(2),
+                                     letters.at(3)));
+        };
+        describeLetters();
+        action->setChecked(navigation.readEntry("LetterKeys", false));
         actionCollection()->addAction(u"opus_letter_navigation"_s, action);
         connect(action, &QAction::toggled, this, [this](bool enabled) {
             KConfigGroup group = KMKernel::self()->config()->group(u"Navigation"_s);
             group.writeEntry("LetterKeys", enabled);
             group.sync();
             KMail::ColumnNavigator::setLetterKeys(enabled);
+        });
+
+        auto choose = new QAction(i18nc("@action", "Navigation Letters…"), this);
+        choose->setToolTip(i18nc("@info:tooltip", "Choose the keys that act as the arrow keys when Vim-Style Navigation Keys is on"));
+        actionCollection()->addAction(u"opus_navigation_letters"_s, choose);
+        connect(choose, &QAction::triggered, this, [this, action, describeLetters]() {
+            KMail::NavigationLettersDialog dialog(KMail::ColumnNavigator::letters(), this);
+            if (dialog.exec() != QDialog::Accepted || !KMail::ColumnNavigator::setLetters(dialog.letters())) {
+                return;
+            }
+            KConfigGroup group = KMKernel::self()->config()->group(u"Navigation"_s);
+            group.writeEntry("Letters", KMail::ColumnNavigator::letters());
+            group.sync();
+            describeLetters();
+            // Choosing letters is for using them.
+            action->setChecked(true);
         });
     }
     // Folder roles of the current folder's account (docs/philosophy/design.md, "Folder roles and navigation").
@@ -5391,7 +5452,12 @@ void KMMainWidget::applyFolderListVisibility()
     if (!shown && folderPane->isAncestorOf(QApplication::focusWidget())) {
         mMessagePane->focusView();
     }
-    folderPane->setVisible(shown);
+    // With one column at a time on, the navigator shows it when it is the column shown (#562).
+    if (mColumnNavigator) {
+        mColumnNavigator->setColumnVisible(folderPane, shown);
+    } else {
+        folderPane->setVisible(shown);
+    }
 }
 
 void KMMainWidget::setMessagePreviewShown(bool shown)

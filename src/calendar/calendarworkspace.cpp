@@ -23,6 +23,7 @@
 #include "widgets/columnnavigator.h"
 #include "widgets/featureaccordion.h"
 #include "widgets/folderaccordion.h"
+#include "widgets/pinnedviews.h"
 #include "yearview.h"
 
 #include <Akonadi/AgentManager>
@@ -81,6 +82,9 @@ namespace
 {
 constexpr auto configGroupName = "CalendarWorkspace"_L1;
 constexpr auto viewKey = "View";
+/** The pinned views above the calendars (#566). */
+constexpr int calendarPinnedToday = 0;
+constexpr int calendarPinnedUpcoming = 1;
 // 0 follows the locale; 1 to 7 are Monday to Sunday.
 constexpr auto firstDayKey = "FirstDayOfWeek";
 constexpr auto customLengthKey = "CustomLength";
@@ -147,6 +151,35 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     mAgendaView->header()->setSectionResizeMode(AgendaModel::WhenColumn, QHeaderView::ResizeToContents);
     mAgendaView->header()->setStretchLastSection(true);
     connect(mAgenda, &QAbstractItemModel::modelReset, this, &CalendarWorkspace::updateEmptyState);
+
+    // Pinned views above the calendars (#566): today hour by hour, and the agenda from today on.
+    mPinned = new PinnedViews(mCalendarColumn);
+    mPinned->setObjectName(u"calendarPinnedViews"_s);
+    mPinned->setAccessibleName(i18nc("@info:whatsthis", "Calendar views"));
+    mPinned->addView(calendarPinnedToday,
+                     QIcon::fromTheme(u"go-jump-today-symbolic"_s),
+                     i18nc("@item pinned calendar view", "Today"),
+                     i18nc("@info:tooltip", "Today hour by hour, with the number of today's events"));
+    mPinned->addView(calendarPinnedUpcoming,
+                     QIcon::fromTheme(u"view-calendar-upcoming-events-symbolic"_s),
+                     i18nc("@item pinned calendar view", "Upcoming"),
+                     i18nc("@info:tooltip", "The events from today on, in the agenda"));
+    static_cast<QBoxLayout *>(mCalendarColumn->layout())->insertWidget(0, mPinned);
+    mPinned->continueInto(mAccordion, mCalendarView);
+    // Choosing only changes the view, so Up and Down can go on through the column.
+    connect(mPinned, &PinnedViews::chosen, this, [this](int id) {
+        if (id == calendarPinnedToday) {
+            showToday();
+        } else if (id == calendarPinnedUpcoming) {
+            setView(View::Agenda);
+        }
+    });
+    connect(mAgenda, &AgendaModel::rebuilt, this, [this]() {
+        mPinned->setCount(calendarPinnedToday, mAgenda->occurrenceCount(AgendaModel::Today));
+        mPinned->setCount(calendarPinnedUpcoming, mAgenda->occurrenceCount());
+    });
+    mPinned->setCount(calendarPinnedToday, mAgenda->occurrenceCount(AgendaModel::Today));
+    mPinned->setCount(calendarPinnedUpcoming, mAgenda->occurrenceCount());
     connect(mAgenda, &QAbstractItemModel::rowsInserted, this, &CalendarWorkspace::updateEmptyState);
     connect(mAgenda, &QAbstractItemModel::rowsRemoved, this, &CalendarWorkspace::updateEmptyState);
     connect(mAgendaView->selectionModel(), &QItemSelectionModel::currentChanged, this, [this](const QModelIndex &index) {
@@ -553,6 +586,9 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
              }
          }},
     });
+    // Names for one column at a time, above the columns (#562).
+    navigator->setTitles({i18nc("@title:column", "Calendars"), i18nc("@title:column", "Events"), i18nc("@title:column", "Details")});
+    layout->insertWidget(layout->indexOf(splitter), navigator->pathBar(this));
 
     // Calendars arrive as the local copy loads; until then the agenda may be empty.
     connect(mCalendar.data(), &Akonadi::ETMCalendar::collectionsAdded, this, &CalendarWorkspace::updateEmptyState);
@@ -688,6 +724,21 @@ void CalendarWorkspace::setView(View view)
         break;
     }
     group.writeEntry(viewKey, QString::fromLatin1(name));
+    updatePinned();
+}
+
+void CalendarWorkspace::updatePinned()
+{
+    if (!mPinned) {
+        return;
+    }
+    if (mView == View::Agenda) {
+        mPinned->choose(calendarPinnedUpcoming);
+    } else if (mView == View::Day && mChosenDay == QDate::currentDate()) {
+        mPinned->choose(calendarPinnedToday);
+    } else {
+        mPinned->choose(-1);
+    }
 }
 
 void CalendarWorkspace::showMonth(QDate day)
@@ -884,6 +935,7 @@ void CalendarWorkspace::showDay(QDate day)
     if (mView != View::Agenda) {
         showDayOccurrence(kept);
     }
+    updatePinned();
 }
 
 void CalendarWorkspace::showDayOccurrence(int row)
@@ -1279,12 +1331,17 @@ void CalendarWorkspace::addTypedEvent(const QDateTime &start, const QDateTime &e
 
 void CalendarWorkspace::goToToday()
 {
+    showToday();
+    mDayView->setFocus(Qt::OtherFocusReason);
+}
+
+void CalendarWorkspace::showToday()
+{
     const QDate today = QDate::currentDate();
     mChosenDay = today;
     mMonth->setToday(today);
     mYearView->setToday(today);
     setView(View::Day);
-    mDayView->setFocus(Qt::OtherFocusReason);
 }
 
 QStringList CalendarWorkspace::subscriptions() const
