@@ -243,6 +243,43 @@ private Q_SLOTS:
         QCOMPARE(activated.count(), 1);
     }
 
+    void nestedColumnsAndRightActions()
+    {
+        // Attachments inside the preview, hidden until Right opens them.
+        auto attachments = new QListView(mPreview);
+        attachments->setModel(&mMessages);
+        attachments->hide();
+        ColumnNavigator navigator;
+        int opened = 0;
+        navigator.setColumns({{mTree, {}},
+                              {mList->parentWidget(), {}},
+                              {mPreview,
+                               {},
+                               {},
+                               {},
+                               [&](QWidget *) {
+                                   ++opened;
+                                   attachments->show();
+                                   attachments->setFocus();
+                                   return true;
+                               }},
+                              {attachments, {}}});
+        QCOMPARE(navigator.columnOf(attachments), 3);
+        QCOMPARE(navigator.columnOf(mPreview), 2);
+        mPreview->setFocus();
+        press(Qt::Key_Right);
+        QCOMPARE(opened, 1);
+        QCOMPARE(QApplication::focusWidget(), attachments);
+        // Left goes back to the message around it.
+        press(Qt::Key_Left);
+        QCOMPARE(QApplication::focusWidget(), mPreview);
+        // Shown, it is the next column; the action is not needed.
+        press(Qt::Key_Right);
+        QCOMPARE(QApplication::focusWidget(), attachments);
+        QCOMPARE(opened, 1);
+        delete attachments;
+    }
+
     void treeEntriesOpenBeforeMoving()
     {
         ColumnNavigator navigator;

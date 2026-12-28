@@ -22,6 +22,7 @@
 #include "widgets/accentselectionstyle.h"
 #include "widgets/addressbookphotos.h"
 #include "widgets/areashortcuts.h"
+#include "widgets/attachmentcolumn.h"
 #include "widgets/columnnavigator.h"
 #include "widgets/filtertabbar.h"
 #include "widgets/iconnormalizer.h"
@@ -1466,6 +1467,14 @@ void KMMainWidget::createWidgets()
                                                       },
                                                       [this](QWidget *target) {
                                                           return showMessageContacts(target);
+                                                      },
+                                                      // Right in the preview opens the message's attachments (#538).
+                                                      [this](QWidget *) {
+                                                          return mMsgView->openAttachments();
+                                                      }});
+        // Within the preview, after the message: Left returns to it.
+        columns.append(KMail::ColumnNavigator::Column{mMsgView->attachmentColumn(), [this]() {
+                                                          mMsgView->attachmentColumn()->focusList();
                                                       }});
     }
     mColumnNavigator->setColumns(columns);

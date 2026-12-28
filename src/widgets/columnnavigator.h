@@ -37,11 +37,16 @@ class ColumnNavigator : public QObject
 public:
     struct Column {
         Column() = default;
-        Column(QWidget *widget, std::function<void()> focus = {}, std::function<bool(QWidget *)> enter = {}, std::function<bool(QWidget *)> space = {})
+        Column(QWidget *widget,
+               std::function<void()> focus = {},
+               std::function<bool(QWidget *)> enter = {},
+               std::function<bool(QWidget *)> space = {},
+               std::function<bool(QWidget *)> next = {})
             : widget(widget)
             , focus(std::move(focus))
             , enter(std::move(enter))
             , space(std::move(space))
+            , next(std::move(next))
         {
         }
 
@@ -56,6 +61,11 @@ public:
         std::function<bool(QWidget *target)> enter;
         /** The feature's action for Space in this column, as for Enter. */
         std::function<bool(QWidget *target)> space;
+        /**
+         * Right in this column when no column after it can take focus, such
+         * as opening a message's attachments; returns whether it did.
+         */
+        std::function<bool(QWidget *target)> next;
     };
 
     enum class Move {
@@ -83,7 +93,7 @@ public:
     /** Returns whether keys typed in @p widget are text, which navigation never takes. */
     [[nodiscard]] static bool isTextEntry(const QWidget *widget);
 
-    /** Returns the column that contains @p widget, or -1. */
+    /** Returns the innermost column that contains @p widget, or -1; a column may sit inside another. */
     [[nodiscard]] int columnOf(const QWidget *widget) const;
 
     /** Focuses the first usable column from @p index in @p step direction; returns whether one took focus. */

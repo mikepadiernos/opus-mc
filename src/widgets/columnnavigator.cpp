@@ -111,13 +111,18 @@ bool ColumnNavigator::isTextEntry(const QWidget *widget)
 
 int ColumnNavigator::columnOf(const QWidget *widget) const
 {
+    int found = -1;
     for (int index = 0; index < mColumns.size(); ++index) {
         const QWidget *column = mColumns.at(index).widget;
-        if (column && widget && (widget == column || column->isAncestorOf(widget))) {
-            return index;
+        if (!column || !widget || (widget != column && !column->isAncestorOf(widget))) {
+            continue;
+        }
+        // A column inside the one found so far, such as attachments within the preview, is the closer one.
+        if (found < 0 || mColumns.at(found).widget->isAncestorOf(column)) {
+            found = index;
         }
     }
-    return -1;
+    return found;
 }
 
 bool ColumnNavigator::focusColumn(int index, int step)
@@ -284,6 +289,9 @@ bool ColumnNavigator::eventFilter(QObject *watched, QEvent *event)
     }
     const bool moved = move == Move::Next ? focusColumn(column + 1, 1) : focusColumn(column - 1, -1);
     if (moved) {
+        return true;
+    }
+    if (move == Move::Next && mColumns.at(column).next && mColumns.at(column).next(target)) {
         return true;
     }
     if (move == Move::Previous && isSignalConnected(QMetaMethod::fromSignal(&ColumnNavigator::leftFirstColumn))) {
