@@ -127,7 +127,7 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     , mMessage(new KMessageWidget(this))
 {
     setObjectName(u"calendarWorkspace"_s);
-    mSources = new CalendarSources(mCalendar, u"HiddenCalendars"_s, KCalendarCore::Event::eventMimeType(), this);
+    mSources = new CalendarSources(mCalendar, u"Calendars"_s, KCalendarCore::Event::eventMimeType(), this);
     mCalendarView->setObjectName(u"calendarList"_s);
     mCalendarView->setAccessibleName(i18nc("@info:whatsthis", "Calendars"));
     mCalendarView->setModel(mSources->model());
@@ -495,7 +495,8 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     auto optionsButton = new QToolButton(this);
     optionsButton->setObjectName(u"viewOptions"_s);
     optionsButton->setIcon(QIcon::fromTheme(u"configure-symbolic"_s));
-    optionsButton->setToolTip(i18nc("@info:tooltip", "First day of the week, the custom view's length, .ics files, and calendar subscriptions"));
+    optionsButton->setToolTip(
+        i18nc("@info:tooltip", "First day of the week, the custom view's length, the calendar list, hidden calendars, .ics files, and calendar subscriptions"));
     optionsButton->setAccessibleName(i18nc("@action:button", "View Options"));
     optionsButton->setPopupMode(QToolButton::InstantPopup);
     auto optionsMenu = new QMenu(optionsButton);
@@ -865,6 +866,8 @@ void CalendarWorkspace::fillViewOptions(QMenu *menu)
         action->setCheckable(true);
         action->setChecked(mCustomWeeks && mMonth->customWeeks() == weeks);
     }
+    menu->addSeparator();
+    fillHiddenMenu(menu->addMenu(QIcon::fromTheme(u"view-visible-symbolic"_s), i18nc("@title:menu", "Hidden Calendars")));
     menu->addSeparator();
     menu->addAction(QIcon::fromTheme(u"document-import-symbolic"_s), i18nc("@action:inmenu", "Import .ics File…"), this, &CalendarWorkspace::importIcs);
     menu->addAction(QIcon::fromTheme(u"document-export-symbolic"_s), i18nc("@action:inmenu", "Export .ics File…"), this, &CalendarWorkspace::exportIcs);
@@ -1406,6 +1409,35 @@ void CalendarWorkspace::showCalendarMenu(const QPoint &position)
     }
     const auto collection = index.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
     QMenu menu(this);
+    if (collection.isValid()) {
+        if (collection.contentMimeTypes().contains(KCalendarCore::Event::eventMimeType())) {
+            const QString name = collection.displayName();
+            QAction *hide =
+                menu.addAction(QIcon::fromTheme(u"view-hidden-symbolic"_s), i18nc("@action:inmenu", "Hide Calendar"), this, [this, collection, name]() {
+                    mSources->setCalendarHidden(collection, true);
+                    showNotice(i18nc("@info %1 is a calendar", "%1 is hidden. Show it again from View Options > Hidden Calendars.", name));
+                });
+            hide->setToolTip(i18nc("@info:tooltip", "Leave this calendar out of the list and the views. It keeps syncing."));
+        }
+        // Every calendar of an account comes from its resource.
+        const QString account = collection.resource();
+        if (!account.isEmpty()) {
+            const QString accountName = accountDisplayName(account);
+            QAction *hide = menu.addAction(QIcon::fromTheme(u"view-hidden-symbolic"_s),
+                                           i18nc("@action:inmenu %1 is an account", "Hide Account \"%1\"", accountName),
+                                           this,
+                                           [this, account, accountName]() {
+                                               mSources->setAccountHidden(account, true);
+                                               showNotice(i18nc("@info %1 is an account",
+                                                                "The calendars of %1 are hidden. Show them again from View Options > Hidden Calendars.",
+                                                                accountName));
+                                           });
+            hide->setToolTip(i18nc("@info:tooltip", "Leave every calendar of this account out of the list and the views. The account keeps syncing."));
+        }
+        menu.addSeparator();
+    }
+    fillHiddenMenu(menu.addMenu(QIcon::fromTheme(u"view-visible-symbolic"_s), i18nc("@title:menu", "Hidden Calendars")));
+    menu.addSeparator();
     if (collection.isValid() && subscriptions().contains(collection.resource())) {
         const QString resource = collection.resource();
         const QString name = collection.displayName();
@@ -1441,6 +1473,53 @@ void CalendarWorkspace::showCalendarMenu(const QPoint &position)
                    this,
                    &CalendarWorkspace::subscribeToCalendar);
     menu.exec(mCalendarView->viewport()->mapToGlobal(position));
+}
+
+QString CalendarWorkspace::accountDisplayName(const QString &resource)
+{
+    const Akonadi::AgentInstance instance = Akonadi::AgentManager::self()->instance(resource);
+    return instance.isValid() && !instance.name().isEmpty() ? instance.name() : resource;
+}
+
+void CalendarWorkspace::fillHiddenMenu(QMenu *menu)
+{
+    QList<QPair<QString, std::function<void()>>> entries;
+    const QSet<QString> accounts = mSources->hiddenAccounts();
+    for (const QString &account : accounts) {
+        entries.append({i18nc("@action:inmenu %1 is an account", "Account: %1", accountDisplayName(account)), [this, account]() {
+                            mSources->setAccountHidden(account, false);
+                        }});
+    }
+    const QSet<Akonadi::Collection::Id> calendars = mSources->hiddenCalendars();
+    for (const Akonadi::Collection::Id id : calendars) {
+        const Akonadi::Collection collection = mSources->collection(id);
+        // A calendar that is gone, or not loaded yet, is listed by ID so it can still be shown again.
+        const QString name = collection.isValid() ? collection.displayName() : i18nc("@item a calendar that is not loaded", "Calendar %1", id);
+        entries.append({name, [this, id]() {
+                            Akonadi::Collection calendar(id);
+                            mSources->setCalendarHidden(calendar, false);
+                        }});
+    }
+    std::sort(entries.begin(), entries.end(), [](const auto &left, const auto &right) {
+        return QString::localeAwareCompare(left.first, right.first) < 0;
+    });
+    if (entries.isEmpty()) {
+        menu->addAction(i18nc("@item:inmenu", "No hidden calendars"))->setEnabled(false);
+        return;
+    }
+    for (const auto &[text, show] : std::as_const(entries)) {
+        QAction *action = menu->addAction(text, this, show);
+        action->setToolTip(i18nc("@info:tooltip", "Show again, checked or unchecked as before"));
+    }
+    menu->addSeparator();
+    menu->addAction(i18nc("@action:inmenu", "Show All"), this, [this, accounts, calendars]() {
+        for (const QString &account : accounts) {
+            mSources->setAccountHidden(account, false);
+        }
+        for (const Akonadi::Collection::Id id : calendars) {
+            mSources->setCalendarHidden(Akonadi::Collection(id), false);
+        }
+    });
 }
 
 void CalendarWorkspace::importIcs()

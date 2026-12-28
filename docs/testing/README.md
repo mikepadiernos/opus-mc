@@ -201,7 +201,9 @@ session as listed under "Verify" in [TODO](../TODO.md).
   `yearviewtest`, `eventeditdialogtest`, `eventreminderstest` (one or
   several reminders), `repeatruletest` (reading, setting, and describing repeat
   rules), `recurrenceedittest` (one occurrence of a series), `meetinglinkstest`,
-  `sourcelabelmodeltest`, `icstransfertest` (`.ics` import and export), and
+  `sourcelabelmodeltest`, `calendarsourcestest` (check box choices that survive
+  a resync and a restart, and hidden calendars and accounts),
+  `icstransfertest` (`.ics` import and export), and
   `calendarsubscriptiontest` (subscription addresses, names, and the window).
 - **Tasks:** `taskmodeltest` (groups, ordering, completion, the tag filter, and
   the edit dialog), `taskquickentrytest`, and `tasktablemodeltest` (the table's
