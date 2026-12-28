@@ -224,11 +224,28 @@ ContactsWorkspace::ContactsWorkspace(QWidget *parent)
 
     // Address books > contacts > viewer, for Left and Right (roadmap M00 item 7).
     auto navigator = new KMail::ColumnNavigator(this);
+    // Space in the address books starts a contact; Enter on a contact shows it in the viewer (#540).
     navigator->setColumns({
-        {mAddressBookView, {}},
+        {mAddressBookView,
+         {},
+         {},
+         [this](QWidget *) {
+             if (!mNewContactButton->isEnabled()) {
+                 return false;
+             }
+             newContact();
+             return true;
+         }},
         {listColumn,
          [this]() {
              mContactView->setFocus(Qt::OtherFocusReason);
+         },
+         [this](QWidget *target) {
+             if (target != mContactView || !currentEntry().isValid()) {
+                 return false;
+             }
+             mViewerStack->currentWidget()->setFocus(Qt::OtherFocusReason);
+             return true;
          }},
         {viewerColumn,
          [this]() {
