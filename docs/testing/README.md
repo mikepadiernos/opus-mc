@@ -226,7 +226,8 @@ session as listed under "Verify" in [TODO](../TODO.md).
   `messagelisttoolbareditortest`, `searchfieldactiontest`,
   `searchfieldactionstest`, `statusfilteractionstest`, `filtertabbartest`,
   `searchfilterssettingswidgettest`, `statusindicatorstest`,
-  `operationlogtest`, `columnnavigatortest`, `featureselectortest`,
+  `operationlogtest`, `columnnavigatortest`, `navigationlettersdialogtest`,
+  `featureselectortest`,
   `messagecontactstest`, `attachmentcolumntest`, `foldercolumnstest`,
   `foldercolumnsnavigationtest`, `foldericonsizetest`, `folderrolestest`,
   `featureaccordiontest` (the other features' accordions: counts, **Show**, the

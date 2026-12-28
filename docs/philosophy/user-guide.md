@@ -398,6 +398,11 @@ and Contacts (address books, contacts, and the viewer) work the same way. With
 **Go > Vim-Style Navigation Keys** on, **h**, **j**, **k**, and **l** act as
 Left, Down, Up, and Right in these columns; while a list has focus they replace
 single-key shortcuts such as **J**. Search fields and other text keep every key.
+**Go > Navigation Letters…** chooses other keys for Left, Down, Up, and Right:
+one letter, digit, or punctuation key typed without Shift for each, all
+different, with **Restore Defaults** for h, j, k, and l. Choosing them turns
+Vim-Style Navigation Keys on, and the **Go To** and **Write To** lists use them
+too.
 **F6** and **Shift+F6** go to the next and previous column from anywhere in
 them, also from a search field, and wrap around from the last to the first.
 **Escape** in the preview or details returns to the list.
