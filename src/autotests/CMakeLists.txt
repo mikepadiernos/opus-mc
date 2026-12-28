@@ -698,6 +698,42 @@ target_link_libraries(
 add_test(NAME foldercolumnstest COMMAND foldercolumnstest)
 ecm_mark_as_test(foldercolumnstest)
 
+# Folder columns as Mail has them: the accordion over an Akonadi folder view, and the navigator.
+add_executable(
+    foldercolumnsnavigationtest
+    foldercolumnsnavigationtest.cpp
+    ../accounts/accountcolors.cpp
+    ../accounts/accountcolors.h
+    ../widgets/accentfoldericon.cpp
+    ../widgets/accentfoldericon.h
+    ../widgets/columnnavigator.cpp
+    ../widgets/columnnavigator.h
+    ../widgets/folderaccordion.cpp
+    ../widgets/folderaccordion.h
+    ../widgets/folderaccordionheader.cpp
+    ../widgets/folderaccordionheader_p.h
+    ../widgets/folderaccordionmodel_p.h
+    ../widgets/foldercolumns.cpp
+    ../widgets/foldercolumns.h
+    ../widgets/iconnormalizationstyle.cpp
+    ../widgets/iconnormalizationstyle.h
+    ../widgets/iconnormalizer.cpp
+    ../widgets/iconnormalizer.h
+)
+target_link_libraries(
+    foldercolumnsnavigationtest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::WidgetsAddons
+    KPim6::AkonadiCore
+    KPim6::AkonadiMime
+    KPim6::AkonadiWidgets
+)
+add_test(NAME foldercolumnsnavigationtest COMMAND foldercolumnsnavigationtest)
+ecm_mark_as_test(foldercolumnsnavigationtest)
+
 add_executable(
     messagecontactstest
     messagecontactstest.cpp

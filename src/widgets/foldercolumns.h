@@ -24,13 +24,17 @@ namespace KMail
  * "Nested mail folders"): the subfolders of the folder chosen in the folder
  * list open in a column to its right, theirs in the next, to any depth.
  *
+ * While they are on, the folder list is flat: it lists the accounts and their
+ * folders, and a folder's subfolders open in the columns instead of under it.
+ * Folders it had open are closed, and open again when the columns are off.
+ *
  * The columns only present the folder list's own model, with each column's
  * root at the folder before it, and choose folders through the folder list's
  * selection, so the current folder, its messages, and every folder action
- * stay the folder list's. Choosing a folder in the folder list starts the
- * columns again from it; choosing a higher folder in the columns replaces
- * the columns after it. Each column keeps its choice and scroll position,
- * the path shows above them, and they scroll sideways when there is no room.
+ * stay the folder list's. Whatever chooses a folder, the columns open along
+ * its path; choosing a higher folder in the columns replaces the columns after
+ * it. Each column keeps its choice and scroll position, the path shows above
+ * them, and they scroll sideways when there is no room.
  */
 class FolderColumns : public QWidget
 {
@@ -71,8 +75,14 @@ protected:
     void resizeEvent(QResizeEvent *event) override;
 
 private:
-    /** Starts the columns again from the folder list's current folder. */
+    /** Opens the columns along the path of the folder list's current folder. */
     void restart();
+    /** Whether the folder list may show @p index's subfolders: only an account's, while the columns are on. */
+    [[nodiscard]] bool listsSubfolders(const QModelIndex &index) const;
+    /** Closes the folders the flat folder list must not show open, remembering them. */
+    void flattenTree();
+    /** Opens the folders closed for the columns again. */
+    void restoreTree();
     /** Keeps the first @p kept columns and opens the next for @p parent when it has subfolders. */
     void openAfter(int kept, const QModelIndex &parent);
     /** Chooses the folder at @p index through the folder list, without starting the columns again. */
@@ -92,7 +102,10 @@ private:
     /** The folder each column lists the subfolders of. */
     QList<QPersistentModelIndex> mRoots;
     QPersistentModelIndex mChosen;
+    /** Folders closed while the columns are on, to open again after. */
+    QList<QPersistentModelIndex> mClosed;
     bool mOn = false;
     bool mChoosing = false;
+    bool mRestoring = false;
 };
 } // namespace KMail
