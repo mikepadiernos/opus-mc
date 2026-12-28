@@ -371,9 +371,9 @@ and account order on its own. To return to the plain tree, turn off
 **Accordion Calendar List** in Calendar's **View Options**, **Accordion Task
 Lists** or **Accordion Address Book List** in Tasks' or Contacts' **More**
 menu, **Accordion Feed List** in News' **More** menu, or **Accordion Folder
-List** in the menu of Notes' folder list. Calendar and Tasks pin views above
-their sources, described under [Calendar](#calendar) and [Tasks](#tasks);
-pinned views for Notes and Contacts are still to come.
+List** in the menu of Notes' folder list. Calendar, Tasks, and Notes pin views
+above their sources, described under [Calendar](#calendar), [Tasks](#tasks),
+and [Notes](#notes); pinned views for Contacts are still to come.
 
 ### Going to folders
 
@@ -909,6 +909,13 @@ Markdown editors can open them. **Folder…** chooses another folder, such as
 one a sync program keeps up to date.
 
 - **Folders:** the left column shows the folder and its subfolders.
+- **Pinned views:** above the folders, **All Notes** lists every note from
+  every folder, **Favorites** the notes you marked, and **Recent** the notes
+  changed in the past week, each with how many notes it holds; the search and
+  **Filter** still apply. Right-click a note, or press the **Menu** key, and
+  choose **Add to Favorites** or **Remove from Favorites**; favorites show a
+  star. They are kept on this computer. Choosing a folder or a tag leaves the
+  pinned view. **Down** from **Recent** goes on to the first folder header.
 - **Tags:** below the folders, **Tags** lists the tags written in the notes,
   such as `#idea`, nested ones such as `#project/opus` under `project`, and
   those in a `tags:` line at the top of a note, each with how many notes carry

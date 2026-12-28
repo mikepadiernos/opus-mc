@@ -491,8 +491,11 @@ authoritative for fork issue status.
   `featureaccordiontest`.
   Calendar pins Today and Upcoming (#566), counted by
   `AgendaModel::occurrenceCount()`, covered by `agendamodeltest`.
-- **Remaining work:** Calendar's pinned Invitations, and pinned views for Notes
-  (Favorites and Recent) and Contacts (Favorites).
+  Notes pins All Notes, Favorites, and Recent (#568) through
+  `NoteListModel::Pinned`, with favorites kept by item id in the Notes
+  settings group, covered by `notelistmodeltest`.
+- **Remaining work:** Calendar's pinned Invitations, and pinned views for
+  Contacts (Favorites).
 - **Verify:** In a Plasma session, open Calendar, Tasks, Contacts, Notes, and
   News and confirm each account is a header with its color and name, one open
   at a time. Choose a calendar at the top of a section, press Left, and confirm
@@ -507,7 +510,10 @@ authoritative for fork issue status.
   tasks still go to the chosen list. In Calendar, choose **Today** and
   **Upcoming** and confirm the Day view shows today and the agenda opens, the
   counts match, the mark follows the view buttons and day navigation, and
-  focus stays in the column.
+  focus stays in the column. In Notes, mark a note with **Add to Favorites**,
+  confirm the star, the **Favorites** count and list, and that it survives a
+  restart; confirm **Recent** lists this week's notes and choosing a folder or
+  tag leaves the pinned view.
 
 ### Verify the operations center
 
