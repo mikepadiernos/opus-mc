@@ -54,6 +54,57 @@ private:
     }
 
 private Q_SLOTS:
+    void pinnedViewsListTheirTasks()
+    {
+        auto calendar = KCalendarCore::MemoryCalendar::Ptr(new KCalendarCore::MemoryCalendar(QTimeZone::systemTimeZone()));
+        calendar->addTodo(task(u"Late report"_s, mToday.addDays(-2)));
+        calendar->addTodo(task(u"Pay rent"_s, mToday));
+        calendar->addTodo(task(u"Book trip"_s, mToday.addDays(5)));
+        calendar->addTodo(task(u"Someday"_s));
+        auto done = task(u"Done earlier"_s, mToday.addDays(-1));
+        done->setCompleted(QDateTime(mToday.addDays(-1), QTime(10, 0), QTimeZone::UTC));
+        calendar->addTodo(done);
+
+        using Scope = TaskModel::Scope;
+        QVERIFY(TaskModel::inScope(done, Scope::AllTasks, mToday));
+        QVERIFY(!TaskModel::inScope(done, Scope::DueToday, mToday));
+        QVERIFY(!TaskModel::inScope(done, Scope::PastDue, mToday));
+
+        TaskModel model(calendar);
+        QAbstractItemModelTester tester(&model, QAbstractItemModelTester::FailureReportingMode::QtTest);
+        model.setToday(mToday);
+        QCOMPARE(model.scope(), Scope::AllTasks);
+        QCOMPARE(model.taskCount(), 5);
+        // Counts are open tasks, whatever the view.
+        QCOMPARE(model.openCount(Scope::AllTasks), 4);
+        QCOMPARE(model.openCount(Scope::DueToday), 2);
+        QCOMPARE(model.openCount(Scope::PastDue), 1);
+        QCOMPARE(model.openCount(Scope::Scheduled), 3);
+
+        model.setScope(Scope::DueToday);
+        QCOMPARE(model.taskCount(), 2);
+        QCOMPARE(model.rowCount(), 2);
+        QCOMPARE(titles(model, 0), QStringList{u"Late report"_s});
+        QCOMPARE(titles(model, 1), QStringList{u"Pay rent"_s});
+        model.setScope(Scope::PastDue);
+        QCOMPARE(model.taskCount(), 1);
+        model.setScope(Scope::Scheduled);
+        QCOMPARE(model.taskCount(), 3);
+        QCOMPARE(model.openCount(Scope::AllTasks), 4);
+
+        // With the tag filter too.
+        auto tagged = task(u"Tagged"_s, mToday);
+        tagged->setCategories({u"Home"_s});
+        calendar->addTodo(tagged);
+        model.setTag(u"home"_s);
+        QTRY_COMPARE(model.taskCount(), 1);
+        model.setScope(Scope::PastDue);
+        QCOMPARE(model.taskCount(), 0);
+        model.setTag(QString());
+        model.setScope(Scope::AllTasks);
+        QCOMPARE(model.taskCount(), 6);
+    }
+
     void groupsTasksByDueDate()
     {
         auto calendar = KCalendarCore::MemoryCalendar::Ptr(new KCalendarCore::MemoryCalendar(QTimeZone::systemTimeZone()));

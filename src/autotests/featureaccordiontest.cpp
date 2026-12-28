@@ -10,6 +10,7 @@
 #include "../widgets/featureaccordion.h"
 #include "../widgets/columnnavigator.h"
 #include "../widgets/folderaccordion.h"
+#include "../widgets/pinnedviews.h"
 
 #include <Akonadi/Collection>
 #include <Akonadi/EntityTreeModel>
@@ -35,6 +36,7 @@
 using namespace Qt::Literals::StringLiterals;
 using KMail::ColumnNavigator;
 using KMail::FolderAccordion;
+using KMail::PinnedViews;
 namespace FeatureAccordion = KMail::FeatureAccordion;
 
 namespace
@@ -299,6 +301,60 @@ private Q_SLOTS:
         QVERIFY(!nextcloud->isChecked());
         press(Qt::Key_Return);
         QVERIFY(nextcloud->isChecked());
+    }
+
+    void pinnedViewsContinueIntoTheAccordion()
+    {
+        QStandardItemModel model;
+        populate(model);
+        QWidget window;
+        auto row = new QHBoxLayout(&window);
+        auto view = new QTreeView(&window);
+        QWidget *column = FeatureAccordion::column(view, &window);
+        view->setModel(&model);
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(u"settings"_s), KConfig::SimpleConfig);
+        FolderAccordion accordion(view, KConfigGroup(&config, u"TaskListAccordion"_s));
+        accordion.refresh();
+        auto pinned = new PinnedViews(column);
+        static_cast<QBoxLayout *>(column->layout())->insertWidget(0, pinned);
+        pinned->addView(0, {}, u"All Tasks"_s);
+        pinned->addView(1, {}, u"Today"_s, u"Open tasks due today or earlier"_s);
+        pinned->setCount(1, 3);
+        QCOMPARE(pinned->viewCount(1), 3);
+        QCOMPARE(pinned->viewCount(0), -1);
+        QCOMPARE(pinned->item(1)->data(Qt::AccessibleTextRole).toString(), u"Today 3"_s);
+        QCOMPARE(pinned->item(1)->toolTip(), u"Open tasks due today or earlier"_s);
+        QSignalSpy chosen(pinned, &PinnedViews::chosen);
+        pinned->choose(1);
+        QCOMPARE(pinned->chosenView(), 1);
+        QCOMPARE(chosen.count(), 0);
+        pinned->continueInto(&accordion, view);
+        row->addWidget(column);
+        window.resize(360, 600);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QTRY_VERIFY(header(column, 4));
+
+        pinned->setFocus();
+        press(Qt::Key_Up);
+        QCOMPARE(chosen.count(), 1);
+        QCOMPARE(chosen.constLast().at(0).toInt(), 0);
+        press(Qt::Key_Down);
+        QCOMPARE(pinned->chosenView(), 1);
+        // Down past the last view goes on to the first header, and Up comes back.
+        press(Qt::Key_Down);
+        auto first = qobject_cast<QToolButton *>(QApplication::focusWidget());
+        QVERIFY(first);
+        QCOMPARE(first->objectName(), u"folderAccordionToggle"_s);
+        press(Qt::Key_Up);
+        QCOMPARE(QApplication::focusWidget(), pinned);
+        QCOMPARE(pinned->chosenView(), 1);
+
+        // With the accordion off, Down goes into the plain tree.
+        accordion.setEnabled(false);
+        press(Qt::Key_Down);
+        QCOMPARE(QApplication::focusWidget(), view);
     }
 };
 
