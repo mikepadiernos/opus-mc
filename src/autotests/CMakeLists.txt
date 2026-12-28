@@ -1267,6 +1267,21 @@ if(OPUS_MC_WITH_CONTACTS_WORKSPACE)
     )
     add_test(NAME contactdestinationstest COMMAND contactdestinationstest)
     ecm_mark_as_test(contactdestinationstest)
+
+    add_executable(
+        contactfavoritestest
+        contactfavoritestest.cpp
+        ../contacts/contactfavorites.cpp
+        ../contacts/contactfavorites.h
+    )
+    target_link_libraries(
+        contactfavoritestest
+        Qt::Test
+        Qt::Gui
+        KPim6::AkonadiCore
+    )
+    add_test(NAME contactfavoritestest COMMAND contactfavoritestest)
+    ecm_mark_as_test(contactfavoritestest)
 endif()
 
 add_executable(
