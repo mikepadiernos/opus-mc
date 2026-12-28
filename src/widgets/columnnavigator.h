@@ -93,6 +93,13 @@ public:
     /** Returns whether keys typed in @p widget are text, which navigation never takes. */
     [[nodiscard]] static bool isTextEntry(const QWidget *widget);
 
+    /**
+     * Returns whether @p widget uses @p key (Enter or Space) itself, as a
+     * button, box, or slider does, or a list whose entry Space ticks; column
+     * actions leave it the key.
+     */
+    [[nodiscard]] static bool keepsActivationKeys(const QWidget *widget, int key);
+
     /** Returns the innermost column that contains @p widget, or -1; a column may sit inside another. */
     [[nodiscard]] int columnOf(const QWidget *widget) const;
 
