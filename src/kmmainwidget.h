@@ -71,6 +71,7 @@ namespace KMail
 class AccountColors;
 class AddressBookPhotos;
 class ColumnNavigator;
+class FolderColumns;
 class MessageContactsSelector;
 class FilterTabBar;
 class SearchFieldAction;
@@ -704,6 +705,8 @@ private:
 
     MailCommon::FolderTreeWidget *mFolderTreeWidget = nullptr;
     KMail::FolderAccordion *mFolderAccordion = nullptr;
+    /** Subfolders in columns beside the messages, when View > Folder Columns is on (#546). */
+    KMail::FolderColumns *mFolderColumns = nullptr;
     KMail::AccountColors *mAccountColors = nullptr;
     KMail::AddressBookPhotos *mAddressBookPhotos = nullptr;
     /** Go menu entries for Inbox, Drafts, Sent, Archive, Junk, and Trash, in that order. */

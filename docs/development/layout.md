@@ -556,11 +556,14 @@ selection. Account reordering never calls a backend collection-move operation.
 Keep Unified first, Snoozed second, and optional Local third above account
 accordions in the primary column, as defined in the
 [accordion contract](../philosophy/design.md#primary-column-mail-accordions).
-Expanding an account reveals its existing folder hierarchy. The remaining
-column-navigation design is planned: selecting a folder exposes its children in
-the next folder column and its own messages in the message column; selecting a
-child repeats this pattern at any backend-supported depth without a fixed one-
-or two-level UI limit.
+Expanding an account reveals its existing folder hierarchy. With **View >
+Folder Columns** on
+([#546](https://github.com/mikepadiernos/opus-mc/issues/546)), selecting a
+folder exposes its children in the next folder column and its own
+messages in the message column; selecting a child repeats this pattern at any
+backend-supported depth without a fixed one- or two-level UI limit. The columns
+present the folder list's own model and select through its selection, so the
+current folder and folder actions stay the folder list's.
 
 **Up/Down** chooses entries in the focused folder column. **Right** descends
 into the selected folder's child column when children exist; at a leaf it
