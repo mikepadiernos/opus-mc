@@ -414,10 +414,14 @@ authoritative for fork issue status.
   Contacts, Notes, News, and Tasks give their columns Enter and
   Space actions too (#540); buttons, boxes, and check-box entries keep those
   keys.
-  `columnnavigatortest` covers it with plain Qt views.
-- **Remaining work:** The one-at-a-time arrangement for the narrowest windows;
-  the feature selector (#530), the attachment column (#538), and folder columns
-  (#546) are done. Tracked in
+  `columnnavigatortest` covers it with plain Qt views. **View > One Column at
+  a Time** (#562) has every navigator hide the outer columns other than the
+  focused one and show a path bar of the names each feature gives
+  (`setTitles`); `setColumnVisible` keeps a feature's own hidden column
+  hidden, and Mail keeps the pane sizes from before while it is on.
+- **Remaining work:** Turning one column at a time on by itself below a
+  window width; the feature selector (#530), the attachment column (#538),
+  folder columns (#546), and one column at a time (#562) are done. Tracked in
   [#457](https://github.com/mikepadiernos/opus-mc/issues/457),
   [#12](https://github.com/mikepadiernos/opus-mc/issues/12).
 - **Verify:** In a Plasma session, select a folder and press Right: the message
@@ -462,6 +466,12 @@ authoritative for fork issue status.
   Vim-style toggle turns on, its tooltip names them, they move between and
   within the columns and in **Go To**, h and l type nothing special, and the
   choice survives a restart; **Restore Defaults** brings back h, j, k, and l.
+  Turn on **View > One Column at a Time** and confirm Mail shows only the
+  folder list with **Folders > Messages > Message** above it; Right slides to
+  the messages and the preview, Left back, each keeping its selection, and the
+  path bar goes straight to a column. Confirm Calendar, Tasks, Contacts, Notes,
+  and News do the same, that a turned-off preview or folder list stays off,
+  and that turning it off restores the pane sizes from before.
 
 ### Verify feature accordions
 

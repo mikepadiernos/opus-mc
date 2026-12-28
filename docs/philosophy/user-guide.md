@@ -440,6 +440,14 @@ up replaces the columns after it, a folder chosen another way, such as with
 **Go to Folder**, opens the columns along its path, and the columns slide
 sideways when the window is narrow. It is off by default; turning it off opens
 the folders in the folder list again as they were.
+**View > One Column at a Time** shows only the column you are in, in every
+feature, for small windows or reading without distraction. **Right** and
+**Left** (or your navigation letters) slide to the next or previous column,
+each keeping its selection and scroll position, and a bar above the columns
+names them, such as **Folders > Messages > Message**, with the current one
+marked; click a name to go there. A folder list or preview you turned off
+stays off. Mail keeps its pane sizes from before, so turning it off brings the
+usual layout back. It is off by default.
 The other features follow the same pattern: **Space** in Contacts' address
 books or Notes' folders starts a new contact or note, and **Enter** on a
 contact, note, article, or task (in the list or table) moves to its viewer,
