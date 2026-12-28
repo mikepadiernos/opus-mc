@@ -136,6 +136,12 @@ void TaskTableModel::setWritable(const Writable &writable)
     mWritable = writable;
 }
 
+void TaskTableModel::setFilter(const Writable &filter)
+{
+    mFilter = filter;
+    rebuild();
+}
+
 void TaskTableModel::rebuild()
 {
     mRebuildTimer.stop();
@@ -149,6 +155,14 @@ void TaskTableModel::rebuild()
                                         return std::none_of(categories.cbegin(), categories.cend(), [this](const QString &category) {
                                             return category.trimmed().compare(mTag, Qt::CaseInsensitive) == 0;
                                         });
+                                    }),
+                     mTodos.end());
+    }
+    if (mFilter) {
+        mTodos.erase(std::remove_if(mTodos.begin(),
+                                    mTodos.end(),
+                                    [this](const KCalendarCore::Todo::Ptr &todo) {
+                                        return !mFilter(todo);
                                     }),
                      mTodos.end());
     }

@@ -371,8 +371,9 @@ and account order on its own. To return to the plain tree, turn off
 **Accordion Calendar List** in Calendar's **View Options**, **Accordion Task
 Lists** or **Accordion Address Book List** in Tasks' or Contacts' **More**
 menu, **Accordion Feed List** in News' **More** menu, or **Accordion Folder
-List** in the menu of Notes' folder list. Pinned views such as Today, Overdue,
-and Favorites are not part of them yet.
+List** in the menu of Notes' folder list. Tasks pins views above its lists,
+described under [Tasks](#tasks); pinned views for Calendar, Notes, and
+Contacts are still to come.
 
 ### Going to folders
 
@@ -838,6 +839,12 @@ can be added, edited, and completed offline.
 
 - **Lists:** the left column lists them by source. Uncheck one to hide its
   tasks; the choice is kept.
+- **Pinned views:** above the lists, **All Tasks**, **Today** (open tasks due
+  today or earlier), **Overdue**, and **Scheduled** (open tasks with a due
+  date) each show how many open tasks they hold. Choosing one lists only those
+  tasks in the list, the table, and the board, together with the tag filter;
+  the choice is kept. **Down** from the last view goes on to the lists' first
+  header, and **Up** from it comes back. New tasks still go to the chosen list.
 - **Tasks:** the middle column groups them as **Overdue**, **Today**,
   **Upcoming**, **No Due Date**, and **Completed**, which starts closed. A
   task's check box completes it, or reopens it; a repeating task moves on to

@@ -484,8 +484,13 @@ authoritative for fork issue status.
   is itself checkable gets **Show** in its header's menu. Each feature has a
   toggle back to the plain tree. `featureaccordiontest` covers the counts, the
   toggle, **Show**, and the keys with `KMail::ColumnNavigator`.
-- **Remaining work:** Pinned views (Calendar Today and Upcoming, Tasks Today and
-  Overdue, Notes Favorites and Recent, Contacts Favorites).
+  `KMail::PinnedViews` (#564) lists a feature's pinned views above its
+  accordion and continues into it with Up and Down; Tasks pins All Tasks,
+  Today, Overdue, and Scheduled through `TaskModel::Scope`, also filtering the
+  table and board, covered by `taskmodeltest`, `tasktablemodeltest`, and
+  `featureaccordiontest`.
+- **Remaining work:** Pinned views for Calendar (Today and Upcoming), Notes
+  (Favorites and Recent), and Contacts (Favorites).
 - **Verify:** In a Plasma session, open Calendar, Tasks, Contacts, Notes, and
   News and confirm each account is a header with its color and name, one open
   at a time. Choose a calendar at the top of a section, press Left, and confirm
@@ -493,7 +498,11 @@ authoritative for fork issue status.
   Local Calendar header and confirm **Show** hides and shows it. Rename an
   account from a header and confirm the name changes in every feature. Turn
   each toggle off and confirm the plain tree returns with the same selection,
-  and that the choice survives a restart.
+  and that the choice survives a restart. In Tasks, choose **Today**, then
+  **Overdue** and **Scheduled**, and confirm the list, table, and board show
+  only those open tasks, the counts match, the choice survives a restart, Down
+  from **Scheduled** reaches the first list header and Up comes back, and new
+  tasks still go to the chosen list.
 
 ### Verify the operations center
 

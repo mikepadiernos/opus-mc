@@ -776,6 +776,8 @@ add_executable(
     ../widgets/iconnormalizationstyle.h
     ../widgets/iconnormalizer.cpp
     ../widgets/iconnormalizer.h
+    ../widgets/pinnedviews.cpp
+    ../widgets/pinnedviews.h
 )
 target_link_libraries(
     featureaccordiontest

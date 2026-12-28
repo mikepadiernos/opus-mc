@@ -1611,10 +1611,11 @@ are planning estimates, not commitments:
          the [Nextcloud plan](integrations/nextcloud.md). The Tasks workspace
          ([#303]) creates, edits, completes, reopens, and deletes tasks
          through Akonadi, offline first; the M00 accordion remains.
-     - [ ] Use the M00 accordion component: Today, Overdue, and Scheduled as
+     - [x] Use the M00 accordion component: Today, Overdue, and Scheduled as
            pinned views, sources as sections, and task lists or categories as
-           rows with their colors. Sources as sections are done ([#556]);
-           pinned views remain.
+           rows with their colors. Sources as sections ([#556]); **All Tasks**,
+           **Today**, **Overdue**, and **Scheduled** pinned above them with
+           counts ([#564]).
      - [x] Group a list by due date in date accordions, with Completed closed by
            default ([#303]): Overdue, Today, Upcoming, No Due Date, and
            Completed, with counts.
@@ -2646,6 +2647,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#546]: https://github.com/mikepadiernos/opus-mc/issues/546
 [#560]: https://github.com/mikepadiernos/opus-mc/issues/560
 [#562]: https://github.com/mikepadiernos/opus-mc/issues/562
+[#564]: https://github.com/mikepadiernos/opus-mc/issues/564
 [#556]: https://github.com/mikepadiernos/opus-mc/issues/556
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518
