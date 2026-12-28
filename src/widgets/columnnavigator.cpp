@@ -22,6 +22,15 @@ namespace KMail
 namespace
 {
 bool sLetterKeys = false;
+
+// Keys typed without Shift on most layouts; Qt's key codes for them are their uppercase characters.
+constexpr QLatin1StringView sSupportedLetters("abcdefghijklmnopqrstuvwxyz0123456789;,./'[]-=\\`");
+
+QString &currentLetters()
+{
+    static QString letters = ColumnNavigator::defaultLetters();
+    return letters;
+}
 std::function<bool(QWidget *)> &featureChoice()
 {
     static std::function<bool(QWidget *)> open;
@@ -62,6 +71,57 @@ void ColumnNavigator::setLetterKeys(bool enabled)
     sLetterKeys = enabled;
 }
 
+QString ColumnNavigator::defaultLetters()
+{
+    return QStringLiteral("hjkl");
+}
+
+QString ColumnNavigator::letters()
+{
+    return currentLetters();
+}
+
+ColumnNavigator::LettersProblem ColumnNavigator::lettersProblem(const QString &letters)
+{
+    if (letters.size() != 4) {
+        return LettersProblem::Count;
+    }
+    const QString lower = letters.toLower();
+    for (int index = 0; index < lower.size(); ++index) {
+        if (!sSupportedLetters.contains(lower.at(index))) {
+            return LettersProblem::Unsupported;
+        }
+        if (lower.indexOf(lower.at(index), index + 1) >= 0) {
+            return LettersProblem::Repeated;
+        }
+    }
+    return LettersProblem::None;
+}
+
+bool ColumnNavigator::setLetters(const QString &letters)
+{
+    if (lettersProblem(letters) != LettersProblem::None) {
+        return false;
+    }
+    currentLetters() = letters.toLower();
+    return true;
+}
+
+ColumnNavigator::Move ColumnNavigator::letterMove(int key, Qt::KeyboardModifiers modifiers)
+{
+    if ((modifiers & ~Qt::KeypadModifier) != Qt::NoModifier) {
+        return Move::None;
+    }
+    static constexpr Move moves[] = {Move::Previous, Move::Down, Move::Up, Move::Next};
+    const QString &letters = currentLetters();
+    for (int index = 0; index < letters.size(); ++index) {
+        if (key == letters.at(index).toUpper().unicode()) {
+            return moves[index];
+        }
+    }
+    return Move::None;
+}
+
 ColumnNavigator::Move ColumnNavigator::moveFor(int key, Qt::KeyboardModifiers modifiers, bool letterKeys)
 {
     // The keypad flag comes with arrow keys on some platforms; anything else is another shortcut.
@@ -73,16 +133,8 @@ ColumnNavigator::Move ColumnNavigator::moveFor(int key, Qt::KeyboardModifiers mo
         return Move::Previous;
     case Qt::Key_Right:
         return Move::Next;
-    case Qt::Key_H:
-        return letterKeys ? Move::Previous : Move::None;
-    case Qt::Key_L:
-        return letterKeys ? Move::Next : Move::None;
-    case Qt::Key_J:
-        return letterKeys ? Move::Down : Move::None;
-    case Qt::Key_K:
-        return letterKeys ? Move::Up : Move::None;
     default:
-        return Move::None;
+        return letterKeys ? letterMove(key, modifiers) : Move::None;
     }
 }
 
