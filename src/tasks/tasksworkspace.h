@@ -34,6 +34,7 @@ namespace KMail
 {
 class CalendarSources;
 class FolderAccordion;
+class PinnedViews;
 class TaskBoardView;
 class TaskModel;
 class TaskTableModel;
@@ -108,6 +109,8 @@ private:
     /** The task lists in their column, with the accordion's headers (#556). */
     QWidget *mListColumn = nullptr;
     FolderAccordion *mAccordion = nullptr;
+    /** All Tasks, Today, Overdue, and Scheduled above the task lists (#564). */
+    PinnedViews *mPinned = nullptr;
     QLineEdit *const mEntry;
     QComboBox *mTagFilter = nullptr;
     QTreeView *const mTaskView;
