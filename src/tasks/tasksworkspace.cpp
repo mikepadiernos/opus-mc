@@ -350,6 +350,9 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
              mDetails->setFocus(Qt::OtherFocusReason);
          }},
     });
+    // Names for one column at a time, above the columns (#562).
+    navigator->setTitles({i18nc("@title:column", "Lists"), i18nc("@title:column", "Tasks"), i18nc("@title:column", "Details")});
+    layout->insertWidget(layout->indexOf(splitter), navigator->pathBar(this));
 
     showTask({});
     updateEntry();

@@ -439,6 +439,9 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
              mEditor->setFocus(Qt::OtherFocusReason);
          }},
     });
+    // Names for one column at a time, above the columns (#562).
+    navigator->setTitles({i18nc("@title:column", "Folders"), i18nc("@title:column", "Notes"), i18nc("@title:column", "Note")});
+    layout->insertWidget(layout->indexOf(splitter), navigator->pathBar(this));
 
     ensureResourceInstance();
 }

@@ -260,6 +260,9 @@ ContactsWorkspace::ContactsWorkspace(QWidget *parent)
              mViewerStack->currentWidget()->setFocus(Qt::OtherFocusReason);
          }},
     });
+    // Names for one column at a time, above the columns (#562).
+    navigator->setTitles({i18nc("@title:column", "Address Books"), i18nc("@title:column", "Contacts"), i18nc("@title:column", "Contact")});
+    layout->insertWidget(layout->indexOf(splitter), navigator->pathBar(this));
     updateActions();
     // New contacts go to Local Address Book when no other address book is chosen (#373).
     LocalSources::self()->ensure(LocalSources::Kind::AddressBook);

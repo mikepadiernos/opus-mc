@@ -563,6 +563,9 @@ void NewsWorkspace::setupWidgets()
              mReader->setFocus(Qt::OtherFocusReason);
          }},
     });
+    // Names for one column at a time, above the columns (#562).
+    navigator->setTitles({i18nc("@title:column", "Feeds"), i18nc("@title:column", "Articles"), i18nc("@title:column", "Article")});
+    layout->insertWidget(layout->indexOf(splitter), navigator->pathBar(this));
 
     setupActions();
     updateArticleActions();

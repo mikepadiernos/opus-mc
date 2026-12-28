@@ -553,6 +553,9 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
              }
          }},
     });
+    // Names for one column at a time, above the columns (#562).
+    navigator->setTitles({i18nc("@title:column", "Calendars"), i18nc("@title:column", "Events"), i18nc("@title:column", "Details")});
+    layout->insertWidget(layout->indexOf(splitter), navigator->pathBar(this));
 
     // Calendars arrive as the local copy loads; until then the agenda may be empty.
     connect(mCalendar.data(), &Akonadi::ETMCalendar::collectionsAdded, this, &CalendarWorkspace::updateEmptyState);
