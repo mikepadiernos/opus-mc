@@ -266,8 +266,8 @@ are planning estimates, not commitments:
            focus; Enter and Space go to the owning feature's actions. Never
            intercept text entry or embedded controls, and keep bindings
            remappable. Text entry and item editors keep their keys ([#294]);
-           columns carry their feature's Enter and Space actions ([#532]);
-           remappable letters remain.
+           columns carry their feature's Enter and Space actions ([#532],
+           [#540]), and controls keep theirs; remappable letters remain.
      - [x] Left from the primary column opens the feature selector; Escape or
            Right returns without switching ([#530]).
      - [ ] Nested columns to any backend-supported depth, built from stable
@@ -2625,5 +2625,6 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#532]: https://github.com/mikepadiernos/opus-mc/issues/532
 [#534]: https://github.com/mikepadiernos/opus-mc/issues/534
 [#538]: https://github.com/mikepadiernos/opus-mc/issues/538
+[#540]: https://github.com/mikepadiernos/opus-mc/issues/540
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518
