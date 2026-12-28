@@ -14,6 +14,7 @@
 #include "notepreview.h"
 #include "notetags.h"
 #include "widgets/columnnavigator.h"
+#include "widgets/featureaccordion.h"
 
 #include <Akonadi/AgentInstanceCreateJob>
 #include <Akonadi/AgentManager>
@@ -124,6 +125,18 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     mFolderView->setAccessibleName(i18nc("@info:whatsthis", "Note folders"));
     mFolderView->setModel(mFolders);
     mFolderView->header()->setVisible(false);
+    // One account at a time under its header, as in Mail (#556); before the notes follow its selection.
+    mFolderColumn = FeatureAccordion::column(mFolderView, this);
+    mAccordion = FeatureAccordion::install(mFolderView, FeatureAccordion::Kind::NoteFolders, u"NoteFolderAccordion"_s);
+    mFolderView->setContextMenuPolicy(Qt::CustomContextMenu);
+    auto accordionAction = FeatureAccordion::toggleAction(mAccordion, FeatureAccordion::Kind::NoteFolders, this);
+    connect(mFolderView, &QWidget::customContextMenuRequested, this, [this, accordionAction](const QPoint &position) {
+        QMenu menu(this);
+        menu.addAction(mNewButton->icon(), mNewButton->text(), this, &NotesWorkspace::newNote)->setEnabled(mNewButton->isEnabled());
+        menu.addSeparator();
+        menu.addAction(accordionAction);
+        menu.exec(mFolderView->viewport()->mapToGlobal(position));
+    });
     connect(mFolders, &QAbstractItemModel::rowsInserted, this, [this]() {
         mFolderView->expandAll();
         // Start in the notes folder itself.
@@ -253,7 +266,7 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     auto folderColumn = new QWidget(this);
     auto folderLayout = new QVBoxLayout(folderColumn);
     folderLayout->setContentsMargins({});
-    folderLayout->addWidget(mFolderView, 2);
+    folderLayout->addWidget(mFolderColumn, 2);
     auto tagsLabel = new QLabel(i18nc("@title:group", "Tags"), folderColumn);
     tagsLabel->setToolTip(i18nc("@info:tooltip", "Tags written in the notes, such as #idea or #project/opus, or in their tags: line"));
     tagsLabel->setBuddy(mTagView);

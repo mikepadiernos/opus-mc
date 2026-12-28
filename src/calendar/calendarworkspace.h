@@ -36,6 +36,7 @@ class AgendaModel;
 class CalendarSources;
 class MonthModel;
 class CalendarSubscription;
+class FolderAccordion;
 class DayView;
 class YearView;
 
@@ -157,6 +158,10 @@ private:
     View mView = View::Agenda;
     QDate mChosenDay;
     QTreeView *const mCalendarView;
+    /** The calendar list in its column, with the accordion's headers (#556). */
+    QWidget *mCalendarColumn = nullptr;
+    FolderAccordion *mAccordion = nullptr;
+    QAction *mAccordionAction = nullptr;
     QTreeView *const mAgendaView;
     QStackedWidget *const mAgendaStack;
     QLabel *const mEmptyLabel;

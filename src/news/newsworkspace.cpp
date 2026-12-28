@@ -4,6 +4,7 @@
 */
 
 #include "newsworkspace.h"
+#include "widgets/featureaccordion.h"
 
 #include "articlesync.h"
 #include "features/featureregistry.h"
@@ -345,10 +346,10 @@ void NewsWorkspace::setupWidgets()
     moreMenu->addAction(QIcon::fromTheme(u"document-import-symbolic"_s), i18nc("@action:inmenu", "Import OPML…"), this, &NewsWorkspace::importOpml);
     moreMenu->addAction(QIcon::fromTheme(u"document-export-symbolic"_s), i18nc("@action:inmenu", "Export OPML…"), this, &NewsWorkspace::exportOpml);
     moreMenu->addSeparator();
-    moreMenu->addAction(QIcon::fromTheme(u"configure-shortcuts-symbolic"_s),
-                        i18nc("@action:inmenu", "Configure Shortcuts…"),
-                        this,
-                        &NewsWorkspace::configureShortcuts);
+    QAction *shortcutsAction = moreMenu->addAction(QIcon::fromTheme(u"configure-shortcuts-symbolic"_s),
+                                                   i18nc("@action:inmenu", "Configure Shortcuts…"),
+                                                   this,
+                                                   &NewsWorkspace::configureShortcuts);
     moreButton->setMenu(moreMenu);
     actions->addWidget(addButton);
     actions->addStretch(1);
@@ -392,12 +393,17 @@ void NewsWorkspace::setupWidgets()
     mFeedTree->setFrameShape(QFrame::NoFrame);
     mFeedTree->setModel(feedList);
     mFeedTree->setExpandsOnDoubleClick(true);
-    connect(feedList, &QAbstractItemModel::rowsInserted, mFeedTree, [this](const QModelIndex &parent) {
-        mFeedTree->expand(parent);
-    });
     mFeedTree->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(mFeedTree, &QWidget::customContextMenuRequested, this, &NewsWorkspace::showFeedMenu);
     sourcesLayout->addWidget(mFeedTree, 1);
+    // One source at a time under its header, as in Mail (#556).
+    mAccordion = FeatureAccordion::install(mFeedTree, FeatureAccordion::Kind::Feeds, u"FeedAccordion"_s);
+    moreMenu->insertAction(shortcutsAction, FeatureAccordion::toggleAction(mAccordion, FeatureAccordion::Kind::Feeds, this));
+    moreMenu->insertSeparator(shortcutsAction);
+    // The view's own model, which the accordion presents the feeds through.
+    connect(mFeedTree->model(), &QAbstractItemModel::rowsInserted, mFeedTree, [this](const QModelIndex &parent) {
+        mFeedTree->expand(parent);
+    });
     // Pinned feeds follow renames, removals, and feeds appearing as the sources load.
     mPins = std::make_unique<NewsPins>(KSharedConfig::openConfig());
     connect(feedList, &QAbstractItemModel::rowsInserted, this, &NewsWorkspace::schedulePinnedFeedsUpdate);

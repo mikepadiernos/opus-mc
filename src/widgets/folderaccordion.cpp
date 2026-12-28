@@ -224,10 +224,20 @@ public:
     {
         const auto index = indexForKey(key);
         QMenu menu(view);
-        menu.addAction(i18nc("@action:inmenu", "Open Folder"), view, [this, key]() {
+        menu.addAction(openText.isEmpty() ? i18nc("@action:inmenu", "Open Folder") : openText, view, [this, key]() {
             view->setCurrentIndex(indexForKey(key));
         });
-        menu.addAction(i18nc("@action:inmenu", "Folder Actions…"), view, [this, key, globalPosition]() {
+        // A section that can be shown or hidden itself, such as a calendar with its checkbox (#556).
+        if (index.flags() & Qt::ItemIsUserCheckable) {
+            auto shown = menu.addAction(i18nc("@action:inmenu show the section's entries", "Show"));
+            shown->setObjectName(u"showSection"_s);
+            shown->setCheckable(true);
+            shown->setChecked(index.data(Qt::CheckStateRole).toInt() == Qt::Checked);
+            QObject::connect(shown, &QAction::toggled, view, [this, key](bool on) {
+                view->model()->setData(indexForKey(key), on ? Qt::Checked : Qt::Unchecked, Qt::CheckStateRole);
+            });
+        }
+        menu.addAction(actionsText.isEmpty() ? i18nc("@action:inmenu", "Folder Actions…") : actionsText, view, [this, key, globalPosition]() {
             view->setCurrentIndex(indexForKey(key));
             QContextMenuEvent event(QContextMenuEvent::Other, view->viewport()->mapFromGlobal(globalPosition), globalPosition);
             QApplication::sendEvent(view->viewport(), &event);
@@ -494,7 +504,7 @@ public:
         section->toggle->setText(title);
         section->toggle->setShortcut({});
         section->toggle->setIcon(index.data(Qt::DecorationRole).value<QIcon>());
-        section->toggle->counts = model->countsText(index);
+        section->toggle->counts = countsText ? countsText(index) : model->countsText(index);
         section->toggle->setAccessibleName(title + u' ' + section->toggle->counts);
         section->toggle->setToolTip(title + u'\n' + section->toggle->counts);
         section->toggle->update();
@@ -588,6 +598,9 @@ public:
     QPointer<AccountColors> accountColors;
     std::function<QString(const QString &)> accountName;
     std::function<void(const QString &)> renameAccount;
+    std::function<QString(const QModelIndex &)> countsText;
+    QString openText;
+    QString actionsText;
 };
 
 FolderAccordion::FolderAccordion(QTreeView *view, const KConfigGroup &config)
@@ -688,6 +701,18 @@ void FolderAccordion::setAccountNames(std::function<QString(const QString &)> na
 {
     d->accountName = std::move(name);
     d->renameAccount = std::move(rename);
+    refresh();
+}
+
+void FolderAccordion::setMenuTexts(const QString &openText, const QString &actionsText)
+{
+    d->openText = openText;
+    d->actionsText = actionsText;
+}
+
+void FolderAccordion::setCountsText(std::function<QString(const QModelIndex &)> counts)
+{
+    d->countsText = std::move(counts);
     refresh();
 }
 

@@ -15,6 +15,7 @@
 #include "tasktabledelegate.h"
 #include "tasktablemodel.h"
 #include "widgets/columnnavigator.h"
+#include "widgets/featureaccordion.h"
 
 #include <Akonadi/EntityTreeModel>
 #include <Akonadi/History>
@@ -113,6 +114,9 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
     mListView->setAccessibleName(i18nc("@info:whatsthis", "Task lists"));
     mListView->setModel(mSources->model());
     mListView->header()->setVisible(false);
+    // One account at a time under its header, as in Mail (#556).
+    mListColumn = FeatureAccordion::column(mListView, this);
+    mAccordion = FeatureAccordion::install(mListView, FeatureAccordion::Kind::TaskLists, u"TaskListAccordion"_s);
     connect(mListView->model(), &QAbstractItemModel::rowsInserted, mListView, [this]() {
         mListView->expandAll();
         updateEntry();
@@ -270,6 +274,8 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
     moreButton->setPopupMode(QToolButton::InstantPopup);
     auto moreMenu = new QMenu(moreButton);
     moreMenu->addAction(QIcon::fromTheme(u"document-export-symbolic"_s), i18nc("@action:inmenu", "Export as CSV…"), this, &TasksWorkspace::exportCsv);
+    moreMenu->addSeparator();
+    moreMenu->addAction(FeatureAccordion::toggleAction(mAccordion, FeatureAccordion::Kind::TaskLists, this));
     moreButton->setMenu(moreMenu);
     entryRow->addWidget(mBoardGrouping);
     entryRow->addWidget(mListButton);
@@ -304,7 +310,7 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
 
     auto splitter = new QSplitter(Qt::Horizontal, this);
     splitter->setObjectName(u"tasksSplitter"_s);
-    splitter->addWidget(mListView);
+    splitter->addWidget(mListColumn);
     splitter->addWidget(taskColumn);
     splitter->addWidget(detailColumn);
     splitter->setStretchFactor(0, 1);
@@ -323,7 +329,10 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
     // Task lists > tasks > details, for Left and Right (roadmap M00 item 7).
     auto navigator = new ColumnNavigator(this);
     navigator->setColumns({
-        {mListView, {}},
+        {mListColumn,
+         [this]() {
+             mListView->setFocus(Qt::OtherFocusReason);
+         }},
         // Enter on a task in the list or table moves to its details (#540); the board keeps Enter for editing.
         {taskColumn,
          [this]() {

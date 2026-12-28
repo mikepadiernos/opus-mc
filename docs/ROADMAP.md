@@ -369,6 +369,9 @@ are planning estimates, not commitments:
       - [ ] Shared appearance settings with a per-feature override, and account
             colors shared across features.
       - [ ] Features adopt it as their workspaces ship; no placeholder sections.
+            Calendar, Tasks, Contacts, Notes, and News show their accounts and
+            sources as sections with Mail's keys, counts, colors, and names
+            ([#556]); their pinned views remain.
 
   Impresario's quality documents are templates, not results. See the
   [reliability carryover](parity/plasma-impresario.md#reliability-and-release-quality).
@@ -1024,7 +1027,8 @@ are planning estimates, not commitments:
          [Nextcloud plan](integrations/nextcloud.md).
      - [ ] Use the M00 accordion component: Today, Upcoming, and Invitations as
            pinned views, sources as sections, and calendars as rows with their
-           own color and a show or hide checkbox.
+           own color and a show or hide checkbox. Sources as sections, with
+           **Show** in a header's menu, are done ([#556]); pinned views remain.
      - [x] Ownership and permissions ([#359]): calendars and task lists are
            listed under their accounts, read-only ones say so, and each one's
            tooltip names its account.
@@ -1169,6 +1173,7 @@ are planning estimates, not commitments:
          [Nextcloud plan](integrations/nextcloud.md).
      - [ ] Use the M00 accordion component: All Contacts and Favorites as pinned
            views, sources as sections, and address books and groups as rows.
+           Sources as sections are done ([#556]); pinned views remain.
      - [x] The **Contacts** button opens the address book in the main window, in
            place of Mail, with address books, a searchable contact list, and a
            read-only viewer ([#127]). The **Address Book** action still opens
@@ -1524,7 +1529,8 @@ are planning estimates, not commitments:
            and saved filters as pinned views remain.
      - [ ] Use the M00 accordion component: All Notes, Favorites, Recent,
            Today's journal, and saved filters as pinned views, vaults as
-           sections, and nested categories as rows.
+           sections, and nested categories as rows. Sources as sections are
+           done ([#556]); pinned views remain.
   6. [ ] **Backlinks and relationship view** (P2, M; [#30]): a backlinks panel
          with incoming and outgoing links and unresolved links that can create
          notes, link updates on rename, and an optional graph matching
@@ -1604,7 +1610,8 @@ are planning estimates, not commitments:
          through Akonadi, offline first; the M00 accordion remains.
      - [ ] Use the M00 accordion component: Today, Overdue, and Scheduled as
            pinned views, sources as sections, and task lists or categories as
-           rows with their colors.
+           rows with their colors. Sources as sections are done ([#556]);
+           pinned views remain.
      - [x] Group a list by due date in date accordions, with Completed closed by
            default ([#303]): Overdue, Today, Upcoming, No Due Date, and
            Completed, with counts.
@@ -2631,5 +2638,6 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#538]: https://github.com/mikepadiernos/opus-mc/issues/538
 [#540]: https://github.com/mikepadiernos/opus-mc/issues/540
 [#546]: https://github.com/mikepadiernos/opus-mc/issues/546
+[#556]: https://github.com/mikepadiernos/opus-mc/issues/556
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518

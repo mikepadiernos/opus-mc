@@ -39,6 +39,7 @@ class Monitor;
 
 namespace KMail
 {
+class FolderAccordion;
 class FeatureRegistry;
 class LocalFirstProxyModel;
 class NoteListModel;
@@ -159,6 +160,9 @@ private:
     QStringList mKnownTags;
     QToolButton *mFilterButton = nullptr;
     QTreeView *const mFolderView;
+    /** The folders in their column, with the accordion's headers (#556). */
+    QWidget *mFolderColumn = nullptr;
+    FolderAccordion *mAccordion = nullptr;
     QLineEdit *const mSearch;
     QListView *const mNoteView;
     QPlainTextEdit *const mEditor;

@@ -33,6 +33,7 @@ class IncidenceChanger;
 namespace KMail
 {
 class CalendarSources;
+class FolderAccordion;
 class TaskBoardView;
 class TaskModel;
 class TaskTableModel;
@@ -104,6 +105,9 @@ private:
     CalendarSources *mSources = nullptr;
     TaskModel *mTasks = nullptr;
     QTreeView *const mListView;
+    /** The task lists in their column, with the accordion's headers (#556). */
+    QWidget *mListColumn = nullptr;
+    FolderAccordion *mAccordion = nullptr;
     QLineEdit *const mEntry;
     QComboBox *mTagFilter = nullptr;
     QTreeView *const mTaskView;
