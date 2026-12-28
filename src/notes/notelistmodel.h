@@ -7,6 +7,7 @@
 
 #include "notefilter.h"
 
+#include <QSet>
 #include <QSortFilterProxyModel>
 
 namespace KMail
@@ -20,8 +21,32 @@ class NoteListModel : public QSortFilterProxyModel
 {
     Q_OBJECT
 public:
+    /** The pinned views above the folders (#568). */
+    enum class Pinned {
+        /** No pinned view: every note of the source. */
+        None,
+        /** Notes marked as favorites. */
+        Favorites,
+        /** Notes changed in the past week. */
+        Recent,
+    };
+
     explicit NoteListModel(QObject *parent = nullptr);
     ~NoteListModel() override;
+
+    /** Lists only the notes of @p pinned, as well as the search, tag, and filter. */
+    void setPinned(Pinned pinned);
+    [[nodiscard]] Pinned pinned() const;
+    /** The item ids of the favorite notes, which show a star. */
+    void setFavorites(const QSet<qint64> &favorites);
+    [[nodiscard]] QSet<qint64> favorites() const;
+    /** Uses @p today instead of the current date for Recent; tests set it. */
+    void setToday(QDate today);
+    /**
+     * Counts the notes among @p source's top-level rows that belong in
+     * @p pinned, for its count; None counts every note.
+     */
+    [[nodiscard]] static int count(const QAbstractItemModel *source, Pinned pinned, const QSet<qint64> &favorites, QDate today);
 
     /** Shows only notes whose title or text contains @p text, ignoring case. */
     void setSearchText(const QString &text);
@@ -45,8 +70,14 @@ protected:
     [[nodiscard]] bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
 
 private:
+    [[nodiscard]] static bool inPinned(qint64 id, const QDateTime &modified, Pinned pinned, const QSet<qint64> &favorites, QDate today);
+    [[nodiscard]] QDate today() const;
+
     QString mSearch;
     QString mTag;
+    Pinned mPinned = Pinned::None;
+    QSet<qint64> mFavorites;
+    QDate mToday;
     NoteFilter mFilter;
     qint64 mKept = -1;
 };

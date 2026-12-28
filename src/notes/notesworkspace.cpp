@@ -15,6 +15,7 @@
 #include "notetags.h"
 #include "widgets/columnnavigator.h"
 #include "widgets/featureaccordion.h"
+#include "widgets/pinnedviews.h"
 
 #include <Akonadi/AgentInstanceCreateJob>
 #include <Akonadi/AgentManager>
@@ -81,6 +82,10 @@ namespace KMail
 {
 namespace
 {
+/** The pinned views above the note folders (#568). */
+constexpr int notesPinnedAll = 0;
+constexpr int notesPinnedFavorites = 1;
+constexpr int notesPinnedRecent = 2;
 constexpr auto resourceType = "akonadi_opusmc_markdown_notes_resource"_L1;
 
 QDBusMessage notesCall(const QString &identifier, const QString &method)
@@ -161,6 +166,37 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     // Tags from every note, whatever its folder (#327).
     mAllNotes = new KDescendantsProxyModel(this);
     mAllNotes->setSourceModel(mEntities);
+
+    // Pinned views above the folders (#568): every note, the favorites, and the ones changed this week.
+    {
+        const QList<qint64> favorites = KSharedConfig::openConfig()->group(u"Notes"_s).readEntry("Favorites", QList<qint64>());
+        mNotes->setFavorites(QSet<qint64>(favorites.cbegin(), favorites.cend()));
+    }
+    mPinned = new PinnedViews(mFolderColumn);
+    mPinned->setObjectName(u"notePinnedViews"_s);
+    mPinned->setAccessibleName(i18nc("@info:whatsthis", "Note views"));
+    mPinned->addView(notesPinnedAll,
+                     QIcon::fromTheme(u"view-pim-notes-symbolic"_s),
+                     i18nc("@item pinned notes view", "All Notes"),
+                     i18nc("@info:tooltip", "Every note, from every folder"));
+    mPinned->addView(notesPinnedFavorites,
+                     QIcon::fromTheme(u"starred-symbolic"_s),
+                     i18nc("@item pinned notes view", "Favorites"),
+                     i18nc("@info:tooltip", "The notes you marked as favorites"));
+    mPinned->addView(notesPinnedRecent,
+                     QIcon::fromTheme(u"document-open-recent-symbolic"_s),
+                     i18nc("@item pinned notes view", "Recent"),
+                     i18nc("@info:tooltip", "The notes changed in the past week"));
+    static_cast<QBoxLayout *>(mFolderColumn->layout())->insertWidget(0, mPinned);
+    mPinned->continueInto(mAccordion, mFolderView);
+    connect(mPinned, &PinnedViews::chosen, this, &NotesWorkspace::showPinned);
+    mPinnedCountTimer.setSingleShot(true);
+    mPinnedCountTimer.setInterval(200);
+    connect(&mPinnedCountTimer, &QTimer::timeout, this, &NotesWorkspace::updatePinnedCounts);
+    connect(mAllNotes, &QAbstractItemModel::rowsInserted, &mPinnedCountTimer, qOverload<>(&QTimer::start));
+    connect(mAllNotes, &QAbstractItemModel::rowsRemoved, &mPinnedCountTimer, qOverload<>(&QTimer::start));
+    connect(mAllNotes, &QAbstractItemModel::dataChanged, &mPinnedCountTimer, qOverload<>(&QTimer::start));
+    connect(mAllNotes, &QAbstractItemModel::modelReset, &mPinnedCountTimer, qOverload<>(&QTimer::start));
     mTagView = new QTreeWidget(this);
     mTagView->setObjectName(u"noteTags"_s);
     mTagView->setAccessibleName(i18nc("@info:whatsthis", "Tags"));
@@ -196,6 +232,29 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     mNoteView->setModel(mNotes);
     mNoteView->setUniformItemSizes(true);
     connect(mNoteView->selectionModel(), &QItemSelectionModel::currentChanged, this, &NotesWorkspace::showNote);
+    // Add to or Remove from Favorites (#568), also from the Menu key.
+    mNoteView->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(mNoteView, &QWidget::customContextMenuRequested, this, [this](const QPoint &position) {
+        QModelIndex index = mNoteView->indexAt(position);
+        if (!index.isValid()) {
+            index = mNoteView->currentIndex();
+        }
+        QMenu menu(this);
+        const auto item = index.data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
+        if (item.isValid()) {
+            const bool favorite = mNotes->favorites().contains(item.id());
+            QAction *action = favorite ? menu.addAction(QIcon::fromTheme(u"non-starred-symbolic"_s), i18nc("@action:inmenu", "Remove from Favorites"))
+                                       : menu.addAction(QIcon::fromTheme(u"starred-symbolic"_s), i18nc("@action:inmenu", "Add to Favorites"));
+            action->setObjectName(u"noteFavorite"_s);
+            const qint64 id = item.id();
+            connect(action, &QAction::triggered, this, [this, id, favorite]() {
+                setFavorite(id, !favorite);
+            });
+            menu.addSeparator();
+        }
+        menu.addAction(mNewButton->icon(), mNewButton->text(), this, &NotesWorkspace::newNote)->setEnabled(mNewButton->isEnabled());
+        menu.exec(mNoteView->viewport()->mapToGlobal(position));
+    });
     mSearch->setObjectName(u"noteSearch"_s);
     mSearch->setPlaceholderText(i18nc("@info:placeholder", "Search notes…"));
     mSearch->setClearButtonEnabled(true);
@@ -1229,14 +1288,62 @@ void NotesWorkspace::updateFilterButton()
 void NotesWorkspace::showTag(const QString &tag)
 {
     mFolderView->selectionModel()->clearSelection();
+    mPinned->choose(-1);
+    mNotes->setPinned(NoteListModel::Pinned::None);
     if (mNotes->sourceModel() != mAllNotes) {
         mNotes->setSourceModel(mAllNotes);
     }
     mNotes->setTag(tag);
 }
 
+void NotesWorkspace::showPinned(int view)
+{
+    // A pinned view spans every folder; it leaves the chosen folder and tag.
+    mFolderView->selectionModel()->clearSelection();
+    {
+        const QSignalBlocker blocker(mTagView);
+        mTagView->setCurrentItem(nullptr);
+        mTagView->clearSelection();
+    }
+    if (mNotes->sourceModel() != mAllNotes) {
+        mNotes->setSourceModel(mAllNotes);
+    }
+    mNotes->setTag(QString());
+    mNotes->setPinned(view == notesPinnedFavorites    ? NoteListModel::Pinned::Favorites
+                          : view == notesPinnedRecent ? NoteListModel::Pinned::Recent
+                                                      : NoteListModel::Pinned::None);
+}
+
+void NotesWorkspace::updatePinnedCounts()
+{
+    const QDate today = QDate::currentDate();
+    mPinned->setCount(notesPinnedAll, NoteListModel::count(mAllNotes, NoteListModel::Pinned::None, mNotes->favorites(), today));
+    mPinned->setCount(notesPinnedFavorites, NoteListModel::count(mAllNotes, NoteListModel::Pinned::Favorites, mNotes->favorites(), today));
+    mPinned->setCount(notesPinnedRecent, NoteListModel::count(mAllNotes, NoteListModel::Pinned::Recent, mNotes->favorites(), today));
+}
+
+void NotesWorkspace::setFavorite(qint64 id, bool favorite)
+{
+    QSet<qint64> favorites = mNotes->favorites();
+    if (favorite) {
+        favorites.insert(id);
+    } else {
+        favorites.remove(id);
+    }
+    mNotes->setFavorites(favorites);
+    QList<qint64> kept(favorites.cbegin(), favorites.cend());
+    std::sort(kept.begin(), kept.end());
+    KConfigGroup group = KSharedConfig::openConfig()->group(u"Notes"_s);
+    group.writeEntry("Favorites", kept);
+    updatePinnedCounts();
+}
+
 void NotesWorkspace::showFolderNotes()
 {
+    if (mPinned) {
+        mPinned->choose(-1);
+    }
+    mNotes->setPinned(NoteListModel::Pinned::None);
     {
         const QSignalBlocker blocker(mTagView);
         mTagView->setCurrentItem(nullptr);

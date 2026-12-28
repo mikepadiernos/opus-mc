@@ -8,11 +8,13 @@
 #include "accounts/localsources.h"
 #include "contactdestinations.h"
 #include "contactduplicates.h"
+#include "contactfavorites.h"
 #include "contacthandoffs.h"
 #include "duplicatesdialog.h"
 #include "vcardtransfer.h"
 #include "widgets/columnnavigator.h"
 #include "widgets/featureaccordion.h"
+#include "widgets/pinnedviews.h"
 
 #include <Akonadi/CollectionFetchScope>
 #include <Akonadi/ContactEditorDialog>
@@ -34,12 +36,15 @@
 #include <Akonadi/ItemMoveJob>
 #include <Akonadi/Monitor>
 #include <Akonadi/SelectionProxyModel>
+#include <KConfigGroup>
 #include <KContacts/Addressee>
 #include <KContacts/ContactGroup>
+#include <KDescendantsProxyModel>
 #include <KGuiItem>
 #include <KLocalizedString>
 #include <KMessageBox>
 #include <KMessageWidget>
+#include <KSharedConfig>
 #include <KStandardGuiItem>
 #include <QClipboard>
 #include <QDateTime>
@@ -61,6 +66,7 @@
 #include <QTreeView>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <functional>
 #include <memory>
 
@@ -68,6 +74,13 @@ using namespace Qt::Literals::StringLiterals;
 
 namespace KMail
 {
+namespace
+{
+/** The pinned views above the address books (#569). */
+constexpr int contactsPinnedAll = 0;
+constexpr int contactsPinnedFavorites = 1;
+}
+
 ContactsWorkspace::ContactsWorkspace(QWidget *parent)
     : QWidget(parent)
     , mMonitor(new Akonadi::Monitor(this))
@@ -117,12 +130,47 @@ ContactsWorkspace::ContactsWorkspace(QWidget *parent)
     auto selectionModel = new Akonadi::SelectionProxyModel(mAddressBookView->selectionModel(), this);
     selectionModel->setSourceModel(treeModel);
     selectionModel->setFilterBehavior(KSelectionProxyModel::ChildrenOfExactSelection);
-    auto itemModel = new Akonadi::EntityMimeTypeFilterModel(this);
-    itemModel->setSourceModel(selectionModel);
-    itemModel->addMimeTypeExclusionFilter(Akonadi::Collection::mimeType());
-    itemModel->setHeaderGroup(Akonadi::EntityTreeModel::ItemListHeaders);
+    mAddressBookEntries = selectionModel;
+    mItemModel = new Akonadi::EntityMimeTypeFilterModel(this);
+    mItemModel->setSourceModel(selectionModel);
+    mItemModel->addMimeTypeExclusionFilter(Akonadi::Collection::mimeType());
+    mItemModel->setHeaderGroup(Akonadi::EntityTreeModel::ItemListHeaders);
+    // Favorites show a star, and the pinned Favorites lists only them (#569).
+    mFavorites = new ContactFavoritesModel(this);
+    {
+        const QList<qint64> favorites = KSharedConfig::openConfig()->group(u"Contacts"_s).readEntry("Favorites", QList<qint64>());
+        mFavorites->setFavorites(QSet<qint64>(favorites.cbegin(), favorites.cend()));
+    }
+    mFavorites->setSourceModel(mItemModel);
     mFilterModel = new Akonadi::ContactsFilterProxyModel(this);
-    mFilterModel->setSourceModel(itemModel);
+    mFilterModel->setSourceModel(mFavorites);
+
+    // Pinned views above the address books (#569): every contact, and the favorites.
+    mAllEntries = new KDescendantsProxyModel(this);
+    mAllEntries->setSourceModel(treeModel);
+    mPinned = new PinnedViews(mAddressBookColumn);
+    mPinned->setObjectName(u"contactsPinnedViews"_s);
+    mPinned->setAccessibleName(i18nc("@info:whatsthis", "Contact views"));
+    mPinned->addView(contactsPinnedAll,
+                     QIcon::fromTheme(u"view-pim-contacts-symbolic"_s),
+                     i18nc("@item pinned contacts view", "All Contacts"),
+                     i18nc("@info:tooltip", "The contacts and groups of every address book"));
+    mPinned->addView(contactsPinnedFavorites,
+                     QIcon::fromTheme(u"starred-symbolic"_s),
+                     i18nc("@item pinned contacts view", "Favorites"),
+                     i18nc("@info:tooltip", "The contacts you marked as favorites"));
+    static_cast<QBoxLayout *>(mAddressBookColumn->layout())->insertWidget(0, mPinned);
+    mPinned->continueInto(mAccordion, mAddressBookView);
+    connect(mPinned, &PinnedViews::chosen, this, &ContactsWorkspace::showPinned);
+    // Choosing an address book, even the one chosen before, lists its contacts again.
+    connect(mAddressBookView->selectionModel(), &QItemSelectionModel::currentChanged, this, &ContactsWorkspace::leavePinned);
+    connect(mAddressBookView, &QAbstractItemView::clicked, this, &ContactsWorkspace::leavePinned);
+    mPinnedCountTimer.setSingleShot(true);
+    mPinnedCountTimer.setInterval(200);
+    connect(&mPinnedCountTimer, &QTimer::timeout, this, &ContactsWorkspace::updatePinnedCounts);
+    connect(mAllEntries, &QAbstractItemModel::rowsInserted, &mPinnedCountTimer, qOverload<>(&QTimer::start));
+    connect(mAllEntries, &QAbstractItemModel::rowsRemoved, &mPinnedCountTimer, qOverload<>(&QTimer::start));
+    connect(mAllEntries, &QAbstractItemModel::modelReset, &mPinnedCountTimer, qOverload<>(&QTimer::start));
 
     mSearchLine->setObjectName(u"contactsSearchLine"_s);
     mSearchLine->setPlaceholderText(i18nc("@info:placeholder", "Search contacts…"));
@@ -382,6 +430,48 @@ void ContactsWorkspace::writeEmail()
     job->start();
 }
 
+void ContactsWorkspace::showPinned(int view)
+{
+    if (mItemModel->sourceModel() != mAllEntries) {
+        mItemModel->setSourceModel(mAllEntries);
+    }
+    mFavorites->setOnlyFavorites(view == contactsPinnedFavorites);
+}
+
+void ContactsWorkspace::leavePinned()
+{
+    if (mPinned->chosenView() < 0 && mItemModel->sourceModel() == mAddressBookEntries) {
+        return;
+    }
+    mPinned->choose(-1);
+    mFavorites->setOnlyFavorites(false);
+    if (mItemModel->sourceModel() != mAddressBookEntries) {
+        mItemModel->setSourceModel(mAddressBookEntries);
+    }
+}
+
+void ContactsWorkspace::updatePinnedCounts()
+{
+    mPinned->setCount(contactsPinnedAll, ContactFavoritesModel::count(mAllEntries, mFavorites->favorites(), false));
+    mPinned->setCount(contactsPinnedFavorites, ContactFavoritesModel::count(mAllEntries, mFavorites->favorites(), true));
+}
+
+void ContactsWorkspace::setFavorite(qint64 id, bool favorite)
+{
+    QSet<qint64> favorites = mFavorites->favorites();
+    if (favorite) {
+        favorites.insert(id);
+    } else {
+        favorites.remove(id);
+    }
+    mFavorites->setFavorites(favorites);
+    QList<qint64> kept(favorites.cbegin(), favorites.cend());
+    std::sort(kept.begin(), kept.end());
+    KConfigGroup group = KSharedConfig::openConfig()->group(u"Contacts"_s);
+    group.writeEntry("Favorites", kept);
+    updatePinnedCounts();
+}
+
 void ContactsWorkspace::showContextMenu(const QPoint &position)
 {
     const QModelIndex index = mContactView->indexAt(position);
@@ -405,6 +495,17 @@ void ContactsWorkspace::showContextMenu(const QPoint &position)
             QGuiApplication::clipboard()->setText(phone);
         });
         copyPhone->setEnabled(!phone.isEmpty());
+    }
+    // Add to or Remove from Favorites (#569).
+    if (entry.isValid()) {
+        const bool favorite = mFavorites->favorites().contains(entry.id());
+        QAction *star = favorite ? menu.addAction(QIcon::fromTheme(u"non-starred-symbolic"_s), i18nc("@action:inmenu", "Remove from Favorites"))
+                                 : menu.addAction(QIcon::fromTheme(u"starred-symbolic"_s), i18nc("@action:inmenu", "Add to Favorites"));
+        star->setObjectName(u"contactFavorite"_s);
+        const qint64 id = entry.id();
+        connect(star, &QAction::triggered, this, [this, id, favorite]() {
+            setFavorite(id, !favorite);
+        });
     }
     menu.addSeparator();
     QAction *edit = menu.addAction(mEditButton->icon(), mEditButton->text(), this, &ContactsWorkspace::editEntry);
