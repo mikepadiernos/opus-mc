@@ -10,6 +10,7 @@
 #include <QLocale>
 #include <QPainter>
 #include <QPointer>
+#include <QScopedValueRollback>
 #include <QStyledItemDelegate>
 
 namespace KMail
@@ -74,7 +75,7 @@ PinnedViews::PinnedViews(QWidget *parent)
         Q_EMIT chosen(item->data(sViewIdRole).toInt());
     });
     connect(this, &QListWidget::currentItemChanged, this, [this](QListWidgetItem *current) {
-        if (current && !signalsBlocked()) {
+        if (current && !signalsBlocked() && !mQuiet) {
             Q_EMIT chosen(current->data(sViewIdRole).toInt());
         }
     });
@@ -128,13 +129,25 @@ void PinnedViews::continueInto(FolderAccordion *accordion, QWidget *view)
         }
     });
     if (accordion) {
-        connect(accordion, &FolderAccordion::leftTop, this, [this]() {
-            setFocus(Qt::BacktabFocusReason);
-            if (!currentItem() && count() > 0) {
-                choose(item(count() - 1)->data(sViewIdRole).toInt());
-            }
-        });
+        connect(accordion, &FolderAccordion::leftTop, this, &PinnedViews::focusFromBelow);
     }
+}
+
+void PinnedViews::focusFromBelow()
+{
+    const QScopedValueRollback quiet(mQuiet, true);
+    // Before focus arrives, which would make the first row current.
+    if (currentRow() < 0 && count() > 0) {
+        selectionModel()->setCurrentIndex(model()->index(count() - 1, 0), QItemSelectionModel::NoUpdate);
+    }
+    setFocus(Qt::BacktabFocusReason);
+}
+
+void PinnedViews::focusInEvent(QFocusEvent *event)
+{
+    // Tabbing in makes the first row current; Up, Down, or Enter choose.
+    const QScopedValueRollback quiet(mQuiet, true);
+    QListWidget::focusInEvent(event);
 }
 
 void PinnedViews::keyPressEvent(QKeyEvent *event)

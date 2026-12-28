@@ -351,6 +351,25 @@ private Q_SLOTS:
         QCOMPARE(QApplication::focusWidget(), pinned);
         QCOMPARE(pinned->chosenView(), 1);
 
+        // Coming back from below without a chosen view chooses nothing.
+        press(Qt::Key_Down);
+        QVERIFY(qobject_cast<QToolButton *>(QApplication::focusWidget()));
+        pinned->choose(-1);
+        chosen.clear();
+        press(Qt::Key_Up);
+        QCOMPARE(QApplication::focusWidget(), pinned);
+        QCOMPARE(pinned->currentRow(), 1);
+        QCOMPARE(chosen.count(), 0);
+        QCOMPARE(pinned->chosenView(), 1);
+        pinned->choose(-1);
+        // Tabbing in chooses nothing either; moving does.
+        view->setFocus();
+        pinned->setFocus(Qt::TabFocusReason);
+        QCOMPARE(chosen.count(), 0);
+        press(Qt::Key_Down);
+        QCOMPARE(chosen.count(), 1);
+        QCOMPARE(chosen.constLast().at(0).toInt(), 1);
+
         // With the accordion off, Down goes into the plain tree.
         accordion.setEnabled(false);
         press(Qt::Key_Down);
