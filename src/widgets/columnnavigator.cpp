@@ -5,6 +5,8 @@
 
 #include "columnnavigator.h"
 
+#include <QAbstractButton>
+#include <QAbstractSlider>
 #include <QAbstractSpinBox>
 #include <QApplication>
 #include <QComboBox>
@@ -107,6 +109,22 @@ bool ColumnNavigator::isTextEntry(const QWidget *widget)
     }
     // Web views turn input methods on while an editable element has focus.
     return widget->testAttribute(Qt::WA_InputMethodEnabled);
+}
+
+bool ColumnNavigator::keepsActivationKeys(const QWidget *widget, int key)
+{
+    // Buttons, boxes, and sliders press, open, or move with these keys.
+    if (qobject_cast<const QAbstractButton *>(widget) || qobject_cast<const QComboBox *>(widget) || qobject_cast<const QAbstractSlider *>(widget)) {
+        return true;
+    }
+    // Space ticks a check box entry, such as a calendar shown or hidden.
+    if (key == Qt::Key_Space) {
+        if (const auto view = qobject_cast<const QAbstractItemView *>(widget)) {
+            const QModelIndex current = view->currentIndex();
+            return current.isValid() && (current.flags() & Qt::ItemIsUserCheckable);
+        }
+    }
+    return false;
 }
 
 int ColumnNavigator::columnOf(const QWidget *widget) const
@@ -229,7 +247,7 @@ bool ColumnNavigator::eventFilter(QObject *watched, QEvent *event)
     if ((keyEvent->key() == Qt::Key_Return || keyEvent->key() == Qt::Key_Enter || keyEvent->key() == Qt::Key_Space)
         && (keyEvent->modifiers() & ~Qt::KeypadModifier) == Qt::NoModifier) {
         const int column = columnOf(target);
-        if (column < 0 || isTextEntry(target)) {
+        if (column < 0 || isTextEntry(target) || keepsActivationKeys(target, keyEvent->key())) {
             return false;
         }
         const Column &owner = mColumns.at(column);

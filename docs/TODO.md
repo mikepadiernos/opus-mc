@@ -404,7 +404,9 @@ authoritative for fork issue status.
   writes through `ComposeNewMessageJob::setRecipients`. Right in the preview
   opens `KMail::AttachmentColumn` (#538) inside `KMReaderWin`, covered by
   `attachmentcolumntest`; a column can sit inside another and carry its own
-  Right action.
+  Right action. Contacts, Notes, News, and Tasks give their columns Enter and
+  Space actions too (#540); buttons, boxes, and check-box entries keep those
+  keys.
   `columnnavigatortest` covers it with plain Qt views.
 - **Remaining work:** Nested folder columns and narrow-window sliding; the
   feature selector (#530) and the attachment column (#538) are done. Tracked in
@@ -434,7 +436,10 @@ authoritative for fork issue status.
   saved. Confirm choosing never opens anything, Enter on the PDF opens it,
   Left returns to the message, and choosing another message closes the list.
   Offline, with a message whose body was never downloaded, confirm the column
-  says it is not available.
+  says it is not available. In Contacts and Notes, press Space in the first
+  column and confirm a new contact or note starts; in each feature, press
+  Enter on an entry in the list and confirm its viewer, editor, reader, or
+  details take focus. Confirm Space still ticks a calendar or task list.
 
 ### Verify the operations center
 

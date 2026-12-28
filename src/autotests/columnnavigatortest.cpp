@@ -6,9 +6,12 @@
 #include "../widgets/columnnavigator.h"
 
 #include <QAction>
+#include <QCheckBox>
+#include <QComboBox>
 #include <QHBoxLayout>
 #include <QLineEdit>
 #include <QListView>
+#include <QPushButton>
 #include <QSignalSpy>
 #include <QStandardItemModel>
 #include <QStringListModel>
@@ -221,6 +224,48 @@ private Q_SLOTS:
         QTest::keyClick(mTree, Qt::Key_Space, Qt::ShiftModifier);
         QCOMPARE(composed, 1);
         mWindow.removeAction(&readOn);
+    }
+
+    void controlsAndCheckBoxesKeepTheirKeys()
+    {
+        QPushButton button(u"Add"_s);
+        QComboBox combo;
+        QCheckBox check(u"Shown"_s);
+        QVERIFY(ColumnNavigator::keepsActivationKeys(&button, Qt::Key_Return));
+        QVERIFY(ColumnNavigator::keepsActivationKeys(&combo, Qt::Key_Space));
+        QVERIFY(ColumnNavigator::keepsActivationKeys(&check, Qt::Key_Space));
+        QVERIFY(!ColumnNavigator::keepsActivationKeys(mList, Qt::Key_Space));
+
+        // A list whose entries tick keeps Space, and still gives Enter to its column.
+        QStandardItemModel calendars;
+        auto work = new QStandardItem(u"Work"_s);
+        work->setCheckable(true);
+        work->setCheckState(Qt::Checked);
+        calendars.appendRow(work);
+        QListView list(&mWindow);
+        list.setModel(&calendars);
+        list.show();
+        ColumnNavigator navigator;
+        int spaced = 0;
+        int entered = 0;
+        navigator.setColumns({{&list,
+                               {},
+                               [&entered](QWidget *) {
+                                   ++entered;
+                                   return true;
+                               },
+                               [&spaced](QWidget *) {
+                                   ++spaced;
+                                   return true;
+                               }}});
+        list.setFocus();
+        list.setCurrentIndex(calendars.index(0, 0));
+        QVERIFY(ColumnNavigator::keepsActivationKeys(&list, Qt::Key_Space));
+        press(Qt::Key_Space);
+        QCOMPARE(spaced, 0);
+        QCOMPARE(work->checkState(), Qt::Unchecked);
+        press(Qt::Key_Return);
+        QCOMPARE(entered, 1);
     }
 
     void passedKeysSkipNavigation()
