@@ -247,6 +247,8 @@ toolchains. Development guidance is collected in
 - [Workspace layout](docs/development/layout.md)
 - [Workspace and Plasma Activities](docs/integrations/workspace-activities.md)
 - [KDE integration](docs/integrations/kde.md)
+- [Plasma Opus File Manager integration](docs/integrations/opus-fm.md)
+- [Plasma Opus Candies integration](docs/integrations/plasma-opus-candies.md)
 - [Nextcloud integration](docs/integrations/nextcloud.md)
 - [News source contract](docs/development/news-sources.md)
 - [Testing](docs/testing/README.md)
