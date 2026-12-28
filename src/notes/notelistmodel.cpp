@@ -12,6 +12,7 @@
 
 #include <KLocalizedString>
 
+#include <QIcon>
 #include <QLocale>
 
 using namespace Qt::Literals::StringLiterals;
@@ -40,6 +41,81 @@ NoteListModel::NoteListModel(QObject *parent)
 }
 
 NoteListModel::~NoteListModel() = default;
+
+void NoteListModel::setPinned(Pinned pinned)
+{
+    if (mPinned == pinned) {
+        return;
+    }
+    mPinned = pinned;
+    mKept = -1;
+    invalidateFilter();
+}
+
+NoteListModel::Pinned NoteListModel::pinned() const
+{
+    return mPinned;
+}
+
+void NoteListModel::setFavorites(const QSet<qint64> &favorites)
+{
+    if (mFavorites == favorites) {
+        return;
+    }
+    mFavorites = favorites;
+    invalidateFilter();
+    // The stars change too.
+    if (rowCount() > 0) {
+        Q_EMIT dataChanged(index(0, 0), index(rowCount() - 1, 0), {Qt::DecorationRole, Qt::ToolTipRole});
+    }
+}
+
+QSet<qint64> NoteListModel::favorites() const
+{
+    return mFavorites;
+}
+
+void NoteListModel::setToday(QDate today)
+{
+    mToday = today;
+    invalidateFilter();
+}
+
+QDate NoteListModel::today() const
+{
+    return mToday.isValid() ? mToday : QDate::currentDate();
+}
+
+bool NoteListModel::inPinned(qint64 id, const QDateTime &modified, Pinned pinned, const QSet<qint64> &favorites, QDate today)
+{
+    switch (pinned) {
+    case Pinned::None:
+        return true;
+    case Pinned::Favorites:
+        return favorites.contains(id);
+    case Pinned::Recent: {
+        NoteFilter recent;
+        recent.changed = NoteFilter::Changed::PastWeek;
+        return recent.accepts(QString(), modified, today);
+    }
+    }
+    return true;
+}
+
+int NoteListModel::count(const QAbstractItemModel *source, Pinned pinned, const QSet<qint64> &favorites, QDate today)
+{
+    if (!source) {
+        return 0;
+    }
+    int found = 0;
+    for (int row = 0, rows = source->rowCount(); row < rows; ++row) {
+        const Akonadi::Item item = noteAt(source->index(row, 0));
+        if (item.isValid() && inPinned(item.id(), item.modificationTime(), pinned, favorites, today)) {
+            ++found;
+        }
+    }
+    return found;
+}
 
 void NoteListModel::setSearchText(const QString &text)
 {
@@ -85,6 +161,13 @@ void NoteListModel::keepVisible(qint64 id)
 
 QVariant NoteListModel::data(const QModelIndex &index, int role) const
 {
+    // Favorites show a star (#568).
+    if (role == Qt::DecorationRole) {
+        const Akonadi::Item item = noteAt(mapToSource(index));
+        if (item.isValid() && mFavorites.contains(item.id())) {
+            return QIcon::fromTheme(u"starred-symbolic"_s);
+        }
+    }
     if (role == Qt::DisplayRole || role == Qt::ToolTipRole) {
         const Akonadi::Item item = noteAt(mapToSource(index));
         if (item.isValid()) {
@@ -112,6 +195,9 @@ bool NoteListModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourcePar
     }
     if (item.id() == mKept) {
         return true;
+    }
+    if (!inPinned(item.id(), item.modificationTime(), mPinned, mFavorites, today())) {
+        return false;
     }
     const QByteArray content = contentOf(item);
     if (!mTag.isEmpty() && !NoteTags::matches(NoteTags::extract(QString::fromUtf8(content)), mTag)) {

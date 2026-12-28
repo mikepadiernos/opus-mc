@@ -1176,9 +1176,10 @@ are planning estimates, not commitments:
          source and identify ownership and write permissions. Nextcloud address
          books arrive through the DAV resource, as in the
          [Nextcloud plan](integrations/nextcloud.md).
-     - [ ] Use the M00 accordion component: All Contacts and Favorites as pinned
+     - [x] Use the M00 accordion component: All Contacts and Favorites as pinned
            views, sources as sections, and address books and groups as rows.
-           Sources as sections are done ([#556]); pinned views remain.
+           Sources as sections ([#556]) and pinned **All Contacts** and
+           **Favorites** with counts ([#569]).
      - [x] The **Contacts** button opens the address book in the main window, in
            place of Mail, with address books, a searchable contact list, and a
            read-only viewer ([#127]). The **Address Book** action still opens
@@ -1534,8 +1535,10 @@ are planning estimates, not commitments:
            and saved filters as pinned views remain.
      - [ ] Use the M00 accordion component: All Notes, Favorites, Recent,
            Today's journal, and saved filters as pinned views, vaults as
-           sections, and nested categories as rows. Sources as sections are
-           done ([#556]); pinned views remain.
+           sections, and nested categories as rows. Sources as sections
+           ([#556]) and pinned **All Notes**, **Favorites**, and **Recent**
+           ([#568]) are done; Today's journal and saved filters as pinned views
+           remain.
   6. [ ] **Backlinks and relationship view** (P2, M; [#30]): a backlinks panel
          with incoming and outgoing links and unresolved links that can create
          notes, link updates on rename, and an optional graph matching
@@ -2651,6 +2654,8 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#562]: https://github.com/mikepadiernos/opus-mc/issues/562
 [#564]: https://github.com/mikepadiernos/opus-mc/issues/564
 [#566]: https://github.com/mikepadiernos/opus-mc/issues/566
+[#568]: https://github.com/mikepadiernos/opus-mc/issues/568
+[#569]: https://github.com/mikepadiernos/opus-mc/issues/569
 [#556]: https://github.com/mikepadiernos/opus-mc/issues/556
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518
