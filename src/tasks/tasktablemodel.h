@@ -69,6 +69,8 @@ public:
     void rebuild();
     /** Lets only the to-dos @p writable accepts be edited; every one when unset. */
     void setWritable(const Writable &writable);
+    /** Lists only the to-dos @p filter accepts, such as a pinned view's (#564); every one when unset. */
+    void setFilter(const Writable &filter);
 
     [[nodiscard]] int rowCount(const QModelIndex &parent = {}) const override;
     [[nodiscard]] int columnCount(const QModelIndex &parent = {}) const override;
@@ -109,6 +111,7 @@ private:
     KCalendarCore::Calendar::Ptr mCalendar;
     ListName mListName;
     Writable mWritable;
+    Writable mFilter;
     QString mTag;
     KCalendarCore::Todo::List mTodos;
     QTimer mRebuildTimer;
