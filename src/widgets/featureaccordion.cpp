@@ -4,8 +4,8 @@
 */
 
 #include "featureaccordion.h"
-#include "accounts/accountcolors.h"
-#include "accounts/accountnames.h"
+#include "../accounts/accountcolors.h"
+#include "../accounts/accountnames.h"
 #include "folderaccordion.h"
 
 #include <KConfigGroup>
