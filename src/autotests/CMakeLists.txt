@@ -669,6 +669,21 @@ add_test(NAME featureselectortest COMMAND featureselectortest)
 ecm_mark_as_test(featureselectortest)
 
 add_executable(
+    attachmentcolumntest
+    attachmentcolumntest.cpp
+    ../widgets/attachmentcolumn.cpp
+    ../widgets/attachmentcolumn.h
+)
+target_link_libraries(
+    attachmentcolumntest
+    Qt::Test
+    Qt::Widgets
+    KF6::I18n
+)
+add_test(NAME attachmentcolumntest COMMAND attachmentcolumntest)
+ecm_mark_as_test(attachmentcolumntest)
+
+add_executable(
     messagecontactstest
     messagecontactstest.cpp
     ../widgets/messagecontacts.cpp
