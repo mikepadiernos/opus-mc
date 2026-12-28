@@ -11,10 +11,13 @@
 #include <QItemSelectionModel>
 #include <QLabel>
 #include <QListView>
+#include <QScopedValueRollback>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QTreeView>
 #include <QVBoxLayout>
+
+#include <functional>
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -48,6 +51,25 @@ FolderColumns::FolderColumns(QTreeView *tree, QWidget *parent)
     layout->addWidget(mPath);
     layout->addWidget(mScroll, 1);
 
+    if (mTree) {
+        // The flat folder list: a folder opened while the columns are on closes again.
+        connect(mTree, &QTreeView::expanded, this, [this](const QModelIndex &index) {
+            if (mOn && !listsSubfolders(index)) {
+                const QPersistentModelIndex folder(index);
+                QMetaObject::invokeMethod(
+                    this,
+                    [this, folder]() {
+                        if (mOn && mTree && folder.isValid() && !listsSubfolders(folder)) {
+                            if (!mClosed.contains(folder)) {
+                                mClosed.append(folder);
+                            }
+                            mTree->collapse(folder);
+                        }
+                    },
+                    Qt::QueuedConnection);
+            }
+        });
+    }
     if (mTree && mTree->selectionModel()) {
         connect(mTree->selectionModel(), &QItemSelectionModel::currentChanged, this, [this]() {
             if (!mChoosing) {
@@ -85,10 +107,58 @@ void FolderColumns::setOn(bool on)
     }
     mOn = on;
     if (mOn) {
+        flattenTree();
         restart();
     } else {
         openAfter(0, {});
+        restoreTree();
     }
+}
+
+bool FolderColumns::listsSubfolders(const QModelIndex &index) const
+{
+    // Accounts and other top entries open in the folder list; deeper folders open in the columns.
+    return !index.parent().isValid();
+}
+
+void FolderColumns::flattenTree()
+{
+    if (!mTree || !mTree->model()) {
+        return;
+    }
+    QList<QModelIndex> open;
+    const std::function<void(const QModelIndex &)> visit = [&](const QModelIndex &parent) {
+        const QAbstractItemModel *model = mTree->model();
+        for (int row = 0, rows = model->rowCount(parent); row < rows; ++row) {
+            const QModelIndex index = model->index(row, 0, parent);
+            if (mTree->isExpanded(index)) {
+                visit(index);
+                if (!listsSubfolders(index)) {
+                    open.append(index);
+                }
+            }
+        }
+    };
+    visit({});
+    for (const QModelIndex &index : std::as_const(open)) {
+        mClosed.append(QPersistentModelIndex(index));
+        mTree->collapse(index);
+    }
+}
+
+void FolderColumns::restoreTree()
+{
+    if (!mTree) {
+        mClosed.clear();
+        return;
+    }
+    // Parents first, as they were found deepest first.
+    for (auto it = mClosed.crbegin(); it != mClosed.crend(); ++it) {
+        if (it->isValid()) {
+            mTree->expand(*it);
+        }
+    }
+    mClosed.clear();
 }
 
 bool FolderColumns::isOn() const
@@ -121,9 +191,25 @@ void FolderColumns::restart()
         openAfter(0, {});
         return;
     }
-    const QModelIndex current = mTree->currentIndex();
+    const QModelIndex current = mTree->currentIndex().siblingAtColumn(0);
     mChosen = current;
-    openAfter(0, current);
+    openAfter(0, {});
+    // From the folder the list shows down to the current one: a column for each folder's subfolders.
+    QList<QModelIndex> path;
+    for (QModelIndex index = current; index.isValid(); index = index.parent()) {
+        path.prepend(index);
+    }
+    const QScopedValueRollback restoring(mRestoring, true);
+    for (int step = 1; step < path.size(); ++step) {
+        openAfter(step - 1, path.at(step));
+        QListView *view = mColumns.value(step - 1);
+        if (view && step + 1 < path.size()) {
+            view->setCurrentIndex(path.at(step + 1));
+        }
+    }
+    if (QListView *last = mColumns.isEmpty() ? nullptr : mColumns.constLast()) {
+        mScroll->ensureWidgetVisible(last, 0, 0);
+    }
 }
 
 void FolderColumns::openAfter(int kept, const QModelIndex &parent)
@@ -167,16 +253,19 @@ void FolderColumns::choose(const QModelIndex &index)
     }
     mChosen = index;
     if (mTree->currentIndex() != index) {
-        mChoosing = true;
+        // Scrolling to it would open the folders above it in the folder list; the columns show it instead.
+        const QScopedValueRollback choosing(mChoosing, true);
+        const bool expandable = mTree->itemsExpandable();
+        mTree->setItemsExpandable(false);
         mTree->selectionModel()->setCurrentIndex(index, QItemSelectionModel::ClearAndSelect);
-        mChoosing = false;
+        mTree->setItemsExpandable(expandable);
     }
     updatePath();
 }
 
 void FolderColumns::columnChanged(int level, const QModelIndex &current)
 {
-    if (level < 0 || !current.isValid()) {
+    if (mRestoring || level < 0 || !current.isValid()) {
         return;
     }
     choose(current);

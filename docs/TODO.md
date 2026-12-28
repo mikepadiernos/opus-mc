@@ -405,7 +405,9 @@ authoritative for fork issue status.
   opens `KMail::AttachmentColumn` (#538) inside `KMReaderWin`, covered by
   `attachmentcolumntest`; a column can sit inside another and carry its own
   Right action. **View > Folder Columns** (#546) shows `KMail::FolderColumns`,
-  covered by `foldercolumnstest`, over the folder list's model and selection.
+  covered by `foldercolumnstest`, over the folder list's model and selection;
+  the folder list stays flat below the accounts while it is on (#552), which
+  `foldercolumnsnavigationtest` checks with the accordion and the navigator.
   Contacts, Notes, News, and Tasks give their columns Enter and
   Space actions too (#540); buttons, boxes, and check-box entries keep those
   keys.
@@ -444,13 +446,15 @@ authoritative for fork issue status.
   Enter on an entry in the list and confirm its viewer, editor, reader, or
   details take focus. Confirm Space still ticks a calendar or task list.
   Turn on **View > Folder Columns** with an IMAP account that has folders three
-  levels deep: choose a top folder and confirm its subfolders open beside the
-  messages; press Right repeatedly and confirm each level opens, the messages
-  follow the chosen folder, and at the deepest folder Right reaches the
+  levels deep: confirm the folder list stops showing subfolders under their
+  folders, choose a top folder and confirm its subfolders open beside the
+  messages; use **Go to Folder** on a deep folder and confirm the columns open
+  along its path; press Right repeatedly and confirm each level opens, the
+  messages follow the chosen folder, and at the deepest folder Right reaches the
   messages. Press Left back to the folder list and confirm each column kept
   its choice; choose another top folder and confirm the columns start again.
   Narrow the window and confirm the columns slide with the path above them.
-  Turn it off and confirm the folder list behaves as before.
+  Turn it off and confirm the folders open in the folder list as before.
 
 ### Verify the operations center
 
