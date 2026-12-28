@@ -64,7 +64,7 @@ docs/
 Opus MC belongs to the Plasma Opus Application Suite.
 [Plasma Opus File Manager](integrations/opus-fm.md) covers attachments, saved
 files, and shared notes;
-[Plasma Opus Candies](integrations/plasma-opus-candies.md) covers themes, the
+[Plasma Opus Kandies](integrations/plasma-opus-kandies.md) covers themes, the
 launcher, and panel widgets. Both separate what works today from proposals.
 [Workspace and Plasma Activities](integrations/workspace-activities.md) defines
 the proposed companion workspace context and file handoffs, including ownership,
