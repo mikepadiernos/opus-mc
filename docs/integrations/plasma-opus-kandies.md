@@ -1,6 +1,6 @@
-# Plasma Opus Candies integration
+# Plasma Opus Kandies integration
 
-Use Opus MC with Plasma Opus Candies (`opus-candies`), the KDE Plasma part of
+Use Opus MC with Plasma Opus Kandies (`opus-kandies`), the KDE Plasma part of
 the Plasma Opus Application Suite: the A Mole Name Ed themes and icons, the
 Starkly application style, Stark Launcher, and panel widgets.
 
@@ -15,7 +15,7 @@ Starkly application style, Stark Launcher, and panel widgets.
 
 ## Requirements and boundaries
 
-- Opus MC works with any Plasma theme, style, and launcher. Candies is optional.
+- Opus MC works with any Plasma theme, style, and launcher. Kandies is optional.
 - Opus MC reads theme settings and never changes them. It must not write
   `starklyrc` or a widget's settings.
 - Widgets and launchers must not open Opus MC's Akonadi data, configuration, or
@@ -25,7 +25,7 @@ Starkly application style, Stark Launcher, and panel widgets.
 
 ## Setup and usage
 
-1. Install Candies with its `setup.sh`, adding `--with-launcher` for Stark
+1. Install Kandies with its `setup.sh`, adding `--with-launcher` for Stark
    Launcher.
 2. In System Settings, select the **A Mole Name Ed** global theme, which also
    selects the Starkly application style.
@@ -59,7 +59,7 @@ confirmed with Opus MC; its check is still open on the [roadmap](../ROADMAP.md).
   message.
 - KRunner provider (planned) (from Opus MC): search results for any KRunner
   launcher.
-- `io.github.mikepadiernos.StarkLauncher` (from Candies): open the launcher, or
+- `io.github.mikepadiernos.StarkLauncher` (from Kandies): open the launcher, or
   open it with a query.
 - `kdeglobals`, `starklyrc`, icons and schemes (from Plasma): read-only
   appearance settings.
@@ -74,7 +74,7 @@ In suggested order:
    Until then the theme falls back to Opus MC's own icon.
 3. **KRunner provider:** search mail, contacts, events, tasks, and notes from
    the active profile. It then appears in Stark Launcher without extra code, and
-   Candies can add a prefix for it.
+   Kandies can add a prefix for it.
 4. **Global menu:** confirm that the window's menus appear in Plasma Global
    Menu.
 5. **Widget opens Opus MC:** let the Nextcloud widget open a note, event, or
@@ -95,7 +95,7 @@ In suggested order:
 
 ## Verification and tracking
 
-Test on a Plasma session with Candies installed, partly installed, and missing,
+Test on a Plasma session with Kandies installed, partly installed, and missing,
 and with Breeze as a comparison. Check light, dark, and high-contrast schemes,
 square and round corners, keyboard focus, and a locked screen, where private
 content must stay hidden. No combined test has been recorded and no issue is
