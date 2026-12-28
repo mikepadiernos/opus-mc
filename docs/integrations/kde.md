@@ -133,7 +133,8 @@ standard handler when it is not.
 - **KOrganizer, KAddressBook, KNotes, and Kontact:** explicit, non-destructive
   import into Opus MC's profile, as the milestones already plan, and safe
   coexistence while they stay installed.
-- **opus-fm:** the companion file manager, as in the
+- **opus-fm:** the companion file manager, described in
+  [Plasma Opus File Manager](opus-fm.md) and the
   [workspace](workspace-activities.md) and [Nextcloud](nextcloud.md) plans.
 
 ## Identity and KDE services
