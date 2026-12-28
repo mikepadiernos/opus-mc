@@ -132,6 +132,10 @@ private Q_SLOTS:
         QCOMPARE(titles(model, 3), QStringList{u"Planning"_s});
         QCOMPARE(model.occurrenceCount(), 8);
         QCOMPARE(model.item(0, AgendaModel::WhatColumn)->text(), u"3 events"_s);
+        // The pinned Today and Upcoming count these (#566).
+        QCOMPARE(model.occurrenceCount(AgendaModel::Today), 3);
+        QCOMPARE(model.occurrenceCount(AgendaModel::Tomorrow), 2);
+        QCOMPARE(model.occurrenceCount(AgendaModel::Later), 1);
 
         const QStandardItem *today = model.item(0);
         QCOMPARE(today->child(0)->text(), u"All day"_s);
@@ -153,10 +157,14 @@ private Q_SLOTS:
         AgendaModel model(calendar);
         model.setToday(mToday);
         QCOMPARE(model.rowCount(), 0);
+        QCOMPARE(model.occurrenceCount(AgendaModel::Today), 0);
+        QSignalSpy rebuilt(&model, &AgendaModel::rebuilt);
 
         auto added = event(u"Added"_s, at(0, 14), at(0, 15));
         calendar->addEvent(added);
         QTRY_COMPARE(model.occurrenceCount(), 1);
+        QVERIFY(rebuilt.count() >= 1);
+        QCOMPARE(model.occurrenceCount(AgendaModel::Today), 1);
         added->setSummary(u"Renamed"_s);
         QTRY_COMPARE(titles(model, 0), QStringList{u"Renamed"_s});
         calendar->deleteEvent(added);
