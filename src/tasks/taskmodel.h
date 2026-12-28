@@ -25,6 +25,19 @@ class TaskModel : public QStandardItemModel, private KCalendarCore::Calendar::Ca
 {
     Q_OBJECT
 public:
+    /** The pinned views above the task lists (#564). */
+    enum Scope {
+        /** Every task. */
+        AllTasks,
+        /** Open tasks due today or earlier. */
+        DueToday,
+        /** Open tasks due before today. */
+        PastDue,
+        /** Open tasks with a due date. */
+        Scheduled,
+    };
+    Q_ENUM(Scope)
+
     enum Group {
         Overdue,
         Today,
@@ -63,6 +76,16 @@ public:
     /** The tasks listed, after the tag filter. */
     [[nodiscard]] int taskCount() const;
 
+    /** Returns whether @p todo belongs in @p scope on @p today. */
+    [[nodiscard]] static bool inScope(const KCalendarCore::Todo::Ptr &todo, Scope scope, QDate today);
+    /** Lists only the tasks in @p scope, with the tag filter. */
+    void setScope(Scope scope);
+    [[nodiscard]] Scope scope() const;
+    /** The open tasks in @p scope, whatever the filters, for its count. */
+    [[nodiscard]] int openCount(Scope scope) const;
+    /** The date the scopes and groups are reckoned from. */
+    [[nodiscard]] QDate today() const;
+
     /** Lists only tasks with @p tag, ignoring case (#459); empty lists every task. */
     void setTag(const QString &tag);
     [[nodiscard]] QString tag() const;
@@ -85,6 +108,7 @@ private:
     KCalendarCore::Calendar::Ptr mCalendar;
     QDate mToday;
     QString mTag;
+    Scope mScope = AllTasks;
     bool mFixedToday = false;
     int mTasks = 0;
     QTimer mRebuildTimer;

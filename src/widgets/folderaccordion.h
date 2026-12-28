@@ -94,7 +94,15 @@ public:
      */
     void setCountsText(std::function<QString(const QModelIndex &)> counts);
 
+    /**
+     * Focuses the first shown section's header, as Down from pinned views
+     * above the accordion does (#564); returns false when there is none.
+     */
+    bool focusFirstSection();
+
 Q_SIGNALS:
+    /** Up on the first header, with nothing above it in the accordion, such as to pinned views (#564). */
+    void leftTop();
     void enabledChanged(bool enabled);
     void localFoldersVisibleChanged(bool visible);
     /** Emitted when sections are added, removed, renamed, reordered, shown, or hidden. */

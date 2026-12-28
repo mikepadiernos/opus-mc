@@ -163,6 +163,17 @@ int AgendaModel::occurrenceCount() const
     return mOccurrences;
 }
 
+int AgendaModel::occurrenceCount(Group group) const
+{
+    for (int row = 0; row < rowCount(); ++row) {
+        const QStandardItem *groupItem = item(row, WhenColumn);
+        if (groupItem->data(GroupRole).toInt() == group) {
+            return groupItem->rowCount();
+        }
+    }
+    return 0;
+}
+
 void AgendaModel::rebuild()
 {
     mRebuildTimer.stop();
@@ -171,6 +182,7 @@ void AgendaModel::rebuild()
     setHorizontalHeaderLabels({i18nc("@title:column agenda", "When"), i18nc("@title:column agenda", "Event")});
     mOccurrences = 0;
     if (!mCalendar) {
+        Q_EMIT rebuilt();
         return;
     }
 
@@ -255,6 +267,7 @@ void AgendaModel::rebuild()
         QStandardItem *group = item(row, WhenColumn);
         item(row, WhatColumn)->setText(i18ncp("@item agenda group size", "1 event", "%1 events", group->rowCount()));
     }
+    Q_EMIT rebuilt();
 }
 
 void AgendaModel::scheduleRebuild()

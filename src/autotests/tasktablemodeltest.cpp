@@ -94,6 +94,17 @@ private Q_SLOTS:
         model.setTag(QString());
         calendar->addTodo(task(u"Added"_s));
         QTRY_COMPARE(model.rowCount(), 5);
+
+        // A pinned view's filter (#564), with the tag filter.
+        model.setFilter([](const KCalendarCore::Todo::Ptr &todo) {
+            return todo->hasDueDate();
+        });
+        QCOMPARE(model.rowCount(), 2);
+        model.setTag(u"WORK"_s);
+        QCOMPARE(model.rowCount(), 1);
+        model.setTag(QString());
+        model.setFilter({});
+        QCOMPARE(model.rowCount(), 5);
     }
 
     void editsCells()

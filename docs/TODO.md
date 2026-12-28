@@ -393,7 +393,10 @@ authoritative for fork issue status.
 - **Current implementation:** `KMail::ColumnNavigator` moves focus between
   columns on Left and Right, after tree entries open or close in place, and
   skips hidden columns. Mail (folders, messages, preview), News, and Contacts
-  use it. **Go > Vim-Style Navigation Keys** adds h, j, k, and l. F6 and
+  use it. **Go > Vim-Style Navigation Keys** adds h, j, k, and l, or the keys
+  **Go > Navigation Letters…** chooses (#560), which `KMail::FeatureSelector`
+  and `KMail::MessageContactsSelector` follow too, covered by
+  `navigationlettersdialogtest` and `columnnavigatortest`. F6 and
   Shift+F6 cycle the columns, wrapping around, and Escape after the list
   returns to it (#367). Columns can carry Enter and Space actions (#532): in
   Mail, Space in the folders composes, Enter on a message focuses the preview,
@@ -411,10 +414,14 @@ authoritative for fork issue status.
   Contacts, Notes, News, and Tasks give their columns Enter and
   Space actions too (#540); buttons, boxes, and check-box entries keep those
   keys.
-  `columnnavigatortest` covers it with plain Qt views.
-- **Remaining work:** The one-at-a-time arrangement for the narrowest windows;
-  the feature selector (#530), the attachment column (#538), and folder columns
-  (#546) are done. Tracked in
+  `columnnavigatortest` covers it with plain Qt views. **View > One Column at
+  a Time** (#562) has every navigator hide the outer columns other than the
+  focused one and show a path bar of the names each feature gives
+  (`setTitles`); `setColumnVisible` keeps a feature's own hidden column
+  hidden, and Mail keeps the pane sizes from before while it is on.
+- **Remaining work:** Turning one column at a time on by itself below a
+  window width; the feature selector (#530), the attachment column (#538),
+  folder columns (#546), and one column at a time (#562) are done. Tracked in
   [#457](https://github.com/mikepadiernos/opus-mc/issues/457),
   [#12](https://github.com/mikepadiernos/opus-mc/issues/12).
 - **Verify:** In a Plasma session, select a folder and press Right: the message
@@ -455,6 +462,16 @@ authoritative for fork issue status.
   its choice; choose another top folder and confirm the columns start again.
   Narrow the window and confirm the columns slide with the path above them.
   Turn it off and confirm the folders open in the folder list as before.
+  Open **Go > Navigation Letters…**, choose a, s, d, and f, and confirm the
+  Vim-style toggle turns on, its tooltip names them, they move between and
+  within the columns and in **Go To**, h and l type nothing special, and the
+  choice survives a restart; **Restore Defaults** brings back h, j, k, and l.
+  Turn on **View > One Column at a Time** and confirm Mail shows only the
+  folder list with **Folders > Messages > Message** above it; Right slides to
+  the messages and the preview, Left back, each keeping its selection, and the
+  path bar goes straight to a column. Confirm Calendar, Tasks, Contacts, Notes,
+  and News do the same, that a turned-off preview or folder list stays off,
+  and that turning it off restores the pane sizes from before.
 
 ### Verify feature accordions
 
@@ -467,8 +484,20 @@ authoritative for fork issue status.
   is itself checkable gets **Show** in its header's menu. Each feature has a
   toggle back to the plain tree. `featureaccordiontest` covers the counts, the
   toggle, **Show**, and the keys with `KMail::ColumnNavigator`.
-- **Remaining work:** Pinned views (Calendar Today and Upcoming, Tasks Today and
-  Overdue, Notes Favorites and Recent, Contacts Favorites).
+  `KMail::PinnedViews` (#564) lists a feature's pinned views above its
+  accordion and continues into it with Up and Down; Tasks pins All Tasks,
+  Today, Overdue, and Scheduled through `TaskModel::Scope`, also filtering the
+  table and board, covered by `taskmodeltest`, `tasktablemodeltest`, and
+  `featureaccordiontest`.
+  Calendar pins Today and Upcoming (#566), counted by
+  `AgendaModel::occurrenceCount()`, covered by `agendamodeltest`.
+  Notes pins All Notes, Favorites, and Recent (#568) through
+  `NoteListModel::Pinned`, with favorites kept by item id in the Notes
+  settings group, covered by `notelistmodeltest`.
+  Contacts pins All Contacts and Favorites (#569) through
+  `KMail::ContactFavoritesModel`, covered by `contactfavoritestest`.
+- **Remaining work:** Calendar's pinned Invitations, and Notes' Today's journal
+  and saved filters as pinned views.
 - **Verify:** In a Plasma session, open Calendar, Tasks, Contacts, Notes, and
   News and confirm each account is a header with its color and name, one open
   at a time. Choose a calendar at the top of a section, press Left, and confirm
@@ -476,7 +505,19 @@ authoritative for fork issue status.
   Local Calendar header and confirm **Show** hides and shows it. Rename an
   account from a header and confirm the name changes in every feature. Turn
   each toggle off and confirm the plain tree returns with the same selection,
-  and that the choice survives a restart.
+  and that the choice survives a restart. In Tasks, choose **Today**, then
+  **Overdue** and **Scheduled**, and confirm the list, table, and board show
+  only those open tasks, the counts match, the choice survives a restart, Down
+  from **Scheduled** reaches the first list header and Up comes back, and new
+  tasks still go to the chosen list. In Calendar, choose **Today** and
+  **Upcoming** and confirm the Day view shows today and the agenda opens, the
+  counts match, the mark follows the view buttons and day navigation, and
+  focus stays in the column. In Notes, mark a note with **Add to Favorites**,
+  confirm the star, the **Favorites** count and list, and that it survives a
+  restart; confirm **Recent** lists this week's notes and choosing a folder or
+  tag leaves the pinned view. In Contacts, add a contact to the favorites and
+  confirm the star, **Favorites**, and **All Contacts** across address books,
+  and that choosing an address book lists its contacts again.
 
 ### Verify the operations center
 

@@ -8,9 +8,12 @@
 #include <Akonadi/Collection>
 #include <Akonadi/Item>
 
+#include <QTimer>
 #include <QWidget>
 
+class KDescendantsProxyModel;
 class KMessageWidget;
+class QAbstractItemModel;
 class QLineEdit;
 class QPushButton;
 class QModelIndex;
@@ -21,6 +24,7 @@ namespace Akonadi
 {
 class ContactGroupViewer;
 class ContactsFilterProxyModel;
+class EntityMimeTypeFilterModel;
 class ContactViewer;
 class EntityTreeView;
 class Monitor;
@@ -28,7 +32,9 @@ class Monitor;
 
 namespace KMail
 {
+class ContactFavoritesModel;
 class FolderAccordion;
+class PinnedViews;
 /**
  * The address book shown inside the main window when the toolbar's Contacts
  * button is chosen.
@@ -72,6 +78,13 @@ private:
     /** Asks for a message to the chosen contact, or to every member of the chosen group. */
     void writeEmail();
     void showContextMenu(const QPoint &position);
+    /** Lists every contact, or the favorites, from every address book (#569). */
+    void showPinned(int view);
+    /** Lists the chosen address book's contacts again. */
+    void leavePinned();
+    void updatePinnedCounts();
+    /** Marks the contact @p id as a favorite or not, and keeps the choice. */
+    void setFavorite(qint64 id, bool favorite);
     /** Moves, or with @p copy copies, @p entry to @p addressBook (#22). */
     void transferEntry(const Akonadi::Item &entry, const Akonadi::Collection &addressBook, bool copy);
     void importVCard();
@@ -86,6 +99,14 @@ private:
     /** The address books in their column, with the accordion's headers (#556). */
     QWidget *mAddressBookColumn = nullptr;
     FolderAccordion *mAccordion = nullptr;
+    /** All Contacts and Favorites above the address books (#569). */
+    PinnedViews *mPinned = nullptr;
+    /** The chosen address book's entries, and every address book's, for the list. */
+    QAbstractItemModel *mAddressBookEntries = nullptr;
+    KDescendantsProxyModel *mAllEntries = nullptr;
+    Akonadi::EntityMimeTypeFilterModel *mItemModel = nullptr;
+    ContactFavoritesModel *mFavorites = nullptr;
+    QTimer mPinnedCountTimer;
     QLineEdit *const mSearchLine;
     QTreeView *const mContactView;
     QStackedWidget *const mViewerStack;

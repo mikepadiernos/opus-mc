@@ -46,6 +46,50 @@ private:
     }
 
 private Q_SLOTS:
+    void pinnedViewsListFavoritesAndRecentNotes()
+    {
+        QStandardItemModel source;
+        source.appendRow(note(u"Old.md"_s, "# Old\nLong ago", -60 * 24 * 30));
+        source.appendRow(note(u"Fresh.md"_s, "# Fresh\nThis week", 0));
+        source.appendRow(note(u"Starred.md"_s, "# Starred\nKept", -60 * 24 * 20));
+        const auto idOf = [&source](int row) {
+            return source.item(row)->data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>().id();
+        };
+        using Pinned = NoteListModel::Pinned;
+        const QDate today(2026, 12, 24);
+
+        NoteListModel model;
+        model.setSourceModel(&source);
+        QAbstractItemModelTester tester(&model, QAbstractItemModelTester::FailureReportingMode::QtTest);
+        model.setToday(today);
+        QCOMPARE(model.pinned(), Pinned::None);
+        QCOMPARE(model.rowCount(), 3);
+
+        // Favorites show a star.
+        model.setFavorites({idOf(2)});
+        QCOMPARE(model.favorites(), QSet<qint64>{idOf(2)});
+        for (int row = 0; row < model.rowCount(); ++row) {
+            const bool starred = model.index(row, 0).data().toString() == u"Starred"_s;
+            QCOMPARE(model.index(row, 0).data(Qt::DecorationRole).isValid(), starred);
+        }
+
+        model.setPinned(Pinned::Favorites);
+        QCOMPARE(titles(model), QStringList{u"Starred"_s});
+        model.setPinned(Pinned::Recent);
+        QCOMPARE(titles(model), QStringList{u"Fresh"_s});
+        // The search still applies.
+        model.setSearchText(u"nothing like it"_s);
+        QCOMPARE(model.rowCount(), 0);
+        model.setSearchText(QString());
+        model.setPinned(Pinned::None);
+        QCOMPARE(model.rowCount(), 3);
+
+        QCOMPARE(NoteListModel::count(&source, Pinned::None, {idOf(2)}, today), 3);
+        QCOMPARE(NoteListModel::count(&source, Pinned::Favorites, {idOf(2), 999}, today), 1);
+        QCOMPARE(NoteListModel::count(&source, Pinned::Recent, {}, today), 1);
+        QCOMPARE(NoteListModel::count(nullptr, Pinned::None, {}, today), 0);
+    }
+
     void listsNotesNewestFirstByTitle()
     {
         QStandardItemModel source;

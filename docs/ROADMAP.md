@@ -262,21 +262,24 @@ are planning estimates, not commitments:
            scroll position. `KMail::ColumnNavigator` ([#294]) serves Mail,
            News, and Contacts; h/j/k/l follow **Go > Vim-Style Navigation
            Keys**, off by default.
-     - [ ] Scoped key routing: arrows and h/j/k/l apply only in navigation
+     - [x] Scoped key routing: arrows and h/j/k/l apply only in navigation
            focus; Enter and Space go to the owning feature's actions. Never
            intercept text entry or embedded controls, and keep bindings
            remappable. Text entry and item editors keep their keys ([#294]);
            columns carry their feature's Enter and Space actions ([#532],
-           [#540]), and controls keep theirs; remappable letters remain.
+           [#540]), and controls keep theirs. **Go > Navigation Letters…**
+           chooses the letters for every feature ([#560]).
      - [x] Left from the primary column opens the feature selector; Escape or
            Right returns without switching ([#530]).
      - [x] Nested columns to any backend-supported depth, built from stable
            collection IDs, with a parent's own items reachable by Tab
            ([#546]): **View > Folder Columns**, over the folder list's own
            model and selection.
-     - [ ] Slide columns on narrow windows while keeping the full path visible.
+     - [x] Slide columns on narrow windows while keeping the full path visible.
            One-at-a-time is the narrowest arrangement. Folder columns slide
-           with the path above them ([#546]); one-at-a-time remains.
+           with the path above them ([#546]); **View > One Column at a Time**
+           shows only the focused column in every feature, with a path bar
+           naming the columns ([#562]).
      - [x] Replace stale descendant columns and previews when an ancestor
            changes; discard late results for an old selection ([#546]).
      - [x] Test at least three descendant levels, narrow-window sliding, and
@@ -1028,7 +1031,9 @@ are planning estimates, not commitments:
      - [ ] Use the M00 accordion component: Today, Upcoming, and Invitations as
            pinned views, sources as sections, and calendars as rows with their
            own color and a show or hide checkbox. Sources as sections, with
-           **Show** in a header's menu, are done ([#556]); pinned views remain.
+           **Show** in a header's menu ([#556]), and pinned **Today** and
+           **Upcoming** with counts ([#566]) are done; Invitations waits for
+           attendee responses ([#454]).
      - [x] Ownership and permissions ([#359]): calendars and task lists are
            listed under their accounts, read-only ones say so, and each one's
            tooltip names its account.
@@ -1171,9 +1176,10 @@ are planning estimates, not commitments:
          source and identify ownership and write permissions. Nextcloud address
          books arrive through the DAV resource, as in the
          [Nextcloud plan](integrations/nextcloud.md).
-     - [ ] Use the M00 accordion component: All Contacts and Favorites as pinned
+     - [x] Use the M00 accordion component: All Contacts and Favorites as pinned
            views, sources as sections, and address books and groups as rows.
-           Sources as sections are done ([#556]); pinned views remain.
+           Sources as sections ([#556]) and pinned **All Contacts** and
+           **Favorites** with counts ([#569]).
      - [x] The **Contacts** button opens the address book in the main window, in
            place of Mail, with address books, a searchable contact list, and a
            read-only viewer ([#127]). The **Address Book** action still opens
@@ -1529,8 +1535,10 @@ are planning estimates, not commitments:
            and saved filters as pinned views remain.
      - [ ] Use the M00 accordion component: All Notes, Favorites, Recent,
            Today's journal, and saved filters as pinned views, vaults as
-           sections, and nested categories as rows. Sources as sections are
-           done ([#556]); pinned views remain.
+           sections, and nested categories as rows. Sources as sections
+           ([#556]) and pinned **All Notes**, **Favorites**, and **Recent**
+           ([#568]) are done; Today's journal and saved filters as pinned views
+           remain.
   6. [ ] **Backlinks and relationship view** (P2, M; [#30]): a backlinks panel
          with incoming and outgoing links and unresolved links that can create
          notes, link updates on rename, and an optional graph matching
@@ -1608,10 +1616,11 @@ are planning estimates, not commitments:
          the [Nextcloud plan](integrations/nextcloud.md). The Tasks workspace
          ([#303]) creates, edits, completes, reopens, and deletes tasks
          through Akonadi, offline first; the M00 accordion remains.
-     - [ ] Use the M00 accordion component: Today, Overdue, and Scheduled as
+     - [x] Use the M00 accordion component: Today, Overdue, and Scheduled as
            pinned views, sources as sections, and task lists or categories as
-           rows with their colors. Sources as sections are done ([#556]);
-           pinned views remain.
+           rows with their colors. Sources as sections ([#556]); **All Tasks**,
+           **Today**, **Overdue**, and **Scheduled** pinned above them with
+           counts ([#564]).
      - [x] Group a list by due date in date accordions, with Completed closed by
            default ([#303]): Overdue, Today, Upcoming, No Due Date, and
            Completed, with counts.
@@ -1854,7 +1863,9 @@ are planning estimates, not commitments:
           discoverable and adjustable without intercepting text entry or
           overriding saved bindings. Follow the
           [keyboard contract](development/layout.md#keyboard-workflow).
-      - [ ] Remappable bindings, with conflicts shown.
+      - [ ] Remappable bindings, with conflicts shown. The navigation letters
+            can be chosen ([#560]), and repeated ones are refused; showing
+            clashes with single-key shortcuts remains.
       - [ ] Key-hint discovery, and an optional which-key hint that is off by
             default.
   11. [ ] **Command palette** (P2, M;
@@ -1873,7 +1884,8 @@ are planning estimates, not commitments:
           and restore layouts without losing selection context.
       - [ ] Carry over the inherited KMail splitter sizes on first use.
       - [ ] Compact, wide, and one-at-a-time arrangements, keeping account,
-            folder, selection, and focus.
+            folder, selection, and focus. One at a time is done ([#562]);
+            compact and wide as named arrangements remain.
       - [ ] Compact, Comfortable, and Focus presets.
       - [ ] Per-arrangement region sizes and panel placement.
       - [ ] An optional header with account, folder, and status, off by default.
@@ -2638,6 +2650,12 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#538]: https://github.com/mikepadiernos/opus-mc/issues/538
 [#540]: https://github.com/mikepadiernos/opus-mc/issues/540
 [#546]: https://github.com/mikepadiernos/opus-mc/issues/546
+[#560]: https://github.com/mikepadiernos/opus-mc/issues/560
+[#562]: https://github.com/mikepadiernos/opus-mc/issues/562
+[#564]: https://github.com/mikepadiernos/opus-mc/issues/564
+[#566]: https://github.com/mikepadiernos/opus-mc/issues/566
+[#568]: https://github.com/mikepadiernos/opus-mc/issues/568
+[#569]: https://github.com/mikepadiernos/opus-mc/issues/569
 [#556]: https://github.com/mikepadiernos/opus-mc/issues/556
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518

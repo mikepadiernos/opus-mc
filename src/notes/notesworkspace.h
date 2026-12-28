@@ -43,6 +43,7 @@ class FolderAccordion;
 class FeatureRegistry;
 class LocalFirstProxyModel;
 class NoteListModel;
+class PinnedViews;
 class NotePreview;
 
 /**
@@ -130,6 +131,12 @@ private:
     void showTag(const QString &tag);
     /** Lists the chosen folder's notes again. */
     void showFolderNotes();
+    /** Lists every note, the favorites, or the recent ones, from every folder (#568). */
+    void showPinned(int view);
+    /** Counts the notes of each pinned view again. */
+    void updatePinnedCounts();
+    /** Marks the note @p id as a favorite or not, and keeps the choice. */
+    void setFavorite(qint64 id, bool favorite);
     /** Renames @p tag in every note that carries it, after showing which (#361). */
     void renameTag(const QString &tag);
     /** Fills the Filter menu (#521): tags, all or any, open checklist items, links, and when changed. */
@@ -163,6 +170,9 @@ private:
     /** The folders in their column, with the accordion's headers (#556). */
     QWidget *mFolderColumn = nullptr;
     FolderAccordion *mAccordion = nullptr;
+    /** All Notes, Favorites, and Recent above the folders (#568). */
+    PinnedViews *mPinned = nullptr;
+    QTimer mPinnedCountTimer;
     QLineEdit *const mSearch;
     QListView *const mNoteView;
     QPlainTextEdit *const mEditor;

@@ -23,6 +23,7 @@
 #include <QStringListModel>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 using namespace Qt::Literals::StringLiterals;
@@ -199,6 +200,100 @@ private Q_SLOTS:
         press(Qt::Key_Right);
         QVERIFY(view->isExpanded(projects));
         QCOMPARE(QApplication::focusWidget(), view);
+    }
+
+    // One column at a time (#562): the folder columns sit inside the message column, which shows with them.
+    void oneColumnAtATimeShowsTheOuterColumn()
+    {
+        QStandardItemModel source;
+        source.appendRow(folder(u"ada@example.org"_s, 4, {folder(u"Inbox"_s, 41), folder(u"Projects"_s, 42, {folder(u"Client A"_s, 421)})}));
+        QWidget window;
+        auto row = new QHBoxLayout(&window);
+        auto folderPane = new QWidget(&window);
+        auto folderLayout = new QVBoxLayout(folderPane);
+        auto view = new Akonadi::EntityTreeView(folderPane);
+        folderLayout->addWidget(view);
+        view->setModel(&source);
+        QTemporaryDir directory;
+        KConfig config(directory.filePath(u"settings"_s), KConfig::SimpleConfig);
+        KMail::FolderAccordion accordion(view, KConfigGroup(&config, u"FolderAccordion"_s));
+        accordion.refresh();
+        auto messageColumn = new QWidget(&window);
+        auto messageLayout = new QHBoxLayout(messageColumn);
+        auto columns = new FolderColumns(view, messageColumn);
+        QStringListModel messages({u"Hello"_s});
+        auto messageList = new QListView(messageColumn);
+        messageList->setModel(&messages);
+        messageLayout->addWidget(columns);
+        messageLayout->addWidget(messageList, 1);
+        row->addWidget(folderPane);
+        row->addWidget(messageColumn, 1);
+
+        ColumnNavigator navigator;
+        navigator.setColumns({{folderPane,
+                               [view]() {
+                                   view->setFocus();
+                               },
+                               {},
+                               {},
+                               {},
+                               [view, columns](QWidget *target, bool forward) {
+                                   return forward && target == view && columns->enter();
+                               }},
+                              {columns,
+                               [columns]() {
+                                   columns->focusChosen();
+                               },
+                               {},
+                               {},
+                               {},
+                               [columns](QWidget *target, bool forward) {
+                                   return columns->step(target, forward);
+                               }},
+                              {messageColumn, [messageList]() {
+                                   messageList->setFocus();
+                               }}});
+        navigator.setTitles({u"Folders"_s, QString(), u"Messages"_s});
+        QWidget *bar = navigator.pathBar(&window);
+        row->insertWidget(0, bar);
+        window.resize(1000, 500);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+        columns->setOn(true);
+        const QPersistentModelIndex projects = find(view->model(), u"Projects"_s);
+        view->setEnabled(true);
+        view->setFocus();
+        view->setCurrentIndex(projects);
+        ColumnNavigator::setOneAtATime(true);
+        QCOMPARE(navigator.shownColumn(), 0);
+        QVERIFY(folderPane->isVisible());
+        QVERIFY(!messageColumn->isVisible());
+        // The folder columns are listed with the messages, not on their own.
+        QVERIFY(bar->findChild<QToolButton *>(u"columnPath_0"_s));
+        QVERIFY(!bar->findChild<QToolButton *>(u"columnPath_1"_s));
+        QVERIFY(bar->findChild<QToolButton *>(u"columnPath_2"_s));
+
+        press(Qt::Key_Right);
+        QCOMPARE(QApplication::focusWidget(), columns->column(0));
+        QCOMPARE(navigator.shownColumn(), 2);
+        QVERIFY(messageColumn->isVisible());
+        QVERIFY(!folderPane->isVisible());
+        press(Qt::Key_Right);
+        QCOMPARE(QApplication::focusWidget(), messageList);
+        QVERIFY(!folderPane->isVisible());
+        press(Qt::Key_Left);
+        QCOMPARE(QApplication::focusWidget(), columns->column(0));
+        press(Qt::Key_Left);
+        QCOMPARE(QApplication::focusWidget(), view);
+        QVERIFY(folderPane->isVisible());
+        QVERIFY(!messageColumn->isVisible());
+        QCOMPARE(QPersistentModelIndex(view->currentIndex()), projects);
+
+        ColumnNavigator::setOneAtATime(false);
+        QVERIFY(folderPane->isVisible());
+        QVERIFY(messageColumn->isVisible());
+        QVERIFY(!bar->isVisible());
     }
 };
 
