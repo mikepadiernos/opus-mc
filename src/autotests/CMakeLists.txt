@@ -1636,6 +1636,8 @@ if(OPUS_MC_WITH_NOTES)
         notelistmodeltest.cpp
         ../notes/notefilter.cpp
         ../notes/notefilter.h
+        ../notes/notejournal.cpp
+        ../notes/notejournal.h
         ../notes/notelinks.cpp
         ../notes/notelinks.h
         ../notes/notelistmodel.cpp
