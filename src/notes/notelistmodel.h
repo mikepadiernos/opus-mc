@@ -7,6 +7,8 @@
 
 #include "notefilter.h"
 
+#include <Akonadi/Item>
+
 #include <QSet>
 #include <QSortFilterProxyModel>
 
@@ -29,6 +31,8 @@ public:
         Favorites,
         /** Notes changed in the past week. */
         Recent,
+        /** The daily notes, newest day first (#580). */
+        Journal,
     };
 
     explicit NoteListModel(QObject *parent = nullptr);
@@ -70,7 +74,7 @@ protected:
     [[nodiscard]] bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
 
 private:
-    [[nodiscard]] static bool inPinned(qint64 id, const QDateTime &modified, Pinned pinned, const QSet<qint64> &favorites, QDate today);
+    [[nodiscard]] static bool inPinned(const Akonadi::Item &item, Pinned pinned, const QSet<qint64> &favorites, QDate today);
     [[nodiscard]] QDate today() const;
 
     QString mSearch;
