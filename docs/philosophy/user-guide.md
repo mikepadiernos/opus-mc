@@ -932,12 +932,14 @@ one a sync program keeps up to date.
 
 - **Folders:** the left column shows the folder and its subfolders.
 - **Pinned views:** above the folders, **All Notes** lists every note from
-  every folder, **Favorites** the notes you marked, and **Recent** the notes
-  changed in the past week, each with how many notes it holds; the search and
-  **Filter** still apply. Right-click a note, or press the **Menu** key, and
+  every folder, **Favorites** the notes you marked, **Recent** the notes
+  changed in the past week, and **Journal** the daily notes, newest day first,
+  each with how many notes it holds; the search and **Filter** still apply.
+  **Journal** starts no note; **Today** opens or starts today's.
+  Right-click a note, or press the **Menu** key, and
   choose **Add to Favorites** or **Remove from Favorites**; favorites show a
   star. They are kept on this computer. Choosing a folder or a tag leaves the
-  pinned view. **Down** from **Recent** goes on to the first folder header.
+  pinned view. **Down** from **Journal** goes on to the first folder header.
 - **Tags:** below the folders, **Tags** lists the tags written in the notes,
   such as `#idea`, nested ones such as `#project/opus` under `project`, and
   those in a `tags:` line at the top of a note, each with how many notes carry

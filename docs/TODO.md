@@ -495,11 +495,12 @@ authoritative for fork issue status.
   `invitationstest`.
   Notes pins All Notes, Favorites, and Recent (#568) through
   `NoteListModel::Pinned`, with favorites kept by item id in the Notes
-  settings group, covered by `notelistmodeltest`.
+  settings group, covered by `notelistmodeltest`, and Journal (#580), the
+  daily notes by `NoteJournal::dayOf()`, covered by `notejournaltest`.
   Contacts pins All Contacts and Favorites (#569) through
   `KMail::ContactFavoritesModel`, covered by `contactfavoritestest`.
-- **Remaining work:** Notes' Today's journal and saved filters as pinned
-  views.
+- **Remaining work:** Notes' saved filters as pinned views, once filters can be
+  saved.
 - **Verify:** In a Plasma session, open Calendar, Tasks, Contacts, Notes, and
   News and confirm each account is a header with its color and name, one open
   at a time. Choose a calendar at the top of a section, press Left, and confirm
@@ -519,7 +520,8 @@ authoritative for fork issue status.
   **Accept** offline is saved, sent once online, and seen by the organizer.
   In Notes, mark a note with **Add to Favorites**,
   confirm the star, the **Favorites** count and list, and that it survives a
-  restart; confirm **Recent** lists this week's notes and choosing a folder or
+  restart; confirm **Recent** lists this week's notes, **Journal** lists the
+  daily notes newest day first without starting one, and choosing a folder or
   tag leaves the pinned view. In Contacts, add a contact to the favorites and
   confirm the star, **Favorites**, and **All Contacts** across address books,
   and that choosing an address book lists its contacts again.
