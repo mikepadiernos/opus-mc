@@ -107,6 +107,13 @@ public:
     /** Turns one column at a time on or off for every navigator. */
     static void setOneAtATime(bool on);
 
+    /** Whether one column at a time comes on by itself while a window is narrow (#581); one choice for every feature. */
+    [[nodiscard]] static bool oneWhenNarrow();
+    static void setOneWhenNarrow(bool on);
+
+    /** Whether this navigator shows one column at a time now: turned on, or its window is narrow while that is on. */
+    [[nodiscard]] bool showsOneColumn() const;
+
     /**
      * A bar naming the columns, with the one shown marked; choosing one goes
      * there. It shows only while one column at a time is on; the feature
@@ -210,6 +217,12 @@ private:
     /** Shows the outer column @p index alone while one column at a time is on, or every column when off. */
     void arrange(int index);
     void updatePathBar();
+    /** Arranges the columns again for the focused or shown column, after one column at a time changes. */
+    void rearrange();
+    /** Works out again whether the columns' window is narrow. */
+    void updateNarrow();
+    /** The window the columns are in. */
+    [[nodiscard]] QWidget *columnsWindow() const;
 
     QList<Column> mColumns;
     QStringList mTitles;
@@ -217,6 +230,8 @@ private:
     QList<QPointer<QWidget>> mHiddenColumns;
     int mShownColumn = -1;
     bool mArranging = false;
+    /** Whether the columns' window is narrow, while one column when narrow is on. */
+    bool mNarrow = false;
     QPointer<QWidget> mPathBar;
     int mListColumn = 1;
     bool mForwarding = false;

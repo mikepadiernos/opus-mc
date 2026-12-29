@@ -1365,6 +1365,21 @@ if(OPUS_MC_WITH_CALENDAR)
     ecm_mark_as_test(agendamodeltest)
 
     add_executable(
+        invitationstest
+        invitationstest.cpp
+        ../calendar/invitations.cpp
+        ../calendar/invitations.h
+    )
+    target_link_libraries(
+        invitationstest
+        Qt::Test
+        KF6::I18n
+        KF6::CalendarCore
+    )
+    add_test(NAME invitationstest COMMAND invitationstest)
+    ecm_mark_as_test(invitationstest)
+
+    add_executable(
         eventeditdialogtest
         eventeditdialogtest.cpp
         ../calendar/eventeditdialog.cpp
@@ -1621,6 +1636,8 @@ if(OPUS_MC_WITH_NOTES)
         notelistmodeltest.cpp
         ../notes/notefilter.cpp
         ../notes/notefilter.h
+        ../notes/notejournal.cpp
+        ../notes/notejournal.h
         ../notes/notelinks.cpp
         ../notes/notelinks.h
         ../notes/notelistmodel.cpp

@@ -616,6 +616,57 @@ private Q_SLOTS:
         QVERIFY(mPreview->isVisible());
     }
 
+    void oneColumnWhenNarrow()
+    {
+        ColumnNavigator navigator;
+        QWidget *messages = mList->parentWidget();
+        navigator.setColumns({{mTree, {}},
+                              {messages,
+                               [this]() {
+                                   mList->setFocus();
+                               }},
+                              {mPreview, {}}});
+        const int character = mWindow.fontMetrics().averageCharWidth();
+        const QSize wide(160 * character, mWindow.height());
+        mWindow.resize(wide);
+        QTRY_COMPARE(mWindow.width(), wide.width());
+        mTree->setFocus();
+        ColumnNavigator::setOneWhenNarrow(true);
+        QVERIFY(ColumnNavigator::oneWhenNarrow());
+        QVERIFY(!ColumnNavigator::oneAtATime());
+        QVERIFY(!navigator.showsOneColumn());
+        QVERIFY(messages->isVisible());
+
+        // Narrow: only the focused column.
+        mWindow.resize(60 * character, mWindow.height());
+        QTRY_VERIFY(navigator.showsOneColumn());
+        QVERIFY(mTree->isVisible());
+        QVERIFY(!messages->isVisible());
+        QVERIFY(!mPreview->isVisible());
+        // A little wider is still narrow, so resizing near the edge does not flicker.
+        mWindow.resize(105 * character, mWindow.height());
+        QTRY_COMPARE(mWindow.width(), 105 * character);
+        QVERIFY(navigator.showsOneColumn());
+        // Wide again: every column.
+        mWindow.resize(wide);
+        QTRY_VERIFY(!navigator.showsOneColumn());
+        QVERIFY(messages->isVisible());
+        QVERIFY(mPreview->isVisible());
+        // From wide, the same width is not narrow.
+        mWindow.resize(105 * character, mWindow.height());
+        QTRY_COMPARE(mWindow.width(), 105 * character);
+        QVERIFY(!navigator.showsOneColumn());
+
+        // Off: narrow windows keep every column.
+        ColumnNavigator::setOneWhenNarrow(false);
+        mWindow.resize(60 * character, mWindow.height());
+        QTRY_COMPARE(mWindow.width(), 60 * character);
+        QVERIFY(!navigator.showsOneColumn());
+        QVERIFY(messages->isVisible());
+        mWindow.resize(wide);
+        QTRY_COMPARE(mWindow.width(), wide.width());
+    }
+
     void chosenLettersNavigate()
     {
         ColumnNavigator navigator;

@@ -449,7 +449,9 @@ each keeping its selection and scroll position, and a bar above the columns
 names them, such as **Folders > Messages > Message**, with the current one
 marked; click a name to go there. A folder list or preview you turned off
 stays off. Mail keeps its pane sizes from before, so turning it off brings the
-usual layout back. It is off by default.
+usual layout back. It is off by default. **View > One Column When Narrow**
+does the same by itself while the window is narrower than about 100
+characters, and shows every column again once it is a little wider than that.
 The other features follow the same pattern: **Space** in Contacts' address
 books or Notes' folders starts a new contact or note, and **Enter** on a
 contact, note, article, or task (in the list or table) moves to its viewer,
@@ -736,9 +738,11 @@ offline; the changes are sent when the account is online again.
   as before, or all of them with **Show All**.
 - **Pinned views:** above the calendars, **Today** opens today hour by hour in
   **Day** and counts today's events, and **Upcoming** opens the agenda and
-  counts its events. The one that matches the view shown is marked. Moving
-  through them with **Up** and **Down** changes the view and keeps you in the
-  column; **Down** from **Upcoming** goes on to the first calendar header.
+  counts its events, and **Invitations** lists the events you are invited to
+  that still wait for your answer, with their count. The one that matches the
+  view shown is marked. Moving through them with **Up** and **Down** changes
+  the view and keeps you in the column; **Down** from **Invitations** goes on
+  to the first calendar header.
 - **Views:** **Agenda**, **Day**, **Month**, **Week**, **Work Week**, a custom
   view, such as **3 Days**, and **Year** above the middle column switch between
   the views; the last one used is kept. The settings button beside them sets the
@@ -796,6 +800,14 @@ offline; the changes are sent when the account is online again.
   calendar, and description, as plain text. When the event is an online
   meeting, such as Nextcloud Talk, Jitsi, Zoom, Google Meet, Teams, Webex, or
   BigBlueButton, **Join** opens it.
+- **Invitations:** an event that invites people lists its organizer and
+  everyone invited, each with their answer. When it invites you, **Your
+  answer** shows yours, and **Accept**, **Maybe**, and **Decline** change it,
+  for the whole series of a repeating event. The answer is saved on this
+  computer at once, also offline; a CalDAV server such as Nextcloud tells the
+  organizer when the account syncs. Calendar sends no email itself. Your
+  addresses are those of your identities, and the buttons are shown only in a
+  calendar you can change.
 - **Changing events:** **New Event…** below the view opens a dialog for the
   title, all-day, start and end, place, repeat, reminders, description, and
   calendar; it
@@ -922,12 +934,14 @@ one a sync program keeps up to date.
 
 - **Folders:** the left column shows the folder and its subfolders.
 - **Pinned views:** above the folders, **All Notes** lists every note from
-  every folder, **Favorites** the notes you marked, and **Recent** the notes
-  changed in the past week, each with how many notes it holds; the search and
-  **Filter** still apply. Right-click a note, or press the **Menu** key, and
+  every folder, **Favorites** the notes you marked, **Recent** the notes
+  changed in the past week, and **Journal** the daily notes, newest day first,
+  each with how many notes it holds; the search and **Filter** still apply.
+  **Journal** starts no note; **Today** opens or starts today's.
+  Right-click a note, or press the **Menu** key, and
   choose **Add to Favorites** or **Remove from Favorites**; favorites show a
   star. They are kept on this computer. Choosing a folder or a tag leaves the
-  pinned view. **Down** from **Recent** goes on to the first folder header.
+  pinned view. **Down** from **Journal** goes on to the first folder header.
 - **Tags:** below the folders, **Tags** lists the tags written in the notes,
   such as `#idea`, nested ones such as `#project/opus` under `project`, and
   those in a `tags:` line at the top of a note, each with how many notes carry

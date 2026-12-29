@@ -17,6 +17,16 @@ QString name(QDate day)
     return day.toString(Qt::ISODate);
 }
 
+QDate dayOf(const QString &title)
+{
+    const QString trimmed = title.trimmed();
+    // Exactly a date, as name() writes it; "2026-12-23 notes" is another note.
+    if (trimmed.size() != 10) {
+        return {};
+    }
+    return QDate::fromString(trimmed, Qt::ISODate);
+}
+
 QByteArray text(QDate day)
 {
     return "# " + name(day).toUtf8() + "\n\n";

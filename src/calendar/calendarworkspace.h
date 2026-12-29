@@ -7,6 +7,7 @@
 
 #include <Akonadi/Collection>
 #include <Akonadi/ETMCalendar>
+#include <KCalendarCore/Attendee>
 
 #include <QDate>
 #include <QSet>
@@ -143,6 +144,14 @@ private:
     void showToday();
     /** Chooses the pinned view that matches the view shown (#566). */
     void updatePinned();
+    /** Counts the pinned views' events again. */
+    void updatePinnedCounts();
+    /** Shows the agenda of every event, or only those waiting for your answer (#578). */
+    void showAgenda(bool invitationsOnly);
+    /** Saves @p answer as your answer to the chosen event's invitation (#578). */
+    void answerInvitation(KCalendarCore::Attendee::PartStat answer);
+    /** Your addresses, from your identities, for invitations. */
+    [[nodiscard]] static QStringList yourEmails();
     /** Asks for a published calendar's address, checks it, and subscribes to it. */
     void subscribeToCalendar();
     /** Offers to update or remove the subscription under @p position in the calendar list. */
@@ -168,6 +177,10 @@ private:
     QDate mChosenDay;
     /** Today and Upcoming above the calendars (#566). */
     PinnedViews *mPinned = nullptr;
+    /** Accept, Maybe, and Decline for an event you are invited to (#578). */
+    QPushButton *mAcceptButton = nullptr;
+    QPushButton *mMaybeButton = nullptr;
+    QPushButton *mDeclineButton = nullptr;
     QTreeView *const mCalendarView;
     /** The calendar list in its column, with the accordion's headers (#556). */
     QWidget *mCalendarColumn = nullptr;

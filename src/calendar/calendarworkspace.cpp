@@ -14,6 +14,7 @@
 #include "eventtiming.h"
 #include "firstdayofweek.h"
 #include "icstransfer.h"
+#include "invitations.h"
 #include "meetinglinks.h"
 #include "monthdelegate.h"
 #include "monthmodel.h"
@@ -32,6 +33,7 @@
 #include <Akonadi/EntityTreeModel>
 #include <Akonadi/History>
 #include <Akonadi/IncidenceChanger>
+#include <KIdentityManagementCore/IdentityManager>
 
 #include <KCalendarCore/Event>
 #include <KConfigGroup>
@@ -85,6 +87,7 @@ constexpr auto viewKey = "View";
 /** The pinned views above the calendars (#566). */
 constexpr int calendarPinnedToday = 0;
 constexpr int calendarPinnedUpcoming = 1;
+constexpr int calendarPinnedInvitations = 2;
 // 0 follows the locale; 1 to 7 are Monday to Sunday.
 constexpr auto firstDayKey = "FirstDayOfWeek";
 constexpr auto customLengthKey = "CustomLength";
@@ -164,22 +167,22 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
                      QIcon::fromTheme(u"view-calendar-upcoming-events-symbolic"_s),
                      i18nc("@item pinned calendar view", "Upcoming"),
                      i18nc("@info:tooltip", "The events from today on, in the agenda"));
+    mPinned->addView(calendarPinnedInvitations,
+                     QIcon::fromTheme(u"meeting-attending-symbolic"_s),
+                     i18nc("@item pinned calendar view", "Invitations"),
+                     i18nc("@info:tooltip", "Events you are invited to that wait for your answer"));
     static_cast<QBoxLayout *>(mCalendarColumn->layout())->insertWidget(0, mPinned);
     mPinned->continueInto(mAccordion, mCalendarView);
     // Choosing only changes the view, so Up and Down can go on through the column.
     connect(mPinned, &PinnedViews::chosen, this, [this](int id) {
         if (id == calendarPinnedToday) {
             showToday();
-        } else if (id == calendarPinnedUpcoming) {
-            setView(View::Agenda);
+        } else if (id == calendarPinnedUpcoming || id == calendarPinnedInvitations) {
+            showAgenda(id == calendarPinnedInvitations);
         }
     });
-    connect(mAgenda, &AgendaModel::rebuilt, this, [this]() {
-        mPinned->setCount(calendarPinnedToday, mAgenda->occurrenceCount(AgendaModel::Today));
-        mPinned->setCount(calendarPinnedUpcoming, mAgenda->occurrenceCount());
-    });
-    mPinned->setCount(calendarPinnedToday, mAgenda->occurrenceCount(AgendaModel::Today));
-    mPinned->setCount(calendarPinnedUpcoming, mAgenda->occurrenceCount());
+    connect(mAgenda, &AgendaModel::rebuilt, this, &CalendarWorkspace::updatePinnedCounts);
+    updatePinnedCounts();
     connect(mAgenda, &QAbstractItemModel::rowsInserted, this, &CalendarWorkspace::updateEmptyState);
     connect(mAgenda, &QAbstractItemModel::rowsRemoved, this, &CalendarWorkspace::updateEmptyState);
     connect(mAgendaView->selectionModel(), &QItemSelectionModel::currentChanged, this, [this](const QModelIndex &index) {
@@ -294,7 +297,7 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
         button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     }
     connect(mAgendaButton, &QToolButton::clicked, this, [this]() {
-        setView(View::Agenda);
+        showAgenda(false);
     });
     connect(mMonthButton, &QToolButton::clicked, this, [this]() {
         setView(View::Month);
@@ -536,6 +539,26 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
         }
     });
     buttonRow->addWidget(mJoinButton);
+    // Answers to an invitation, saved offline and passed on by the server when the account syncs (#578).
+    mAcceptButton = new QPushButton(QIcon::fromTheme(u"dialog-ok-apply-symbolic"_s), i18nc("@action:button an invitation", "Accept"), this);
+    mAcceptButton->setObjectName(u"eventAccept"_s);
+    mMaybeButton = new QPushButton(QIcon::fromTheme(u"dialog-question-symbolic"_s), i18nc("@action:button an invitation", "Maybe"), this);
+    mMaybeButton->setObjectName(u"eventMaybe"_s);
+    mDeclineButton = new QPushButton(QIcon::fromTheme(u"dialog-cancel-symbolic"_s), i18nc("@action:button an invitation", "Decline"), this);
+    mDeclineButton->setObjectName(u"eventDecline"_s);
+    const std::pair<QPushButton *, KCalendarCore::Attendee::PartStat> answers[] = {
+        {mAcceptButton, KCalendarCore::Attendee::Accepted},
+        {mMaybeButton, KCalendarCore::Attendee::Tentative},
+        {mDeclineButton, KCalendarCore::Attendee::Declined},
+    };
+    for (const auto &[button, answer] : answers) {
+        button->setToolTip(i18nc("@info:tooltip", "Saves your answer; the calendar's server tells the organizer when the account syncs"));
+        button->hide();
+        connect(button, &QPushButton::clicked, this, [this, answer]() {
+            answerInvitation(answer);
+        });
+        buttonRow->addWidget(button);
+    }
     buttonRow->addWidget(mEditButton);
     buttonRow->addWidget(mDeleteButton);
     buttonRow->addStretch(1);
@@ -728,13 +751,60 @@ void CalendarWorkspace::setView(View view)
     updatePinned();
 }
 
+void CalendarWorkspace::updatePinnedCounts()
+{
+    // While the agenda lists only invitations, its counts are not every event's.
+    if (!mAgenda->isFiltered()) {
+        mPinned->setCount(calendarPinnedToday, mAgenda->occurrenceCount(AgendaModel::Today));
+        mPinned->setCount(calendarPinnedUpcoming, mAgenda->occurrenceCount());
+    }
+    mPinned->setCount(calendarPinnedInvitations, Invitations::awaitingCount(mCalendar, yourEmails(), QDate::currentDate(), AgendaModel::defaultDays));
+}
+
+void CalendarWorkspace::showAgenda(bool invitationsOnly)
+{
+    if (invitationsOnly != mAgenda->isFiltered()) {
+        if (invitationsOnly) {
+            const QStringList emails = yourEmails();
+            mAgenda->setFilter([emails](const KCalendarCore::Incidence::Ptr &incidence) {
+                return Invitations::awaitsYourAnswer(incidence, emails);
+            });
+        } else {
+            mAgenda->setFilter({});
+        }
+    }
+    setView(View::Agenda);
+}
+
+QStringList CalendarWorkspace::yourEmails()
+{
+    return KIdentityManagementCore::IdentityManager::self()->allEmails();
+}
+
+void CalendarWorkspace::answerInvitation(KCalendarCore::Attendee::PartStat answer)
+{
+    const KCalendarCore::Incidence::Ptr incidence = currentIncidence();
+    if (!incidence) {
+        return;
+    }
+    const Akonadi::Item item = mCalendar->item(incidence);
+    if (!item.isValid()) {
+        return;
+    }
+    // A repeating event is answered for the whole series.
+    KCalendarCore::Incidence::Ptr answered(incidence->clone());
+    if (Invitations::answer(answered, yourEmails(), answer)) {
+        mChanger->modifyIncidence(item, answered, this);
+    }
+}
+
 void CalendarWorkspace::updatePinned()
 {
     if (!mPinned) {
         return;
     }
     if (mView == View::Agenda) {
-        mPinned->choose(calendarPinnedUpcoming);
+        mPinned->choose(mAgenda->isFiltered() ? calendarPinnedInvitations : calendarPinnedUpcoming);
     } else if (mView == View::Day && mChosenDay == QDate::currentDate()) {
         mPinned->choose(calendarPinnedToday);
     } else {
@@ -991,6 +1061,14 @@ QString CalendarWorkspace::detailsHtml(const KCalendarCore::Incidence::Ptr &inci
     if (!calendarName.isEmpty()) {
         html += row(i18nc("@label", "Calendar:"), calendarName);
     }
+    // Who is invited, each with their answer (#578).
+    if (const QStringList attendees = Invitations::attendeeLines(incidence); !attendees.isEmpty()) {
+        const KCalendarCore::Person organizer = incidence->organizer();
+        if (!organizer.isEmpty()) {
+            html += row(i18nc("@label", "Organizer:"), organizer.name().isEmpty() ? organizer.email() : organizer.name());
+        }
+        html += row(i18nc("@label people invited to an event", "Invited:"), QLocale().createSeparatedList(attendees));
+    }
     if (const std::optional<QList<int>> reminders = EventReminders::offsetsOf(incidence); !reminders) {
         html += row(i18nc("@label", "Reminders:"), i18nc("@info reminders at a fixed time or repeating", "Set"));
     } else if (!reminders->isEmpty()) {
@@ -1027,11 +1105,29 @@ void CalendarWorkspace::showDetails(const KCalendarCore::Incidence::Ptr &inciden
     mJoinButton->setToolTip(mMeeting.toDisplayString());
     if (!incidence) {
         mDetails->clear();
+        for (QPushButton *button : {mAcceptButton, mMaybeButton, mDeclineButton}) {
+            button->hide();
+        }
         return;
     }
     const Akonadi::Item item = mCalendar->item(incidence);
     const Akonadi::Collection collection = mCalendar->collection(item.parentCollection().id());
-    mDetails->setHtml(detailsHtml(incidence, start, end, allDay, collection.isValid() ? collection.displayName() : QString()));
+    QString html = detailsHtml(incidence, start, end, allDay, collection.isValid() ? collection.displayName() : QString());
+    // Your own answer, and the buttons to give it in a calendar you can change (#578).
+    const KCalendarCore::Attendee yours = Invitations::yourAttendance(incidence, yourEmails());
+    const bool invited = !yours.isNull();
+    if (invited) {
+        html +=
+            u"<p><b>"_s + i18nc("@label", "Your answer:").toHtmlEscaped() + u"</b> "_s + Invitations::answerName(yours.status()).toHtmlEscaped() + u"</p>"_s;
+    }
+    mDetails->setHtml(html);
+    const bool answerable = invited && collection.isValid() && (collection.rights() & Akonadi::Collection::CanChangeItem);
+    for (QPushButton *button : {mAcceptButton, mMaybeButton, mDeclineButton}) {
+        button->setVisible(answerable);
+    }
+    mAcceptButton->setEnabled(yours.status() != KCalendarCore::Attendee::Accepted);
+    mMaybeButton->setEnabled(yours.status() != KCalendarCore::Attendee::Tentative);
+    mDeclineButton->setEnabled(yours.status() != KCalendarCore::Attendee::Declined);
 }
 
 void CalendarWorkspace::updateEmptyState()

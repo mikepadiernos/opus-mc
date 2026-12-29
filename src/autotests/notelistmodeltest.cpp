@@ -90,6 +90,27 @@ private Q_SLOTS:
         QCOMPARE(NoteListModel::count(nullptr, Pinned::None, {}, today), 0);
     }
 
+    void journalListsDailyNotesByDay()
+    {
+        QStandardItemModel source;
+        // Changed in another order than their days.
+        source.appendRow(note(u"Journal/2026-12-20.md"_s, "# 2026-12-20\nSunday", 50));
+        source.appendRow(note(u"Journal/2026-12-22.md"_s, "# 2026-12-22\nTuesday", 10));
+        source.appendRow(note(u"Journal/2026-12-21.md"_s, "# 2026-12-21\nMonday", 30));
+        source.appendRow(note(u"Plan.md"_s, "# Plan\nNot a day", 60));
+        source.appendRow(note(u"Notes from 2026-12-21.md"_s, "# 2026-12-21 meeting\nNot a daily note", 70));
+
+        NoteListModel model;
+        model.setSourceModel(&source);
+        QAbstractItemModelTester tester(&model, QAbstractItemModelTester::FailureReportingMode::QtTest);
+        model.setPinned(NoteListModel::Pinned::Journal);
+        QCOMPARE(titles(model), (QStringList{u"2026-12-22"_s, u"2026-12-21"_s, u"2026-12-20"_s}));
+        QCOMPARE(NoteListModel::count(&source, NoteListModel::Pinned::Journal, {}, QDate(2026, 12, 24)), 3);
+        model.setPinned(NoteListModel::Pinned::None);
+        QCOMPARE(model.rowCount(), 5);
+        QCOMPARE(titles(model).constFirst(), u"2026-12-21 meeting"_s);
+    }
+
     void listsNotesNewestFirstByTitle()
     {
         QStandardItemModel source;
