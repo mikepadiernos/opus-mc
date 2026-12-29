@@ -21,12 +21,18 @@
 #include <QToolButton>
 #include <QTreeView>
 
+#include <algorithm>
+
 namespace KMail
 {
 namespace
 {
 bool sLetterKeys = false;
 bool sOneAtATime = false;
+bool sOneWhenNarrow = false;
+/** Narrower than this many average characters, a window shows one column when that is on; wider than the second, every column again. */
+constexpr int narrowStartChars = 100;
+constexpr int narrowEndChars = 110;
 
 /** Whether the feature hid @p widget itself; a widget not shown yet only waits for its window. */
 bool hiddenOnPurpose(const QWidget *widget)
@@ -69,7 +75,7 @@ ColumnNavigator::ColumnNavigator(QObject *parent)
     // A click or a feature's own focus change can choose another column too.
     connect(qApp, &QApplication::focusChanged, this, [this](QWidget *, QWidget *now) {
         // Hiding the focused column moves focus on its own; that is not a choice.
-        if (!sOneAtATime || !now || mArranging) {
+        if (!showsOneColumn() || !now || mArranging) {
             return;
         }
         if (const int column = columnOf(now); column >= 0) {
@@ -97,7 +103,8 @@ void ColumnNavigator::setColumns(const QList<Column> &columns)
     mHiddenColumns.clear();
     mColumns = columns;
     mShownColumn = -1;
-    if (sOneAtATime) {
+    updateNarrow();
+    if (showsOneColumn()) {
         const int focused = columnOf(QApplication::focusWidget());
         arrange(focused >= 0 ? outerColumn(focused) : outerColumn(0));
     }
@@ -119,15 +126,65 @@ void ColumnNavigator::setOneAtATime(bool on)
 {
     sOneAtATime = on;
     for (ColumnNavigator *navigator : std::as_const(navigators())) {
-        const int focused = navigator->columnOf(QApplication::focusWidget());
-        const int shown = navigator->mShownColumn >= 0 ? navigator->mShownColumn : navigator->outerColumn(0);
-        navigator->arrange(focused >= 0 ? navigator->outerColumn(focused) : shown);
+        navigator->rearrange();
+    }
+}
+
+bool ColumnNavigator::oneWhenNarrow()
+{
+    return sOneWhenNarrow;
+}
+
+void ColumnNavigator::setOneWhenNarrow(bool on)
+{
+    sOneWhenNarrow = on;
+    for (ColumnNavigator *navigator : std::as_const(navigators())) {
+        navigator->updateNarrow();
+        navigator->rearrange();
+    }
+}
+
+bool ColumnNavigator::showsOneColumn() const
+{
+    return sOneAtATime || (sOneWhenNarrow && mNarrow);
+}
+
+void ColumnNavigator::rearrange()
+{
+    const int focused = columnOf(QApplication::focusWidget());
+    const int shown = mShownColumn >= 0 ? mShownColumn : outerColumn(0);
+    arrange(focused >= 0 ? outerColumn(focused) : shown);
+}
+
+QWidget *ColumnNavigator::columnsWindow() const
+{
+    for (const Column &column : mColumns) {
+        if (column.widget) {
+            return column.widget->window();
+        }
+    }
+    return nullptr;
+}
+
+void ColumnNavigator::updateNarrow()
+{
+    const QWidget *top = columnsWindow();
+    if (!top || !sOneWhenNarrow) {
+        mNarrow = false;
+        return;
+    }
+    const int character = std::max(1, top->fontMetrics().averageCharWidth());
+    // Two widths, so resizing near one does not switch back and forth.
+    if (mNarrow) {
+        mNarrow = top->width() <= narrowEndChars * character;
+    } else {
+        mNarrow = top->width() < narrowStartChars * character;
     }
 }
 
 int ColumnNavigator::shownColumn() const
 {
-    return sOneAtATime ? mShownColumn : -1;
+    return showsOneColumn() ? mShownColumn : -1;
 }
 
 int ColumnNavigator::outerColumn(int index) const
@@ -148,7 +205,7 @@ int ColumnNavigator::outerColumn(int index) const
 
 void ColumnNavigator::arrange(int index)
 {
-    if (!sOneAtATime) {
+    if (!showsOneColumn()) {
         for (const QPointer<QWidget> &widget : std::as_const(mHiddenColumns)) {
             if (widget) {
                 widget->show();
@@ -193,7 +250,7 @@ void ColumnNavigator::setColumnVisible(QWidget *widget, bool visible)
             index = other;
         }
     }
-    if (!sOneAtATime || index < 0) {
+    if (!showsOneColumn() || index < 0) {
         widget->setVisible(visible);
         return;
     }
@@ -231,8 +288,8 @@ void ColumnNavigator::updatePathBar()
         delete item->widget();
         delete item;
     }
-    mPathBar->setVisible(sOneAtATime);
-    if (!sOneAtATime) {
+    mPathBar->setVisible(showsOneColumn());
+    if (!showsOneColumn()) {
         return;
     }
     bool first = true;
@@ -410,7 +467,7 @@ bool ColumnNavigator::focusColumn(int index, int step)
         }
         // One column at a time hid it: it slides in.
         const int outer = outerColumn(index);
-        if (sOneAtATime && outer >= 0 && mHiddenColumns.contains(mColumns.at(outer).widget)) {
+        if (showsOneColumn() && outer >= 0 && mHiddenColumns.contains(mColumns.at(outer).widget)) {
             arrange(outer);
         }
         if (!column.widget->isVisible()) {
@@ -424,7 +481,7 @@ bool ColumnNavigator::focusColumn(int index, int step)
         return true;
     }
     // Nothing took focus: keep the column that was shown.
-    if (sOneAtATime && mShownColumn != shownBefore && shownBefore >= 0) {
+    if (showsOneColumn() && mShownColumn != shownBefore && shownBefore >= 0) {
         arrange(shownBefore);
     }
     return false;
@@ -492,6 +549,15 @@ bool ColumnNavigator::cycleColumn(int from, int step)
 
 bool ColumnNavigator::eventFilter(QObject *watched, QEvent *event)
 {
+    // The window's width decides one column when narrow (#581).
+    if (event->type() == QEvent::Resize && sOneWhenNarrow && !mColumns.isEmpty() && watched == columnsWindow()) {
+        const bool was = showsOneColumn();
+        updateNarrow();
+        if (showsOneColumn() != was) {
+            rearrange();
+        }
+        return false;
+    }
     if (mForwarding || (event->type() != QEvent::KeyPress && event->type() != QEvent::ShortcutOverride) || mColumns.isEmpty()) {
         return false;
     }
