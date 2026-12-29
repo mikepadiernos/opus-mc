@@ -279,7 +279,8 @@ are planning estimates, not commitments:
            One-at-a-time is the narrowest arrangement. Folder columns slide
            with the path above them ([#546]); **View > One Column at a Time**
            shows only the focused column in every feature, with a path bar
-           naming the columns ([#562]).
+           naming the columns ([#562]), and **One Column When Narrow** does it
+           by itself in narrow windows ([#581]).
      - [x] Replace stale descendant columns and previews when an ancestor
            changes; discard late results for an old selection ([#546]).
      - [x] Test at least three descendant levels, narrow-window sliding, and
@@ -2662,6 +2663,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#569]: https://github.com/mikepadiernos/opus-mc/issues/569
 [#578]: https://github.com/mikepadiernos/opus-mc/issues/578
 [#580]: https://github.com/mikepadiernos/opus-mc/issues/580
+[#581]: https://github.com/mikepadiernos/opus-mc/issues/581
 [#556]: https://github.com/mikepadiernos/opus-mc/issues/556
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518

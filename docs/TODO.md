@@ -419,9 +419,12 @@ authoritative for fork issue status.
   focused one and show a path bar of the names each feature gives
   (`setTitles`); `setColumnVisible` keeps a feature's own hidden column
   hidden, and Mail keeps the pane sizes from before while it is on.
-- **Remaining work:** Turning one column at a time on by itself below a
-  window width; the feature selector (#530), the attachment column (#538),
-  folder columns (#546), and one column at a time (#562) are done. Tracked in
+  **View > One Column When Narrow** (#581) does it per window below about 100
+  average characters, until it is wider than 110.
+- **Remaining work:** None of the column work listed here; the feature
+  selector (#530), the attachment column (#538), folder columns (#546), one
+  column at a time (#562), and one column when narrow (#581) are done. Tracked
+  in
   [#457](https://github.com/mikepadiernos/opus-mc/issues/457),
   [#12](https://github.com/mikepadiernos/opus-mc/issues/12).
 - **Verify:** In a Plasma session, select a folder and press Right: the message
@@ -471,7 +474,9 @@ authoritative for fork issue status.
   the messages and the preview, Left back, each keeping its selection, and the
   path bar goes straight to a column. Confirm Calendar, Tasks, Contacts, Notes,
   and News do the same, that a turned-off preview or folder list stays off,
-  and that turning it off restores the pane sizes from before.
+  and that turning it off restores the pane sizes from before. Turn on **View >
+  One Column When Narrow**, narrow the window, and confirm one column shows,
+  then every column once it is wide again, without flicker near the edge.
 
 ### Verify feature accordions
 
