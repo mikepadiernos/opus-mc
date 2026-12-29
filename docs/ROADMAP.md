@@ -1032,8 +1032,8 @@ are planning estimates, not commitments:
            pinned views, sources as sections, and calendars as rows with their
            own color and a show or hide checkbox. Sources as sections, with
            **Show** in a header's menu ([#556]), and pinned **Today** and
-           **Upcoming** with counts ([#566]) are done; Invitations waits for
-           attendee responses ([#454]).
+           **Upcoming** with counts ([#566]), and **Invitations** ([#578]),
+           are done.
      - [x] Ownership and permissions ([#359]): calendars and task lists are
            listed under their accounts, read-only ones say so, and each one's
            tooltip names its account.
@@ -1109,6 +1109,10 @@ are planning estimates, not commitments:
            account ([#255]).
   8. [ ] **Invitations and responses** (P2, M): handle supported invitations and
          responses through mail; ask before sharing or sending invitations.
+     - [x] Attendees and answers in the details, and **Accept**, **Maybe**, and
+           **Decline**, saved offline and passed on by the CalDAV server
+           ([#578]).
+     - [ ] Invite people from the event dialog, asking before sending.
   9. [ ] **Calendar preferences** (P3, S): make calendar visibility, week start,
          working hours, time increments, event detail, and reminder defaults
          configurable where the backend persists them.
@@ -2656,6 +2660,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#566]: https://github.com/mikepadiernos/opus-mc/issues/566
 [#568]: https://github.com/mikepadiernos/opus-mc/issues/568
 [#569]: https://github.com/mikepadiernos/opus-mc/issues/569
+[#578]: https://github.com/mikepadiernos/opus-mc/issues/578
 [#556]: https://github.com/mikepadiernos/opus-mc/issues/556
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518
