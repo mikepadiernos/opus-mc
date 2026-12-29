@@ -617,6 +617,8 @@ if(OPUS_MC_WITH_CALENDAR OR OPUS_MC_WITH_TASKS)
             calendar/calendarsourcefiltermodel.h
             calendar/calendarsources.cpp
             calendar/calendarsources.h
+            calendar/invitations.cpp
+            calendar/invitations.h
             calendar/eventreminders.cpp
             calendar/eventreminders.h
             calendar/icstransfer.cpp
