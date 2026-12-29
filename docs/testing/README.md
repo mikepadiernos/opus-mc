@@ -198,7 +198,8 @@ session as listed under "Verify" in [TODO](../TODO.md).
 - **Calendar:** `agendamodeltest`, `monthmodeltest` (months, weeks, work weeks,
   and custom spans), `dayviewtest` (one day or several side by side, hour by
   hour, and moving, resizing, and adding events in it), `eventtimingtest`,
-  `yearviewtest`, `eventeditdialogtest`, `eventreminderstest` (one or
+  `yearviewtest`, `eventeditdialogtest`, `invitationstest` (your answer,
+  answering, and the count waiting), `eventreminderstest` (one or
   several reminders), `repeatruletest` (reading, setting, and describing repeat
   rules), `recurrenceedittest` (one occurrence of a series), `meetinglinkstest`,
   `sourcelabelmodeltest`, `calendarsourcestest` (check box choices that survive

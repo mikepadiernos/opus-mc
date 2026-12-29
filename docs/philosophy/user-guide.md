@@ -736,9 +736,11 @@ offline; the changes are sent when the account is online again.
   as before, or all of them with **Show All**.
 - **Pinned views:** above the calendars, **Today** opens today hour by hour in
   **Day** and counts today's events, and **Upcoming** opens the agenda and
-  counts its events. The one that matches the view shown is marked. Moving
-  through them with **Up** and **Down** changes the view and keeps you in the
-  column; **Down** from **Upcoming** goes on to the first calendar header.
+  counts its events, and **Invitations** lists the events you are invited to
+  that still wait for your answer, with their count. The one that matches the
+  view shown is marked. Moving through them with **Up** and **Down** changes
+  the view and keeps you in the column; **Down** from **Invitations** goes on
+  to the first calendar header.
 - **Views:** **Agenda**, **Day**, **Month**, **Week**, **Work Week**, a custom
   view, such as **3 Days**, and **Year** above the middle column switch between
   the views; the last one used is kept. The settings button beside them sets the
@@ -796,6 +798,14 @@ offline; the changes are sent when the account is online again.
   calendar, and description, as plain text. When the event is an online
   meeting, such as Nextcloud Talk, Jitsi, Zoom, Google Meet, Teams, Webex, or
   BigBlueButton, **Join** opens it.
+- **Invitations:** an event that invites people lists its organizer and
+  everyone invited, each with their answer. When it invites you, **Your
+  answer** shows yours, and **Accept**, **Maybe**, and **Decline** change it,
+  for the whole series of a repeating event. The answer is saved on this
+  computer at once, also offline; a CalDAV server such as Nextcloud tells the
+  organizer when the account syncs. Calendar sends no email itself. Your
+  addresses are those of your identities, and the buttons are shown only in a
+  calendar you can change.
 - **Changing events:** **New Event…** below the view opens a dialog for the
   title, all-day, start and end, place, repeat, reminders, description, and
   calendar; it

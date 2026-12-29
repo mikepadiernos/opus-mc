@@ -490,14 +490,16 @@ authoritative for fork issue status.
   table and board, covered by `taskmodeltest`, `tasktablemodeltest`, and
   `featureaccordiontest`.
   Calendar pins Today and Upcoming (#566), counted by
-  `AgendaModel::occurrenceCount()`, covered by `agendamodeltest`.
+  `AgendaModel::occurrenceCount()`, covered by `agendamodeltest`, and
+  Invitations (#578), the agenda filtered by `KMail::Invitations`, covered by
+  `invitationstest`.
   Notes pins All Notes, Favorites, and Recent (#568) through
   `NoteListModel::Pinned`, with favorites kept by item id in the Notes
   settings group, covered by `notelistmodeltest`.
   Contacts pins All Contacts and Favorites (#569) through
   `KMail::ContactFavoritesModel`, covered by `contactfavoritestest`.
-- **Remaining work:** Calendar's pinned Invitations, and Notes' Today's journal
-  and saved filters as pinned views.
+- **Remaining work:** Notes' Today's journal and saved filters as pinned
+  views.
 - **Verify:** In a Plasma session, open Calendar, Tasks, Contacts, Notes, and
   News and confirm each account is a header with its color and name, one open
   at a time. Choose a calendar at the top of a section, press Left, and confirm
@@ -512,7 +514,10 @@ authoritative for fork issue status.
   tasks still go to the chosen list. In Calendar, choose **Today** and
   **Upcoming** and confirm the Day view shows today and the agenda opens, the
   counts match, the mark follows the view buttons and day navigation, and
-  focus stays in the column. In Notes, mark a note with **Add to Favorites**,
+  focus stays in the column. With a Nextcloud calendar, have someone invite
+  you: confirm **Invitations** lists it, the details show the attendees, and
+  **Accept** offline is saved, sent once online, and seen by the organizer.
+  In Notes, mark a note with **Add to Favorites**,
   confirm the star, the **Favorites** count and list, and that it survives a
   restart; confirm **Recent** lists this week's notes and choosing a folder or
   tag leaves the pinned view. In Contacts, add a contact to the favorites and
