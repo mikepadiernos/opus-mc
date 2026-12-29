@@ -5,6 +5,7 @@
 
 #include "notelistmodel.h"
 #include "notefiles.h"
+#include "notejournal.h"
 #include "notetags.h"
 
 #include <Akonadi/EntityTreeModel>
@@ -49,7 +50,8 @@ void NoteListModel::setPinned(Pinned pinned)
     }
     mPinned = pinned;
     mKept = -1;
-    invalidateFilter();
+    // The rows and, for the journal, their order by day.
+    invalidate();
 }
 
 NoteListModel::Pinned NoteListModel::pinned() const
@@ -86,18 +88,20 @@ QDate NoteListModel::today() const
     return mToday.isValid() ? mToday : QDate::currentDate();
 }
 
-bool NoteListModel::inPinned(qint64 id, const QDateTime &modified, Pinned pinned, const QSet<qint64> &favorites, QDate today)
+bool NoteListModel::inPinned(const Akonadi::Item &item, Pinned pinned, const QSet<qint64> &favorites, QDate today)
 {
     switch (pinned) {
     case Pinned::None:
         return true;
     case Pinned::Favorites:
-        return favorites.contains(id);
+        return favorites.contains(item.id());
     case Pinned::Recent: {
         NoteFilter recent;
         recent.changed = NoteFilter::Changed::PastWeek;
-        return recent.accepts(QString(), modified, today);
+        return recent.accepts(QString(), item.modificationTime(), today);
     }
+    case Pinned::Journal:
+        return NoteJournal::dayOf(OpusMC::Notes::titleOf(contentOf(item), item.remoteId())).isValid();
     }
     return true;
 }
@@ -110,7 +114,7 @@ int NoteListModel::count(const QAbstractItemModel *source, Pinned pinned, const 
     int found = 0;
     for (int row = 0, rows = source->rowCount(); row < rows; ++row) {
         const Akonadi::Item item = noteAt(source->index(row, 0));
-        if (item.isValid() && inPinned(item.id(), item.modificationTime(), pinned, favorites, today)) {
+        if (item.isValid() && inPinned(item, pinned, favorites, today)) {
             ++found;
         }
     }
@@ -196,7 +200,7 @@ bool NoteListModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourcePar
     if (item.id() == mKept) {
         return true;
     }
-    if (!inPinned(item.id(), item.modificationTime(), mPinned, mFavorites, today())) {
+    if (!inPinned(item, mPinned, mFavorites, today())) {
         return false;
     }
     const QByteArray content = contentOf(item);
@@ -217,6 +221,14 @@ bool NoteListModel::lessThan(const QModelIndex &left, const QModelIndex &right) 
 {
     const Akonadi::Item leftItem = noteAt(left);
     const Akonadi::Item rightItem = noteAt(right);
+    // The journal by its days, newest first, whenever each was last changed.
+    if (mPinned == Pinned::Journal) {
+        const QDate leftDay = NoteJournal::dayOf(OpusMC::Notes::titleOf(contentOf(leftItem), leftItem.remoteId()));
+        const QDate rightDay = NoteJournal::dayOf(OpusMC::Notes::titleOf(contentOf(rightItem), rightItem.remoteId()));
+        if (leftDay != rightDay) {
+            return leftDay > rightDay;
+        }
+    }
     // Newest first.
     if (leftItem.modificationTime() != rightItem.modificationTime()) {
         return leftItem.modificationTime() > rightItem.modificationTime();

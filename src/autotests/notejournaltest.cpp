@@ -25,6 +25,17 @@ private Q_SLOTS:
         QCOMPARE(OpusMC::Notes::fileNameFor(text, {}), u"2026-12-23.md"_s);
     }
 
+    void readsTheDayOfADailyNote()
+    {
+        QCOMPARE(NoteJournal::dayOf(u"2026-12-23"_s), QDate(2026, 12, 23));
+        QCOMPARE(NoteJournal::dayOf(u" 2026-12-23 "_s), QDate(2026, 12, 23));
+        QCOMPARE(NoteJournal::dayOf(NoteJournal::name(QDate(2027, 1, 2))), QDate(2027, 1, 2));
+        QVERIFY(!NoteJournal::dayOf(u"2026-12-23 meeting"_s).isValid());
+        QVERIFY(!NoteJournal::dayOf(u"2026-13-01"_s).isValid());
+        QVERIFY(!NoteJournal::dayOf(u"Plan"_s).isValid());
+        QVERIFY(!NoteJournal::dayOf(QString()).isValid());
+    }
+
     void findsTheJournalFolder()
     {
         QVERIFY(NoteJournal::isJournalFolder(u"Journal"_s));

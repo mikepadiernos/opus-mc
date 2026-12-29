@@ -279,7 +279,8 @@ are planning estimates, not commitments:
            One-at-a-time is the narrowest arrangement. Folder columns slide
            with the path above them ([#546]); **View > One Column at a Time**
            shows only the focused column in every feature, with a path bar
-           naming the columns ([#562]).
+           naming the columns ([#562]), and **One Column When Narrow** does it
+           by itself in narrow windows ([#581]).
      - [x] Replace stale descendant columns and previews when an ancestor
            changes; discard late results for an old selection ([#546]).
      - [x] Test at least three descendant levels, narrow-window sliding, and
@@ -1032,8 +1033,8 @@ are planning estimates, not commitments:
            pinned views, sources as sections, and calendars as rows with their
            own color and a show or hide checkbox. Sources as sections, with
            **Show** in a header's menu ([#556]), and pinned **Today** and
-           **Upcoming** with counts ([#566]) are done; Invitations waits for
-           attendee responses ([#454]).
+           **Upcoming** with counts ([#566]), and **Invitations** ([#578]),
+           are done.
      - [x] Ownership and permissions ([#359]): calendars and task lists are
            listed under their accounts, read-only ones say so, and each one's
            tooltip names its account.
@@ -1109,6 +1110,10 @@ are planning estimates, not commitments:
            account ([#255]).
   8. [ ] **Invitations and responses** (P2, M): handle supported invitations and
          responses through mail; ask before sharing or sending invitations.
+     - [x] Attendees and answers in the details, and **Accept**, **Maybe**, and
+           **Decline**, saved offline and passed on by the CalDAV server
+           ([#578]).
+     - [ ] Invite people from the event dialog, asking before sending.
   9. [ ] **Calendar preferences** (P3, S): make calendar visibility, week start,
          working hours, time increments, event detail, and reminder defaults
          configurable where the backend persists them.
@@ -1536,9 +1541,9 @@ are planning estimates, not commitments:
      - [ ] Use the M00 accordion component: All Notes, Favorites, Recent,
            Today's journal, and saved filters as pinned views, vaults as
            sections, and nested categories as rows. Sources as sections
-           ([#556]) and pinned **All Notes**, **Favorites**, and **Recent**
-           ([#568]) are done; Today's journal and saved filters as pinned views
-           remain.
+           ([#556]), pinned **All Notes**, **Favorites**, and **Recent**
+           ([#568]), and **Journal** ([#580]) are done; saved filters as pinned
+           views remain, once filters can be saved.
   6. [ ] **Backlinks and relationship view** (P2, M; [#30]): a backlinks panel
          with incoming and outgoing links and unresolved links that can create
          notes, link updates on rename, and an optional graph matching
@@ -2656,6 +2661,9 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#566]: https://github.com/mikepadiernos/opus-mc/issues/566
 [#568]: https://github.com/mikepadiernos/opus-mc/issues/568
 [#569]: https://github.com/mikepadiernos/opus-mc/issues/569
+[#578]: https://github.com/mikepadiernos/opus-mc/issues/578
+[#580]: https://github.com/mikepadiernos/opus-mc/issues/580
+[#581]: https://github.com/mikepadiernos/opus-mc/issues/581
 [#556]: https://github.com/mikepadiernos/opus-mc/issues/556
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518

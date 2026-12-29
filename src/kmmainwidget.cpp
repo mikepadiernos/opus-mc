@@ -1063,7 +1063,7 @@ void KMMainWidget::writeConfig(bool force)
     // This prevents invalid sizes from being saved
     if (mWasEverShown) {
         // One column at a time hides the others, so the sizes from before it was on stay (#562).
-        const bool sizesShown = !KMail::ColumnNavigator::oneAtATime();
+        const bool sizesShown = !mColumnNavigator || !mColumnNavigator->showsOneColumn();
         // The height of the header widget can be 0, this happens when the user
         // did not switch to the header widget onced and the "Welcome to KMail"
         // HTML widget was shown the whole time
@@ -1464,6 +1464,7 @@ void KMMainWidget::createWidgets()
         KMail::ColumnNavigator::setLetterKeys(navigation.readEntry("LetterKeys", false));
         KMail::ColumnNavigator::setLetters(navigation.readEntry("Letters", KMail::ColumnNavigator::defaultLetters()));
         KMail::ColumnNavigator::setOneAtATime(navigation.readEntry("OneAtATime", false));
+        KMail::ColumnNavigator::setOneWhenNarrow(navigation.readEntry("OneWhenNarrow", false));
     }
     // Space in the folders starts a new message; Enter on a message shows it in the
     // preview and moves there; Enter in the preview starts a reply (#532). Composers
@@ -3745,6 +3746,18 @@ void KMMainWidget::setupActions()
         group.writeEntry("OneAtATime", enabled);
         group.sync();
         KMail::ColumnNavigator::setOneAtATime(enabled);
+    });
+
+    // The same, by itself while the window is narrow (#581).
+    auto narrowAction = new KToggleAction(i18nc("@action:inmenu", "One Column When Narrow"), this);
+    narrowAction->setToolTip(i18nc("@info:tooltip", "Show only the column you are in while the window is narrow, in every feature"));
+    narrowAction->setChecked(KMail::ColumnNavigator::oneWhenNarrow());
+    actionCollection()->addAction(u"view_one_column_narrow"_s, narrowAction);
+    connect(narrowAction, &QAction::toggled, this, [](bool enabled) {
+        KConfigGroup group = KMKernel::self()->config()->group(u"Navigation"_s);
+        group.writeEntry("OneWhenNarrow", enabled);
+        group.sync();
+        KMail::ColumnNavigator::setOneWhenNarrow(enabled);
     });
     connect(folderColumnsAction, &QAction::toggled, this, [this](bool enabled) {
         KConfigGroup group(mConfig, u"FolderColumns"_s);

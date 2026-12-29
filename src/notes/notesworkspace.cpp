@@ -86,6 +86,7 @@ namespace
 constexpr int notesPinnedAll = 0;
 constexpr int notesPinnedFavorites = 1;
 constexpr int notesPinnedRecent = 2;
+constexpr int notesPinnedJournal = 3;
 constexpr auto resourceType = "akonadi_opusmc_markdown_notes_resource"_L1;
 
 QDBusMessage notesCall(const QString &identifier, const QString &method)
@@ -187,6 +188,11 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
                      QIcon::fromTheme(u"document-open-recent-symbolic"_s),
                      i18nc("@item pinned notes view", "Recent"),
                      i18nc("@info:tooltip", "The notes changed in the past week"));
+    // The daily notes; choosing it starts none, as Today does (#580).
+    mPinned->addView(notesPinnedJournal,
+                     QIcon::fromTheme(u"view-calendar-journal-symbolic"_s),
+                     i18nc("@item pinned notes view", "Journal"),
+                     i18nc("@info:tooltip", "The daily notes, newest day first"));
     static_cast<QBoxLayout *>(mFolderColumn->layout())->insertWidget(0, mPinned);
     mPinned->continueInto(mAccordion, mFolderView);
     connect(mPinned, &PinnedViews::chosen, this, &NotesWorkspace::showPinned);
@@ -1309,9 +1315,15 @@ void NotesWorkspace::showPinned(int view)
         mNotes->setSourceModel(mAllNotes);
     }
     mNotes->setTag(QString());
-    mNotes->setPinned(view == notesPinnedFavorites    ? NoteListModel::Pinned::Favorites
-                          : view == notesPinnedRecent ? NoteListModel::Pinned::Recent
-                                                      : NoteListModel::Pinned::None);
+    NoteListModel::Pinned pinned = NoteListModel::Pinned::None;
+    if (view == notesPinnedFavorites) {
+        pinned = NoteListModel::Pinned::Favorites;
+    } else if (view == notesPinnedRecent) {
+        pinned = NoteListModel::Pinned::Recent;
+    } else if (view == notesPinnedJournal) {
+        pinned = NoteListModel::Pinned::Journal;
+    }
+    mNotes->setPinned(pinned);
 }
 
 void NotesWorkspace::updatePinnedCounts()
@@ -1320,6 +1332,7 @@ void NotesWorkspace::updatePinnedCounts()
     mPinned->setCount(notesPinnedAll, NoteListModel::count(mAllNotes, NoteListModel::Pinned::None, mNotes->favorites(), today));
     mPinned->setCount(notesPinnedFavorites, NoteListModel::count(mAllNotes, NoteListModel::Pinned::Favorites, mNotes->favorites(), today));
     mPinned->setCount(notesPinnedRecent, NoteListModel::count(mAllNotes, NoteListModel::Pinned::Recent, mNotes->favorites(), today));
+    mPinned->setCount(notesPinnedJournal, NoteListModel::count(mAllNotes, NoteListModel::Pinned::Journal, mNotes->favorites(), today));
 }
 
 void NotesWorkspace::setFavorite(qint64 id, bool favorite)

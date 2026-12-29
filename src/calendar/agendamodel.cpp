@@ -158,6 +158,17 @@ QString AgendaModel::groupName(Group group)
     return {};
 }
 
+void AgendaModel::setFilter(const std::function<bool(const KCalendarCore::Incidence::Ptr &)> &filter)
+{
+    mFilter = filter;
+    rebuild();
+}
+
+bool AgendaModel::isFiltered() const
+{
+    return bool(mFilter);
+}
+
 int AgendaModel::occurrenceCount() const
 {
     return mOccurrences;
@@ -197,7 +208,7 @@ void AgendaModel::rebuild()
     while (it.hasNext()) {
         it.next();
         const KCalendarCore::Incidence::Ptr incidence = it.incidence();
-        if (!incidence || incidence->type() != KCalendarCore::IncidenceBase::TypeEvent) {
+        if (!incidence || incidence->type() != KCalendarCore::IncidenceBase::TypeEvent || (mFilter && !mFilter(incidence))) {
             continue;
         }
         Occurrence occurrence;

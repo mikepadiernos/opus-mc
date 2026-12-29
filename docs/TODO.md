@@ -419,9 +419,12 @@ authoritative for fork issue status.
   focused one and show a path bar of the names each feature gives
   (`setTitles`); `setColumnVisible` keeps a feature's own hidden column
   hidden, and Mail keeps the pane sizes from before while it is on.
-- **Remaining work:** Turning one column at a time on by itself below a
-  window width; the feature selector (#530), the attachment column (#538),
-  folder columns (#546), and one column at a time (#562) are done. Tracked in
+  **View > One Column When Narrow** (#581) does it per window below about 100
+  average characters, until it is wider than 110.
+- **Remaining work:** None of the column work listed here; the feature
+  selector (#530), the attachment column (#538), folder columns (#546), one
+  column at a time (#562), and one column when narrow (#581) are done. Tracked
+  in
   [#457](https://github.com/mikepadiernos/opus-mc/issues/457),
   [#12](https://github.com/mikepadiernos/opus-mc/issues/12).
 - **Verify:** In a Plasma session, select a folder and press Right: the message
@@ -471,7 +474,9 @@ authoritative for fork issue status.
   the messages and the preview, Left back, each keeping its selection, and the
   path bar goes straight to a column. Confirm Calendar, Tasks, Contacts, Notes,
   and News do the same, that a turned-off preview or folder list stays off,
-  and that turning it off restores the pane sizes from before.
+  and that turning it off restores the pane sizes from before. Turn on **View >
+  One Column When Narrow**, narrow the window, and confirm one column shows,
+  then every column once it is wide again, without flicker near the edge.
 
 ### Verify feature accordions
 
@@ -490,14 +495,17 @@ authoritative for fork issue status.
   table and board, covered by `taskmodeltest`, `tasktablemodeltest`, and
   `featureaccordiontest`.
   Calendar pins Today and Upcoming (#566), counted by
-  `AgendaModel::occurrenceCount()`, covered by `agendamodeltest`.
+  `AgendaModel::occurrenceCount()`, covered by `agendamodeltest`, and
+  Invitations (#578), the agenda filtered by `KMail::Invitations`, covered by
+  `invitationstest`.
   Notes pins All Notes, Favorites, and Recent (#568) through
   `NoteListModel::Pinned`, with favorites kept by item id in the Notes
-  settings group, covered by `notelistmodeltest`.
+  settings group, covered by `notelistmodeltest`, and Journal (#580), the
+  daily notes by `NoteJournal::dayOf()`, covered by `notejournaltest`.
   Contacts pins All Contacts and Favorites (#569) through
   `KMail::ContactFavoritesModel`, covered by `contactfavoritestest`.
-- **Remaining work:** Calendar's pinned Invitations, and Notes' Today's journal
-  and saved filters as pinned views.
+- **Remaining work:** Notes' saved filters as pinned views, once filters can be
+  saved.
 - **Verify:** In a Plasma session, open Calendar, Tasks, Contacts, Notes, and
   News and confirm each account is a header with its color and name, one open
   at a time. Choose a calendar at the top of a section, press Left, and confirm
@@ -512,9 +520,13 @@ authoritative for fork issue status.
   tasks still go to the chosen list. In Calendar, choose **Today** and
   **Upcoming** and confirm the Day view shows today and the agenda opens, the
   counts match, the mark follows the view buttons and day navigation, and
-  focus stays in the column. In Notes, mark a note with **Add to Favorites**,
+  focus stays in the column. With a Nextcloud calendar, have someone invite
+  you: confirm **Invitations** lists it, the details show the attendees, and
+  **Accept** offline is saved, sent once online, and seen by the organizer.
+  In Notes, mark a note with **Add to Favorites**,
   confirm the star, the **Favorites** count and list, and that it survives a
-  restart; confirm **Recent** lists this week's notes and choosing a folder or
+  restart; confirm **Recent** lists this week's notes, **Journal** lists the
+  daily notes newest day first without starting one, and choosing a folder or
   tag leaves the pinned view. In Contacts, add a contact to the favorites and
   confirm the star, **Favorites**, and **All Contacts** across address books,
   and that choosing an address book lists its contacts again.

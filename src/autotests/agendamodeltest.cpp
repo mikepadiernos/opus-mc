@@ -146,6 +146,17 @@ private Q_SLOTS:
         // Later days name their date.
         QVERIFY(model.item(2)->child(1)->text().startsWith(u"Thu 24 Dec"_s));
 
+        // A filter, such as the pinned Invitations (#578), lists only what it accepts.
+        model.setFilter([](const KCalendarCore::Incidence::Ptr &incidence) {
+            return incidence->summary() == u"Lunch"_s;
+        });
+        QVERIFY(model.isFiltered());
+        QCOMPARE(model.occurrenceCount(), 1);
+        QCOMPARE(titles(model, 0), QStringList{u"Lunch"_s});
+        model.setFilter({});
+        QVERIFY(!model.isFiltered());
+        QCOMPARE(model.occurrenceCount(), 8);
+
         // A shorter range drops what lies beyond it.
         model.setDays(7);
         QCOMPARE(model.rowCount(), 3);
