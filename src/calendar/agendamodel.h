@@ -12,6 +12,8 @@
 #include <QStandardItemModel>
 #include <QTimer>
 
+#include <functional>
+
 namespace KMail
 {
 /**
@@ -63,6 +65,9 @@ public:
     void setToday(QDate today);
     [[nodiscard]] QDate today() const;
     void setDays(int days);
+    /** Lists only the events @p filter accepts, such as those waiting for your answer (#578); every event when unset. */
+    void setFilter(const std::function<bool(const KCalendarCore::Incidence::Ptr &)> &filter);
+    [[nodiscard]] bool isFiltered() const;
     /** Ends This Week the day before @p day instead of the locale's first day of the week. */
     void setFirstDayOfWeek(Qt::DayOfWeek day);
     [[nodiscard]] Qt::DayOfWeek firstDayOfWeek() const;
@@ -97,6 +102,7 @@ private:
     QDate mToday;
     bool mFixedToday = false;
     int mDays = defaultDays;
+    std::function<bool(const KCalendarCore::Incidence::Ptr &)> mFilter;
     Qt::DayOfWeek mFirstDayOfWeek = QLocale().firstDayOfWeek();
     int mOccurrences = 0;
     QTimer mRebuildTimer;
