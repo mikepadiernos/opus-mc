@@ -236,19 +236,6 @@ QTreeView *messageListView(QTabWidget *pane)
     return widget ? widget->view() : nullptr;
 }
 
-/** Returns the subject of the message at @p index from the headers the list already loaded. */
-QString messageSubject(const QModelIndex &index)
-{
-    // EntityTreeModel::ItemRole, which message-list rows answer.
-    const auto item = index.data(Qt::UserRole + 2).value<Akonadi::Item>();
-    if (item.hasPayload<std::shared_ptr<KMime::Message>>()) {
-        if (auto subject = item.payload<std::shared_ptr<KMime::Message>>()->subject(KMime::CreatePolicy::DontCreate)) {
-            return subject->asUnicodeString();
-        }
-    }
-    return {};
-}
-
 /**
  * Returns who the row at @p index is from, or when @p outgoing to, from the
  * headers the list already loaded; nothing for rows that are not messages.
@@ -1747,7 +1734,7 @@ bool KMMainWidget::openInPreview()
     if (!mMsgView || !mMsgView->isVisible()) {
         return false;
     }
-    const Akonadi::Item item = mMessagePane->currentItem();
+    const Akonadi::Item item = mMessageList->currentItem();
     // Drafts, the outbox, and templates keep Enter for editing or using them.
     if (!item.isValid() || !mCurrentCollection.isValid() || CommonKernel->folderIsDraftOrOutbox(mCurrentCollection)
         || CommonKernel->folderIsTemplates(mCurrentCollection)) {
@@ -2121,7 +2108,7 @@ void KMMainWidget::slotForwardInlineMsg()
         return;
     }
 
-    const Akonadi::Item::List selectedMessages = mMessagePane->selectionAsMessageItemList();
+    const Akonadi::Item::List selectedMessages = mMessageList->selectedItems();
     if (selectedMessages.isEmpty()) {
         return;
     }
@@ -2138,7 +2125,7 @@ void KMMainWidget::slotForwardAttachedMessage()
         return;
     }
 
-    const Akonadi::Item::List selectedMessages = mMessagePane->selectionAsMessageItemList();
+    const Akonadi::Item::List selectedMessages = mMessageList->selectedItems();
     if (selectedMessages.isEmpty()) {
         return;
     }
@@ -2150,19 +2137,19 @@ void KMMainWidget::slotForwardAttachedMessage()
 //-----------------------------------------------------------------------------
 void KMMainWidget::slotUseTemplate()
 {
-    newFromTemplate(mMessagePane->currentItem());
+    newFromTemplate(mMessageList->currentItem());
 }
 
 //-----------------------------------------------------------------------------
 // Message moving and permanent deletion
 //
 
-void KMMainWidget::moveMessageSelected(MessageList::Core::MessageItemSetReference ref, const Akonadi::Collection &dest, bool confirmOnDeletion)
+void KMMainWidget::moveMessageSelected(MessageListView::MessageSet ref, const Akonadi::Collection &dest, bool confirmOnDeletion)
 {
-    Akonadi::Item::List selectMsg = mMessagePane->itemListFromPersistentSet(ref);
+    Akonadi::Item::List selectMsg = mMessageList->itemsOf(ref);
     selectMsg = mPluginCheckBeforeDeletingManagerInterface->confirmBeforeDeleting(selectMsg);
     if (selectMsg.isEmpty()) {
-        mMessagePane->deletePersistentSet(ref);
+        mMessageList->deleteMessageSet(ref);
         return;
     }
     // If this is a deletion, ask for confirmation
@@ -2179,11 +2166,11 @@ void KMMainWidget::moveMessageSelected(MessageList::Core::MessageItemSetReferenc
                                                KStandardGuiItem::del(),
                                                KStandardGuiItem::cancel());
         if (ret == KMessageBox::Cancel) {
-            mMessagePane->deletePersistentSet(ref);
+            mMessageList->deleteMessageSet(ref);
             return; // user canceled the action
         }
     }
-    mMessagePane->markMessageItemsAsAboutToBeRemoved(ref, true);
+    mMessageList->markAboutToBeRemoved(ref, true);
     // And stuff them into a KMMoveCommand :)
     auto command = new KMMoveCommand(dest, selectMsg, ref);
     connect(command, &KMMoveCommand::moveDone, this, &KMMainWidget::slotMoveMessagesCompleted);
@@ -2199,8 +2186,8 @@ void KMMainWidget::moveMessageSelected(MessageList::Core::MessageItemSetReferenc
 void KMMainWidget::slotMoveMessagesCompleted(KMMoveCommand *command)
 {
     Q_ASSERT(command);
-    mMessagePane->markMessageItemsAsAboutToBeRemoved(command->refSet(), false);
-    mMessagePane->deletePersistentSet(command->refSet());
+    mMessageList->markAboutToBeRemoved(command->refSet(), false);
+    mMessageList->deleteMessageSet(command->refSet());
     // Bleah :D
     const bool moveWasReallyADelete = !command->destFolder().isValid();
 
@@ -2238,8 +2225,8 @@ void KMMainWidget::slotDeleteMessages()
 Akonadi::Item::List KMMainWidget::currentSelection() const
 {
     Akonadi::Item::List selectMsg;
-    if (MessageList::Core::MessageItemSetReference ref = mMessagePane->selectionAsPersistentSet(); ref != -1) {
-        selectMsg = mMessagePane->itemListFromPersistentSet(ref);
+    if (MessageListView::MessageSet ref = mMessageList->selectionAsMessageSet(); ref != MessageListView::noMessageSet) {
+        selectMsg = mMessageList->itemsOf(ref);
     }
     return selectMsg;
 }
@@ -2247,7 +2234,7 @@ Akonadi::Item::List KMMainWidget::currentSelection() const
 void KMMainWidget::deleteSelectedMessages(bool confirmDelete)
 {
     // Create a persistent message set from the current selection
-    if (MessageList::Core::MessageItemSetReference ref = mMessagePane->selectionAsPersistentSet(); ref != -1) {
+    if (MessageListView::MessageSet ref = mMessageList->selectionAsMessageSet(); ref != MessageListView::noMessageSet) {
         moveMessageSelected(ref, Akonadi::Collection(), confirmDelete);
     }
 }
@@ -2255,7 +2242,7 @@ void KMMainWidget::deleteSelectedMessages(bool confirmDelete)
 void KMMainWidget::slotDeleteThread(bool confirmDelete)
 {
     // Create a persistent set from the current thread.
-    if (MessageList::Core::MessageItemSetReference ref = mMessagePane->currentThreadAsPersistentSet(); ref != -1) {
+    if (MessageListView::MessageSet ref = mMessageList->currentThreadAsMessageSet(); ref != MessageListView::noMessageSet) {
         moveMessageSelected(ref, Akonadi::Collection(), confirmDelete);
     }
 }
@@ -2301,7 +2288,7 @@ void KMMainWidget::slotMoveSelectedMessageToFolder()
 
 void KMMainWidget::moveSelectedMessagesToFolder(const Akonadi::Collection &dest)
 {
-    if (MessageList::Core::MessageItemSetReference ref = mMessagePane->selectionAsPersistentSet(); ref != -1) {
+    if (MessageListView::MessageSet ref = mMessageList->selectionAsMessageSet(); ref != MessageListView::noMessageSet) {
         // Need to verify if dest == src ??? akonadi do it for us.
         moveMessageSelected(ref, dest, false);
     }
@@ -2350,7 +2337,7 @@ void KMMainWidget::slotCopySelectedMessagesToFolder()
 
 void KMMainWidget::copySelectedMessagesToFolder(const Akonadi::Collection &dest)
 {
-    if (const Akonadi::Item::List lstMsg = mMessagePane->selectionAsMessageItemList(); !lstMsg.isEmpty()) {
+    if (const Akonadi::Item::List lstMsg = mMessageList->selectedItems(); !lstMsg.isEmpty()) {
         copyMessageSelected(lstMsg, dest);
     }
 }
@@ -2358,21 +2345,21 @@ void KMMainWidget::copySelectedMessagesToFolder(const Akonadi::Collection &dest)
 //-----------------------------------------------------------------------------
 // Message trashing
 //
-void KMMainWidget::trashMessageSelected(MessageList::Core::MessageItemSetReference ref)
+void KMMainWidget::trashMessageSelected(MessageListView::MessageSet ref)
 {
     if (!mCurrentCollection.isValid()) {
         return;
     }
 
-    Akonadi::Item::List select = mMessagePane->itemListFromPersistentSet(ref);
+    Akonadi::Item::List select = mMessageList->itemsOf(ref);
 
     select = mPluginCheckBeforeDeletingManagerInterface->confirmBeforeDeleting(select);
     if (select.isEmpty()) {
-        mMessagePane->deletePersistentSet(ref);
+        mMessageList->deleteMessageSet(ref);
         return;
     }
 
-    mMessagePane->markMessageItemsAsAboutToBeRemoved(ref, true);
+    mMessageList->markAboutToBeRemoved(ref, true);
 
     // FIXME: Why we don't use KMMoveCommand( trashFolder(), selectedMessages ); ?
     // And stuff them into a KMTrashMsgCommand :)
@@ -2401,8 +2388,8 @@ void KMMainWidget::slotTrashMessagesCompleted(KMTrashMsgCommand *command)
         qCWarning(KMAIL_LOG) << "Command is nullptr. It's bug";
         return;
     }
-    mMessagePane->markMessageItemsAsAboutToBeRemoved(command->refSet(), false);
-    mMessagePane->deletePersistentSet(command->refSet());
+    mMessageList->markAboutToBeRemoved(command->refSet(), false);
+    mMessageList->deleteMessageSet(command->refSet());
     if (command->result() == KMCommand::OK) {
         switch (command->operation()) {
         case KMTrashMsgCommand::MoveToTrash:
@@ -2449,14 +2436,14 @@ void KMMainWidget::slotTrashMessagesCompleted(KMTrashMsgCommand *command)
 
 void KMMainWidget::slotTrashSelectedMessages()
 {
-    if (MessageList::Core::MessageItemSetReference ref = mMessagePane->selectionAsPersistentSet(); ref != -1) {
+    if (MessageListView::MessageSet ref = mMessageList->selectionAsMessageSet(); ref != MessageListView::noMessageSet) {
         trashMessageSelected(ref);
     }
 }
 
 void KMMainWidget::slotTrashThread()
 {
-    if (MessageList::Core::MessageItemSetReference ref = mMessagePane->currentThreadAsPersistentSet(); ref != -1) {
+    if (MessageListView::MessageSet ref = mMessageList->currentThreadAsMessageSet(); ref != MessageListView::noMessageSet) {
         trashMessageSelected(ref);
     }
 }
@@ -2477,7 +2464,7 @@ void KMMainWidget::toggleMessageSetTag(const Akonadi::Item::List &select, const 
 
 void KMMainWidget::slotSelectMoreMessageTagList()
 {
-    const Akonadi::Item::List selectedMessages = mMessagePane->selectionAsMessageItemList();
+    const Akonadi::Item::List selectedMessages = mMessageList->selectedItems();
     if (selectedMessages.isEmpty()) {
         return;
     }
@@ -2495,7 +2482,7 @@ void KMMainWidget::slotSelectMoreMessageTagList()
 void KMMainWidget::slotUpdateMessageTagList(const Akonadi::Tag &tag)
 {
     // Create a persistent set from the current thread.
-    const Akonadi::Item::List selectedMessages = mMessagePane->selectionAsMessageItemList();
+    const Akonadi::Item::List selectedMessages = mMessageList->selectedItems();
     if (selectedMessages.isEmpty()) {
         return;
     }
@@ -2506,7 +2493,7 @@ void KMMainWidget::refreshMessageListSelection()
 {
     setCurrentCollection(mMessageList->currentFolder());
     mAkonadiStandardActionManager->setItemSelectionModel(mMessageList->itemSelectionModel());
-    slotMessageSelected(mMessagePane->currentItem());
+    slotMessageSelected(mMessageList->currentItem());
     Q_EMIT captionChangeRequest(MailCommon::Util::fullCollectionPath(mMessageList->currentFolder()));
 }
 
@@ -2523,7 +2510,7 @@ void KMMainWidget::setMessageSetStatus(const Akonadi::Item::List &select, Akonad
 
 void KMMainWidget::setCurrentThreadStatus(Akonadi::MessageStatus status, bool toggle)
 {
-    const Akonadi::Item::List select = mMessagePane->currentThreadAsMessageList();
+    const Akonadi::Item::List select = mMessageList->currentThreadItems();
     if (select.isEmpty()) {
         return;
     }
@@ -2569,7 +2556,7 @@ void KMMainWidget::slotSetThreadStatusIgnored()
 //-----------------------------------------------------------------------------
 void KMMainWidget::slotRedirectMessage()
 {
-    const Akonadi::Item::List selectedMessages = mMessagePane->selectionAsMessageItemList();
+    const Akonadi::Item::List selectedMessages = mMessageList->selectedItems();
     if (selectedMessages.isEmpty()) {
         return;
     }
@@ -2580,7 +2567,7 @@ void KMMainWidget::slotRedirectMessage()
 
 void KMMainWidget::slotNewMessageToRecipients()
 {
-    const Akonadi::Item::List selectedMessages = mMessagePane->selectionAsMessageItemList();
+    const Akonadi::Item::List selectedMessages = mMessageList->selectedItems();
     if (selectedMessages.count() != 1) {
         return;
     }
@@ -2595,7 +2582,7 @@ void KMMainWidget::slotNewMessageToRecipients()
 //-----------------------------------------------------------------------------
 void KMMainWidget::slotCustomReplyToMsg(const QString &tmpl)
 {
-    const Akonadi::Item msg = mMessagePane->currentItem();
+    const Akonadi::Item msg = mMessageList->currentItem();
     if (!msg.isValid()) {
         return;
     }
@@ -2608,7 +2595,7 @@ void KMMainWidget::slotCustomReplyToMsg(const QString &tmpl)
 //-----------------------------------------------------------------------------
 void KMMainWidget::slotCustomReplyAllToMsg(const QString &tmpl)
 {
-    const Akonadi::Item msg = mMessagePane->currentItem();
+    const Akonadi::Item msg = mMessageList->currentItem();
     if (!msg.isValid()) {
         return;
     }
@@ -2625,7 +2612,7 @@ void KMMainWidget::slotCustomForwardMsg(const QString &tmpl)
         return;
     }
 
-    const Akonadi::Item::List selectedMessages = mMessagePane->selectionAsMessageItemList();
+    const Akonadi::Item::List selectedMessages = mMessageList->selectedItems();
     if (selectedMessages.isEmpty()) {
         return;
     }
@@ -2645,7 +2632,7 @@ void KMMainWidget::openFilterDialog(const QByteArray &field, const QString &valu
 //-----------------------------------------------------------------------------
 void KMMainWidget::slotSubjectFilter()
 {
-    const std::shared_ptr<KMime::Message> msg = mMessagePane->currentMessage();
+    const std::shared_ptr<KMime::Message> msg = mMessageList->currentMessage();
     if (!msg) {
         return;
     }
@@ -2659,7 +2646,7 @@ void KMMainWidget::slotSubjectFilter()
 //-----------------------------------------------------------------------------
 void KMMainWidget::slotFromFilter()
 {
-    std::shared_ptr<KMime::Message> msg = mMessagePane->currentMessage();
+    std::shared_ptr<KMime::Message> msg = mMessageList->currentMessage();
     if (!msg) {
         return;
     }
@@ -2675,7 +2662,7 @@ void KMMainWidget::slotFromFilter()
 //-----------------------------------------------------------------------------
 void KMMainWidget::slotToFilter()
 {
-    std::shared_ptr<KMime::Message> msg = mMessagePane->currentMessage();
+    std::shared_ptr<KMime::Message> msg = mMessageList->currentMessage();
     if (!msg) {
         return;
     }
@@ -2688,7 +2675,7 @@ void KMMainWidget::slotToFilter()
 
 void KMMainWidget::slotCcFilter()
 {
-    std::shared_ptr<KMime::Message> msg = mMessagePane->currentMessage();
+    std::shared_ptr<KMime::Message> msg = mMessageList->currentMessage();
     if (!msg) {
         return;
     }
@@ -2735,7 +2722,7 @@ void KMMainWidget::slotSelectCollectionFolder(const Akonadi::Collection &col)
 
 void KMMainWidget::slotApplyFilters()
 {
-    const Akonadi::Item::List selectedMessages = mMessagePane->selectionAsMessageItemList();
+    const Akonadi::Item::List selectedMessages = mMessageList->selectedItems();
     if (selectedMessages.isEmpty()) {
         return;
     }
@@ -2836,7 +2823,7 @@ void KMMainWidget::slotConfigChanged()
 //-----------------------------------------------------------------------------
 void KMMainWidget::slotSaveMsg()
 {
-    const Akonadi::Item::List selectedMessages = mMessagePane->selectionAsMessageItemList();
+    const Akonadi::Item::List selectedMessages = mMessageList->selectedItems();
     if (selectedMessages.isEmpty()) {
         return;
     }
@@ -2855,7 +2842,7 @@ void KMMainWidget::slotOpenMsg()
 //-----------------------------------------------------------------------------
 void KMMainWidget::slotSaveAttachments()
 {
-    const Akonadi::Item::List selectedMessages = mMessagePane->selectionAsMessageItemList();
+    const Akonadi::Item::List selectedMessages = mMessageList->selectedItems();
     if (selectedMessages.isEmpty()) {
         return;
     }
@@ -2898,7 +2885,7 @@ static std::pair<int, int> countMessages(const Akonadi::Item::List &items)
 
 void KMMainWidget::slotDeleteAttachments()
 {
-    const Akonadi::Item::List selectedMessages = mMessagePane->selectionAsMessageItemList();
+    const Akonadi::Item::List selectedMessages = mMessageList->selectedItems();
     if (selectedMessages.isEmpty()) {
         return;
     }
@@ -3195,7 +3182,7 @@ void KMMainWidget::slotMessageStatusChangeRequest(const Akonadi::Item &item, con
 //-----------------------------------------------------------------------------
 void KMMainWidget::slotSelectAllMessages()
 {
-    mMessagePane->selectAll();
+    mMessageList->selectAll();
     updateMessageActions();
 }
 
@@ -3314,7 +3301,7 @@ void KMMainWidget::showMessagePopup(const Akonadi::Item &msg,
         menu.addAction(mMsgView->shareTextAction());
     } else if (!urlMenuAdded) {
         // popup somewhere else (i.e., not a URL) on the message
-        if (!mMessagePane->currentMessage()) {
+        if (!mMessageList->currentMessage()) {
             // no messages
             return;
         }
@@ -4152,19 +4139,14 @@ void KMMainWidget::setupActions()
         actionCollection()->addAction(u"select_similar"_s, selectSimilar);
         KMail::Util::addQActionHelpText(selectSimilar, i18n("Select every message with the same subject, ignoring Re: and Fwd:"));
         connect(selectSimilar, &QAction::triggered, this, [this]() {
-            if (QTreeView *view = messageListView(mMessagePane)) {
-                const QModelIndex current = view->currentIndex().siblingAtColumn(0);
-                KMail::MessageListSelection::select(view, KMail::MessageListSelection::similarMessages(current, messageSubject), current);
-            }
+            mMessageList->selectSimilar();
         });
 
         auto invertSelection = new QAction(i18nc("@action", "&Invert Selection"), this);
         actionCollection()->addAction(u"invert_selection"_s, invertSelection);
         KMail::Util::addQActionHelpText(invertSelection, i18n("Select the visible messages that are not selected, and deselect the others"));
         connect(invertSelection, &QAction::triggered, this, [this]() {
-            if (QTreeView *view = messageListView(mMessagePane)) {
-                KMail::MessageListSelection::invertSelection(view);
-            }
+            mMessageList->invertSelection();
         });
     }
 
@@ -4969,12 +4951,9 @@ void KMMainWidget::startUpdateMessageActionsTimer()
 
 void KMMainWidget::updateMessageActions(bool fast)
 {
-    Akonadi::Item::List selectedItems;
-    Akonadi::Item::List selectedVisibleItems;
-    bool allSelectedBelongToSameThread = false;
-    if (mCurrentFolderSettings && mCurrentFolderSettings->isValid()
-        && mMessagePane->getSelectionStats(selectedItems, selectedVisibleItems, &allSelectedBelongToSameThread)) {
-        mMsgActions->setCurrentMessage(mMessagePane->currentItem(), selectedVisibleItems);
+    const bool currentFolderSettingsIsValid = mCurrentFolderSettings && mCurrentFolderSettings->isValid();
+    if (const auto stats = currentFolderSettingsIsValid ? mMessageList->selectionStats() : std::nullopt) {
+        mMsgActions->setCurrentMessage(mMessageList->currentItem(), stats->selectedVisible);
     } else {
         mMsgActions->setCurrentMessage(Akonadi::Item());
     }
@@ -4987,15 +4966,16 @@ void KMMainWidget::updateMessageActions(bool fast)
 void KMMainWidget::updateMessageActionsDelayed()
 {
     int count;
-    Akonadi::Item::List selectedItems;
     Akonadi::Item::List selectedVisibleItems;
     bool allSelectedBelongToSameThread = false;
     Akonadi::Item currentMessage;
     bool currentFolderSettingsIsValid = mCurrentFolderSettings && mCurrentFolderSettings->isValid();
-    if (currentFolderSettingsIsValid && mMessagePane->getSelectionStats(selectedItems, selectedVisibleItems, &allSelectedBelongToSameThread)) {
-        count = selectedItems.count();
+    if (const auto stats = currentFolderSettingsIsValid ? mMessageList->selectionStats() : std::nullopt) {
+        count = stats->selected.count();
+        selectedVisibleItems = stats->selectedVisible;
+        allSelectedBelongToSameThread = stats->allInOneThread;
 
-        currentMessage = mMessagePane->currentItem();
+        currentMessage = mMessageList->currentItem();
     } else {
         count = 0;
         currentMessage = Akonadi::Item();
@@ -5040,7 +5020,7 @@ void KMMainWidget::updateMessageActionsDelayed()
     // can we apply "mass" actions to the selection ? (this is actually always true if the selection is non-empty)
     const bool mass_actions = count >= 1;
     // does the selection identify a single thread ?
-    const bool thread_actions = mass_actions && allSelectedBelongToSameThread && mMessagePane->isThreaded();
+    const bool thread_actions = mass_actions && allSelectedBelongToSameThread && mMessageList->isThreaded();
     // can we apply flags to the selected messages ?
     const bool flags_available = KMailSettings::self()->allowLocalFlags() || !(currentFolderSettingsIsValid ? readOnly : true);
 
@@ -5064,7 +5044,7 @@ void KMMainWidget::updateMessageActionsDelayed()
     if (currentMessage.isValid()) {
         MessageStatus status;
         status.setStatusFromFlags(currentMessage.flags());
-        mTagActionManager->updateActionStates(count, mMessagePane->currentItem());
+        mTagActionManager->updateActionStates(count, mMessageList->currentItem());
         if (thread_actions) {
             mToggleThreadToActAction->setChecked(status.isToAct());
             mToggleThreadImportantAction->setChecked(status.isImportant());
@@ -6042,7 +6022,7 @@ void KMMainWidget::itemsReceived(const Akonadi::Item::List &list)
     if (mMessageList) {
         mMessageList->widget()->show();
 
-        if (mMessagePane->currentItem() != item) {
+        if (mMessageList->currentItem() != item) {
             // The user has selected another email already, so don't render this one.
             // Mark it as read, though, if the user settings say so.
             if (MessageViewer::MessageViewerSettings::self()->delayedMarkAsRead() && MessageViewer::MessageViewerSettings::self()->delayedMarkTime() == 0) {
@@ -6188,7 +6168,7 @@ void KMMainWidget::slotMoveMessageToTrash()
 void KMMainWidget::slotArchiveMails()
 {
     if (mCurrentCollection.isValid()) {
-        const Akonadi::Item::List selectedMessages = mMessagePane->selectionAsMessageItemList();
+        const Akonadi::Item::List selectedMessages = mMessageList->selectedItems();
         KMKernel::self()->folderArchiveManager()->setArchiveItems(selectedMessages, mCurrentCollection.resource());
     }
 }
@@ -6314,7 +6294,7 @@ void KMMainWidget::slotCopyDecryptedTo(QAction *action)
         const auto index = action->data().toModelIndex();
         const auto collection = index.data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
 
-        auto command = new KMCopyDecryptedCommand(collection, mMessagePane->selectionAsMessageItemList());
+        auto command = new KMCopyDecryptedCommand(collection, mMessageList->selectedItems());
         command->start();
     }
 }

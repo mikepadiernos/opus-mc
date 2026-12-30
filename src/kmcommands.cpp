@@ -1374,7 +1374,7 @@ KMMetaFilterActionCommand::KMMetaFilterActionCommand(const QString &filterId, KM
 
 void KMMetaFilterActionCommand::start()
 {
-    auto filterCommand = new KMFilterActionCommand(mMainWidget, mMainWidget->messageListPane()->selectionAsMessageItemListId(), mFilterId);
+    auto filterCommand = new KMFilterActionCommand(mMainWidget, mMainWidget->messageList()->selectedItemIds(), mFilterId);
     filterCommand->start();
 }
 

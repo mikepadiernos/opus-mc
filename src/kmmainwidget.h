@@ -353,7 +353,7 @@ private:
     /** Get override character encoding. */
     [[nodiscard]] KMAIL_NO_EXPORT QString overrideEncoding() const;
 
-    KMAIL_NO_EXPORT void moveMessageSelected(MessageList::Core::MessageItemSetReference ref, const Akonadi::Collection &dest, bool confirmOnDeletion = true);
+    KMAIL_NO_EXPORT void moveMessageSelected(KMail::MessageListView::MessageSet ref, const Akonadi::Collection &dest, bool confirmOnDeletion = true);
 
     KMAIL_NO_EXPORT void copyMessageSelected(const Akonadi::Item::List &selectMsg, const Akonadi::Collection &dest);
 
@@ -362,7 +362,7 @@ private:
      * The set parameter must not be null and the ownership is passed
      * to this function.
      */
-    KMAIL_NO_EXPORT void trashMessageSelected(MessageList::Core::MessageItemSetReference ref);
+    KMAIL_NO_EXPORT void trashMessageSelected(KMail::MessageListView::MessageSet ref);
     /**
      * Set the status of the messages referenced by the specified set, eventually toggling it.
      * The set parameter must not be null and the ownership is passed to this function.
