@@ -6,6 +6,7 @@
 #pragma once
 
 #include <QDialog>
+#include <QPointer>
 
 class KMessageWidget;
 class QAction;
@@ -25,6 +26,7 @@ namespace KMail
 class AccountColors;
 class AccountListModel;
 struct AccountRecord;
+class AccountSyncTracker;
 class FeatureRegistry;
 namespace NextcloudSignIn
 {
@@ -53,6 +55,19 @@ public:
 
     [[nodiscard]] static AccountRecord recordFor(const Akonadi::AgentInstance &instance);
 
+    /**
+     * Shows which accounts' sign-in was refused and when each last synced,
+     * from @p tracker, and follows its changes (#458).
+     */
+    void setSyncTracker(AccountSyncTracker *tracker);
+
+    /**
+     * Selects the account @p identifier and signs in to it again: through
+     * the browser for Gmail, else in the account's settings, after which it
+     * syncs.
+     */
+    void signIn(const QString &identifier);
+
 Q_SIGNALS:
     /** Asks for the mail account wizard, which the main window runs. */
     void mailAccountRequested();
@@ -71,7 +86,10 @@ private:
     void syncCurrentAccount();
     void toggleCurrentAccountOnline();
     void configureCurrentAccount();
-    void openSettings(const Akonadi::AgentInstance &instance);
+    /** Opens the settings of @p instance; returns whether its own settings dialog was accepted. */
+    bool openSettings(const Akonadi::AgentInstance &instance);
+    /** Applies the tracker's sign-in state and last sync of the account @p identifier. */
+    void updateSyncState(const QString &identifier);
     void addOtherAccount();
     /**
      * Asks for a Google address, then sets up what the user chose (#500):
@@ -147,6 +165,7 @@ private:
     QAction *const mRemoveAction;
     QAction *const mColorAction;
     AccountColors *const mColors;
+    QPointer<AccountSyncTracker> mSyncTracker;
     /** The account mOfflineLimitMessage is about. */
     QString mOfflineLimitAccount;
     /** The account mConflictMessage is about. */

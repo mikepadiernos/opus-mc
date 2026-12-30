@@ -219,6 +219,8 @@ target_sources(
         accounts/onlineaccounts.cpp
         accounts/conflictreport.cpp
         accounts/accountlistmodel.cpp
+        accounts/accountsync.cpp
+        accounts/accountsyncmonitor.cpp
         temporaryattachmentcleanup.cpp
         accounts/accountswindow.cpp
         accounts/localsources.cpp
@@ -248,6 +250,7 @@ target_sources(
         widgets/statusfilteractions.cpp
         widgets/messagelisttoolbar.cpp
         widgets/statusindicators.cpp
+        widgets/pendingkeys.cpp
         widgets/messagelistselection.cpp
         widgets/foldericonsize.cpp
         widgets/iconnormalizer.cpp
@@ -413,6 +416,7 @@ target_sources(
         widgets/statusfilteractions.h
         widgets/messagelisttoolbar.h
         widgets/statusindicators.h
+        widgets/pendingkeys.h
         widgets/featureworkspacestack.h
         features/featureregistry.h
         accounts/accountcolors.h
@@ -427,6 +431,8 @@ target_sources(
         accounts/onlineaccounts.h
         accounts/conflictreport.h
         accounts/accountlistmodel.h
+        accounts/accountsync.h
+        accounts/accountsyncmonitor.h
         temporaryattachmentcleanup.h
         accounts/accountswindow.h
         accounts/localsources.h

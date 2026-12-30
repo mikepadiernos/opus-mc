@@ -563,9 +563,10 @@ authoritative for fork issue status.
   detail rows; `operationdetailsdialogtest` covers the details window.
   Failed jobs are saved to `opus-mc/operation-failures.json` in the data
   directory and listed again at startup until dismissed (#325).
-- **Remaining work:** Per-account progress below the job level; and the outbox
-  states of M01 item 5. Tracked in
-  [#458](https://github.com/mikepadiernos/opus-mc/issues/458),
+  Per-account progress below the job level is in the status bar's
+  **Syncing** item and the Accounts window
+  ([#458](https://github.com/mikepadiernos/opus-mc/issues/458)).
+- **Remaining work:** The outbox states of M01 item 5. Tracked in
   [#15](https://github.com/mikepadiernos/opus-mc/issues/15).
 - **Verify:** In a Plasma session, sync an IMAP account and confirm the job
   shows progress and then Done. Change its password to a wrong one, sync again,
@@ -589,18 +590,38 @@ authoritative for fork issue status.
   shows and what it sends.
   Accounts that are not set up, or broken while online, show as needing
   attention (#339).
-- **Remaining work:** Sign In; per-account sync progress and the last successful
-  sync; pending keys of a multi-key sequence. Tracked in
-  [#458](https://github.com/mikepadiernos/opus-mc/issues/458).
+  `KMail::AccountSyncTracker`, fed by `KMail::AccountSyncMonitor` from the
+  Akonadi agent manager, keeps each account's state, progress, refused
+  sign-in, and last successful sync; the last is saved in `[AccountLastSynced]`
+  of the app's configuration, keyed by resource identifier. A refused sign-in
+  is recognized from the words of the agent's Broken message or error, such as
+  "authentication", "password", or "401". `KMail::PendingKeys` takes over
+  shortcuts made of several keys through `ShortcutOverride`, as Qt offers no
+  hook or timeout for them, and ends them after 2 s
+  ([#458](https://github.com/mikepadiernos/opus-mc/issues/458)).
+  `accountsynctest`, `pendingkeystest`, `statusindicatorstest`, and
+  `accountlistmodeltest` cover them.
+- **Remaining work:** Nothing beyond the checks below. Outbox states are
+  tracked in [#15](https://github.com/mikepadiernos/opus-mc/issues/15).
 - **Verify:** In a Plasma session, choose **Work Offline** and confirm
   **Offline** appears; edit an event in a DAV calendar and confirm "1 change to
   sync" appears and opens Accounts. Write a message, send it, and confirm "1
   message to send" appears and opens the outbox. Click **Offline**, confirm
   the app goes online, the message is sent, and both items disappear. Unplug
   the network and confirm **No network** appears. Change an IMAP account's
-  password to a wrong one, sync, and confirm "1 account needs attention"
-  names it and opens Accounts; go offline and confirm it is no longer
-  counted.
+  password to a wrong one, sync, and confirm **Sign In to** the account
+  appears, is not counted as needing attention, and opens its settings in
+  Accounts, where its state reads "Needs sign-in"; enter the right password and
+  confirm it syncs and **Sign In** disappears. Stop a POP3 or DAV account's
+  server and confirm "1 account needs attention" names it while online, and is
+  no longer counted offline. Sync an IMAP account with many messages and
+  confirm **Syncing** names it with a percentage, its tooltip says what it is
+  doing, and Accounts shows "Syncing 45%" and then **Last Synced** with the
+  time. Go offline, restart, and confirm the **Offline** tooltip and Accounts
+  still show when each account last synced. In **Settings > Configure Keyboard
+  Shortcuts…**, give an action a shortcut such as Ctrl+K, Ctrl+D; press Ctrl+K
+  and confirm "Ctrl+K …" shows until Ctrl+D runs the action, and that
+  **Escape** or a two-second pause clears it.
 
 ### Verify the Calendar workspace
 
