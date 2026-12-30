@@ -1990,19 +1990,28 @@ are planning estimates, not commitments:
             current folder without moving mail, changing flags, or running
             rules. `KMail::FilterTabBar` sets the status filters through their
             actions and follows them ([#237]).
-      - [ ] **Save as Tab** from the current search, backed by messagelib's
+      - [x] **Save as Tab** from the current search, backed by messagelib's
             saved filters. Tabs can be renamed, recolored, reordered, and
-            closed, with Restore Default. Built ([#237]) without recoloring: a
-            tab keeps the search text and status filters, in `[FilterTabs]`
-            rather than messagelib's saved filters, whose other search options
-            are private to messagelib.
-      - [ ] Optional colors, never the only way to tell tabs apart.
-      - [ ] Scroll buttons for first, previous, next, and last tab when the
+            closed, with Restore Default. Built ([#237]): a tab keeps the
+            search text and status filters, in `[FilterTabs]` rather than
+            messagelib's saved filters, whose other search options are private
+            to messagelib; recoloring is built in [#452].
+      - [x] Optional colors, never the only way to tell tabs apart. Built
+            ([#452]): **Tab Color** in a tab's context menu, None or a small
+            palette, drawn as a stripe beside the icon and label, outlined below
+            3:1 contrast and in high contrast.
+      - [x] Scroll buttons for first, previous, next, and last tab when the
             strip overflows, and shortcuts that do not clash with mail tabs.
+            Built ([#452]): the strip's scroll buttons, **Next Filter Tab** and
+            **Previous Filter Tab** on Alt+Page Down and Alt+Page Up (mail tabs
+            keep Ctrl), and Home and End for the first and last tab.
       - [ ] Optional counts from statistics already loaded; never fetch messages
             to count them.
-      - [ ] Remember the active tab per folder, and explain a filter a folder
-            cannot apply.
+      - [x] Remember the active tab per folder, and explain a filter a folder
+            cannot apply. Built ([#452]): `KMail::FilterTabMemory` keeps each
+            folder's tab by collection id in `[FilterTabsPerFolder]`; a tab
+            that cannot filter the folder falls back to **All** with a status
+            message.
   18. [ ] **Appearance and theme layers** (P3, L;
           [theme layers](philosophy/design.md#theme-layers-and-text-proposed),
           [preferences](philosophy/design.md#preferences-and-notifications-proposed)):
@@ -2667,3 +2676,4 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#556]: https://github.com/mikepadiernos/opus-mc/issues/556
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518
+[#452]: https://github.com/mikepadiernos/opus-mc/issues/452

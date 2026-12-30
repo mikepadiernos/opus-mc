@@ -247,6 +247,27 @@ starts or calls. Its behavior has not been verified in a live session.
   back. Right-click a tab other than **All** to rename or close it, drag tabs
   into another order, and choose **Restore Default Tabs** for the original
   four. Closing a tab does not change the list or any mail.
+- Right-click a tab other than **All** and choose **Tab Color** to mark it
+  with a color, or **None**, the default, to remove it. The color is a stripe
+  at the tab's edge beside its icon and label, so tabs never differ by color
+  alone. A light color gets a dark outline so it stays visible, and when the
+  system asks for high contrast every stripe is outlined and wider.
+- **View > Search and Filters > Next Filter Tab** (**Alt+Page Down**) and
+  **Previous Filter Tab** (**Alt+Page Up**) step through the tabs, wrapping at
+  the ends; mail tabs keep **Ctrl+Page Down** and **Ctrl+Page Up**. With the
+  tabs focused, **Left** and **Right** step, and **Home** and **End** go to the
+  first and last tab. When the tabs do not fit, arrow buttons at the end of the
+  strip scroll it.
+- Each folder remembers its filter tab: choose **Unread** in one folder and
+  **Flagged** in another, and each shows its own tab when you come back.
+  Choosing **All** clears the folder's choice. When a folder cannot use its tab,
+  such as a tab with a search where the search field is not available, or a
+  folder that holds only other folders, the folder shows **All** and the status
+  bar says why; the folder keeps its tab for when it can be used again. While
+  **Lock Search** is on, the search and filters stay as they are in every
+  folder. Tabs are remembered only while they are shown. See the
+  [filter tabs](../../src/widgets/filtertabbar.cpp) and
+  [each folder's tab](../../src/widgets/filtertabmemory.cpp).
 - **View > Search and Filters > Classic Search Row** puts the search field,
   **Lock Search**, **Saved Filters**, and the status buttons back together in
   one row above the list, as in KMail. The Search and Status Filters toolbars
@@ -483,16 +504,16 @@ menu bar, main toolbar, folder list, status bar, and folder sections, applied on
 **Apply** or **OK**. With the menu bar hidden, use the hamburger menu or
 **Ctrl+M** to show it again.
 
-| Area | Default shortcut |
-| --- | --- |
-| Main toolbar (sidebar) | Ctrl+Alt+1 |
-| Folder list | Ctrl+Alt+2 |
-| Message preview | Ctrl+Alt+3 |
-| Status bar | Ctrl+Alt+4 |
-| Unified Mailboxes section | Ctrl+Alt+5 |
-| Snoozed section | Ctrl+Alt+6 |
-| Local Folders section | Ctrl+Alt+7 |
-| Menu bar | Ctrl+M |
+| Area                      | Default shortcut |
+| ------------------------- | ---------------- |
+| Main toolbar (sidebar)    | Ctrl+Alt+1       |
+| Folder list               | Ctrl+Alt+2       |
+| Message preview           | Ctrl+Alt+3       |
+| Status bar                | Ctrl+Alt+4       |
+| Unified Mailboxes section | Ctrl+Alt+5       |
+| Snoozed section           | Ctrl+Alt+6       |
+| Local Folders section     | Ctrl+Alt+7       |
+| Menu bar                  | Ctrl+M           |
 
 Each shortcut shows a hidden area or hides a shown one. Change them, or give an
 account section its own shortcut, in **Settings > Configure Keyboard
