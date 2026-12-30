@@ -794,7 +794,9 @@ void CalendarWorkspace::answerInvitation(KCalendarCore::Attendee::PartStat answe
     // A repeating event is answered for the whole series.
     KCalendarCore::Incidence::Ptr answered(incidence->clone());
     if (Invitations::answer(answered, yourEmails(), answer)) {
-        mChanger->modifyIncidence(item, answered, this);
+        Akonadi::Item changed = item;
+        changed.setPayload<KCalendarCore::Incidence::Ptr>(answered);
+        mChanger->modifyIncidence(changed, incidence, this);
     }
 }
 
