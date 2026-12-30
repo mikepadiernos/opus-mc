@@ -1668,7 +1668,7 @@ void KMMainWidget::slotFocusQuickSearch()
         }
     }
     const QString text = mMsgView ? mMsgView->copyText() : QString();
-    mMessagePane->focusQuickSearch(text);
+    mMessageList->focusSearch(text);
 }
 
 //-------------------------------------------------------------------------
@@ -3095,8 +3095,8 @@ void KMMainWidget::slotSelectPreviousUnreadMessage()
 
 void KMMainWidget::slotDisplayCurrentMessage()
 {
-    if (mMessagePane->currentItem().isValid() && !mMessagePane->searchEditHasFocus()) {
-        slotMessageActivated(mMessagePane->currentItem());
+    if (mMessageList->currentItem().isValid() && !mMessageList->searchHasFocus()) {
+        slotMessageActivated(mMessageList->currentItem());
     }
 }
 
