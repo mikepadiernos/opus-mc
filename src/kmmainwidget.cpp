@@ -32,7 +32,6 @@
 #include "widgets/maintoolbaractions.h"
 #include "widgets/messagecontacts.h"
 #include "widgets/messagecontactsselector.h"
-#include "widgets/messagelistselection.h"
 #include "widgets/messagelistspacing.h"
 #include "widgets/messagelisttoolbar.h"
 #include "widgets/messagelisttoolbarlayout.h"
@@ -229,13 +228,6 @@ using namespace Qt::Literals::StringLiterals;
 
 namespace
 {
-/** Returns the message list view of the folder shown in @p pane, or nullptr. */
-QTreeView *messageListView(QTabWidget *pane)
-{
-    auto widget = pane ? qobject_cast<MessageList::Core::Widget *>(pane->currentWidget()) : nullptr;
-    return widget ? widget->view() : nullptr;
-}
-
 /**
  * Returns who the row at @p index is from, or when @p outgoing to, from the
  * headers the list already loaded; nothing for rows that are not messages.
@@ -946,7 +938,7 @@ void KMMainWidget::layoutSplitters()
     // shortcuts like + or j go to the wrong place.
     // This would normally be done in the message list itself, but apparently something resets the focus
     // again, probably all the reparenting we do here.
-    mMessagePane->focusView();
+    mMessageList->focusView();
 
     // By default hide th unread and size columns on first run.
     if (kmkernel->firstStart()) {
@@ -1546,7 +1538,7 @@ void KMMainWidget::createWidgets()
          }},
         {mMessageListColumn,
          [this]() {
-             mMessagePane->focusView();
+             mMessageList->focusView();
          },
          [this](QWidget *) {
              return openInPreview();
@@ -2707,7 +2699,7 @@ void KMMainWidget::slotJumpToFolder()
     if (dialog->exec() && dialog) {
         if (Akonadi::Collection collection = dialog->selectedCollection(); collection.isValid()) {
             slotSelectCollectionFolder(collection);
-            mMessagePane->focusView();
+            mMessageList->focusView();
         }
     }
 }
@@ -3009,40 +3001,40 @@ void KMMainWidget::showResourceOfflinePage()
 
 void KMMainWidget::slotFocusOnNextMessage()
 {
-    std::ignore = mMessagePane->focusNextMessageItem(MessageList::Core::MessageTypeAny, true, false);
+    std::ignore = mMessageList->focusNext(MessageListView::Messages::Any, true, false);
 }
 
 void KMMainWidget::slotFocusOnPrevMessage()
 {
-    std::ignore = mMessagePane->focusPreviousMessageItem(MessageList::Core::MessageTypeAny, true, false);
+    std::ignore = mMessageList->focusPrevious(MessageListView::Messages::Any, true, false);
 }
 
 void KMMainWidget::slotSelectFirstMessage()
 {
-    std::ignore = mMessagePane->selectFirstMessageItem(MessageList::Core::MessageTypeAny, true);
+    std::ignore = mMessageList->selectFirst(MessageListView::Messages::Any, true);
 }
 
 void KMMainWidget::slotSelectLastMessage()
 {
-    std::ignore = mMessagePane->selectLastMessageItem(MessageList::Core::MessageTypeAny, true);
+    std::ignore = mMessageList->selectLast(MessageListView::Messages::Any, true);
 }
 
 void KMMainWidget::slotSelectFocusedMessage()
 {
-    mMessagePane->selectFocusedMessageItem(true);
+    mMessageList->selectFocused(true);
 }
 
 void KMMainWidget::slotSelectNextMessage()
 {
-    std::ignore = mMessagePane->selectNextMessageItem(MessageList::Core::MessageTypeAny, MessageList::Core::ClearExistingSelection, true, false);
+    std::ignore = mMessageList->selectNext(MessageListView::Messages::Any, MessageListView::ExistingSelection::Clear, true, false);
 }
 
 void KMMainWidget::slotExtendSelectionToNextMessage()
 {
-    std::ignore = mMessagePane->selectNextMessageItem(MessageList::Core::MessageTypeAny,
-                                                      MessageList::Core::GrowOrShrinkExistingSelection,
-                                                      true, // center item
-                                                      false // don't loop in folder
+    std::ignore = mMessageList->selectNext(MessageListView::Messages::Any,
+                                           MessageListView::ExistingSelection::GrowOrShrink,
+                                           true, // center item
+                                           false // don't loop in folder
     );
 }
 
@@ -3057,10 +3049,10 @@ void KMMainWidget::slotSelectNextUnreadMessage()
     // for bug-to-bug backward compatibility, the masters decided to keep it b0rken :D
     // If nobody complains, it stays like it is: if you complain enough maybe the masters will
     // decide to reconsider :)
-    if (!mMessagePane->selectNextMessageItem(MessageList::Core::MessageTypeUnreadOnly,
-                                             MessageList::Core::ClearExistingSelection,
-                                             true, // center item
-                                             KMailSettings::self()->loopOnGotoUnread() != KMailSettings::EnumLoopOnGotoUnread::DontLoop)) {
+    if (!mMessageList->selectNext(MessageListView::Messages::UnreadOnly,
+                                  MessageListView::ExistingSelection::Clear,
+                                  true, // center item
+                                  KMailSettings::self()->loopOnGotoUnread() != KMailSettings::EnumLoopOnGotoUnread::DontLoop)) {
         // no next unread message was found in the current folder
         if ((KMailSettings::self()->loopOnGotoUnread() == KMailSettings::EnumLoopOnGotoUnread::LoopInAllFolders)
             || (KMailSettings::self()->loopOnGotoUnread() == KMailSettings::EnumLoopOnGotoUnread::LoopInAllMarkedFolders)) {
@@ -3073,24 +3065,24 @@ void KMMainWidget::slotSelectNextUnreadMessage()
 
 void KMMainWidget::slotSelectPreviousMessage()
 {
-    std::ignore = mMessagePane->selectPreviousMessageItem(MessageList::Core::MessageTypeAny, MessageList::Core::ClearExistingSelection, true, false);
+    std::ignore = mMessageList->selectPrevious(MessageListView::Messages::Any, MessageListView::ExistingSelection::Clear, true, false);
 }
 
 void KMMainWidget::slotExtendSelectionToPreviousMessage()
 {
-    std::ignore = mMessagePane->selectPreviousMessageItem(MessageList::Core::MessageTypeAny,
-                                                          MessageList::Core::GrowOrShrinkExistingSelection,
-                                                          true, // center item
-                                                          false // don't loop in folder
+    std::ignore = mMessageList->selectPrevious(MessageListView::Messages::Any,
+                                               MessageListView::ExistingSelection::GrowOrShrink,
+                                               true, // center item
+                                               false // don't loop in folder
     );
 }
 
 void KMMainWidget::slotSelectPreviousUnreadMessage()
 {
-    if (!mMessagePane->selectPreviousMessageItem(MessageList::Core::MessageTypeUnreadOnly,
-                                                 MessageList::Core::ClearExistingSelection,
-                                                 true, // center item
-                                                 KMailSettings::self()->loopOnGotoUnread() == KMailSettings::EnumLoopOnGotoUnread::LoopInCurrentFolder)) {
+    if (!mMessageList->selectPrevious(MessageListView::Messages::UnreadOnly,
+                                      MessageListView::ExistingSelection::Clear,
+                                      true, // center item
+                                      KMailSettings::self()->loopOnGotoUnread() == KMailSettings::EnumLoopOnGotoUnread::LoopInCurrentFolder)) {
         // no next unread message was found in the current folder
         if ((KMailSettings::self()->loopOnGotoUnread() == KMailSettings::EnumLoopOnGotoUnread::LoopInAllFolders)
             || (KMailSettings::self()->loopOnGotoUnread() == KMailSettings::EnumLoopOnGotoUnread::LoopInAllMarkedFolders)) {
@@ -4129,10 +4121,7 @@ void KMMainWidget::setupActions()
         actionCollection()->addAction(u"select_thread"_s, selectThread);
         KMail::Util::addQActionHelpText(selectThread, i18n("Select every message in the current thread"));
         connect(selectThread, &QAction::triggered, this, [this]() {
-            if (QTreeView *view = messageListView(mMessagePane)) {
-                const QModelIndex root = KMail::MessageListSelection::threadRoot(view->currentIndex());
-                KMail::MessageListSelection::select(view, KMail::MessageListSelection::threadMessages(root), view->currentIndex());
-            }
+            mMessageList->selectCurrentThread();
         });
 
         auto selectSimilar = new QAction(i18nc("@action", "Select &Similar Messages"), this);
@@ -4465,12 +4454,7 @@ void KMMainWidget::setupActions()
         KMail::Util::addQActionHelpText(action,
                                         forward ? i18n("Go to the first message of the next thread") : i18n("Go to the first message of the previous thread"));
         connect(action, &QAction::triggered, this, [this, forward]() {
-            if (QTreeView *view = messageListView(mMessagePane)) {
-                const QModelIndex target = KMail::MessageListSelection::adjacentThread(view->currentIndex(), forward);
-                if (target.isValid()) {
-                    KMail::MessageListSelection::select(view, {target}, target);
-                }
-            }
+            mMessageList->selectAdjacentThread(forward);
         });
     }
     {
@@ -4687,7 +4671,7 @@ void KMMainWidget::setupActions()
             const Akonadi::Collection target = CommonKernel->collectionFromId(action->data().toLongLong());
             if (target.isValid()) {
                 slotSelectCollectionFolder(target);
-                mMessagePane->focusView();
+                mMessageList->focusView();
             }
         });
         mFolderRoleActions.append(action);
@@ -4892,8 +4876,8 @@ void KMMainWidget::slotNextUnreadFolder()
 void KMMainWidget::focusMessageListAfterFolderJump(const Akonadi::Collection &before)
 {
     // Continue reading where the unread mail is, not in the folder list.
-    if (mCurrentCollection != before && mMessagePane) {
-        mMessagePane->focusView();
+    if (mCurrentCollection != before && mMessageList) {
+        mMessageList->focusView();
     }
 }
 
@@ -4912,25 +4896,25 @@ void KMMainWidget::slotPrevUnreadFolder()
 
 void KMMainWidget::slotExpandThread()
 {
-    mMessagePane->setCurrentThreadExpanded(true);
+    mMessageList->setCurrentThreadExpanded(true);
 }
 
 void KMMainWidget::slotCollapseThread()
 {
-    mMessagePane->setCurrentThreadExpanded(false);
+    mMessageList->setCurrentThreadExpanded(false);
 }
 
 void KMMainWidget::slotExpandAllThreads()
 {
     // TODO: Make this asynchronous ? (if there is enough demand)
     const KCursorSaver saver(Qt::WaitCursor);
-    mMessagePane->setAllThreadsExpanded(true);
+    mMessageList->setAllThreadsExpanded(true);
 }
 
 void KMMainWidget::slotCollapseAllThreads()
 {
     const KCursorSaver saver(Qt::WaitCursor);
-    mMessagePane->setAllThreadsExpanded(false);
+    mMessageList->setAllThreadsExpanded(false);
 }
 
 //-----------------------------------------------------------------------------
@@ -5568,7 +5552,7 @@ void KMMainWidget::applyFolderListVisibility()
     }
     const bool shown = KMailSettings::self()->showFolderList();
     if (!shown && folderPane->isAncestorOf(QApplication::focusWidget())) {
-        mMessagePane->focusView();
+        mMessageList->focusView();
     }
     // With one column at a time on, the navigator shows it when it is the column shown (#562).
     if (mColumnNavigator) {
