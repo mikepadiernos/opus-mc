@@ -840,7 +840,10 @@ authoritative for fork issue status.
   saves every change with Akonadi's `IncidenceChanger`. `KMail::TaskModel`
   groups the tasks; `taskmodeltest` covers grouping, ordering, completion
   requests, changes, and the edit dialog, including tags and reminders (#343),
-  which `KMail::EventReminders` sets from the due date. The entry line reads
+  which `KMail::EventReminders` sets from the due date, and due times kept
+  through an edit, added, or removed (#603). `TaskModel` builds the list
+  again just after midnight, and the table's pinned filter follows the new
+  day; `taskmodeltest` covers the rollover. The entry line reads
   a trailing due date and priority (#351) with `KMail::TaskQuickEntry`,
   covered by `taskquickentrytest`. The tag box beside the entry line lists
   only the tasks with the chosen tag (#459); `taskmodeltest` covers the tags
@@ -882,6 +885,12 @@ authoritative for fork issue status.
   Menu key and **Move To**, and confirm its tags are `home` and `errands`.
   Restart and confirm **Board** and **By Tag** are kept. Confirm a task in a
   read-only list cannot be dragged.
+  Give a task a due time with **Edit…** and **Time**, change its title, and
+  confirm the server keeps the time; uncheck **Time** and confirm the task is
+  due all day. Edit a task with a due time made in Nextcloud Tasks in another
+  time zone and confirm the time and zone are unchanged there. Leave Tasks
+  open over midnight with **Today** chosen and confirm the groups, the
+  table, and the counts move to the new day.
 
 ### Verify the Markdown notes resource
 

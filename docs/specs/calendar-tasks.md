@@ -284,8 +284,8 @@ Tracking: [#17](https://github.com/mikepadiernos/opus-mc/issues/17).
 - Grouping, counts, ongoing events, and the first day of the week. Offscreen:
   `agendamodeltest`.
 - The panel's sections, ordering, and hidden calendars. New test.
-- Midnight rollover for events and tasks. New test; `TaskModel` has no
-  midnight timer yet (see #31 below).
+- Midnight rollover for events and tasks. New test for the panel;
+  `TaskModel` rolls over at midnight (#603, `taskmodeltest`).
 - With Calendar or Tasks off, or Akonadi stopped, the panel says so and mail
   keeps working. New test for the states; Plasma for a stopped Akonadi.
 - **Open in Calendar**, **Open in Tasks**, and **Join** reach the right item.
@@ -418,10 +418,11 @@ Built in this fork (M06):
 - **Lists:** by account in the accordion (#556), pinned All Tasks, Today,
   Overdue, and Scheduled (#564), read-only lists labelled (#359), and Local
   Calendar first, shared with events (#373).
-- **Tasks:** grouped Overdue, Today, Upcoming, No Due Date, and Completed;
-  complete and reopen (a repeating task moves to its next date); quick entry
-  with a trailing date and priority (#351); tags and a tag filter (#343,
-  #459); reminders (#343). Covered by `taskmodeltest` and
+- **Tasks:** grouped Overdue, Today, Upcoming, No Due Date, and Completed,
+  rolled over at midnight (#603); complete and reopen (a repeating task moves
+  to its next date); due dates with an optional time, kept through an edit
+  (#603); quick entry with a trailing date and priority (#351); tags and a
+  tag filter (#343, #459); reminders (#343). Covered by `taskmodeltest` and
   `taskquickentrytest`.
 - **Views:** a table with in-place and multi-row editing and CSV export
   (#485, #514, `tasktablemodeltest`), and a board by status, priority, or tag
@@ -432,11 +433,9 @@ Built in this fork (M06):
 Gaps and limits:
 
 - No message-to-task action (#33).
-- The edit dialog saves the due date as a date, so a task with a due time
-  loses it when edited (`TaskEditDialog::editedTodo`). The dialog has no list
-  chooser, start date, or repeat rule. Quick entry reads no times.
+- The edit dialog has no list chooser, start date, or repeat rule. Quick
+  entry reads no times.
 - Subtasks (`RELATED-TO`) are not shown; `TaskModel` is flat.
-- `TaskModel` re-reads today only when it rebuilds; it has no midnight timer.
 - Tasks do not appear in Calendar's views or agenda.
 - The table does not group; the board has no columns by list; Deck is not
   supported; the design's linked-items column does not exist.
@@ -454,9 +453,9 @@ Gaps and limits:
 - **Inherited paths:** the follow-up reminder stays. Its to-do appears in
   Tasks like any other. The action-item flag stays a mail flag and never
   becomes a to-do by itself.
-- **Fixes to schedule:** keep due times when editing; roll the day over at
-  midnight; show subtasks under their parent; report backend availability;
-  add offline and conflict tests for to-dos.
+- **Fixes to schedule:** show subtasks under their parent; report backend
+  availability; add offline and conflict tests for to-dos. Keeping due times
+  and the midnight rollover are done (#603).
 - **Workstreams:** M06 owns the task store use, capture, lifecycle, list,
   table, and board, reminders, and message-to-task. M02 owns showing dated
   tasks in calendar views, the agenda, and My Day as read-only projections of
@@ -470,7 +469,8 @@ Gaps and limits:
 - A follow-up reminder's to-do appears in Tasks and completes when a reply
   arrives. Plasma.
 - The create-to-do plugin loads or not, and where it saves. Plasma.
-- Due times survive an edit; midnight rollover; subtasks. New tests.
+- Due times survive an edit; midnight rollover. Offscreen: `taskmodeltest`.
+- Subtasks. New tests.
 - Offline task changes and conflicts reach the server. New Radicale test.
 - Tasks sync with Nextcloud Tasks. CalDAV, as listed in the TODO's "Verify the
   Tasks workspace".

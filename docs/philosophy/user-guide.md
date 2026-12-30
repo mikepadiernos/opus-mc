@@ -972,21 +972,31 @@ can be added, edited, and completed offline.
   the choice is kept. **Down** from the last view goes on to the lists' first
   header, and **Up** from it comes back. New tasks still go to the chosen list.
 - **Tasks:** the middle column groups them as **Overdue**, **Today**,
-  **Upcoming**, **No Due Date**, and **Completed**, which starts closed. A
-  task's check box completes it, or reopens it; a repeating task moves on to
-  its next due date instead. Type in the line above the tasks and press Enter
-  to add one to the chosen list, or to the first list that takes tasks. End it
+  **Upcoming**, **No Due Date**, and **Completed**, which starts closed. Just
+  after midnight the groups, the pinned views, and their counts move on to
+  the new day. A task's check box completes it, or reopens it; a repeating
+  task moves on to its next due date instead. Type in the line above the
+  tasks and press Enter to add one to the chosen list, or to the first list
+  that takes tasks. End it
   with a due date, such as `today`, `tomorrow`, `friday`, `next friday`,
   `next week`, or a date, and a priority, `!1` high, `!2` medium, or `!3` low:
   "Call Ada tomorrow !1" adds "Call Ada", due tomorrow, with high priority.
 - **Details:** the right column shows the chosen task. **Edit…** (or a
   double-click) changes its title, due date, priority, tags, reminder, and
   notes, and **Delete…** removes it after asking.
+- **Due times:** a due date can have a time: check **Time** beside the date
+  and set it. Without one the task is due all day. The list, the details, the
+  table, and the board show the time when there is one. Changing other fields
+  keeps the due date and time as they were, and a task from another app or
+  time zone keeps its zone.
 - **Tags and reminders:** **Tags** takes words separated by commas, such as
   `home, errands`; they are saved in the task, so Nextcloud Tasks and other
   apps show them too. With a due date, **Reminder** reminds you at 09:00 on
-  the day or days before; KDE's reminders show it even while the app is
-  closed or offline. Once a task has tags, the box beside the entry line lists
+  the day or days before; with a due time, at it or minutes to days before
+  it. Adding or removing the time moves the reminder to match, such as
+  **The day before at 09:00** to **1 day before**. KDE's reminders show it
+  even while the app is closed or offline. Once a task has tags, the box
+  beside the entry line lists
   them: choose one to list only the tasks with that tag, or **All Tags** for
   every task.
 - **Table:** **Table** beside the entry line shows the same tasks as a
@@ -1010,7 +1020,8 @@ can be added, edited, and completed offline.
   (Needs Action, In Progress, Completed, and Cancelled), **By Priority**, or
   **By Tag**, with a column for each tag and **No Tag** last. A task with
   several tags is in each of their columns. Each card shows its title and due
-  date, and cards are ordered by due date, then priority. Drag a card to
+  date, with the time when it has one, and cards are ordered by due date, then
+  priority. Drag a card to
   another column, or press the Menu key, or right-click it, and choose **Move
   To**, to change its status, priority, or tag: moving between tags replaces
   that tag and keeps the others, and moving to **No Tag** removes its tags.
