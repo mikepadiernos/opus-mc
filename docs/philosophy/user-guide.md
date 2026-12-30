@@ -587,14 +587,23 @@ and the accounts made here do not appear there.
 **Add Account > Nextcloud Account…** signs in to your Nextcloud once for every
 service. Enter the server address and choose **Sign In in Browser…**; grant
 access on the page that opens. The window then lists what the server offers,
-all selected: **Calendar and Tasks**, **Contacts**, **News**, and **Notes**.
-Untick any you do not want, then choose **Add Account**. Calendars, task
-lists, and address books become one account that keeps every event offline,
-and News and Notes each become their own account; a News or Notes account you
+all selected: **Calendar and Tasks**, **Contacts**, **News**, **Notes**, and
+**Deck**. Untick any you do not want, then choose **Add Account**. Calendars,
+task lists, and address books become one account that keeps every event
+offline, and News, Notes, and Deck each become their own account; one you
 already have for the same user and server is kept and takes the new sign-in.
-The password Nextcloud creates for Opus MC is kept in the system keychain.
-**Deck** is listed but cannot be chosen yet. Nothing is downloaded until you add
-the account (see [Nextcloud](../integrations/nextcloud.md)). Removing the last
+Deck boards show in Tasks (see [Tasks](#tasks)). The password Nextcloud creates
+for Opus MC is kept in the system keychain. Nothing is downloaded until you
+add the account (see [Nextcloud](../integrations/nextcloud.md)).
+
+If you added Nextcloud or ownCloud in KDE's **Online Accounts** settings,
+**Add Account > Nextcloud from Online Accounts…** uses that account instead of
+a new sign-in. The first time, it asks whether Opus MC may read those
+accounts; nothing is read before you agree. Choose one, and the same service
+list opens. Opus MC keeps its own copy of the password, and removing the
+accounts made this way never revokes it, so the desktop account keeps
+working. The entry is there only when Opus MC was built with KDE Online
+Accounts support. Removing the last
 account that uses a sign-in offers **Remove and Revoke Access**, which also
 stops its password working on the server; **Remove Only** leaves that to you in
 Nextcloud under Personal settings › Security.
@@ -921,6 +930,16 @@ can be added, edited, and completed offline.
   the card. The tag box applies to the board too, tasks in read-only lists
   cannot be moved, and the columns and the view are kept. The board only
   arranges the tasks; the list and the table show and change the same tasks.
+- **Nextcloud Deck:** with a Deck account, added with **Add Account >
+  Nextcloud Account…** in the Accounts window, each open board is a list in
+  its color, and each card a task: its title, description, due date, and
+  labels as tags. Completing a task marks the card done, or moves it to the
+  board's **Done** stack on servers before Deck 1.12. A new task goes to the
+  board's first stack. Archived cards and boards are not shown. Changes made
+  offline are sent in order when the account is online again; if someone
+  changed a card in Nextcloud meanwhile, your version is kept as a separate
+  card beside theirs. A task's priority, reminder, and start date stay on
+  this computer, as Deck has no place for them.
 
 Turn Tasks off in **Settings → Misc → Features** to hide it. See the
 [Tasks workspace](../../src/tasks/tasksworkspace.cpp).

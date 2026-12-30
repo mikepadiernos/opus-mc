@@ -175,9 +175,22 @@ conflict reported instead of overwriting, and error kinds), and
 Akonadi environment: the full download into categories, changes sent with their
 ETag, a conflict kept as a separate note, new and deleted notes, and empty
 categories. `nextcloudnoteslivetest` is the opt-in check against a real server.
+Nextcloud Deck has them too: `nextclouddeckclienttest` covers the Deck REST
+API client against an in-process server (secure addresses only, credentials in
+the header, boards, stacks, and cards, card changes, moves, and labels, and
+error kinds), `nextclouddeckmappingtest` the mapping of cards to to-dos and
+back, and `akonadi-sqlite-nextclouddeckresourcetest` the resource in an
+isolated Akonadi environment: boards and cards downloaded, a change sent after
+reading the card, a conflict kept as a separate card, a move between stacks,
+new and deleted cards, and changes made offline sent in order once back
+online. `nextclouddecklivetest` is a read-only opt-in check against a real
+server; it has not been run yet.
 `nextcloudsignintest` and `nextcloudaccountdialogtest` cover the single
-Nextcloud sign-in (Login Flow v2, the capability check, and the services
-offered), and `nextcloudnewsaccountdialogtest` the News account settings.
+Nextcloud sign-in (Login Flow v2, the capability check, the services offered,
+and a sign-in given by KDE Online Accounts), `onlineaccountstest` the Online
+Accounts entries Opus MC offers, and `nextcloudnewsaccountdialogtest` the
+News account settings. Reading a real Online Accounts entry is not covered; it
+needs the desktop's accounts service.
 
 `googleaccountdialogtest` covers the Google address and the services offered for
 it. `akonadi-sqlite-googleaccountsetuptest` adds Gmail in an isolated Akonadi
@@ -564,7 +577,10 @@ the pull request and again on each promotion to `review` and `main`. Changes
 were first built and tested locally in a Debian container with messagelib
 24.12, and the isolated Akonadi tests for the feed and Nextcloud Notes resources
 ran there too. `nextcloudnoteslivetest` passed read-only against a Nextcloud 34
-server on 2026-12-25. None of this is a live Plasma session check.
+server on 2026-12-25. The Nextcloud Deck and Online Accounts changes were built
+and tested in a Fedora container with KDE Frameworks 6.33 and Akonadi 26.12,
+including the isolated Deck resource test. None of this is a live Plasma
+session check.
 
 ## Gaps and follow-ups
 

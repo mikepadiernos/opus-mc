@@ -851,8 +851,22 @@ authoritative for fork issue status.
   `nextcloudnotesresourcetest` the download, changes sent with their ETag,
   conflicts kept as a separate note, new and deleted notes, and empty
   categories.
-- **Remaining work:** KDE Online Accounts entries, and a Deck resource.
-  Tracked in
+  The Deck resource, `akonadi_opusmc_nextcloud_deck_resource` in
+  `agents/nextclouddeck/`, keeps the account's boards in Akonadi as task
+  lists and their cards as to-dos (#455); the sign-in offers **Deck** and
+  creates it, or reuses the one for the same server and user.
+  `nextclouddeckclienttest` covers its API client, `nextclouddeckmappingtest`
+  the card and to-do mapping, and the isolated `nextclouddeckresourcetest`
+  the download, a change checked against the card first, a conflict kept as
+  a separate card, a move between stacks, new and deleted cards, and offline
+  changes replayed in order. When built with KAccounts,
+  **Add Account > Nextcloud from Online Accounts…** asks once, then lists the
+  Nextcloud and ownCloud accounts in KDE Online Accounts and opens the same
+  service list with that account's sign-in; `onlineaccountstest` and
+  `nextcloudaccountdialogtest` cover the parts that need no Online Accounts
+  service.
+- **Remaining work:** the Tasks board's columns by Deck stack, and checks
+  against a real Deck server and a real Online Accounts entry. Tracked in
   [#455](https://github.com/mikepadiernos/opus-mc/issues/455).
 - **Verify:** In a Plasma session, sign in to a real server in the browser,
   confirm the app password appears under Personal settings › Security as
@@ -863,8 +877,18 @@ authoritative for fork issue status.
   confirm a "Nextcloud Notes (user on host)" account lists the server's notes
   and categories in Notes, an edit here shows in Nextcloud, and an edit made
   in Nextcloud at the same time as one here leaves both versions. Go offline,
-  edit and add a note, reconnect, and confirm both reach the server. Remove the
-  News account
+  edit and add a note, reconnect, and confirm both reach the server. With
+  **Deck** chosen, confirm a "Nextcloud Deck (user on host)" account shows
+  each open board as a task list in Tasks, in the board's color, with its
+  cards' titles, descriptions, due dates, labels as tags, and done state.
+  Finish a task and confirm the card is done in Deck, or moves to Done on a
+  server before Deck 1.12; edit a card in Deck while editing it here and
+  confirm both versions are kept. Go offline, add and edit a task, reconnect,
+  and confirm both reach the board in that order. In System Settings, Online
+  Accounts, add a Nextcloud account; then choose **Add Account > Nextcloud
+  from Online Accounts…**, agree once, pick it, and confirm the service list
+  opens without a browser sign-in. Removing the accounts made from it offers
+  no revoke, and the desktop account keeps working. Remove the News account
   and confirm the calendar account keeps working; then remove that one with
   **Remove and Revoke Access** and confirm "Opus MC" is gone from Security.
 
