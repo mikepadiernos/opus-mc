@@ -1113,7 +1113,7 @@ are planning estimates, not commitments:
      - [x] Attendees and answers in the details, and **Accept**, **Maybe**, and
            **Decline**, saved offline and passed on by the CalDAV server
            ([#578]).
-     - [ ] Invite people from the event dialog, asking before sending.
+     - [x] Invite people from the event dialog, asking before sending ([#454]).
   9. [ ] **Calendar preferences** (P3, S): make calendar visibility, week start,
          working hours, time increments, event detail, and reminder defaults
          configurable where the backend persists them.

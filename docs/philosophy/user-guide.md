@@ -805,12 +805,24 @@ offline; the changes are sent when the account is online again.
   answer** shows yours, and **Accept**, **Maybe**, and **Decline** change it,
   for the whole series of a repeating event. The answer is saved on this
   computer at once, also offline; a CalDAV server such as Nextcloud tells the
-  organizer when the account syncs. Calendar sends no email itself. Your
-  addresses are those of your identities, and the buttons are shown only in a
-  calendar you can change.
+  organizer when the account syncs. Your addresses are those of your
+  identities, and the buttons are shown only in a calendar you can change.
+  To invite people, type their addresses under **Invite** in the event
+  dialog, such as `Ada Lovelace <ada@example.org>, grace@example.org`, and
+  press **Invite** or Enter; **Remove** takes the chosen people off, and the
+  list shows each person's answer. Once an event invites people you are its
+  organizer, as the identity with the organizer's address or else your
+  default identity. In an event someone else organizes, the list only shows
+  who is invited. Saving a change to who is invited asks first and names who
+  will be told, such as "Send the invitation to Ada and Grace?". In a CalDAV
+  calendar, **Send** saves the event and the server sends the invitations
+  when the account syncs, also after you were offline; **Don't Send** goes
+  back to the event. A calendar only on this computer has no server to send
+  them, so it asks whether to save without telling them. Calendar sends no
+  email itself.
 - **Changing events:** **New Event…** below the view opens a dialog for the
-  title, all-day, start and end, place, repeat, reminders, description, and
-  calendar; it
+  title, all-day, start and end, place, repeat, reminders, who is invited,
+  description, and calendar; it
   starts at the next whole hour today, or at 09:00 on another day. In the agenda
   that day is the chosen event's later day; in the month view it is the chosen
   day, and Enter or a double-click on a day starts there too. **Edit…** (or a
