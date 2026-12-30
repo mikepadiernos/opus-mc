@@ -58,3 +58,7 @@ if(TARGET qt6keychain)
     )
     install(FILES opusmcnextclouddeckresource.desktop DESTINATION "${KDE_INSTALL_DATAROOTDIR}/akonadi/agents")
 endif()
+
+if(BUILD_TESTING)
+    add_subdirectory(autotests)
+endif()
