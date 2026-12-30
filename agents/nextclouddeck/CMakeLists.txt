@@ -28,3 +28,33 @@ target_link_libraries(
         KF6::CalendarCore
         KF6::I18n
 )
+
+# The resource keeps the app password in the system keychain.
+if(TARGET qt6keychain)
+    add_executable(akonadi_opusmc_nextcloud_deck_resource)
+    target_sources(
+        akonadi_opusmc_nextcloud_deck_resource
+        PRIVATE
+            nextclouddeckresource.cpp
+            nextclouddeckresource.h
+    )
+    ecm_qt_declare_logging_category(akonadi_opusmc_nextcloud_deck_resource HEADER nextclouddeckresource_debug.h IDENTIFIER NEXTCLOUDDECKRESOURCE_LOG CATEGORY_NAME org.kde.pim.opusmc.nextclouddeck
+        DESCRIPTION "Opus MC Nextcloud Deck resource"
+        EXPORT KMAIL
+    )
+    target_link_libraries(
+        akonadi_opusmc_nextcloud_deck_resource
+        opusmcnextclouddeck
+        KPim6::AkonadiAgentBase
+        KF6::ConfigCore
+        Qt::DBus
+        Qt::Gui
+        qt6keychain
+    )
+    install(
+        TARGETS
+            akonadi_opusmc_nextcloud_deck_resource
+            ${KDE_INSTALL_TARGETS_DEFAULT_ARGS}
+    )
+    install(FILES opusmcnextclouddeckresource.desktop DESTINATION "${KDE_INSTALL_DATAROOTDIR}/akonadi/agents")
+endif()
