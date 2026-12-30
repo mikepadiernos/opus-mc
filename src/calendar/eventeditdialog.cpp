@@ -103,8 +103,14 @@ EventEditDialog::EventEditDialog(const KCalendarCore::Event::Ptr &event,
         edit->setCalendarPopup(true);
         edit->setTimeZone(QTimeZone::systemTimeZone());
     }
-    mStart->setDateTime(inSystemZone(event->dtStart()));
-    mEnd->setDateTime(inSystemZone(event->hasEndDate() ? event->dtEnd() : event->dtStart()));
+    if (event->allDay()) {
+        // Dates, shown as they are rather than moved to another day by the time zone.
+        mStart->setDateTime(event->dtStart().date().startOfDay(QTimeZone::systemTimeZone()));
+        mEnd->setDateTime((event->hasEndDate() ? event->dtEnd() : event->dtStart()).date().startOfDay(QTimeZone::systemTimeZone()));
+    } else {
+        mStart->setDateTime(inSystemZone(event->dtStart()));
+        mEnd->setDateTime(inSystemZone(event->hasEndDate() ? event->dtEnd() : event->dtStart()));
+    }
     form->addRow(i18nc("@label", "&Starts:"), mStart);
     form->addRow(i18nc("@label", "&Ends:"), mEnd);
     mLocation->setObjectName(u"eventLocation"_s);
@@ -164,7 +170,7 @@ EventEditDialog::EventEditDialog(const KCalendarCore::Event::Ptr &event,
         const RepeatRule::Rule rule = mOriginalRule.value_or(RepeatRule::Rule{});
         mRepeat->setCurrentIndex(std::max(0, mRepeat->findData(mOriginalRule ? int(rule.frequency) : keepRule)));
         mInterval->setValue(rule.interval);
-        const QDate start = inSystemZone(event->dtStart()).date();
+        const QDate start = mStart->date();
         const QList<Qt::DayOfWeek> days = rule.days.isEmpty() ? QList<Qt::DayOfWeek>{static_cast<Qt::DayOfWeek>(start.dayOfWeek())} : rule.days;
         for (const Qt::DayOfWeek day : days) {
             mDays.at(day - 1)->setChecked(true);
@@ -312,6 +318,8 @@ EventEditDialog::EventEditDialog(const KCalendarCore::Event::Ptr &event,
     connect(mUntil, &QDateEdit::dateChanged, this, &EventEditDialog::updateState);
     updateRepeat();
     allDayChanged(mAllDay->isChecked());
+    mShownStart = mStart->dateTime();
+    mShownEnd = mEnd->dateTime();
     mTitle->setFocus(Qt::OtherFocusReason);
 }
 
@@ -509,15 +517,36 @@ KCalendarCore::Event::Ptr EventEditDialog::editedEvent() const
     KCalendarCore::Event::Ptr edited(mEvent->clone());
     edited->setSummary(mTitle->text().trimmed());
     const bool allDay = mAllDay->isChecked();
+    // Times the user left alone stay as they are: in the event's own zone, floating, or dates.
+    const bool kindChanged = allDay != mEvent->allDay();
+    const bool startChanged = kindChanged || (allDay ? mStart->date() != mShownStart.date() : mStart->dateTime() != mShownStart);
+    const bool endChanged = kindChanged || (allDay ? mEnd->date() != mShownEnd.date() : mEnd->dateTime() != mShownEnd);
+    const QDateTime originalEnd = mEvent->hasEndDate() ? mEvent->dtEnd() : mEvent->dtStart();
     if (allDay) {
-        edited->setDtStart(mStart->date().startOfDay());
-        // All-day ends are the last day itself.
-        edited->setDtEnd(mEnd->date().startOfDay());
+        // Dates in the event's own representation; a timed event made all-day takes floating dates.
+        const QTimeZone startZone = kindChanged ? QTimeZone(QTimeZone::LocalTime) : mEvent->dtStart().timeRepresentation();
+        const QTimeZone endZone = kindChanged ? QTimeZone(QTimeZone::LocalTime) : originalEnd.timeRepresentation();
+        if (startChanged) {
+            edited->setDtStart(mStart->date().startOfDay(startZone));
+        }
+        if (endChanged) {
+            // All-day ends are the last day itself.
+            edited->setDtEnd(mEnd->date().startOfDay(endZone));
+        }
         edited->setAllDay(true);
     } else {
         edited->setAllDay(false);
-        edited->setDtStart(mStart->dateTime());
-        edited->setDtEnd(mEnd->dateTime());
+        // The fields show the system zone; changed times go back into the event's own zone,
+        // as moves in the hour grid do (EventTiming::retimed). An all-day event made timed
+        // takes the system zone, as a new event does.
+        const QTimeZone startZone = kindChanged ? QTimeZone::systemTimeZone() : mEvent->dtStart().timeRepresentation();
+        const QTimeZone endZone = kindChanged ? QTimeZone::systemTimeZone() : originalEnd.timeRepresentation();
+        if (startChanged) {
+            edited->setDtStart(mStart->dateTime().toTimeZone(startZone));
+        }
+        if (endChanged) {
+            edited->setDtEnd(mEnd->dateTime().toTimeZone(endZone));
+        }
     }
     if (mLocation->text() != plain(mEvent->location(), mEvent->locationIsRich())) {
         edited->setLocation(mLocation->text(), false);

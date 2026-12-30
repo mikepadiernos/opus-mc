@@ -4,6 +4,7 @@
 */
 
 #include "../calendar/eventeditdialog.h"
+#include "systemzone.h"
 
 #include <KCalendarCore/Alarm>
 #include <KCalendarCore/Recurrence>
@@ -411,6 +412,104 @@ private Q_SLOTS:
         QCOMPARE(asked.size(), 1);
         QCOMPARE(asked.constFirst().text, u"Tell Ada Lovelace they are no longer invited?"_s);
         QVERIFY(dialog.editedEvent()->attendees().isEmpty());
+    }
+
+    void unchangedTimesKeepTheEventsZone()
+    {
+        const QTimeZone newYork("America/New_York");
+        if (!newYork.isValid()) {
+            QSKIP("No time-zone data for America/New_York");
+        }
+        const SystemZone berlin("Europe/Berlin");
+        KCalendarCore::Event::Ptr event(new KCalendarCore::Event);
+        event->setSummary(u"Planning"_s);
+        event->setDtStart(QDateTime(QDate(2026, 3, 5), QTime(9, 0), newYork));
+        event->setDtEnd(QDateTime(QDate(2026, 3, 5), QTime(10, 0), newYork));
+        EventEditDialog dialog(event, false);
+        // Shown in the system zone.
+        QCOMPARE(dialog.findChild<QDateTimeEdit *>(u"eventStart"_s)->dateTime().time(), QTime(15, 0));
+        dialog.findChild<QLineEdit *>(u"eventTitle"_s)->setText(u"Planning review"_s);
+        const KCalendarCore::Event::Ptr edited = dialog.editedEvent();
+        QCOMPARE(edited->summary(), u"Planning review"_s);
+        QCOMPARE(edited->dtStart(), event->dtStart());
+        QCOMPARE(edited->dtStart().timeZone().id(), newYork.id());
+        QCOMPARE(edited->dtEnd(), event->dtEnd());
+        QCOMPARE(edited->dtEnd().timeZone().id(), newYork.id());
+
+        // Floating times stay floating.
+        KCalendarCore::Event::Ptr floating(new KCalendarCore::Event);
+        floating->setDtStart(QDateTime(QDate(2026, 3, 5), QTime(9, 0)));
+        floating->setDtEnd(QDateTime(QDate(2026, 3, 5), QTime(10, 0)));
+        EventEditDialog floatingDialog(floating, false);
+        floatingDialog.findChild<QLineEdit *>(u"eventTitle"_s)->setText(u"Stretch"_s);
+        const KCalendarCore::Event::Ptr stretch = floatingDialog.editedEvent();
+        QCOMPARE(stretch->dtStart().timeSpec(), Qt::LocalTime);
+        QCOMPARE(stretch->dtStart().time(), QTime(9, 0));
+        QCOMPARE(stretch->dtEnd().timeSpec(), Qt::LocalTime);
+    }
+
+    void changedTimesKeepTheEventsZone()
+    {
+        const QTimeZone newYork("America/New_York");
+        if (!newYork.isValid()) {
+            QSKIP("No time-zone data for America/New_York");
+        }
+        const SystemZone berlin("Europe/Berlin");
+        KCalendarCore::Event::Ptr event(new KCalendarCore::Event);
+        event->setDtStart(QDateTime(QDate(2026, 3, 5), QTime(9, 0), newYork));
+        event->setDtEnd(QDateTime(QDate(2026, 3, 5), QTime(10, 0), newYork));
+        EventEditDialog dialog(event, false);
+        // A week later at the same time here, after New York's clocks went forward on 8 March.
+        dialog.findChild<QDateTimeEdit *>(u"eventStart"_s)->setDateTime(QDateTime(QDate(2026, 3, 12), QTime(15, 0), QTimeZone::systemTimeZone()));
+        const KCalendarCore::Event::Ptr edited = dialog.editedEvent();
+        QCOMPARE(edited->dtStart(), QDateTime(QDate(2026, 3, 12), QTime(10, 0), newYork));
+        QCOMPARE(edited->dtStart().timeZone().id(), newYork.id());
+        QCOMPARE(edited->dtStart().time(), QTime(10, 0));
+        QCOMPARE(edited->dtEnd(), QDateTime(QDate(2026, 3, 12), QTime(11, 0), newYork));
+        QCOMPARE(edited->dtEnd().timeZone().id(), newYork.id());
+
+        // A floating time changed stays floating, at the time entered.
+        KCalendarCore::Event::Ptr floating(new KCalendarCore::Event);
+        floating->setDtStart(QDateTime(QDate(2026, 3, 5), QTime(9, 0)));
+        floating->setDtEnd(QDateTime(QDate(2026, 3, 5), QTime(10, 0)));
+        EventEditDialog floatingDialog(floating, false);
+        floatingDialog.findChild<QDateTimeEdit *>(u"eventStart"_s)->setDateTime(QDateTime(QDate(2026, 3, 5), QTime(11, 0), QTimeZone::systemTimeZone()));
+        const KCalendarCore::Event::Ptr later = floatingDialog.editedEvent();
+        QCOMPARE(later->dtStart().timeSpec(), Qt::LocalTime);
+        QCOMPARE(later->dtStart().time(), QTime(11, 0));
+        QCOMPARE(later->dtEnd().timeSpec(), Qt::LocalTime);
+        QCOMPARE(later->dtEnd().time(), QTime(12, 0));
+    }
+
+    void allDayEventsStayOnTheirDates()
+    {
+        // Far enough apart that 00:00 there is the day before here.
+        const QTimeZone kiritimati("Pacific/Kiritimati");
+        if (!kiritimati.isValid()) {
+            QSKIP("No time-zone data for Pacific/Kiritimati");
+        }
+        const SystemZone losAngeles("America/Los_Angeles");
+        KCalendarCore::Event::Ptr event(new KCalendarCore::Event);
+        event->setDtStart(QDateTime(QDate(2026, 12, 22), QTime(0, 0), kiritimati));
+        event->setDtEnd(QDateTime(QDate(2026, 12, 23), QTime(0, 0), kiritimati));
+        event->setAllDay(true);
+        EventEditDialog dialog(event, false);
+        auto start = dialog.findChild<QDateTimeEdit *>(u"eventStart"_s);
+        auto end = dialog.findChild<QDateTimeEdit *>(u"eventEnd"_s);
+        QCOMPARE(start->date(), QDate(2026, 12, 22));
+        QCOMPARE(end->date(), QDate(2026, 12, 23));
+        dialog.findChild<QLineEdit *>(u"eventTitle"_s)->setText(u"Holiday"_s);
+        KCalendarCore::Event::Ptr edited = dialog.editedEvent();
+        QVERIFY(edited->allDay());
+        QCOMPARE(edited->dtStart(), event->dtStart());
+        QCOMPARE(edited->dtEnd(), event->dtEnd());
+
+        end->setDate(QDate(2026, 12, 24));
+        edited = dialog.editedEvent();
+        QVERIFY(edited->allDay());
+        QCOMPARE(edited->dtStart(), event->dtStart());
+        QCOMPARE(edited->dtEnd().date(), QDate(2026, 12, 24));
+        QCOMPARE(edited->dtEnd().timeZone().id(), kiritimati.id());
     }
 };
 
