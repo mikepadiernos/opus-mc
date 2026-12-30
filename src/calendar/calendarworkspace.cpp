@@ -33,6 +33,7 @@
 #include <Akonadi/EntityTreeModel>
 #include <Akonadi/History>
 #include <Akonadi/IncidenceChanger>
+#include <KIdentityManagementCore/Identity>
 #include <KIdentityManagementCore/IdentityManager>
 
 #include <KCalendarCore/Event>
@@ -442,6 +443,8 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
     // Changes are saved through Akonadi; errors show here rather than in dialogs of their own.
     mChanger->setShowDialogsOnError(false);
     mChanger->setDestinationPolicy(Akonadi::IncidenceChanger::DestinationPolicyNeverAsk);
+    // No invitation email of its own: the event dialog asks first, and a CalDAV server sends them (#454).
+    mChanger->setGroupwareCommunication(false);
     connect(mChanger,
             &Akonadi::IncidenceChanger::createFinished,
             this,
@@ -779,6 +782,31 @@ void CalendarWorkspace::showAgenda(bool invitationsOnly)
 QStringList CalendarWorkspace::yourEmails()
 {
     return KIdentityManagementCore::IdentityManager::self()->allEmails();
+}
+
+KCalendarCore::Person::List CalendarWorkspace::yourIdentities()
+{
+    const KIdentityManagementCore::IdentityManager *manager = KIdentityManagementCore::IdentityManager::self();
+    KCalendarCore::Person::List identities;
+    const auto add = [&identities](const KIdentityManagementCore::Identity &identity) {
+        if (!identity.isNull() && !identity.primaryEmailAddress().isEmpty()) {
+            identities.append(KCalendarCore::Person(identity.fullName(), identity.primaryEmailAddress()));
+        }
+    };
+    add(manager->defaultIdentity());
+    for (auto it = manager->begin(); it != manager->end(); ++it) {
+        if (it->uoid() != manager->defaultIdentity().uoid()) {
+            add(*it);
+        }
+    }
+    return identities;
+}
+
+void CalendarWorkspace::prepareEventDialog(EventEditDialog *dialog, const Akonadi::Collection &calendar) const
+{
+    dialog->setFirstDayOfWeek(firstDayOfWeek(mFirstDaySetting));
+    dialog->setYou(yourIdentities(), yourEmails());
+    dialog->setCalendar(calendar);
 }
 
 void CalendarWorkspace::answerInvitation(KCalendarCore::Attendee::PartStat answer)
@@ -1234,7 +1262,7 @@ void CalendarWorkspace::newEventAt(const QDateTime &start)
     // In the chosen calendar when it takes events.
     const auto preferred = mCalendarView->currentIndex().data(Akonadi::EntityTreeModel::CollectionRole).value<Akonadi::Collection>();
     QPointer<EventEditDialog> dialog = new EventEditDialog(event, true, writableCalendars(), preferred.id(), this);
-    dialog->setFirstDayOfWeek(firstDayOfWeek(mFirstDaySetting));
+    prepareEventDialog(dialog);
     if (dialog->exec() == QDialog::Accepted && dialog) {
         const Akonadi::Collection calendar = dialog->chosenCalendar();
         if (calendar.isValid()) {
@@ -1255,6 +1283,7 @@ void CalendarWorkspace::editEvent()
         return;
     }
     const QDateTime occurrence = currentOccurrenceStart();
+    const Akonadi::Collection calendar = mCalendar->collection(item.parentCollection().id());
     if (event->recurs() && occurrence.isValid()) {
         const QString title = event->summary().isEmpty() ? i18nc("@item an event without a title", "(No title)") : event->summary();
         const Scope scope = askScope(i18nc("@info %1 is an event title", "“%1” repeats. Change only this occurrence, or every time it happens?", title),
@@ -1266,16 +1295,16 @@ void CalendarWorkspace::editEvent()
             // Saved beside the series as an exception for that date.
             const KCalendarCore::Event::Ptr exception = RecurrenceEdit::occurrenceException(event, occurrence);
             QPointer<EventEditDialog> dialog = new EventEditDialog(exception, false, {}, -1, this);
-            dialog->setFirstDayOfWeek(firstDayOfWeek(mFirstDaySetting));
+            prepareEventDialog(dialog, calendar);
             if (dialog->exec() == QDialog::Accepted && dialog) {
-                mChanger->createIncidence(dialog->editedEvent(), mCalendar->collection(item.parentCollection().id()), this);
+                mChanger->createIncidence(dialog->editedEvent(), calendar, this);
             }
             delete dialog;
             return;
         }
     }
     QPointer<EventEditDialog> dialog = new EventEditDialog(event, false, {}, -1, this);
-    dialog->setFirstDayOfWeek(firstDayOfWeek(mFirstDaySetting));
+    prepareEventDialog(dialog, calendar);
     if (dialog->exec() == QDialog::Accepted && dialog) {
         item.setPayload<KCalendarCore::Incidence::Ptr>(dialog->editedEvent());
         mChanger->modifyIncidence(item, event, this);

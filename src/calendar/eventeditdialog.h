@@ -7,6 +7,7 @@
 
 #include <Akonadi/Collection>
 
+#include "invitations.h"
 #include "repeatrule.h"
 
 #include <KCalendarCore/Event>
@@ -14,6 +15,7 @@
 #include <QDialog>
 #include <QList>
 
+#include <functional>
 #include <optional>
 
 class QCheckBox;
@@ -24,6 +26,7 @@ class QFormLayout;
 class QHBoxLayout;
 class QLabel;
 class QLineEdit;
+class QListWidget;
 class QPlainTextEdit;
 class QPushButton;
 class QSpinBox;
@@ -33,10 +36,11 @@ namespace KMail
 {
 /**
  * Creates or edits an event (#309): title, all-day, start and end, location,
- * repeat rule and reminders (#334, #454), description, and, for a new event,
- * the calendar it goes to. The changes go into a copy, which the Calendar
- * workspace saves through Akonadi. A repeat rule or reminders the dialog
- * cannot show are kept unless another choice is made.
+ * repeat rule and reminders (#334, #454), who is invited (#454), description,
+ * and, for a new event, the calendar it goes to. The changes go into a copy,
+ * which the Calendar workspace saves through Akonadi. A repeat rule or
+ * reminders the dialog cannot show are kept unless another choice is made.
+ * Saving a change to who is invited asks first, naming who will be told.
  */
 class EventEditDialog : public QDialog
 {
@@ -61,10 +65,25 @@ public:
     /** Returns the calendar chosen for a new event. */
     [[nodiscard]] Akonadi::Collection chosenCalendar() const;
 
+    /**
+     * Your identities as names and addresses, the default one first, and all
+     * your @p emails: an event you organize can invite people, with you as
+     * its organizer; one someone else organizes only shows who is invited.
+     */
+    void setYou(const KCalendarCore::Person::List &identities, const QStringList &emails);
+    /** The calendar an existing event is in, which decides how invitations are passed on. */
+    void setCalendar(const Akonadi::Collection &calendar);
+    /** Replaces the question asked before saving a change to who is invited; it returns whether to save. */
+    void setAsk(const std::function<bool(const Invitations::Question &)> &ask);
+
+    /** Saves, after asking when the change invites people or stops inviting them. */
+    void accept() override;
+
     /** Returns a new event on @p day: an hour from the next whole hour when @p day is today, else 09:00. */
     [[nodiscard]] static KCalendarCore::Event::Ptr newEvent(QDate day, const QDateTime &now);
 
 private:
+    bool eventFilter(QObject *watched, QEvent *event) override;
     void updateState();
     void allDayChanged(bool allDay);
     /** Lists the reminders for a timed or all-day event in every reminder box, keeping the chosen ones where they are offered. */
@@ -76,6 +95,12 @@ private:
     /** The repeat rule as entered, or nothing while the current one is kept. */
     [[nodiscard]] std::optional<RepeatRule::Rule> enteredRule() const;
     void orderDays();
+    /** The people typed in the invite box, or nothing when it holds something other than addresses. */
+    [[nodiscard]] std::optional<KCalendarCore::Person::List> typedPeople() const;
+    /** Invites the people typed in the invite box; returns false when it holds something other than addresses. */
+    bool inviteTyped();
+    void fillInvited();
+    [[nodiscard]] bool askQuestion(const Invitations::Question &question);
 
     const KCalendarCore::Event::Ptr mEvent;
     const Akonadi::Collection::List mCalendars;
@@ -108,5 +133,17 @@ private:
     Qt::DayOfWeek mWeekStart = Qt::Monday;
     qint64 mLengthSeconds = 0;
     bool mAdjusting = false;
+    /** Who the event invites as entered, keeping the answers of those already invited. */
+    KCalendarCore::Attendee::List mAttendees;
+    KCalendarCore::Person::List mIdentities;
+    QStringList mEmails;
+    Akonadi::Collection mSavedIn;
+    std::function<bool(const Invitations::Question &)> mAsk;
+    QWidget *mInviteRow = nullptr;
+    QLineEdit *mInvite = nullptr;
+    QPushButton *mAddInvite = nullptr;
+    QListWidget *mInvited = nullptr;
+    QPushButton *mRemoveInvite = nullptr;
+    QLabel *mOrganizer = nullptr;
 };
 } // namespace KMail
