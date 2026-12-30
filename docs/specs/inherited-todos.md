@@ -171,8 +171,6 @@ Details:
 | --- | --- |
 | `kmmainwidget.cpp:5822` | Full search drops some quick search terms |
 | `searchwindowdialog.cpp:350` | Foreign search folder shows no message |
-| `kmundoredomanager.cpp:160` | Status undo class is never used |
-| `kmundoredomanager.cpp:165` | Same class |
 | `archivefolderdialog.cpp:111` | Delete after archive looks harmless |
 | `archivefolderdialog.cpp:124` | Archive of online IMAP may be partial |
 | `configagentdelegate.cpp:215` | Fixed 22 px icon size |
@@ -187,20 +185,16 @@ Proposed issues, one per item:
 2. **Foreign search folders** (`searchwindowdialog.cpp:350`): opening a search
    folder made by another client clears the pattern and only logs a warning.
    Show a message, or show results with editing disabled.
-3. **Unused undo class** (`kmundoredomanager.cpp:160`, `165`):
-   `KMUndoInfoChangeStatusItems` has empty `undo()` and `redo()` and is never
-   created. Remove it, or implement status undo as a feature under
-   [R21](../philosophy/inspirations.md#r21-undo-for-server-changing-moves-and-deletes).
-4. **Archive and delete safety** (`archivefolderdialog.cpp:111`, `124`): the
+3. **Archive and delete safety** (`archivefolderdialog.cpp:111`, `124`): the
    option to delete folders after archiving looks like any other checkbox.
    Check whether an archive of an online or cached IMAP folder includes
    messages not yet downloaded. Until it is verified, warn or confirm before
    deleting.
-5. **Agent button icon size** (`configagentdelegate.cpp:215`): the icon size
+4. **Agent button icon size** (`configagentdelegate.cpp:215`): the icon size
    and the width sum use a fixed 22 px. Use the style's metric and check it at
    the scales in
    [accessibility](quality.md#define-accessibility-and-localization-acceptance-criteria).
-6. **Plugin actions after a GUI rebuild** (`kmmainwin.cpp:402`):
+5. **Plugin actions after a GUI rebuild** (`kmmainwin.cpp:402`):
    `slotUpdateGui()` clears plugin actions but does not plug them back, so
    they may vanish after **Configure Toolbars**. This was found by reading the
    code and has not been reproduced. Reproduce it, then add a test.
@@ -219,6 +213,8 @@ were removed. The line numbers are the triage's.
 | `kmcomposerwin.cpp:785` | `send(0)` follows the send setting |
 | `kmmainwin.cpp:340` | Status bar label shows plain text |
 | `searchwindowdialog.cpp:540` | Failed search folder is reported |
+| `kmundoredomanager.cpp:160` | Unused status undo class removed |
+| `kmundoredomanager.cpp:165` | Same class |
 
 Details:
 
@@ -245,6 +241,11 @@ Details:
   job returns an invalid folder or one without a persistent search, the dialog
   shows an error, says the search failed, and stops. It keeps the previous
   folder and does not save the invalid id (`searchfolderresulttest`).
+- **Unused undo class** (`kmundoredomanager.cpp:160`, `165`):
+  `KMUndoInfoChangeStatusItems` and its declaration are removed; nothing
+  created it, so no behavior changes. Undo for status changes stays a possible
+  feature under
+  [R21](../philosophy/inspirations.md#r21-undo-for-server-changing-moves-and-deletes).
 
 ## Summary
 
@@ -252,8 +253,8 @@ Details:
 | --- | --- |
 | Keep | 43 |
 | Obsolete | 10 |
-| Follow-up | 8, in 6 proposed issues |
-| Fixed | 6, in #605 |
+| Follow-up | 6, in 5 proposed issues |
+| Fixed | 8, in #605 |
 | Total | 67 |
 
 The total matches the issue's count of 67. The search finds 69 lines; the two
