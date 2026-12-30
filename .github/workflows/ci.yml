@@ -123,13 +123,10 @@ jobs:
       - name: Tests
         env:
           QT_QPA_PLATFORM: offscreen
-        # Two inherited Akonadi-isolated tests still fail on this image for
-        # test-specific reasons; they are excluded until #144.
         run: >-
           cd build && runuser -u builder -- env HOME=/home/builder
           dbus-run-session -- ctest --output-on-failure
           --no-tests=error --timeout 300
-          -E '^akonadi-sqlite-(kmcomposerwintest|kmcommandstest)$'
 
       - name: Installer and runtime script tests
         run: |

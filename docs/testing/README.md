@@ -371,8 +371,7 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev --output-on-failure \
 CI runs the whole suite with `QT_QPA_PLATFORM=offscreen`:
 
 ```sh
-dbus-run-session -- ctest --output-on-failure --no-tests=error --timeout 300 \
-  -E '^akonadi-sqlite-(kmcomposerwintest|kmcommandstest)$'
+dbus-run-session -- ctest --output-on-failure --no-tests=error --timeout 300
 ```
 
 CI runs the suite and the script tests below as an unprivileged `builder` user
@@ -384,13 +383,11 @@ set `QT_FORCE_STDERR_LOGGING`; without a terminal Qt would send those warnings
 to the journal.
 
 The Akonadi-isolated tests run inside `akonaditest`'s isolated directories and
-do not enable `QStandardPaths` test mode. Two of them still fail on every run on
-the CI image and are excluded until
-[#144](https://github.com/mikepadiernos/opus-mc/issues/144) is fixed:
-`kmcommandstest` does not find the composer's crypto indicator labels, and
-`kmcomposerwintest` fails crypto cases and times out. `archivemailwidgettest`
-runs again: it crashed on exit because the archive mail kernel was a static
-destroyed after the application.
+do not enable `QStandardPaths` test mode. None is excluded since
+[#144](https://github.com/mikepadiernos/opus-mc/issues/144). The composer
+crypto tests, `kmcommandstest` and `kmcomposerwintest`, put their test keys
+into Kleo's key cache, give their identities their own crypto settings, and do
+not call `KMKernel::init()`, which would request the special mail folders.
 
 CI then runs `tests/install-test.sh`, `tests/test_default_mail.py`, and
 `tests/test_runtime_data.py`. The headless KWin menu smoke test, the
@@ -596,8 +593,6 @@ server on 2026-12-25. None of this is a live Plasma session check.
   [Nextcloud integration](../integrations/nextcloud.md) to the local services,
   so the News and Notes resources and the sign-in can be checked end to end
   without a personal server; until then the opt-in live checks cover them.
-- Fix the two inherited Akonadi-isolated tests still excluded from CI,
-  [#144](https://github.com/mikepadiernos/opus-mc/issues/144).
 - Run the "Verify" checks in [TODO](../TODO.md) in a live Plasma session; the
   workspaces have not run against real accounts yet.
 

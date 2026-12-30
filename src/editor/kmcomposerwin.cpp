@@ -2086,7 +2086,7 @@ bool KMComposerWin::queryClose()
         }
         // else fall through: return true
     }
-    mComposerBase->cleanupAutoSave();
+    cleanupAutoSave();
 
     if (!mMiscComposers.isEmpty()) {
         qCWarning(KMAIL_LOG) << "Tried to close while composer was active";
@@ -2110,6 +2110,12 @@ MessageComposer::ComposerViewBase::MissingAttachment KMComposerWin::userForgotAt
     return missingAttachments;
 }
 
+void KMComposerWin::cleanupAutoSave()
+{
+    mComposerBase->cleanupAutoSave();
+    mAutoSaveCleanedUp = true;
+}
+
 void KMComposerWin::forceAutoSaveMessage()
 {
     autoSaveMessage(true);
@@ -2117,6 +2123,12 @@ void KMComposerWin::forceAutoSaveMessage()
 
 void KMComposerWin::autoSaveMessage(bool force)
 {
+    // After cleanupAutoSave() the autosave file name is cleared, so saving now
+    // would target the autosave directory itself. This happens when the
+    // composer closes before the forced autosave queued in setMessage() runs.
+    if (mAutoSaveCleanedUp) {
+        return;
+    }
     if (isComposerModified() || force) {
         applyComposerSetting(mComposerBase);
         mComposerBase->saveMailSettings();
@@ -2153,7 +2165,7 @@ void KMComposerWin::slotSendSuccessful(Akonadi::Item::Id id)
         UndoSendManager::self()->addItem(info);
     }
     setModified(false);
-    mComposerBase->cleanupAutoSave();
+    cleanupAutoSave();
     mFolder = Akonadi::Collection(); // see dtor
     close();
 }

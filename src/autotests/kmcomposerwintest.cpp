@@ -6,6 +6,7 @@
 
 #include "kmcomposerwintest.h"
 
+#include "editor/composer.h"
 #include "editor/warningwidgets/nearexpirywarning.h"
 #include "kmkernel.h"
 
@@ -17,6 +18,7 @@
 #include <gpgme.h>
 
 #include <KEmailAddress>
+#include <KMainWindow>
 #include <KToggleAction>
 
 #include <KIdentityManagementCore/Identity>
@@ -32,6 +34,7 @@
 
 #include <QEventLoop>
 #include <QLabel>
+#include <QPointer>
 #include <QProcess>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -90,6 +93,10 @@ GpgME::Key createTestKey(QByteArray uid,
     key->disabled = 0;
     key->can_encrypt = int(usage == Kleo::KeyCache::KeyUsage::AnyUsage || usage == Kleo::KeyCache::KeyUsage::Encrypt);
     key->can_sign = int(usage == Kleo::KeyCache::KeyUsage::AnyUsage || usage == Kleo::KeyCache::KeyUsage::Sign);
+    // Kleo checks has_encrypt and has_sign (GpgME 1.23) to find keys that can
+    // encrypt or sign; without them no recipient key is found.
+    key->has_encrypt = key->can_encrypt;
+    key->has_sign = key->can_sign;
     key->secret = 1;
     key->uids->validity = mapValidity(validity);
     gpgme_subkey_t subkey;
@@ -117,6 +124,14 @@ void killAgent()
     proc.write("BYE\n");
     proc.closeWriteChannel();
     proc.waitForFinished();
+}
+
+// The composer resolves the recipients' keys 500 ms after they change, so the
+// encryption state does not flicker while typing. Give the resolver time to run
+// before checking the encryption state or the recipient's key.
+void waitForKeyResolver()
+{
+    QTest::qWait(1000);
 }
 
 std::shared_ptr<KMime::Message> createItem(const KIdentityManagementCore::Identity &ident, const QByteArray &recipient = "Friends <friends@kde.example>"_ba)
@@ -173,11 +188,22 @@ void KMComposerWinTest::cleanup()
 {
     autocryptDir.removeRecursively();
 
-    QEventLoop loop;
-    auto w = mKernel->mainWin();
-    loop.connect(w, &QMainWindow::destroyed, &loop, &QEventLoop::quit);
-    w->close();
-    loop.exec();
+    // Close the composer. A modified composer would ask whether to save the
+    // message, which blocks; KMKernel::mainWin() would create a main window
+    // if a test failed before opening a composer.
+    const auto windows = KMainWindow::memberList();
+    for (KMainWindow *window : windows) {
+        if (auto composer = qobject_cast<KMail::Composer *>(window)) {
+            composer->setModified(false);
+        }
+        QPointer<KMainWindow> guard(window);
+        window->close();
+        QVERIFY(QTest::qWaitFor(
+            [&guard]() {
+                return guard.isNull();
+            },
+            10s));
+    }
 }
 
 void KMComposerWinTest::initTestCase()
@@ -188,50 +214,53 @@ void KMComposerWinTest::initTestCase()
     resetIdentities();
 
     // Keep a KeyCache reference. Make sure that the cache stays hot between the tests.
-    mKernel->init();
+    // KMKernel::init() is not called: besides the key cache it requests the
+    // special mail folders, which fails in the test environment and ends in
+    // mailcommon's blocking fatal error dialog, and it watches GNUPGHOME,
+    // which can replace the test keys with the key ring when gpg writes there.
+    mKeyCache = Kleo::KeyCache::mutableInstance();
 
-    Kleo::KeyCache::mutableInstance()->setKeys(
-        {createTestKey("encrypt <encrypt@test.example>", "345678901"),
-         createTestKey("wrongkey <wrongkey@test.example>", "22222222"),
-         createTestKey("friends@kde.example", "1"),
-         createTestKey("nearexpiry@test.example", "2", std::time(nullptr) + 2 * 86300),
-         createTestKey("expired@test.example", "3", std::time(nullptr) - 2 * 86300),
-         createTestKey("level0 <level0@tofu.example>",
-                       "023DFCA4424EA644B174AD14C6F20F3A31F563CF",
-                       0,
-                       GpgME::UnknownProtocol,
-                       Kleo::KeyCache::KeyUsage::AnyUsage,
-                       GpgME::UserID::Marginal),
-         createTestKey("level1 <level1@tofu.example>",
-                       "B571A07AF0CE7BC645C98DDA3D081FB0E3ADDA15",
-                       0,
-                       GpgME::UnknownProtocol,
-                       Kleo::KeyCache::KeyUsage::AnyUsage,
-                       GpgME::UserID::Marginal),
-         createTestKey("level2 <level2@tofu.example>",
-                       "C6359BFCBC418D756D52B9D095FC1B2659BD3F38",
-                       0,
-                       GpgME::UnknownProtocol,
-                       Kleo::KeyCache::KeyUsage::AnyUsage,
-                       GpgME::UserID::Marginal),
-         createTestKey("level3 <level3@tofu.example>",
-                       "5FB1048166DF03F6AA15D57762EF1B9108E04EC9",
-                       0,
-                       GpgME::UnknownProtocol,
-                       Kleo::KeyCache::KeyUsage::AnyUsage,
-                       GpgME::UserID::Marginal),
-         createTestKey("bad <bad@tofu.example>",
-                       "EF86281B34F05348610D5A6F3579DB31A5384419",
-                       0,
-                       GpgME::UnknownProtocol,
-                       Kleo::KeyCache::KeyUsage::AnyUsage,
-                       GpgME::UserID::Marginal),
-         createTestKey("validity0@kde.example", "20", 0, GpgME::UnknownProtocol, Kleo::KeyCache::KeyUsage::AnyUsage, GpgME::UserID::Unknown),
-         createTestKey("validity1@kde.example", "21", 0, GpgME::UnknownProtocol, Kleo::KeyCache::KeyUsage::AnyUsage, GpgME::UserID::Undefined),
-         createTestKey("validity2@kde.example", "22", 0, GpgME::UnknownProtocol, Kleo::KeyCache::KeyUsage::AnyUsage, GpgME::UserID::Never),
-         createTestKey("validity3@kde.example", "23", 0, GpgME::UnknownProtocol, Kleo::KeyCache::KeyUsage::AnyUsage, GpgME::UserID::Marginal),
-         createTestKey("validity4@kde.example", "24", 0, GpgME::UnknownProtocol, Kleo::KeyCache::KeyUsage::AnyUsage, GpgME::UserID::Full),
-         createTestKey("validity5@kde.example", "25", 0, GpgME::UnknownProtocol, Kleo::KeyCache::KeyUsage::AnyUsage, GpgME::UserID::Ultimate)});
+    mKeyCache->setKeys({createTestKey("encrypt <encrypt@test.example>", "345678901"),
+                        createTestKey("wrongkey <wrongkey@test.example>", "22222222"),
+                        createTestKey("friends@kde.example", "1"),
+                        createTestKey("nearexpiry@test.example", "2", std::time(nullptr) + 2 * 86300),
+                        createTestKey("expired@test.example", "3", std::time(nullptr) - 2 * 86300),
+                        createTestKey("level0 <level0@tofu.example>",
+                                      "023DFCA4424EA644B174AD14C6F20F3A31F563CF",
+                                      0,
+                                      GpgME::UnknownProtocol,
+                                      Kleo::KeyCache::KeyUsage::AnyUsage,
+                                      GpgME::UserID::Marginal),
+                        createTestKey("level1 <level1@tofu.example>",
+                                      "B571A07AF0CE7BC645C98DDA3D081FB0E3ADDA15",
+                                      0,
+                                      GpgME::UnknownProtocol,
+                                      Kleo::KeyCache::KeyUsage::AnyUsage,
+                                      GpgME::UserID::Marginal),
+                        createTestKey("level2 <level2@tofu.example>",
+                                      "C6359BFCBC418D756D52B9D095FC1B2659BD3F38",
+                                      0,
+                                      GpgME::UnknownProtocol,
+                                      Kleo::KeyCache::KeyUsage::AnyUsage,
+                                      GpgME::UserID::Marginal),
+                        createTestKey("level3 <level3@tofu.example>",
+                                      "5FB1048166DF03F6AA15D57762EF1B9108E04EC9",
+                                      0,
+                                      GpgME::UnknownProtocol,
+                                      Kleo::KeyCache::KeyUsage::AnyUsage,
+                                      GpgME::UserID::Marginal),
+                        createTestKey("bad <bad@tofu.example>",
+                                      "EF86281B34F05348610D5A6F3579DB31A5384419",
+                                      0,
+                                      GpgME::UnknownProtocol,
+                                      Kleo::KeyCache::KeyUsage::AnyUsage,
+                                      GpgME::UserID::Marginal),
+                        createTestKey("validity0@kde.example", "20", 0, GpgME::UnknownProtocol, Kleo::KeyCache::KeyUsage::AnyUsage, GpgME::UserID::Unknown),
+                        createTestKey("validity1@kde.example", "21", 0, GpgME::UnknownProtocol, Kleo::KeyCache::KeyUsage::AnyUsage, GpgME::UserID::Undefined),
+                        createTestKey("validity2@kde.example", "22", 0, GpgME::UnknownProtocol, Kleo::KeyCache::KeyUsage::AnyUsage, GpgME::UserID::Never),
+                        createTestKey("validity3@kde.example", "23", 0, GpgME::UnknownProtocol, Kleo::KeyCache::KeyUsage::AnyUsage, GpgME::UserID::Marginal),
+                        createTestKey("validity4@kde.example", "24", 0, GpgME::UnknownProtocol, Kleo::KeyCache::KeyUsage::AnyUsage, GpgME::UserID::Full),
+                        createTestKey("validity5@kde.example", "25", 0, GpgME::UnknownProtocol, Kleo::KeyCache::KeyUsage::AnyUsage, GpgME::UserID::Ultimate)});
 }
 
 void KMComposerWinTest::cleanupTestCase()
@@ -251,11 +280,15 @@ void KMComposerWinTest::cleanupTestCase()
 
 void KMComposerWinTest::resetIdentities()
 {
+    // The identities override the global crypto defaults, so their own
+    // auto-sign and auto-encrypt settings apply. Without the override the
+    // composer follows the global settings, where signing is on by default.
     {
         auto &i = mKernel->identityManager()->modifyIdentityForName(u"nothing"_s);
         i.setPrimaryEmailAddress(u"nothing@test.example"_s);
         i.setPGPSigningKey("345678901");
         i.setPGPEncryptionKey("345678901");
+        i.setEncryptionOverride(true);
         i.setPgpAutoSign(false);
         i.setPgpAutoEncrypt(false);
     }
@@ -264,6 +297,7 @@ void KMComposerWinTest::resetIdentities()
         i.setPrimaryEmailAddress(u"signonly@test.example"_s);
         i.setPGPSigningKey("345678901");
         i.setPGPEncryptionKey("345678901");
+        i.setEncryptionOverride(true);
         i.setPgpAutoSign(true);
         i.setPgpAutoEncrypt(false);
     }
@@ -272,6 +306,7 @@ void KMComposerWinTest::resetIdentities()
         i.setPrimaryEmailAddress(u"encryptonly@test.example"_s);
         i.setPGPSigningKey("345678901");
         i.setPGPEncryptionKey("345678901");
+        i.setEncryptionOverride(true);
         i.setPgpAutoSign(false);
         i.setPgpAutoEncrypt(true);
     }
@@ -280,6 +315,7 @@ void KMComposerWinTest::resetIdentities()
         i.setPrimaryEmailAddress(u"signandencrypt@test.example"_s);
         i.setPGPSigningKey("345678901");
         i.setPGPEncryptionKey("345678901");
+        i.setEncryptionOverride(true);
         i.setPgpAutoSign(true);
         i.setPgpAutoEncrypt(true);
     }
@@ -288,6 +324,7 @@ void KMComposerWinTest::resetIdentities()
         i.setPrimaryEmailAddress(u"autocrypt@test.example"_s);
         i.setPGPSigningKey("345678901");
         i.setPGPEncryptionKey("345678901");
+        i.setEncryptionOverride(true);
         i.setPgpAutoSign(true);
         i.setPgpAutoEncrypt(true);
         i.setAutocryptEnabled(true);
@@ -297,6 +334,7 @@ void KMComposerWinTest::resetIdentities()
         i.setPrimaryEmailAddress(u"wrongkey@test.example"_s);
         i.setPGPSigningKey("1111111");
         i.setPGPEncryptionKey("1111111");
+        i.setEncryptionOverride(true);
         i.setPgpAutoSign(true);
         i.setPgpAutoEncrypt(true);
     }
@@ -305,6 +343,7 @@ void KMComposerWinTest::resetIdentities()
         i.setPrimaryEmailAddress(u"wrongkeysign@test.example"_s);
         i.setPGPSigningKey("1111111");
         i.setPGPEncryptionKey("22222222");
+        i.setEncryptionOverride(true);
         i.setPgpAutoSign(true);
         i.setPgpAutoEncrypt(true);
     }
@@ -313,6 +352,7 @@ void KMComposerWinTest::resetIdentities()
         i.setPrimaryEmailAddress(u"nearexpiry@test.example"_s);
         i.setPGPSigningKey("2");
         i.setPGPEncryptionKey("2");
+        i.setEncryptionOverride(true);
         i.setPgpAutoSign(true);
         i.setPgpAutoEncrypt(true);
     }
@@ -321,6 +361,7 @@ void KMComposerWinTest::resetIdentities()
         i.setPrimaryEmailAddress(u"expired@test.example"_s);
         i.setPGPSigningKey("3");
         i.setPGPEncryptionKey("3");
+        i.setEncryptionOverride(true);
         i.setPgpAutoSign(true);
         i.setPgpAutoEncrypt(true);
     }
@@ -445,6 +486,7 @@ void KMComposerWinTest::testEncryption()
         loop.exec();
     }
     QCoreApplication::processEvents(QEventLoop::AllEvents);
+    waitForKeyResolver();
     auto encryption = composer->findChild<QLabel *>(u"encryptionindicator"_s);
     QVERIFY(encryption);
     QCOMPARE(encryption->isVisible(), encrypt);
@@ -743,6 +785,7 @@ void KMComposerWinTest::testRecipientExpiry()
 
     QVERIFY(QTest::qWaitForWindowExposed(composer));
     QCoreApplication::processEvents(QEventLoop::AllEvents);
+    waitForKeyResolver();
 
     auto encryption = composer->findChild<QLabel *>(u"encryptionindicator"_s);
     auto nearExpiryWarning = composer->findChild<NearExpiryWarning *>();
@@ -871,6 +914,7 @@ void KMComposerWinTest::testRecipientAnnotation()
     composer->show();
     QVERIFY(QTest::qWaitForWindowExposed(composer));
     QCoreApplication::processEvents(QEventLoop::AllEvents);
+    waitForKeyResolver();
 
     auto encryption = composer->findChild<QLabel *>(u"encryptionindicator"_s);
     auto nearExpiryWarning = composer->findChild<NearExpiryWarning *>();
