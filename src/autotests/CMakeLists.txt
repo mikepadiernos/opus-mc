@@ -660,6 +660,21 @@ add_test(NAME folderrolestest COMMAND folderrolestest)
 ecm_mark_as_test(folderrolestest)
 
 add_executable(
+    expirefolderactiontest
+    expirefolderactiontest.cpp
+    ../widgets/expirefolderaction.cpp
+    ../widgets/expirefolderaction.h
+)
+target_link_libraries(
+    expirefolderactiontest
+    Qt::Test
+    KF6::I18n
+    KPim6::AkonadiCore
+)
+add_test(NAME expirefolderactiontest COMMAND expirefolderactiontest)
+ecm_mark_as_test(expirefolderactiontest)
+
+add_executable(
     temporaryattachmentcleanuptest
     temporaryattachmentcleanuptest.cpp
     ../temporaryattachmentcleanup.cpp

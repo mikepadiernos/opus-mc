@@ -352,6 +352,13 @@ enabled. Leave that option off unless deleting the source folders is intended,
 and verify the resulting archive before relying on it. See the
 [archive dialog implementation](../../src/dialog/archivefolderdialog.cpp).
 
+**Expire Old Messages Now** deletes or moves the current folder's old messages
+at once, as its expiry settings say, after asking you to confirm. No menu holds
+it; add it to a toolbar with **Configure Toolbars…**. It is off for an empty
+folder, a search folder, and a folder whose messages you may not delete. Set a
+folder's expiry rules with **Expire…** in its context menu. See the
+[expire action](../../src/widgets/expirefolderaction.cpp).
+
 ## Folder list and main toolbar
 
 The behavior in this section is verified in source and covered by offscreen

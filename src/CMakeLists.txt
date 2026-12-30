@@ -198,6 +198,7 @@ target_sources(
         widgets/accentfoldericon.cpp
         widgets/folderaccordion.cpp
         widgets/folderroles.cpp
+        widgets/expirefolderaction.cpp
         widgets/folderaccordionheader.cpp
         widgets/maintoolbaractions.cpp
         widgets/featureworkspacestack.cpp
@@ -395,6 +396,7 @@ target_sources(
         widgets/accentfoldericon.h
         widgets/folderaccordion.h
         widgets/folderroles.h
+        widgets/expirefolderaction.h
         widgets/folderaccordionheader_p.h
         widgets/folderaccordionmodel_p.h
         widgets/maintoolbaractions.h
