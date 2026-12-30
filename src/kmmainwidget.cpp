@@ -1291,6 +1291,16 @@ void KMMainWidget::createWidgets()
     if (QAction *quickSearch = mGUIClient->actionCollection()->action(u"show_quick_search"_s)) {
         mGUIClient->actionCollection()->removeAction(quickSearch);
     }
+    // View > Message List repeats the Sorting, Aggregation, and Theme submenus of the message list's header menu, and
+    // Settings > Appearance > Message List has Aggregation and Theme too; View keeps the tab commands (#408).
+    if (auto messageListMenu = qobject_cast<KActionMenu *>(mGUIClient->actionCollection()->action(u"view_message_list"_s))) {
+        const QList<QAction *> entries = messageListMenu->menu()->actions();
+        for (QAction *entry : entries) {
+            if (entry->menu()) {
+                messageListMenu->removeAction(entry);
+            }
+        }
+    }
     connect(mMessagePane, &MessageList::Pane::messageSelected, this, &KMMainWidget::slotMessageSelected);
     connect(mMessagePane, &MessageList::Pane::selectionChanged, this, &KMMainWidget::startUpdateMessageActionsTimer);
     connect(mMessagePane, &MessageList::Pane::messageCollapsed, this, &KMMainWidget::startUpdateMessageActionsTimer);
