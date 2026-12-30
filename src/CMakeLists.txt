@@ -252,6 +252,7 @@ target_sources(
         widgets/statusfilteractions.cpp
         widgets/messagelisttoolbar.cpp
         widgets/statusindicators.cpp
+        widgets/statusmessagelabel.cpp
         widgets/pendingkeys.cpp
         widgets/messagelistselection.cpp
         widgets/foldericonsize.cpp
@@ -422,6 +423,7 @@ target_sources(
         widgets/statusfilteractions.h
         widgets/messagelisttoolbar.h
         widgets/statusindicators.h
+        widgets/statusmessagelabel.h
         widgets/pendingkeys.h
         widgets/featureworkspacestack.h
         features/featureregistry.h

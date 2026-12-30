@@ -177,7 +177,6 @@ Details:
 | `archivefolderdialog.cpp:111` | Delete after archive looks harmless |
 | `archivefolderdialog.cpp:124` | Archive of online IMAP may be partial |
 | `configagentdelegate.cpp:215` | Fixed 22 px icon size |
-| `kmmainwin.cpp:340` | Status bar label reads rich text |
 | `kmmainwin.cpp:402` | Plugin actions not restored on rebuild |
 
 Proposed issues, one per item:
@@ -205,11 +204,7 @@ Proposed issues, one per item:
    and the width sum use a fixed 22 px. Use the style's metric and check it at
    the scales in
    [accessibility](quality.md#define-accessibility-and-localization-acceptance-criteria).
-7. **Status bar text** (`kmmainwin.cpp:340`): `mMessageLabel` uses Qt's
-   automatic text format, so hover text such as a link or address can be read
-   as rich text. Set plain text and check that `<user@example.com>` shows as
-   typed.
-8. **Plugin actions after a GUI rebuild** (`kmmainwin.cpp:402`):
+7. **Plugin actions after a GUI rebuild** (`kmmainwin.cpp:402`):
    `slotUpdateGui()` clears plugin actions but does not plug them back, so
    they may vanish after **Configure Toolbars**. This was found by reading the
    code and has not been reproduced. Reproduce it, then add a test.
@@ -226,6 +221,7 @@ were removed. The line numbers are the triage's.
 | `kmmainwidget.cpp:4083` | Off for empty, virtual, or read-only folders |
 | `mailserviceimpl.cpp:120` | No empty part; typed attachment |
 | `kmcomposerwin.cpp:785` | `send(0)` follows the send setting |
+| `kmmainwin.cpp:340` | Status bar label shows plain text |
 
 Details:
 
@@ -245,6 +241,9 @@ Details:
   `MessageComposerSettings::sendImmediate()` says, as the redirect command
   does. `send(1)` still sends now and `send(2)` still queues. In the code base
   only `addAttachmentsAndSend(..., 1)` calls it (`composersendhowtest`).
+- **Status bar text** (`kmmainwin.cpp:340`): `mMessageLabel` now shows plain
+  text, so `<user@example.com>` shows as typed and markup is not rendered. The
+  tooltip is unchanged (`statusmessagelabeltest`).
 
 ## Summary
 
@@ -252,8 +251,8 @@ Details:
 | --- | --- |
 | Keep | 43 |
 | Obsolete | 10 |
-| Follow-up | 10, in 8 proposed issues |
-| Fixed | 4, in #605 |
+| Follow-up | 9, in 7 proposed issues |
+| Fixed | 5, in #605 |
 | Total | 67 |
 
 The total matches the issue's count of 67. The search finds 69 lines; the two

@@ -777,6 +777,11 @@ it. See the
 
 ### Status bar
 
+The left side of the status bar shows the latest status message, such as the
+address of a link under the pointer. It shows the text as typed, so an address
+such as `<user@example.com>` keeps its angle brackets; a long message is cut
+short, and its tooltip shows all of it.
+
 The right side of the status bar shows these items only while they apply:
 
 - The keys typed so far of a shortcut made of several keys, such as
@@ -810,7 +815,8 @@ The right side of the status bar shows these items only while they apply:
 - **N failed**, or **N running** while background jobs run; click it to open
   Mail Operations, as **Application > Activities** does.
 
-See the [status bar items](../../src/widgets/statusindicators.cpp).
+See the [status bar items](../../src/widgets/statusindicators.cpp) and the
+[status message](../../src/widgets/statusmessagelabel.cpp).
 
 ## Calendar
 

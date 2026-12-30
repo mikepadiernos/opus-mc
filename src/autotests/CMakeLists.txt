@@ -921,6 +921,20 @@ add_test(NAME statusindicatorstest COMMAND statusindicatorstest)
 ecm_mark_as_test(statusindicatorstest)
 
 add_executable(
+    statusmessagelabeltest
+    statusmessagelabeltest.cpp
+    ../widgets/statusmessagelabel.cpp
+    ../widgets/statusmessagelabel.h
+)
+target_link_libraries(
+    statusmessagelabeltest
+    Qt::Test
+    Qt::Widgets
+)
+add_test(NAME statusmessagelabeltest COMMAND statusmessagelabeltest)
+ecm_mark_as_test(statusmessagelabeltest)
+
+add_executable(
     accountsynctest
     accountsynctest.cpp
     ../accounts/accountsync.cpp
