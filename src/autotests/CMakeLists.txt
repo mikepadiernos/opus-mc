@@ -675,6 +675,20 @@ add_test(NAME expirefolderactiontest COMMAND expirefolderactiontest)
 ecm_mark_as_test(expirefolderactiontest)
 
 add_executable(
+    mailservicemessagetest
+    mailservicemessagetest.cpp
+    ../mailservicemessage.cpp
+    ../mailservicemessage.h
+)
+target_link_libraries(
+    mailservicemessagetest
+    Qt::Test
+    KF6::Mime
+)
+add_test(NAME mailservicemessagetest COMMAND mailservicemessagetest)
+ecm_mark_as_test(mailservicemessagetest)
+
+add_executable(
     temporaryattachmentcleanuptest
     temporaryattachmentcleanuptest.cpp
     ../temporaryattachmentcleanup.cpp

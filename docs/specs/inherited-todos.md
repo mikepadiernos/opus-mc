@@ -170,7 +170,6 @@ Details:
 | Marker | What |
 | --- | --- |
 | `kmmainwidget.cpp:5822` | Full search drops some quick search terms |
-| `mailserviceimpl.cpp:120` | Attachment part is always added |
 | `searchwindowdialog.cpp:350` | Foreign search folder shows no message |
 | `searchwindowdialog.cpp:540` | Asserts instead of a handled error |
 | `kmundoredomanager.cpp:160` | Status undo class is never used |
@@ -188,41 +187,36 @@ Proposed issues, one per item:
    `slotRequestFullSearchFromQuickSearch()` drops size, date, and category
    terms without telling the user. Map them or say which terms were left out.
    Add a test per term type.
-2. **D-Bus attachment part** (`mailserviceimpl.cpp:120`): the
-   `/MailTransportService` `sendMessage` overload that takes a byte array
-   always adds a base64 part with no type or file name, even when the array is
-   empty. Add a test of the built message, then skip empty attachments and set
-   a type.
-3. **Foreign search folders** (`searchwindowdialog.cpp:350`): opening a search
+2. **Foreign search folders** (`searchwindowdialog.cpp:350`): opening a search
    folder made by another client clears the pattern and only logs a warning.
    Show a message, or show results with editing disabled.
-4. **Failed search folder creation** (`searchwindowdialog.cpp:540`): an
+3. **Failed search folder creation** (`searchwindowdialog.cpp:540`): an
    invalid result is checked only by `Q_ASSERT`, so release builds go on and
    save its id. Report the failure and stop.
-5. **Unused undo class** (`kmundoredomanager.cpp:160`, `165`):
+4. **Unused undo class** (`kmundoredomanager.cpp:160`, `165`):
    `KMUndoInfoChangeStatusItems` has empty `undo()` and `redo()` and is never
    created. Remove it, or implement status undo as a feature under
    [R21](../philosophy/inspirations.md#r21-undo-for-server-changing-moves-and-deletes).
-6. **Archive and delete safety** (`archivefolderdialog.cpp:111`, `124`): the
+5. **Archive and delete safety** (`archivefolderdialog.cpp:111`, `124`): the
    option to delete folders after archiving looks like any other checkbox.
    Check whether an archive of an online or cached IMAP folder includes
    messages not yet downloaded. Until it is verified, warn or confirm before
    deleting.
-7. **Agent button icon size** (`configagentdelegate.cpp:215`): the icon size
+6. **Agent button icon size** (`configagentdelegate.cpp:215`): the icon size
    and the width sum use a fixed 22 px. Use the style's metric and check it at
    the scales in
    [accessibility](quality.md#define-accessibility-and-localization-acceptance-criteria).
-8. **Default send method** (`kmcomposerwin.cpp:785`): `send(0)` always queues
+7. **Default send method** (`kmcomposerwin.cpp:785`): `send(0)` always queues
    the message. Follow `MessageComposerSettings::sendImmediate()`, which the
    redirect command already reads.
-9. **Status bar text** (`kmmainwin.cpp:340`): `mMessageLabel` uses Qt's
+8. **Status bar text** (`kmmainwin.cpp:340`): `mMessageLabel` uses Qt's
    automatic text format, so hover text such as a link or address can be read
    as rich text. Set plain text and check that `<user@example.com>` shows as
    typed.
-10. **Plugin actions after a GUI rebuild** (`kmmainwin.cpp:402`):
-    `slotUpdateGui()` clears plugin actions but does not plug them back, so
-    they may vanish after **Configure Toolbars**. This was found by reading the
-    code and has not been reproduced. Reproduce it, then add a test.
+9. **Plugin actions after a GUI rebuild** (`kmmainwin.cpp:402`):
+   `slotUpdateGui()` clears plugin actions but does not plug them back, so
+   they may vanish after **Configure Toolbars**. This was found by reading the
+   code and has not been reproduced. Reproduce it, then add a test.
 
 ## Fixed
 
@@ -234,6 +228,7 @@ were removed. The line numbers are the triage's.
 | --- | --- |
 | `kmmainwidget.cpp:4077` | Renamed **Expire Old Messages Now** |
 | `kmmainwidget.cpp:4083` | Off for empty, virtual, or read-only folders |
+| `mailserviceimpl.cpp:120` | No empty part; typed attachment |
 
 Details:
 
@@ -242,6 +237,12 @@ Details:
   disabled unless the folder is a valid, non-virtual mail folder with messages
   that the user may delete (`expirefolderactiontest`). No `.rc` file places
   it, so the GUI files are unchanged.
+- **D-Bus attachment part** (`mailserviceimpl.cpp:120`): an empty byte array
+  adds no part. Otherwise the message becomes `multipart/mixed`, with the text
+  as its first part and the bytes as an `application/octet-stream` attachment.
+  Before, the part was appended under a `text/plain` message, so it was not an
+  attachment at all. The D-Bus method passes no file name, so none is set
+  (`mailservicemessagetest`).
 
 ## Summary
 
@@ -249,8 +250,8 @@ Details:
 | --- | --- |
 | Keep | 43 |
 | Obsolete | 10 |
-| Follow-up | 12, in 10 proposed issues |
-| Fixed | 2, in #605 |
+| Follow-up | 11, in 9 proposed issues |
+| Fixed | 3, in #605 |
 | Total | 67 |
 
 The total matches the issue's count of 67. The search finds 69 lines; the two

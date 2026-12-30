@@ -293,6 +293,7 @@ target_sources(
         kmmainwidget.cpp
         aboutdata.cpp
         mailserviceimpl.cpp
+        mailservicemessage.cpp
         secondarywindow.cpp
         util.cpp
         kmail_options.h
@@ -476,6 +477,7 @@ target_sources(
         kmmainwidget.h
         aboutdata.h
         mailserviceimpl.h
+        mailservicemessage.h
         secondarywindow.h
         util.h
         messageactions.h
