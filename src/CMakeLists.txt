@@ -122,6 +122,7 @@ target_sources(
         searchdialog/kmailsearchpatternedit.cpp
         searchdialog/searchwindowdialog.cpp
         searchdialog/searchdescriptionattribute.cpp
+        searchdialog/searchfolderresult.cpp
         searchdialog/incompleteindexdialog.cpp
         identity/identitydialog.cpp
         identity/signatureconfigurator.cpp
@@ -336,6 +337,7 @@ target_sources(
         searchdialog/kmailsearchpatternedit.h
         searchdialog/searchwindowdialog.h
         searchdialog/searchdescriptionattribute.h
+        searchdialog/searchfolderresult.h
         searchdialog/incompleteindexdialog.h
         identity/identitydialog.h
         identity/xfaceconfigurator.h

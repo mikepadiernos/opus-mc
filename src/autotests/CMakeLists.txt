@@ -698,6 +698,20 @@ add_test(NAME composersendhowtest COMMAND composersendhowtest)
 ecm_mark_as_test(composersendhowtest)
 
 add_executable(
+    searchfolderresulttest
+    searchfolderresulttest.cpp
+    ../searchdialog/searchfolderresult.cpp
+    ../searchdialog/searchfolderresult.h
+)
+target_link_libraries(
+    searchfolderresulttest
+    Qt::Test
+    KPim6::AkonadiCore
+)
+add_test(NAME searchfolderresulttest COMMAND searchfolderresulttest)
+ecm_mark_as_test(searchfolderresulttest)
+
+add_executable(
     temporaryattachmentcleanuptest
     temporaryattachmentcleanuptest.cpp
     ../temporaryattachmentcleanup.cpp
