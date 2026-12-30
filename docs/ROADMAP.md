@@ -719,11 +719,16 @@ are planning estimates, not commitments:
           first area to follow the
           [Opus MC and Classic versions](philosophy/design.md#opus-mc-and-classic-versions)
           model ([#402]). Items 16 and 17 are drawn by the Opus MC list.
-      - [ ] Move the main window's message-list calls behind one interface, with
-            the Classic list as its first implementation and no visible change.
-            The interface (`KMail::MessageListView`), the Classic list behind
-            it, and the contract tests exist ([#401]); the main window still
-            uses the inherited list directly.
+      - [x] Move the main window's message-list calls behind one interface, with
+            the Classic list as its first implementation and no visible change
+            ([#401]). The interface (`KMail::MessageListView`), the Classic
+            list behind it, and the contract tests came first; the main window
+            now takes the list's signals, folder, current message, selection,
+            message sets, navigation, threads, and search focus from it, and
+            the filter commands read the selection from it. The Classic list's
+            tabs, tag filter, search rows, search commands, and per-tab list
+            styling stay on the inherited pane until slice 3 and the Opus MC
+            list.
       - [ ] The Opus MC list: threading, sorting, date groups, selection,
             keyboard, drag and drop, and per-folder settings.
       - [ ] Search, status filters, filter tabs, and search commands on both
