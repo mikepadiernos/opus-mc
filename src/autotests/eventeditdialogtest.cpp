@@ -17,6 +17,7 @@
 #include <QDateTimeEdit>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QLocale>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -43,12 +44,16 @@ private:
         return nullptr;
     }
 
-    static Akonadi::Collection calendar(Akonadi::Collection::Id id, const QString &name)
+    static Akonadi::Collection calendar(Akonadi::Collection::Id id, const QString &name, const QString &resource = {})
     {
         Akonadi::Collection collection(id);
         collection.setName(name);
+        collection.setResource(resource);
         return collection;
     }
+
+    const KCalendarCore::Person::List you{KCalendarCore::Person(u"Mike"_s, u"me@example.org"_s)};
+    const QStringList yourEmails{u"me@example.org"_s};
 
 private Q_SLOTS:
     void initTestCase()
@@ -257,6 +262,155 @@ private Q_SLOTS:
             QCOMPARE(dialog.findChild<QComboBox *>(u"eventRepeat"_s)->currentText(), u"Keep the current repeat rule"_s);
             QVERIFY(*dialog.editedEvent()->recurrence() == *secondTuesday->recurrence());
         }
+    }
+
+    void invitesPeopleKeepingTheirAnswers()
+    {
+        auto event = EventEditDialog::newEvent(QDate(2026, 12, 22), QDateTime(QDate(2026, 12, 21), QTime(8, 0), QTimeZone::systemTimeZone()));
+        event->setOrganizer(KCalendarCore::Person(QString(), u"me@example.org"_s));
+        event->addAttendee(KCalendarCore::Attendee(u"Ada Lovelace"_s, u"ada@example.org"_s, false, KCalendarCore::Attendee::Accepted));
+        EventEditDialog dialog(event, false);
+        dialog.setYou(you, yourEmails);
+        auto invite = dialog.findChild<QLineEdit *>(u"eventInvite"_s);
+        auto add = dialog.findChild<QPushButton *>(u"eventAddInvite"_s);
+        auto invited = dialog.findChild<QListWidget *>(u"eventInvited"_s);
+        QVERIFY(!invite->isHidden());
+        QCOMPARE(invited->count(), 1);
+        QCOMPARE(invited->item(0)->text(), u"Ada Lovelace <ada@example.org> (Accepted)"_s);
+        QVERIFY(!add->isEnabled());
+
+        invite->setText(u"Grace Hopper <grace@example.org>, alan@example.org, ADA@example.org"_s);
+        QVERIFY(add->isEnabled());
+        add->click();
+        QVERIFY(invite->text().isEmpty());
+        // Ada is invited already.
+        QCOMPARE(invited->count(), 3);
+        QCOMPARE(invited->item(1)->text(), u"Grace Hopper <grace@example.org> (New)"_s);
+
+        invited->item(0)->setSelected(true);
+        dialog.findChild<QPushButton *>(u"eventRemoveInvite"_s)->click();
+        KCalendarCore::Event::Ptr edited = dialog.editedEvent();
+        QCOMPARE(edited->attendeeCount(), 2);
+        const KCalendarCore::Attendee grace = edited->attendees().constFirst();
+        QCOMPARE(grace.name(), u"Grace Hopper"_s);
+        QCOMPARE(grace.status(), KCalendarCore::Attendee::NeedsAction);
+        QVERIFY(grace.RSVP());
+        // Your identity with the organizer's address names it.
+        QCOMPARE(edited->organizer().name(), u"Mike"_s);
+        QCOMPARE(event->attendeeCount(), 1);
+
+        // Invited again, Ada keeps her answer.
+        invite->setText(u"ada@example.org"_s);
+        QTest::keyClick(invite, Qt::Key_Return);
+        QCOMPARE(dialog.result(), int(QDialog::Rejected));
+        edited = dialog.editedEvent();
+        QCOMPARE(edited->attendeeCount(), 3);
+        QCOMPARE(edited->attendees().constLast().status(), KCalendarCore::Attendee::Accepted);
+    }
+
+    void newEventsAreOrganizedByYou()
+    {
+        auto event = EventEditDialog::newEvent(QDate(2026, 12, 22), QDateTime(QDate(2026, 12, 21), QTime(8, 0), QTimeZone::systemTimeZone()));
+        EventEditDialog dialog(event, true, {calendar(3, u"Home"_s)}, 3);
+        dialog.setYou(you, yourEmails);
+        QVERIFY(dialog.findChild<QLabel *>(u"eventOrganizer"_s)->isHidden());
+        QVERIFY(dialog.editedEvent()->organizer().isEmpty());
+        auto invite = dialog.findChild<QLineEdit *>(u"eventInvite"_s);
+        invite->setText(u"ada@example.org"_s);
+        dialog.findChild<QPushButton *>(u"eventAddInvite"_s)->click();
+        QCOMPARE(dialog.findChild<QLabel *>(u"eventOrganizer"_s)->text(), u"Invitations come from Mike <me@example.org>."_s);
+        const KCalendarCore::Event::Ptr edited = dialog.editedEvent();
+        QCOMPARE(edited->organizer(), you.constFirst());
+        QCOMPARE(edited->attendees().constFirst().email(), u"ada@example.org"_s);
+
+        // Something other than addresses cannot be saved.
+        invite->setText(u"Ada"_s);
+        QVERIFY(!saveButton(dialog)->isEnabled());
+        QVERIFY(!dialog.findChild<QPushButton *>(u"eventAddInvite"_s)->isEnabled());
+        QVERIFY(!dialog.findChild<QLabel *>(u"eventProblem"_s)->text().isEmpty());
+        invite->clear();
+        QVERIFY(saveButton(dialog)->isEnabled());
+    }
+
+    void someoneElsesEventOnlyShowsWhoIsInvited()
+    {
+        auto event = EventEditDialog::newEvent(QDate(2026, 12, 22), QDateTime(QDate(2026, 12, 21), QTime(8, 0), QTimeZone::systemTimeZone()));
+        event->setOrganizer(KCalendarCore::Person(u"Ada Lovelace"_s, u"ada@example.org"_s));
+        event->addAttendee(KCalendarCore::Attendee(u"Me"_s, u"me@example.org"_s, true, KCalendarCore::Attendee::Tentative));
+        EventEditDialog dialog(event, false);
+        dialog.setYou(you, yourEmails);
+        QVERIFY(dialog.findChild<QLineEdit *>(u"eventInvite"_s)->isHidden() || dialog.findChild<QLineEdit *>(u"eventInvite"_s)->parentWidget()->isHidden());
+        QVERIFY(dialog.findChild<QPushButton *>(u"eventRemoveInvite"_s)->isHidden());
+        QCOMPARE(dialog.findChild<QListWidget *>(u"eventInvited"_s)->item(0)->text(), u"Me <me@example.org> (Maybe)"_s);
+        QVERIFY(dialog.findChild<QLabel *>(u"eventOrganizer"_s)->text().contains(u"Ada Lovelace"_s));
+        QCOMPARE(dialog.editedEvent()->organizer(), event->organizer());
+    }
+
+    void asksBeforeSendingInvitations()
+    {
+        auto event = EventEditDialog::newEvent(QDate(2026, 12, 22), QDateTime(QDate(2026, 12, 21), QTime(8, 0), QTimeZone::systemTimeZone()));
+        EventEditDialog dialog(event,
+                               true,
+                               {calendar(3, u"Home"_s, u"akonadi_ical_resource_0"_s), calendar(5, u"Nextcloud"_s, u"akonadi_davgroupware_resource_0"_s)},
+                               5);
+        dialog.setYou(you, yourEmails);
+        QList<KMail::Invitations::Question> asked;
+        bool send = false;
+        dialog.setAsk([&asked, &send](const KMail::Invitations::Question &question) {
+            asked.append(question);
+            return send;
+        });
+        // Nobody invited, nothing asked.
+        dialog.accept();
+        QVERIFY(asked.isEmpty());
+        QCOMPARE(dialog.result(), int(QDialog::Accepted));
+
+        // People still typed are invited too; Don't Send goes back to the event.
+        dialog.setResult(QDialog::Rejected);
+        dialog.findChild<QLineEdit *>(u"eventInvite"_s)->setText(u"Ada Lovelace <ada@example.org>, Grace Hopper <grace@example.org>"_s);
+        dialog.accept();
+        QCOMPARE(asked.size(), 1);
+        QCOMPARE(asked.constLast().text, u"Send the invitation to Ada Lovelace and Grace Hopper?"_s);
+        QCOMPARE(asked.constLast().confirm, u"Send"_s);
+        QCOMPARE(dialog.result(), int(QDialog::Rejected));
+        QCOMPARE(dialog.editedEvent()->attendeeCount(), 2);
+
+        // A calendar only on this computer says no one will be told.
+        auto chooser = dialog.findChild<QComboBox *>(u"eventCalendar"_s);
+        chooser->setCurrentIndex(chooser->findData(3));
+        send = true;
+        dialog.accept();
+        QCOMPARE(asked.size(), 2);
+        QCOMPARE(asked.constLast().text, u"Save without telling Ada Lovelace and Grace Hopper?"_s);
+        QVERIFY(asked.constLast().detail.contains(u"only on this computer"_s));
+        QCOMPARE(dialog.result(), int(QDialog::Accepted));
+    }
+
+    void editingAsksAboutTheEventsCalendar()
+    {
+        auto event = EventEditDialog::newEvent(QDate(2026, 12, 22), QDateTime(QDate(2026, 12, 21), QTime(8, 0), QTimeZone::systemTimeZone()));
+        event->setOrganizer(you.constFirst());
+        event->addAttendee(KCalendarCore::Attendee(u"Ada Lovelace"_s, u"ada@example.org"_s, false, KCalendarCore::Attendee::Accepted));
+        EventEditDialog dialog(event, false);
+        dialog.setYou(you, yourEmails);
+        dialog.setCalendar(calendar(5, u"Nextcloud"_s, u"akonadi_davgroupware_resource_0"_s));
+        QList<KMail::Invitations::Question> asked;
+        dialog.setAsk([&asked](const KMail::Invitations::Question &question) {
+            asked.append(question);
+            return true;
+        });
+        // A change that keeps who is invited asks nothing.
+        dialog.findChild<QLineEdit *>(u"eventTitle"_s)->setText(u"Review"_s);
+        dialog.accept();
+        QVERIFY(asked.isEmpty());
+        QCOMPARE(dialog.editedEvent()->attendees(), event->attendees());
+
+        dialog.findChild<QListWidget *>(u"eventInvited"_s)->item(0)->setSelected(true);
+        dialog.findChild<QPushButton *>(u"eventRemoveInvite"_s)->click();
+        dialog.accept();
+        QCOMPARE(asked.size(), 1);
+        QCOMPARE(asked.constFirst().text, u"Tell Ada Lovelace they are no longer invited?"_s);
+        QVERIFY(dialog.editedEvent()->attendees().isEmpty());
     }
 };
 
