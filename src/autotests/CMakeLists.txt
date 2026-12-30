@@ -624,6 +624,8 @@ add_executable(
     ../accounts/accountcolors.h
     ../accounts/accountlistmodel.cpp
     ../accounts/accountlistmodel.h
+    ../accounts/accountsync.cpp
+    ../accounts/accountsync.h
     ../widgets/maintoolbaractions.cpp
     ../widgets/maintoolbaractions.h
 )
@@ -827,6 +829,21 @@ target_link_libraries(
 )
 add_test(NAME statusindicatorstest COMMAND statusindicatorstest)
 ecm_mark_as_test(statusindicatorstest)
+
+add_executable(
+    accountsynctest
+    accountsynctest.cpp
+    ../accounts/accountsync.cpp
+    ../accounts/accountsync.h
+)
+target_link_libraries(
+    accountsynctest
+    Qt::Test
+    KF6::ConfigCore
+    KF6::I18n
+)
+add_test(NAME accountsynctest COMMAND accountsynctest)
+ecm_mark_as_test(accountsynctest)
 
 add_executable(
     operationlogtest

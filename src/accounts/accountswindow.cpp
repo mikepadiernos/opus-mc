@@ -9,6 +9,7 @@
 #include "accountcolors.h"
 #include "accountlistmodel.h"
 #include "accountnames.h"
+#include "accountsync.h"
 #include "changejournal.h"
 #include "conflictreport.h"
 #include "features/featureregistry.h"
@@ -187,6 +188,8 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     mSortedModel->setSourceModel(mModel);
     mSortedModel->setSortCaseSensitivity(Qt::CaseInsensitive);
     mSortedModel->setSortLocaleAware(true);
+    // Last Synced sorts by time, not by its text.
+    mSortedModel->setSortRole(AccountListModel::SortRole);
     mView->setObjectName(u"accountList"_s);
     mView->setModel(mSortedModel);
     mView->setRootIsDecorated(false);
@@ -199,6 +202,7 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     mView->header()->setSectionResizeMode(AccountListModel::NameColumn, QHeaderView::Stretch);
     mView->header()->setSectionResizeMode(AccountListModel::AreasColumn, QHeaderView::ResizeToContents);
     mView->header()->setSectionResizeMode(AccountListModel::StateColumn, QHeaderView::ResizeToContents);
+    mView->header()->setSectionResizeMode(AccountListModel::LastSyncedColumn, QHeaderView::ResizeToContents);
     layout->addWidget(mView);
 
     // Actions for the current account, also in its context menu; double-click opens its settings.
@@ -206,9 +210,8 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     mSyncAction->setToolTip(i18nc("@info:tooltip", "Download what changed and send waiting changes now"));
     mToggleOnlineAction->setObjectName(u"toggleAccountOnline"_s);
     mSignInAction->setObjectName(u"signInAccount"_s);
-    mSignInAction->setToolTip(i18nc("@info:tooltip", "Sign in to Google again, for example after changing the password"));
     connect(mSignInAction, &QAction::triggered, this, [this]() {
-        GoogleSignInDialog::signInAgain(Akonadi::AgentManager::self()->instance(currentAccount()), this);
+        signIn(currentAccount());
     });
     mConfigureAction->setObjectName(u"configureAccount"_s);
     mConfigureAction->setToolTip(i18nc("@info:tooltip", "Change the account's server, sign-in, and sync settings"));
@@ -321,6 +324,7 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     auto manager = Akonadi::AgentManager::self();
     connect(manager, &Akonadi::AgentManager::instanceAdded, this, &AccountsWindow::updateAccount);
     connect(manager, &Akonadi::AgentManager::instanceStatusChanged, this, &AccountsWindow::updateAccount);
+    connect(manager, &Akonadi::AgentManager::instanceProgressChanged, this, &AccountsWindow::updateAccount);
     connect(manager, &Akonadi::AgentManager::instanceNameChanged, this, &AccountsWindow::updateAccount);
     connect(manager, &Akonadi::AgentManager::instanceOnline, this, [this](const Akonadi::AgentInstance &instance) {
         updateAccount(instance);
@@ -393,6 +397,7 @@ AccountRecord AccountsWindow::recordFor(const Akonadi::AgentInstance &instance)
         break;
     case Akonadi::AgentInstance::Running:
         record.status = AccountRecord::Status::Syncing;
+        record.progress = instance.progress();
         break;
     case Akonadi::AgentInstance::Broken:
         record.status = AccountRecord::Status::NeedsAttention;
@@ -410,7 +415,9 @@ void AccountsWindow::loadAccounts()
     const Akonadi::AgentInstance::List instances = Akonadi::AgentManager::self()->instances();
     for (const Akonadi::AgentInstance &instance : instances) {
         if (AccountListModel::isAccount(instance.type().capabilities(), instance.type().mimeTypes())) {
-            accounts.append(recordFor(instance));
+            AccountRecord record = recordFor(instance);
+            record.signInNeeded = mSyncTracker && mSyncTracker->account(record.identifier).signInNeeded;
+            accounts.append(record);
         }
     }
     mModel->setAccounts(accounts);
@@ -418,6 +425,36 @@ void AccountsWindow::loadAccounts()
     for (const Akonadi::AgentInstance &instance : instances) {
         readOfflineLimit(instance);
         updateAccountColor(instance.identifier());
+        updateSyncState(instance.identifier());
+    }
+}
+
+void AccountsWindow::setSyncTracker(AccountSyncTracker *tracker)
+{
+    if (mSyncTracker) {
+        disconnect(mSyncTracker, nullptr, this, nullptr);
+    }
+    mSyncTracker = tracker;
+    if (mSyncTracker) {
+        connect(mSyncTracker, &AccountSyncTracker::changed, this, &AccountsWindow::updateSyncState);
+    }
+    for (int row = 0; row < mModel->rowCount(); ++row) {
+        updateSyncState(mModel->accountAt(row).identifier);
+    }
+}
+
+void AccountsWindow::updateSyncState(const QString &identifier)
+{
+    const int row = mModel->rowOf(identifier);
+    if (row < 0) {
+        return;
+    }
+    const AccountSyncTracker::Account state = mSyncTracker ? mSyncTracker->account(identifier) : AccountSyncTracker::Account();
+    mModel->setLastSynced(identifier, state.lastSynced);
+    if (mModel->accountAt(row).signInNeeded != state.signInNeeded) {
+        AccountRecord record = mModel->accountAt(row);
+        record.signInNeeded = state.signInNeeded;
+        mModel->updateAccount(record);
     }
 }
 
@@ -431,12 +468,15 @@ void AccountsWindow::updateAccountColor(const QString &identifier)
 void AccountsWindow::updateAccount(const Akonadi::AgentInstance &instance)
 {
     if (AccountListModel::isAccount(instance.type().capabilities(), instance.type().mimeTypes())) {
-        mModel->updateAccount(recordFor(instance));
+        AccountRecord record = recordFor(instance);
+        record.signInNeeded = mSyncTracker && mSyncTracker->account(record.identifier).signInNeeded;
+        mModel->updateAccount(record);
         updateEmptyState();
         updatePendingChanges();
         // Also after a change in the account's own settings dialog.
         readOfflineLimit(instance);
         updateAccountColor(instance.identifier());
+        updateSyncState(instance.identifier());
     }
 }
 
@@ -552,10 +592,14 @@ QString AccountsWindow::currentAccount() const
 void AccountsWindow::updateAccountActions()
 {
     const int row = mModel->rowOf(currentAccount());
-    // Only Gmail accounts sign in through the browser here.
+    // Gmail accounts sign in through the browser here; others whose sign-in was refused, in their settings.
     const bool gmail = row >= 0 && !GoogleAccountSetup::mailAddress(Akonadi::AgentManager::self()->instance(currentAccount())).isEmpty();
-    mSignInAction->setVisible(gmail);
-    mSignInButton->setVisible(gmail);
+    const bool refused = row >= 0 && mModel->accountAt(row).signInNeeded;
+    mSignInAction->setVisible(gmail || refused);
+    mSignInButton->setVisible(gmail || refused);
+    mSignInAction->setEnabled(gmail || (row >= 0 && mModel->accountAt(row).configurable));
+    mSignInAction->setToolTip(gmail ? i18nc("@info:tooltip", "Sign in to Google again, for example after changing the password")
+                                    : i18nc("@info:tooltip", "The server did not accept the account's sign-in. Change its password or sign-in settings."));
     if (row < 0) {
         for (QAction *action : {mSyncAction, mToggleOnlineAction, mConfigureAction, mRenameAction, mColorAction, mRemoveAction}) {
             action->setEnabled(false);
@@ -600,6 +644,29 @@ void AccountsWindow::toggleCurrentAccountOnline()
     instance.setIsOnline(!instance.isOnline());
 }
 
+void AccountsWindow::signIn(const QString &identifier)
+{
+    const int row = mModel->rowOf(identifier);
+    if (row < 0) {
+        return;
+    }
+    const QModelIndex index = mSortedModel->mapFromSource(mModel->index(row, AccountListModel::NameColumn));
+    mView->setCurrentIndex(index);
+    mView->scrollTo(index);
+    Akonadi::AgentInstance instance = Akonadi::AgentManager::self()->instance(identifier);
+    // Gmail's settings hold no password: it signs in through the browser, then connects again.
+    if (!instance.isValid() || GoogleSignInDialog::signInAgain(instance, this)) {
+        return;
+    }
+    if (!mModel->accountAt(row).configurable) {
+        return;
+    }
+    if (openSettings(instance) && instance.isOnline()) {
+        // Sync with the new sign-in now, rather than at the next interval.
+        instance.synchronize();
+    }
+}
+
 void AccountsWindow::configureCurrentAccount()
 {
     const QString identifier = currentAccount();
@@ -609,23 +676,24 @@ void AccountsWindow::configureCurrentAccount()
     openSettings(Akonadi::AgentManager::self()->instance(identifier));
 }
 
-void AccountsWindow::openSettings(const Akonadi::AgentInstance &instance)
+bool AccountsWindow::openSettings(const Akonadi::AgentInstance &instance)
 {
     if (instance.type().identifier() == nextcloudNotesResourceType) {
         // Signing in again gives the account its new address or app password.
         addNextcloudAccount();
-        return;
+        return false;
     }
 #if OPUS_MC_WITH_NEWS
     if (instance.type().identifier() == nextcloudNewsResourceType) {
         editNextcloudNewsAccount(instance);
-        return;
+        return false;
     }
 #endif
     // The resource's own dialog, as in Settings; the window follows any change it makes.
     QPointer<Akonadi::AgentConfigurationDialog> dialog = new Akonadi::AgentConfigurationDialog(instance, this);
-    dialog->exec();
+    const bool accepted = dialog->exec() == QDialog::Accepted;
     delete dialog;
+    return accepted;
 }
 
 void AccountsWindow::addOtherAccount()

@@ -218,6 +218,8 @@ target_sources(
         accounts/nextcloudsignin.cpp
         accounts/conflictreport.cpp
         accounts/accountlistmodel.cpp
+        accounts/accountsync.cpp
+        accounts/accountsyncmonitor.cpp
         temporaryattachmentcleanup.cpp
         accounts/accountswindow.cpp
         accounts/localsources.cpp
@@ -423,6 +425,8 @@ target_sources(
         accounts/nextcloudsignin.h
         accounts/conflictreport.h
         accounts/accountlistmodel.h
+        accounts/accountsync.h
+        accounts/accountsyncmonitor.h
         temporaryattachmentcleanup.h
         accounts/accountswindow.h
         accounts/localsources.h
