@@ -10,6 +10,8 @@
 #include "config-kmail.h"
 
 #include "accounts/accountswindow.h"
+#include "accounts/accountsync.h"
+#include "accounts/accountsyncmonitor.h"
 #include "accounts/changejournal.h"
 #include "operations/operationlog.h"
 #include "operations/operationswindow.h"
@@ -43,6 +45,7 @@
 #include "widgets/featureworkspacestack.h"
 #include "widgets/linevisibilitystyle.h"
 #include "widgets/maintoolbaractions.h"
+#include "widgets/pendingkeys.h"
 #include "widgets/sidebarpresentation.h"
 #include "widgets/statusindicators.h"
 #include "widgets/stylechain.h"
@@ -76,6 +79,7 @@
 #include <KMessageBox>
 #include <KStandardAction>
 #include <KToggleFullScreenAction>
+#include <KXMLGUIClient>
 #include <KXMLGUIFactory>
 #include <MailCommon/FolderTreeView>
 #include <MailCommon/MailKernel>
@@ -563,6 +567,9 @@ void KMMainWin::setupStatusIndicators()
     // Status bar items (#320), each shown only while it applies.
     mStatusIndicators = new KMail::StatusIndicators(statusBar());
     statusBar()->insertPermanentWidget(0, mStatusIndicators);
+    // Each account's sync, refused sign-in, and last successful sync (#458), from startup.
+    mAccountSync = new KMail::AccountSyncTracker(kmkernel->config(), this);
+    new KMail::AccountSyncMonitor(mAccountSync, mAccountSync);
 
     const auto updateConnection = [this]() {
         using Connection = KMail::StatusIndicators::Connection;
@@ -586,6 +593,10 @@ void KMMainWin::setupStatusIndicators()
             if (!instance.type().capabilities().contains(u"Resource"_s)) {
                 continue;
             }
+            // A refused sign-in has its own item, Sign In.
+            if (mAccountSync->account(instance.identifier()).signInNeeded) {
+                continue;
+            }
             if (instance.status() == Akonadi::AgentInstance::NotConfigured) {
                 details.append(i18nc("@info:tooltip %1 is an account name", "%1: not set up", instance.name()));
             } else if (online && instance.status() == Akonadi::AgentInstance::Broken) {
@@ -602,7 +613,59 @@ void KMMainWin::setupStatusIndicators()
     connect(Akonadi::AgentManager::self(), &Akonadi::AgentManager::instanceOnline, this, updateAttention);
     connect(kmkernel, &KMKernel::onlineStatusChanged, this, updateAttention);
     connect(PimCommon::NetworkManager::self(), &PimCommon::NetworkManager::networkStatusChanged, this, updateAttention);
+    connect(mAccountSync, &KMail::AccountSyncTracker::changed, this, updateAttention);
     updateAttention();
+
+    // Sign In for accounts whose sign-in was refused, which accounts sync now, and when each last synced.
+    const auto updateSync = [this]() {
+        QList<KMail::StatusIndicators::SignIn> signIn;
+        const QList<KMail::AccountSyncTracker::Account> refused = mAccountSync->signInAccounts();
+        for (const KMail::AccountSyncTracker::Account &account : refused) {
+            signIn.append({account.identifier, account.name, account.signInMessage});
+        }
+        mStatusIndicators->setSignIn(signIn);
+        QList<KMail::StatusIndicators::Syncing> syncing;
+        const QList<KMail::AccountSyncTracker::Account> running = mAccountSync->syncingAccounts();
+        for (const KMail::AccountSyncTracker::Account &account : running) {
+            syncing.append({account.name, account.progress, KMail::AccountSyncTracker::progressText(account)});
+        }
+        mStatusIndicators->setSyncing(syncing);
+        mStatusIndicators->setLastSynced(mAccountSync->lastSyncedDetails());
+    };
+    connect(mAccountSync, &KMail::AccountSyncTracker::changed, this, updateSync);
+    // "Yesterday" and dates follow the clock.
+    auto syncClock = new QTimer(mStatusIndicators);
+    connect(syncClock, &QTimer::timeout, this, updateSync);
+    syncClock->start(1min);
+    updateSync();
+    connect(mStatusIndicators, &KMail::StatusIndicators::signInRequested, this, [this](const QString &identifier) {
+        showAccountsWindow();
+        mAccountsWindow->signIn(identifier);
+    });
+
+    // The keys typed so far of a shortcut made of several keys.
+    mPendingKeys = new KMail::PendingKeys(
+        this,
+        [this]() {
+            QList<QAction *> actions = actionCollection()->actions();
+            if (guiFactory()) {
+                const QList<KXMLGUIClient *> clients = guiFactory()->clients();
+                for (KXMLGUIClient *client : clients) {
+                    if (client != this && client->actionCollection()) {
+                        actions.append(client->actionCollection()->actions());
+                    }
+                }
+            }
+            // Mail shortcuts do nothing while another area is shown.
+            actions.removeIf([this](const QAction *action) {
+                return mWorkspaceStack->isBlockedAction(action);
+            });
+            return actions;
+        },
+        this);
+    connect(mPendingKeys, &KMail::PendingKeys::pendingChanged, this, [this](const QKeySequence &keys) {
+        mStatusIndicators->setPendingKeys(keys.toString(QKeySequence::NativeText));
+    });
 
     // Changes recorded while accounts are offline or busy, read from the resources' journals.
     const auto updatePendingChanges = [this]() {
@@ -677,6 +740,7 @@ void KMMainWin::showAccountsWindow()
     if (!mAccountsWindow) {
         mAccountsWindow = new KMail::AccountsWindow(mFeatureRegistry, mKMMainWidget->accountColors(), this);
         mAccountsWindow->setAttribute(Qt::WA_DeleteOnClose);
+        mAccountsWindow->setSyncTracker(mAccountSync);
         connect(mAccountsWindow, &KMail::AccountsWindow::mailAccountRequested, mAccountsWindow, [window = mAccountsWindow.data()]() {
             KMail::Util::executeAccountWizard(window);
         });

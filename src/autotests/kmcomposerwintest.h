@@ -9,7 +9,15 @@
 #include <QDir>
 #include <QObject>
 #include <QTemporaryDir>
+
+#include <memory>
+
 class KMKernel;
+
+namespace Kleo
+{
+class KeyCache;
+}
 
 namespace KMail
 {
@@ -55,6 +63,7 @@ private:
     void toggleEncryption(KMail::Composer *composer);
     void toggleSigning(KMail::Composer *composer);
     KMKernel *mKernel = nullptr;
+    std::shared_ptr<Kleo::KeyCache> mKeyCache;
     QDir autocryptDir;
     QTemporaryDir gnupgDir;
 };

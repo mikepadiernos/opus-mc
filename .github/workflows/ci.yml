@@ -99,7 +99,7 @@ jobs:
             kpimtextedit libkleo kidentitymanagement akonadi akonadi-contacts \
             akonadi-calendar akonadi-mime akonadi-search kmailtransport mailcommon \
             messagelib libkgapi libgravatar ktnef libksieve kldap kdepim-runtime \
-            breeze-icons syndication \
+            breeze-icons syndication kaccounts-integration \
             xorg-server-xvfb \
             python desktop-file-utils xdg-utils glib2
 
@@ -123,13 +123,10 @@ jobs:
       - name: Tests
         env:
           QT_QPA_PLATFORM: offscreen
-        # Three inherited Akonadi-isolated tests still fail on this image for
-        # test-specific reasons; they are excluded until #144.
         run: >-
           cd build && runuser -u builder -- env HOME=/home/builder
           dbus-run-session -- ctest --output-on-failure
           --no-tests=error --timeout 300
-          -E '^akonadi-sqlite-(kmcomposerwintest|kmcommandstest)$'
 
       - name: Installer and runtime script tests
         run: |

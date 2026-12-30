@@ -89,10 +89,20 @@ private Q_SLOTS:
         QVERIFY(!file.readAll().contains("StandardToolBarMenuHandler"));
     }
 
+    void noMenuOpensTheToolbarEditor()
+    {
+        // The toolbar's context menu and Settings > Appearance > Layout open the toolbar editor, its two places (#408).
+        const MenuBar bar = readMenuBar(QStringLiteral(KMMAINWIN_RC_PATH));
+        QVERIFY(!bar.actions.isEmpty());
+        for (auto it = bar.actions.cbegin(); it != bar.actions.cend(); ++it) {
+            QVERIFY2(!it.value().contains(u"options_configure_toolbars"_s), qPrintable(it.key()));
+        }
+    }
+
     void versionChangedForSavedMenus()
     {
         // Saved menu customizations are merged only into a newer file version.
-        QVERIFY(readMenuBar(QStringLiteral(KMMAINWIN_RC_PATH)).version >= 579);
+        QVERIFY(readMenuBar(QStringLiteral(KMMAINWIN_RC_PATH)).version >= 584);
     }
 };
 

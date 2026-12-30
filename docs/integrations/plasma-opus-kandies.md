@@ -40,6 +40,9 @@ Starkly application style, Stark Launcher, and panel widgets.
 - **Stark Launcher:** Finds and starts Opus MC as an application.
 - **Plasma System Tray:** Can show Opus MC's optional tray icon.
 - **Window Title and Buttons:** Show and control the active Opus MC window.
+- **Plasma Workspaces:** Locks a Plasma activity with a password or fingerprint
+  and hides the Opus MC windows in it. While they are hidden, Plasma
+  Notifications also hides the content of mail notifications.
 - **Online accounts data:** Adds account types to System Settings; Opus MC does
   not use them yet.
 
@@ -61,6 +64,10 @@ confirmed with Opus MC; its check is still open on the [roadmap](../ROADMAP.md).
   launcher.
 - `io.github.mikepadiernos.StarkLauncher` (from Kandies): open the launcher, or
   open it with a query.
+- `X-PlasmaWorkspaces-Notifications` in the desktop entry (from Opus MC): the
+  names under which Opus MC and its agents send notifications. Plasma Workspaces
+  hides their content while Opus MC is in a locked activity. When an agent with
+  its own notifications is added, add its name in `install.sh`.
 - `kdeglobals`, `starklyrc`, icons and schemes (from Plasma): read-only
   appearance settings.
 
@@ -91,6 +98,9 @@ In suggested order:
   reach a running window has not been checked with Starkly.
 - A launcher or widget that cannot reach Opus MC says so and offers to start it.
   It never falls back to reading files directly.
+- Mail notifications are hidden only by Kandies' Plasma Notifications widget,
+  and only while an Opus MC window is in the locked activity. The agents share
+  their names with KMail's, so KMail's notifications are hidden with them.
 - With several Opus MC profiles, results and counts must name their profile.
 
 ## Verification and tracking

@@ -101,6 +101,11 @@ bool AccountColors::highContrast() const
     if (mHighContrastOverride) {
         return *mHighContrastOverride;
     }
+    return systemHighContrast();
+}
+
+bool AccountColors::systemHighContrast()
+{
 #if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
     if (qobject_cast<QGuiApplication *>(QCoreApplication::instance())) {
         return QGuiApplication::styleHints()->accessibility()->contrastPreference() == Qt::ContrastPreference::HighContrast;

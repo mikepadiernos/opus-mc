@@ -6,7 +6,10 @@
 #include "eventeditdialog.h"
 #include "eventreminders.h"
 
+#include <KEmailAddress>
+#include <KGuiItem>
 #include <KLocalizedString>
+#include <KMessageBox>
 
 #include <QCalendarWidget>
 #include <QCheckBox>
@@ -15,8 +18,10 @@
 #include <QDateTimeEdit>
 #include <QDialogButtonBox>
 #include <QFormLayout>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSignalBlocker>
@@ -50,6 +55,13 @@ constexpr int firstExtraAllDayReminder = 9 * 60;
 QString plain(const QString &text, bool rich)
 {
     return rich ? QTextDocumentFragment::fromHtml(text).toPlainText() : text;
+}
+
+bool isInvited(const KCalendarCore::Attendee::List &attendees, const QString &email)
+{
+    return std::any_of(attendees.cbegin(), attendees.cend(), [&email](const KCalendarCore::Attendee &attendee) {
+        return attendee.email().compare(email, Qt::CaseInsensitive) == 0;
+    });
 }
 }
 
@@ -188,6 +200,69 @@ EventEditDialog::EventEditDialog(const KCalendarCore::Event::Ptr &event,
     addRow->addStretch(1);
     mReminderLayout->addLayout(addRow);
     form->addRow(i18nc("@label:listbox", "&Reminders:"), reminderBox);
+
+    // Who is invited (#454).
+    mAttendees = event->attendees();
+    auto inviteBox = new QWidget(this);
+    auto inviteLayout = new QVBoxLayout(inviteBox);
+    inviteLayout->setContentsMargins({});
+    mInviteRow = new QWidget(inviteBox);
+    auto inviteRow = new QHBoxLayout(mInviteRow);
+    inviteRow->setContentsMargins({});
+    mInvite = new QLineEdit(mInviteRow);
+    mInvite->setObjectName(u"eventInvite"_s);
+    mInvite->setPlaceholderText(i18nc("@info:placeholder", "Name <address>, or an address"));
+    mInvite->setClearButtonEnabled(true);
+    // Return invites the people typed rather than saving the event.
+    mInvite->installEventFilter(this);
+    mAddInvite = new QPushButton(QIcon::fromTheme(u"list-add-user"_s), i18nc("@action:button", "Invite"), mInviteRow);
+    mAddInvite->setObjectName(u"eventAddInvite"_s);
+    mAddInvite->setAutoDefault(false);
+    inviteRow->addWidget(mInvite, 1);
+    inviteRow->addWidget(mAddInvite);
+    inviteLayout->addWidget(mInviteRow);
+    mInvited = new QListWidget(inviteBox);
+    mInvited->setObjectName(u"eventInvited"_s);
+    mInvited->setAccessibleName(i18nc("@label the people an event invites", "Invited"));
+    mInvited->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    mInvited->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents);
+    inviteLayout->addWidget(mInvited);
+    mRemoveInvite = new QPushButton(QIcon::fromTheme(u"list-remove-user"_s), i18nc("@action:button", "Remove"), inviteBox);
+    mRemoveInvite->setObjectName(u"eventRemoveInvite"_s);
+    mRemoveInvite->setAutoDefault(false);
+    mRemoveInvite->setEnabled(false);
+    auto removeRow = new QHBoxLayout;
+    removeRow->addWidget(mRemoveInvite);
+    removeRow->addStretch(1);
+    inviteLayout->addLayout(removeRow);
+    mOrganizer = new QLabel(inviteBox);
+    mOrganizer->setObjectName(u"eventOrganizer"_s);
+    mOrganizer->setWordWrap(true);
+    inviteLayout->addWidget(mOrganizer);
+    form->addRow(i18nc("@label:textbox", "&Invite:"), inviteBox);
+    if (auto label = qobject_cast<QLabel *>(form->labelForField(inviteBox))) {
+        label->setBuddy(mInvite);
+    }
+    connect(mInvite, &QLineEdit::textChanged, this, &EventEditDialog::updateState);
+    connect(mAddInvite, &QPushButton::clicked, this, [this]() {
+        inviteTyped();
+        mInvite->setFocus(Qt::OtherFocusReason);
+    });
+    connect(mInvited, &QListWidget::itemSelectionChanged, this, [this]() {
+        mRemoveInvite->setEnabled(!mInvited->selectedItems().isEmpty());
+    });
+    connect(mRemoveInvite, &QPushButton::clicked, this, [this]() {
+        const QList<QListWidgetItem *> selected = mInvited->selectedItems();
+        for (const QListWidgetItem *item : selected) {
+            const QString email = item->data(Qt::UserRole).toString();
+            mAttendees.removeIf([&email](const KCalendarCore::Attendee &attendee) {
+                return attendee.email().compare(email, Qt::CaseInsensitive) == 0;
+            });
+        }
+        fillInvited();
+        updateState();
+    });
+    fillInvited();
     mCalendar->setObjectName(u"eventCalendar"_s);
     for (const Akonadi::Collection &calendar : calendars) {
         mCalendar->addItem(calendar.displayName(), calendar.id());
@@ -413,6 +488,12 @@ void EventEditDialog::updateState()
     } else if (const auto rule = enteredRule();
                rule && rule->frequency != RepeatRule::Frequency::None && rule->end == RepeatRule::End::OnDate && rule->until < mStart->date()) {
         problem = i18nc("@info", "The repeat ends before the event starts.");
+    } else if (mInvite && !typedPeople()) {
+        problem = i18nc("@info", "Enter the people to invite by address, such as ada@example.org, or Ada Lovelace <ada@example.org>.");
+    }
+    if (mAddInvite) {
+        const auto typed = typedPeople();
+        mAddInvite->setEnabled(typed && !typed->isEmpty());
     }
     if (mAddReminder) {
         // Reminders the dialog cannot show are kept or replaced as a whole.
@@ -462,7 +543,148 @@ KCalendarCore::Event::Ptr EventEditDialog::editedEvent() const
             EventReminders::setOffsets(edited, offsets);
         }
     }
+    // Those still invited keep their answers; you organize an event that invites people.
+    if (!Invitations::changes(mEvent->attendees(), mAttendees).isEmpty()) {
+        edited->setAttendees(mAttendees);
+        if (!mAttendees.isEmpty()) {
+            if (const KCalendarCore::Person organizer = Invitations::organizerFor(mEvent, mIdentities); !organizer.isEmpty()) {
+                edited->setOrganizer(organizer);
+            }
+        }
+    }
     return edited;
+}
+
+std::optional<KCalendarCore::Person::List> EventEditDialog::typedPeople() const
+{
+    KCalendarCore::Person::List people;
+    const QStringList entries = KEmailAddress::splitAddressList(mInvite->text().trimmed());
+    for (const QString &entry : entries) {
+        if (entry.trimmed().isEmpty()) {
+            continue;
+        }
+        const KCalendarCore::Person person = KCalendarCore::Person::fromFullName(entry.trimmed());
+        if (!KCalendarCore::Person::isValidEmail(person.email())) {
+            return std::nullopt;
+        }
+        people.append(person);
+    }
+    return people;
+}
+
+bool EventEditDialog::inviteTyped()
+{
+    const std::optional<KCalendarCore::Person::List> people = typedPeople();
+    if (!people) {
+        return false;
+    }
+    if (people->isEmpty()) {
+        return true;
+    }
+    const KCalendarCore::Attendee::List original = mEvent->attendees();
+    for (const KCalendarCore::Person &person : *people) {
+        if (isInvited(mAttendees, person.email())) {
+            continue;
+        }
+        // Someone removed and invited again keeps their answer.
+        const auto was = std::find_if(original.cbegin(), original.cend(), [&person](const KCalendarCore::Attendee &attendee) {
+            return attendee.email().compare(person.email(), Qt::CaseInsensitive) == 0;
+        });
+        if (was != original.cend()) {
+            mAttendees.append(*was);
+        } else {
+            mAttendees.append(
+                KCalendarCore::Attendee(person.name(), person.email(), true, KCalendarCore::Attendee::NeedsAction, KCalendarCore::Attendee::ReqParticipant));
+        }
+    }
+    mInvite->clear();
+    fillInvited();
+    updateState();
+    return true;
+}
+
+void EventEditDialog::fillInvited()
+{
+    mInvited->clear();
+    const KCalendarCore::Attendee::List original = mEvent->attendees();
+    for (const KCalendarCore::Attendee &attendee : std::as_const(mAttendees)) {
+        const QString person = KCalendarCore::Person(attendee.name(), attendee.email()).fullName();
+        const QString answer =
+            isInvited(original, attendee.email()) ? Invitations::answerName(attendee.status()) : i18nc("@item someone just invited, not saved yet", "New");
+        auto item = new QListWidgetItem(i18nc("@item %1 is a person and their address, %2 their answer", "%1 (%2)", person, answer), mInvited);
+        item->setData(Qt::UserRole, attendee.email());
+    }
+    // Only the organizer changes who is invited.
+    const bool yours = Invitations::organizedByYou(mEvent, mEmails);
+    mInviteRow->setVisible(yours);
+    mInvited->setVisible(!mAttendees.isEmpty());
+    mRemoveInvite->setVisible(yours && !mAttendees.isEmpty());
+    mRemoveInvite->setEnabled(false);
+    QString organizer;
+    if (!yours) {
+        organizer = i18nc("@info %1 is a person", "Organized by %1, who decides who is invited.", Invitations::who(mEvent->organizer()));
+    } else if (!mAttendees.isEmpty()) {
+        if (const KCalendarCore::Person you = Invitations::organizerFor(mEvent, mIdentities); !you.isEmpty()) {
+            organizer = i18nc("@info %1 is your name and address", "Invitations come from %1.", you.fullName());
+        }
+    }
+    mOrganizer->setText(organizer);
+    mOrganizer->setVisible(!organizer.isEmpty());
+}
+
+void EventEditDialog::setYou(const KCalendarCore::Person::List &identities, const QStringList &emails)
+{
+    mIdentities = identities;
+    mEmails = emails;
+    fillInvited();
+    updateState();
+}
+
+void EventEditDialog::setCalendar(const Akonadi::Collection &calendar)
+{
+    mSavedIn = calendar;
+}
+
+void EventEditDialog::setAsk(const std::function<bool(const Invitations::Question &)> &ask)
+{
+    mAsk = ask;
+}
+
+bool EventEditDialog::askQuestion(const Invitations::Question &question)
+{
+    const QString text = u"<qt><p>"_s + question.text.toHtmlEscaped() + u"</p><p>"_s + question.detail.toHtmlEscaped() + u"</p></qt>"_s;
+    return KMessageBox::questionTwoActions(this, text, i18nc("@title:window", "Invite People"), KGuiItem(question.confirm), KGuiItem(question.decline))
+        == KMessageBox::PrimaryAction;
+}
+
+void EventEditDialog::accept()
+{
+    // People still in the invite box are invited too.
+    if (!inviteTyped() || !mSave->isEnabled()) {
+        return;
+    }
+    const Invitations::Changes changes = Invitations::changes(mEvent->attendees(), mAttendees);
+    if (!changes.isEmpty()) {
+        const QString resource = mCalendar->isHidden() ? mSavedIn.resource() : chosenCalendar().resource();
+        const Invitations::Question question = Invitations::askBeforeSaving(changes, Invitations::deliveryFor(resource));
+        // Not saving goes back to the event, so nothing is sent unasked.
+        if (!(mAsk ? mAsk(question) : askQuestion(question))) {
+            return;
+        }
+    }
+    QDialog::accept();
+}
+
+bool EventEditDialog::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == mInvite && event->type() == QEvent::KeyPress) {
+        const int key = static_cast<QKeyEvent *>(event)->key();
+        if ((key == Qt::Key_Return || key == Qt::Key_Enter) && !mInvite->text().trimmed().isEmpty()) {
+            inviteTyped();
+            return true;
+        }
+    }
+    return QDialog::eventFilter(watched, event);
 }
 
 void EventEditDialog::setFirstDayOfWeek(Qt::DayOfWeek day)

@@ -74,6 +74,7 @@ class ColumnNavigator;
 class FolderColumns;
 class MessageContactsSelector;
 class FilterTabBar;
+class FilterTabMemory;
 class SearchFieldAction;
 class SearchFieldActions;
 class StatusFilterActions;
@@ -328,6 +329,12 @@ private:
     KMAIL_NO_EXPORT void markMessageLists();
     /** Hides the search rows' own buttons, and follows the current tab's row and search field. */
     KMAIL_NO_EXPORT void bindStatusFilters();
+    /**
+     * Chooses the current folder's filter tab, or All with a status message
+     * saying why its tab cannot filter it. While the search is locked, the
+     * filter stays as it is.
+     */
+    KMAIL_NO_EXPORT void restoreFilterTab();
     KMAIL_NO_EXPORT void newFromTemplate(const Akonadi::Item &);
     KMAIL_NO_EXPORT void moveSelectedMessagesToFolder(const Akonadi::Collection &dest);
     KMAIL_NO_EXPORT void copySelectedMessagesToFolder(const Akonadi::Collection &dest);
@@ -701,6 +708,7 @@ private:
     QPointer<KMail::MessageListToolBar> mSearchToolBar;
     KMail::SearchFieldAction *mSearchField = nullptr;
     QPointer<KMail::FilterTabBar> mFilterTabs;
+    QPointer<KMail::FilterTabMemory> mFilterTabMemory;
     QSharedPointer<MailCommon::FolderSettings> mCurrentFolderSettings;
 
     MailCommon::FolderTreeWidget *mFolderTreeWidget = nullptr;

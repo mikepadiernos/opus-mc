@@ -581,6 +581,8 @@ private:
     void createAttachmentFromExternalMissing();
     void createTooMyRecipientWarning();
     void createExternalEditorWarning();
+    /** Deletes the autosave file and stops further autosaving. */
+    void cleanupAutoSave();
 
     [[nodiscard]] bool sign() const;
 
@@ -689,6 +691,7 @@ private:
     bool mPreventFccOverwrite = false;
     bool mCheckForForgottenAttachments = true;
     bool mWasModified = false;
+    bool mAutoSaveCleanedUp = false;
     CryptoStateIndicatorWidget *const mCryptoStateIndicatorWidget;
     bool mSendNowByShortcutUsed = false;
     KSplitterCollapserButton *mSnippetSplitterCollapser = nullptr;

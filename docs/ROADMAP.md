@@ -202,10 +202,10 @@ are planning estimates, not commitments:
          acceptance and M09 refinements consume these foundations.
      - [ ] Expand CI beyond the two offscreen tests: the full `ctest` suite,
            installer tests, and offscreen runtime and menu tests. [#142] runs
-           the suite, except three inherited Akonadi-isolated tests tracked in
-           [#144], and the installer, default-mail, and runtime-data tests; the
-           headless menu, native-activation smoke, and private runtime build
-           remain local.
+           the whole suite, including the inherited Akonadi-isolated tests
+           since [#144], and the installer, default-mail, and runtime-data
+           tests; the headless menu, native-activation smoke, and private
+           runtime build remain local.
      - [ ] Write the shared accessibility, localization, and failure/status
            criteria [#40].
      - [ ] Record workload budgets for large folders and bulk actions, and add
@@ -540,7 +540,8 @@ are planning estimates, not commitments:
            them: **Application > Activities** opens Mail Operations ([#291]),
            fed by the progress manager and agent errors from startup.
      - [ ] Show progress and partial results. Progress and the latest status
-           are shown; partial results remain.
+           are shown, also per account in the status bar and the Accounts
+           window ([#458]); partial results remain.
      - [ ] Show each job's details, with its account, full status or error, and
            times, and cancel a running job ([#417]): **Details…** opens them for
            the selected job, and **Cancel** stops it.
@@ -1113,7 +1114,7 @@ are planning estimates, not commitments:
      - [x] Attendees and answers in the details, and **Accept**, **Maybe**, and
            **Decline**, saved offline and passed on by the CalDAV server
            ([#578]).
-     - [ ] Invite people from the event dialog, asking before sending.
+     - [x] Invite people from the event dialog, asking before sending ([#454]).
   9. [ ] **Calendar preferences** (P3, S): make calendar visibility, week start,
          working hours, time increments, event detail, and reminder defaults
          configurable where the backend persists them.
@@ -1678,7 +1679,9 @@ are planning estimates, not commitments:
            Status, priority, and tag columns, with undo, are done ([#516]);
            columns by list remain.
      - [ ] Nextcloud Deck boards with their stacks as columns; moving a card
-           moves it between stacks on the server ([#374]).
+           moves it between stacks on the server ([#374]). The Deck resource
+           keeps each task's stack and moves the card when it changes
+           ([#455]); the columns remain.
 - **Implementation path:** verify an existing to-do store; ship list-based
   capture and lifecycle first; add Kanban as an alternate view of the same
   tasks; add reminders and mail/calendar handoffs only where supported.
@@ -1859,10 +1862,13 @@ are planning estimates, not commitments:
            **No network**, and the count of changes waiting to sync, are in
            the status bar ([#320]), as is an alert for accounts that need
            attention ([#339]).
-     - [ ] Operations, Outbox, and Sign In buttons backed by the M01 operations
-           center. Operations and Outbox are in ([#320]); Sign In remains.
-     - [ ] Per-account sync progress and last successful sync.
-     - [ ] Pending keys of a multi-key sequence.
+     - [x] Operations, Outbox, and Sign In buttons backed by the M01 operations
+           center. Operations and Outbox are in ([#320]), and **Sign In** while
+           an account's server refuses its sign-in ([#458]).
+     - [x] Per-account sync progress and last successful sync ([#458]), also
+           in the Accounts window; the last sync is kept on this computer and
+           shown offline.
+     - [x] Pending keys of a multi-key sequence ([#458]).
   10. [ ] **Vim-style key hints and remapping** (P2, M): M00's column navigation
           provides h/j/k/l alongside arrow keys; this item makes the bindings
           discoverable and adjustable without intercepting text entry or
@@ -1990,19 +1996,28 @@ are planning estimates, not commitments:
             current folder without moving mail, changing flags, or running
             rules. `KMail::FilterTabBar` sets the status filters through their
             actions and follows them ([#237]).
-      - [ ] **Save as Tab** from the current search, backed by messagelib's
+      - [x] **Save as Tab** from the current search, backed by messagelib's
             saved filters. Tabs can be renamed, recolored, reordered, and
-            closed, with Restore Default. Built ([#237]) without recoloring: a
-            tab keeps the search text and status filters, in `[FilterTabs]`
-            rather than messagelib's saved filters, whose other search options
-            are private to messagelib.
-      - [ ] Optional colors, never the only way to tell tabs apart.
-      - [ ] Scroll buttons for first, previous, next, and last tab when the
+            closed, with Restore Default. Built ([#237]): a tab keeps the
+            search text and status filters, in `[FilterTabs]` rather than
+            messagelib's saved filters, whose other search options are private
+            to messagelib; recoloring is built in [#452].
+      - [x] Optional colors, never the only way to tell tabs apart. Built
+            ([#452]): **Tab Color** in a tab's context menu, None or a small
+            palette, drawn as a stripe beside the icon and label, outlined below
+            3:1 contrast and in high contrast.
+      - [x] Scroll buttons for first, previous, next, and last tab when the
             strip overflows, and shortcuts that do not clash with mail tabs.
+            Built ([#452]): the strip's scroll buttons, **Next Filter Tab** and
+            **Previous Filter Tab** on Alt+Page Down and Alt+Page Up (mail tabs
+            keep Ctrl), and Home and End for the first and last tab.
       - [ ] Optional counts from statistics already loaded; never fetch messages
             to count them.
-      - [ ] Remember the active tab per folder, and explain a filter a folder
-            cannot apply.
+      - [x] Remember the active tab per folder, and explain a filter a folder
+            cannot apply. Built ([#452]): `KMail::FilterTabMemory` keeps each
+            folder's tab by collection id in `[FilterTabsPerFolder]`; a tab
+            that cannot filter the folder falls back to **All** with a status
+            message.
   18. [ ] **Appearance and theme layers** (P3, L;
           [theme layers](philosophy/design.md#theme-layers-and-text-proposed),
           [preferences](philosophy/design.md#preferences-and-notifications-proposed)):
@@ -2182,7 +2197,12 @@ are planning estimates, not commitments:
            probes News, and lists Calendar and Tasks, Contacts, News, Notes,
            and Deck, the ones it can sync selected. The app password goes to
            the system keychain. Removing the last account of a sign-in offers
-           to revoke its app password. KDE Online Accounts remain.
+           to revoke its app password. KDE Online Accounts entries are built
+           too ([#455]), when KAccounts is available: **Add Account >
+           Nextcloud from Online Accounts…** asks once, then lists the
+           Nextcloud and ownCloud accounts there and sets up the services
+           chosen for one, never revoking its password. A Plasma session check
+           remains.
      - [x] Adopt an existing Nextcloud News account ([#297]) into the Nextcloud
            account for the same server and user, keeping its local copy: the
            account with the same `ServerUrl` and `UserName` takes the new app
@@ -2221,6 +2241,11 @@ are planning estimates, not commitments:
            [#189]).
      - [ ] Deck through a new Akonadi resource for the Deck API: boards as task
            lists, stacks as Kanban columns, and cards as tasks (feeds M06).
+           The resource is built ([#455]): boards are task lists, cards are
+           tasks with their stack kept, offline changes are replayed in order,
+           and a card changed on the server meanwhile keeps both versions. It
+           is added from the Nextcloud sign-in. Stack columns in the Tasks
+           board and a real-server check remain.
      - [ ] An optional second address for the same server, such as a home
            network address and a public one, used only after confirming the
            server and user match, without downgrading TLS (P3).
@@ -2579,6 +2604,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#318]: https://github.com/mikepadiernos/opus-mc/issues/318
 [#320]: https://github.com/mikepadiernos/opus-mc/issues/320
+[#458]: https://github.com/mikepadiernos/opus-mc/issues/458
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45
@@ -2667,3 +2693,4 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#556]: https://github.com/mikepadiernos/opus-mc/issues/556
 [#511]: https://github.com/mikepadiernos/opus-mc/issues/511
 [#518]: https://github.com/mikepadiernos/opus-mc/issues/518
+[#452]: https://github.com/mikepadiernos/opus-mc/issues/452

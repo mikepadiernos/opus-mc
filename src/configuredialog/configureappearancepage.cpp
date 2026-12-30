@@ -15,6 +15,7 @@ using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include "configuredialog/searchfilterssettingswidget.h"
 #include "configuredialog/settingspagelist.h"
 #include "configuredialog/sidebarsettingswidget.h"
+#include "configuredialog/windowtoolbarssettingswidget.h"
 #include "kmkernel.h"
 #include <KLineEditEventHandler>
 #include <MailCommon/TagWidget>
@@ -34,6 +35,7 @@ using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include <MessageViewer/MessageViewerSettings>
 
 #include "settings/kmailsettings.h"
+#include "widgets/foldericonsize.h"
 #include "widgets/plasmaaccent.h"
 #include "widgets/sidebarpresentation.h"
 #include <MessageCore/ColorUtil>
@@ -75,6 +77,7 @@ using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include <QGroupBox>
 #include <QLabel>
 #include <QMenu>
+#include <QPushButton>
 #include <QRadioButton>
 #include <QSpinBox>
 #include <QVBoxLayout>
@@ -91,6 +94,19 @@ KMainWindow *sidebarWindow()
 {
     KMMainWidget *mainWidget = KMKernel::self() ? KMKernel::self()->getKMMainWidget() : nullptr;
     return mainWidget ? qobject_cast<KMainWindow *>(mainWidget->window()) : nullptr;
+}
+
+/** Returns the main window's Configure Toolbars action, if a main window is open. */
+QAction *configureToolBarsAction()
+{
+    auto window = qobject_cast<KXmlGuiWindow *>(sidebarWindow());
+    return window ? window->actionCollection()->action(u"options_configure_toolbars"_s) : nullptr;
+}
+
+/** The group the folder list keeps its icon size in, as View > Folder Icon Size does. */
+KConfigGroup mainFolderViewGroup()
+{
+    return KConfigGroup(KMKernel::self()->config(), u"MainFolderView"_s);
 }
 } // namespace
 
@@ -596,6 +612,19 @@ AppearancePageLayoutTab::AppearancePageLayoutTab(QWidget *parent)
     mFolderToolTipsGroup->addButton(folderToolTipsNeverRadio, static_cast<int>(FolderTreeWidget::DisplayNever));
     formLayout->addRow(nullptr, folderToolTipsNeverRadio);
 
+    // The same setting as View > Folder Icon Size, its one menu (#408).
+    mFolderIconSize = new QComboBox(this);
+    for (const int size : KMail::FolderIconSize::iconSizes()) {
+        mFolderIconSize->addItem(size == KMail::FolderIconSize::defaultIconSize ? i18nc("@item:inlistbox icon size in pixels", "%1 px (default)", size)
+                                                                                : i18nc("@item:inlistbox icon size in pixels", "%1 px", size),
+                                 size);
+    }
+    formLayout->addRow(i18nc("@label:listbox", "Folder icon size:"), mFolderIconSize);
+    connect(mFolderIconSize, &QComboBox::currentIndexChanged, this, [this]() {
+        mFolderIconSizeChanged = true;
+        slotEmitChanged();
+    });
+
     // "show reader window" radio buttons:
     const auto readerWindowModeItem = KMailSettings::self()->readerWindowModeItem();
     mReaderWindowModeGroup = new QButtonGroup(this);
@@ -625,6 +654,14 @@ AppearancePageLayoutTab::AppearancePageLayoutTab(QWidget *parent)
     auto sidebarLayout = new QVBoxLayout(sidebarGroup);
     mSidebarSettings = new KMail::SidebarSettingsWidget(sidebarGroup);
     sidebarLayout->addWidget(mSidebarSettings);
+    // The main window's toolbar editor, which the toolbar's context menu also opens (#408).
+    mConfigureToolBars = new QPushButton(i18nc("@action:button", "Configure Toolbars…"), sidebarGroup);
+    sidebarLayout->addWidget(mConfigureToolBars, 0, Qt::AlignLeading);
+    connect(mConfigureToolBars, &QPushButton::clicked, this, []() {
+        if (QAction *action = configureToolBarsAction()) {
+            action->trigger();
+        }
+    });
     formLayout->addRow(sidebarGroup);
     connect(mSidebarSettings, &KMail::SidebarSettingsWidget::changed, this, [this]() {
         mSidebarChanged = true;
@@ -710,15 +747,31 @@ void AppearancePageLayoutTab::doLoadOther()
     if (sidebar) {
         mSidebarSettings->setValues(KMail::SidebarPresentation::iconSize(sidebar), KMail::SidebarPresentation::showsLabels(sidebar));
     }
+    if (const QAction *configure = configureToolBarsAction()) {
+        mConfigureToolBars->setEnabled(true);
+        mConfigureToolBars->setText(KLocalizedString::removeAcceleratorMarker(configure->text()));
+    } else {
+        mConfigureToolBars->setEnabled(false);
+    }
+
+    // View > Folder Icon Size changes it too, so always show the saved size.
+    mFolderIconSizeChanged = false;
+    if (KMKernel::self()) {
+        const QSignalBlocker blocker(mFolderIconSize);
+        mFolderIconSize->setCurrentIndex(mFolderIconSize->findData(KMail::FolderIconSize::savedIconSize(mainFolderViewGroup())));
+    }
 
     // The View menu changes these too, so always show the window's current state.
     QList<QAction *> windowAreas;
     QList<QAction *> folderSections;
+    QAction *accordion = nullptr;
     if (auto window = qobject_cast<KXmlGuiWindow *>(sidebarWindow())) {
         const auto collection = window->actionCollection();
         for (const auto name : {"options_show_menubar", "view_show_main_toolbar", "view_show_folder_list", "options_show_statusbar"}) {
             windowAreas.append(collection->action(QLatin1StringView(name)));
         }
+        // Accordion Folder List is in Settings too, with the sections it enables (#408).
+        accordion = collection->action(u"view_folder_accordion"_s);
         for (const auto name : {"view_show_unified_section", "view_show_snoozed_section", "view_local_folder_section"}) {
             folderSections.append(collection->action(QLatin1StringView(name)));
         }
@@ -729,7 +782,7 @@ void AppearancePageLayoutTab::doLoadOther()
             }
         }
     }
-    mAreaVisibility->setActions(windowAreas, folderSections);
+    mAreaVisibility->setActions(windowAreas, folderSections, accordion);
 
     mSettingsPageListChanged = false;
     mSettingsPageListSettings->setValues(KMail::SettingsPageList::savedIconSize(), KMail::SettingsPageList::savedShowLabels());
@@ -744,6 +797,7 @@ void AppearancePageLayoutTab::doLoadOther()
 void AppearancePageLayoutTab::doResetToDefaultsOther()
 {
     mSidebarSettings->restoreDefaults();
+    mFolderIconSize->setCurrentIndex(mFolderIconSize->findData(KMail::FolderIconSize::defaultIconSize));
     mSettingsPageListSettings->restoreDefaults();
     mSettingsPageListClassic->setChecked(KMail::SettingsPageList::defaultClassic);
     mAreaVisibility->restoreDefaults();
@@ -770,6 +824,13 @@ void AppearancePageLayoutTab::save()
     if (mSidebarChanged) {
         KMail::SidebarPresentation::apply(sidebarWindow(), mSidebarSettings->iconSize(), mSidebarSettings->showLabels());
         mSidebarChanged = false;
+    }
+    // The main window applies the saved size when Settings reports the change.
+    if (mFolderIconSizeChanged && KMKernel::self()) {
+        KConfigGroup group = mainFolderViewGroup();
+        KMail::FolderIconSize::save(group, mFolderIconSize->currentData().toInt());
+        group.sync();
+        mFolderIconSizeChanged = false;
     }
     // The Settings window reloads its page list after Apply.
     if (mSettingsPageListChanged) {
@@ -874,7 +935,7 @@ AppearancePageHeadersTab::AppearancePageHeadersTab(QWidget *parent)
     auto aggregationLayout = new QHBoxLayout();
     aggregationLayout->addWidget(mAggregationComboBox, 1);
     aggregationLayout->addWidget(aggregationConfigButton, 0);
-    formLayout->addRow(i18n("Default aggregation:"), aggregationLayout);
+    formLayout->addRow(i18n("Aggregation:"), aggregationLayout);
 
     connect(aggregationConfigButton,
             &MessageList::Utils::AggregationConfigButton::configureDialogCompleted,
@@ -892,7 +953,7 @@ AppearancePageHeadersTab::AppearancePageHeadersTab(QWidget *parent)
     auto themeLayout = new QHBoxLayout();
     themeLayout->addWidget(mThemeComboBox, 1);
     themeLayout->addWidget(themeConfigButton, 0);
-    formLayout->addRow(i18n("Default theme:"), themeLayout);
+    formLayout->addRow(i18n("Theme:"), themeLayout);
 
     connect(themeConfigButton, &MessageList::Utils::ThemeConfigButton::configureDialogCompleted, this, &AppearancePageHeadersTab::slotSelectDefaultTheme);
     connect(mThemeComboBox, &MessageList::Utils::ThemeComboBox::activated, this, &ConfigModuleTab::slotEmitChanged);
@@ -1144,6 +1205,16 @@ AppearancePageGeneralTab::AppearancePageGeneralTab(QWidget *parent)
     readerBoxLayout->addWidget(mCloseAfterReplyOrForwardCheck);
     connect(mCloseAfterReplyOrForwardCheck, &QCheckBox::checkStateChanged, this, &ConfigModuleTab::slotEmitChanged);
 
+    // Saved settings that View > Use Fixed Font and Disable Emoticons change too (#408).
+    mUseFixedFontCheck = new QCheckBox(i18nc("@option:check", "Use fixed font"), this);
+    mUseFixedFontCheck->setToolTip(i18nc("@info:tooltip", "Show plain-text messages in the fixed width font"));
+    readerBoxLayout->addWidget(mUseFixedFontCheck);
+    connect(mUseFixedFontCheck, &QCheckBox::checkStateChanged, this, &ConfigModuleTab::slotEmitChanged);
+    mDisableEmoticonsCheck = new QCheckBox(i18nc("@option:check", "Disable emoticons"), this);
+    mDisableEmoticonsCheck->setToolTip(i18nc("@info:tooltip", "Show smileys such as :-) as typed instead of as emoticons"));
+    readerBoxLayout->addWidget(mDisableEmoticonsCheck);
+    connect(mDisableEmoticonsCheck, &QCheckBox::checkStateChanged, this, &ConfigModuleTab::slotEmitChanged);
+
     mViewerSettings = new MessageViewer::ConfigureWidget;
     connect(mViewerSettings, &MessageViewer::ConfigureWidget::settingsChanged, this, &ConfigModuleTab::slotEmitChanged);
     readerBoxLayout->addWidget(mViewerSettings);
@@ -1151,6 +1222,15 @@ AppearancePageGeneralTab::AppearancePageGeneralTab(QWidget *parent)
     populateCheckBox(mDisplayOwnIdentity, MessageCore::MessageCoreSettings::self()->displayOwnIdentityItem());
     connect(mDisplayOwnIdentity, &QCheckBox::checkStateChanged, this, &ConfigModuleTab::slotEmitChanged);
     readerBoxLayout->addWidget(mDisplayOwnIdentity);
+
+    // The toolbar of a message opened in its own window, also in that window's View menu (#408).
+    readerBoxLayout->addWidget(new QLabel(i18nc("@label", "Message opened in its own window:"), readerBox));
+    mReaderToolBars = new KMail::WindowToolBarsSettingsWidget(QByteArrayLiteral("KMReaderMainWin"),
+                                                              QStringList{QString::fromLatin1(KMail::SidebarPresentation::visibilityActionName)},
+                                                              i18nc("@info", "Open a message in its own window to choose whether its toolbar is shown."),
+                                                              readerBox);
+    readerBoxLayout->addWidget(mReaderToolBars);
+    connect(mReaderToolBars, &KMail::WindowToolBarsSettingsWidget::changed, this, &ConfigModuleTab::slotEmitChanged);
 
     auto systrayBox = new QGroupBox(i18n("System Tray"), this);
     topLayout->addWidget(systrayBox);
@@ -1204,6 +1284,9 @@ void AppearancePageGeneralTab::doLoadOther()
     loadWidget(mStartInTrayCheck, KMailSettings::self()->startInTrayItem());
     loadWidget(mShowNumberInTaskBar, KMailSettings::self()->showUnreadInTaskbarItem());
     loadWidget(mCloseAfterReplyOrForwardCheck, MessageViewer::MessageViewerSettings::self()->closeAfterReplyOrForwardItem());
+    loadWidget(mUseFixedFontCheck, MessageViewer::MessageViewerSettings::self()->useFixedFontItem());
+    mDisableEmoticonsCheck->setChecked(!MessageViewer::MessageViewerSettings::self()->showEmoticons());
+    mReaderToolBars->load();
     loadWidget(mDisplayOwnIdentity, MessageCore::MessageCoreSettings::self()->displayOwnIdentityItem());
 #if KMAIL_HAVE_ACTIVITY_SUPPORT
     loadWidget(mEnablePlasmaActivities, KMailSettings::self()->plasmaActivitySupportItem());
@@ -1218,6 +1301,9 @@ void AppearancePageGeneralTab::save()
     saveCheckBox(mShowNumberInTaskBar, KMailSettings::self()->showUnreadInTaskbarItem());
     KMailSettings::self()->save();
     saveCheckBox(mCloseAfterReplyOrForwardCheck, MessageViewer::MessageViewerSettings::self()->closeAfterReplyOrForwardItem());
+    saveCheckBox(mUseFixedFontCheck, MessageViewer::MessageViewerSettings::self()->useFixedFontItem());
+    MessageViewer::MessageViewerSettings::self()->setShowEmoticons(!mDisableEmoticonsCheck->isChecked());
+    mReaderToolBars->apply();
 
     saveCheckBox(mDisplayOwnIdentity, MessageCore::MessageCoreSettings::self()->displayOwnIdentityItem());
 #if KMAIL_HAVE_ACTIVITY_SUPPORT

@@ -76,15 +76,18 @@ private Q_SLOTS:
         QCOMPARE(dialog.credentials().user, u"mike"_s);
         QVERIFY(dialog.findChild<QLabel *>(u"nextcloudStatus"_s)->text().contains(u"31.0.4"_s));
 
-        // Calendar and Tasks, Contacts, and News start chosen; Notes is not on the server, and Deck is not synced yet.
-        QCOMPARE(
-            dialog.chosenServices(),
-            (QSet<NextcloudSignIn::Service>{NextcloudSignIn::Service::CalendarAndTasks, NextcloudSignIn::Service::Contacts, NextcloudSignIn::Service::News}));
+        // Calendar and Tasks, Contacts, News, and Deck start chosen; Notes is not on the server.
+        QCOMPARE(dialog.chosenServices(),
+                 (QSet<NextcloudSignIn::Service>{NextcloudSignIn::Service::CalendarAndTasks,
+                                                 NextcloudSignIn::Service::Contacts,
+                                                 NextcloudSignIn::Service::News,
+                                                 NextcloudSignIn::Service::Deck}));
         QVERIFY(!(services->item(3)->flags() & Qt::ItemIsEnabled));
-        QVERIFY(services->item(4)->text().contains(u"Not supported by Opus MC yet"_s));
+        QVERIFY(services->item(4)->flags() & Qt::ItemIsEnabled);
 
         // The user can untick any; with none left there is nothing to add.
         services->item(2)->setCheckState(Qt::Unchecked);
+        services->item(4)->setCheckState(Qt::Unchecked);
         QCOMPARE(dialog.chosenServices().size(), 2);
         services->item(0)->setCheckState(Qt::Unchecked);
         services->item(1)->setCheckState(Qt::Unchecked);
@@ -108,6 +111,7 @@ private Q_SLOTS:
         dialog.setOpenUrl([](const QUrl &) { });
         dialog.setPollInterval(20);
         dialog.setUnavailable(NextcloudSignIn::Service::News, u"Needs the Nextcloud News resource"_s);
+        dialog.setUnavailable(NextcloudSignIn::Service::Deck, u"Needs the Nextcloud Deck resource"_s);
         dialog.findChild<QLineEdit *>(u"nextcloudServer"_s)->setText(server.url(QString()).toString());
         dialog.findChild<QPushButton *>(u"nextcloudSignIn"_s)->click();
         auto services = dialog.findChild<QListWidget *>(u"nextcloudServices"_s);
@@ -115,6 +119,35 @@ private Q_SLOTS:
         QCOMPARE(dialog.chosenServices(), (QSet<NextcloudSignIn::Service>{NextcloudSignIn::Service::CalendarAndTasks, NextcloudSignIn::Service::Contacts}));
         QVERIFY(!(services->item(2)->flags() & Qt::ItemIsEnabled));
         QVERIFY(services->item(2)->text().contains(u"Needs the Nextcloud News resource"_s));
+    }
+
+    void usesAGivenSignIn()
+    {
+        TestFeedServer server;
+        serveSignIn(server);
+        QNetworkAccessManager network;
+        NextcloudAccountDialog dialog(nullptr, &network);
+        QList<QUrl> opened;
+        dialog.setOpenUrl([&opened](const QUrl &url) {
+            opened.append(url);
+        });
+        QUrl address = server.url(QString());
+        address.setPath(QString());
+        // Such as an account from KDE Online Accounts.
+        dialog.useSignIn({address, u"mike"_s, u"desktop-pass"_s});
+        auto services = dialog.findChild<QListWidget *>(u"nextcloudServices"_s);
+        QTRY_COMPARE(services->count(), 5);
+
+        // No sign-in in the browser: the server is checked with the given password.
+        QVERIFY(opened.isEmpty());
+        for (const auto &request : std::as_const(server.requests)) {
+            QVERIFY(!request.value("path").contains("login"));
+        }
+        QCOMPARE(server.requests.constFirst().value("authorization"), QByteArray("Basic ") + QByteArray("mike:desktop-pass").toBase64());
+        QVERIFY(!dialog.findChild<QLineEdit *>(u"nextcloudServer"_s)->isEnabled());
+        QVERIFY(dialog.findChild<QPushButton *>(u"nextcloudSignIn"_s)->isHidden());
+        QVERIFY(addButton(dialog)->isEnabled());
+        QCOMPARE(dialog.credentials().appPassword, u"desktop-pass"_s);
     }
 
     void reportsARefusedSignIn()

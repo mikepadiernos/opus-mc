@@ -49,6 +49,10 @@
         "id": "akonadi_opusmc_nextcloud_notes_resource",
         "private": true
     },
+    "opusmcnextclouddeckresource.desktop": {
+        "id": "akonadi_opusmc_nextcloud_deck_resource",
+        "private": true
+    },
     "opusmcconflictguardagent.desktop": {
         "id": "akonadi_opusmc_conflictguard_agent",
         "private": true
