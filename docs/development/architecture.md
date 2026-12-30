@@ -210,8 +210,8 @@ through private-session rollback mode.
 ## Operations and verification
 
 This fork does not use GitLab or KDE CI; their inherited configuration has been
-removed. GitHub is the intended hosting and CI direction, but no GitHub Actions
-workflow is configured yet. KDE/Qt dependencies and local build tooling remain
+removed. GitHub Actions builds, lints, and tests every pull request and push
+(`.github/workflows/ci.yml`). KDE/Qt dependencies and local build tooling remain
 unchanged.
 
 Verify builds with the CMake presets and repository hooks. Verify desktop and

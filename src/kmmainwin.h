@@ -22,11 +22,13 @@ class KToggleFullScreenAction;
 namespace KMail
 {
 class AccountsWindow;
+class AccountSyncTracker;
 class OperationLog;
 class OperationsWindow;
 class FeatureRegistry;
 class FeatureSelector;
 class FeatureWorkspaceStack;
+class PendingKeys;
 class StatusIndicators;
 class MainToolBarActions;
 }
@@ -98,6 +100,9 @@ private:
     QPointer<KMail::OperationsWindow> mOperationsWindow;
     int mActiveOperationCount = 0;
     KMail::StatusIndicators *mStatusIndicators = nullptr;
+    /** Each account's sync, refused sign-in, and last successful sync, from startup. */
+    KMail::AccountSyncTracker *mAccountSync = nullptr;
+    KMail::PendingKeys *mPendingKeys = nullptr;
     /** The failed operations as last saved, so unchanged ones are not written again. */
     QByteArray mSavedOperationFailures;
     bool mReallyClose = false;

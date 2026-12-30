@@ -4,6 +4,7 @@
 */
 
 #include "../widgets/filtertabbar.h"
+#include "../accounts/accountcolors.h"
 #include "../widgets/statusfilteractions.h"
 
 #include <Akonadi/MessageStatus>
@@ -12,6 +13,7 @@
 #include <MessageList/QuickSearchLine>
 
 #include <QAction>
+#include <QImage>
 #include <QLineEdit>
 #include <QMenu>
 #include <QSignalSpy>
@@ -19,6 +21,7 @@
 #include <QTest>
 
 using namespace Qt::Literals::StringLiterals;
+using KMail::AccountColors;
 using KMail::FilterTabBar;
 using KMail::StatusFilterActions;
 using MessageList::Core::QuickSearchLine;
@@ -36,6 +39,22 @@ class FilterTabBarTest : public QObject
             }
         }
         return nullptr;
+    }
+
+    static QColor paletteColor(const QString &name)
+    {
+        const QList<AccountColors::NamedColor> choices = AccountColors::palette();
+        for (const AccountColors::NamedColor &choice : choices) {
+            if (choice.name == name) {
+                return choice.color;
+            }
+        }
+        return {};
+    }
+
+    static bool near(const QColor &first, const QColor &second)
+    {
+        return qAbs(first.red() - second.red()) <= 2 && qAbs(first.green() - second.green()) <= 2 && qAbs(first.blue() - second.blue()) <= 2;
     }
 
 private Q_SLOTS:
@@ -169,7 +188,7 @@ private Q_SLOTS:
     {
         StatusFilterActions filters(nullptr);
         FilterTabBar tabs(&filters);
-        tabs.setTabs(FilterTabBar::defaultTabs() + QList<FilterTabBar::Tab>{{u"Bills"_s, u"view-filter-symbolic"_s, {}, u"bill"_s}});
+        tabs.setTabs(FilterTabBar::defaultTabs() + QList<FilterTabBar::Tab>{{u"Bills"_s, u"view-filter-symbolic"_s, {}, u"bill"_s, {}}});
         QSignalSpy changed(&tabs, &FilterTabBar::settingsChanged);
 
         // All cannot be renamed or closed.
@@ -209,7 +228,11 @@ private Q_SLOTS:
     {
         StatusFilterActions filters(nullptr);
         FilterTabBar tabs(&filters);
-        const FilterTabBar::Tab bills{u"Bills"_s, u"view-filter-symbolic"_s, {u"messagelist_status_unread"_s, u"messagelist_status_important"_s}, u"bill"_s};
+        const FilterTabBar::Tab bills{u"Bills"_s,
+                                      u"view-filter-symbolic"_s,
+                                      {u"messagelist_status_unread"_s, u"messagelist_status_important"_s},
+                                      u"bill"_s,
+                                      {}};
         tabs.setTabs({FilterTabBar::defaultTabs().at(2), bills});
         // All is put back first.
         QCOMPARE(tabs.tabs().size(), 3);
@@ -230,6 +253,178 @@ private Q_SLOTS:
         FilterTabBar fresh(&filters);
         fresh.load(empty);
         QVERIFY(fresh.tabs() == FilterTabBar::defaultTabs());
+    }
+
+    void colorsTabs()
+    {
+        StatusFilterActions filters(nullptr);
+        FilterTabBar tabs(&filters);
+        QSignalSpy changed(&tabs, &FilterTabBar::settingsChanged);
+        const QColor blue = paletteColor(u"Blue"_s);
+        const QColor red = paletteColor(u"Red"_s);
+        QVERIFY(blue.isValid() && red.isValid());
+        const int plainWidth = tabs.tabRect(1).width();
+
+        // All has no color; the others take one, reported so it is saved.
+        QVERIFY(!tabs.setTabColor(0, blue));
+        QVERIFY(tabs.setTabColor(1, blue));
+        QVERIFY(!tabs.setTabColor(1, blue));
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(tabs.tabs().at(1).color, blue);
+        // The color is added to the label and tooltip, never in their place, with room for the stripe.
+        QCOMPARE(tabs.tabText(1), u"Unread"_s);
+        QCOMPARE(tabs.tabToolTip(1), u"Unread"_s);
+        QVERIFY(tabs.tabRect(1).width() > plainWidth);
+
+        // Tab Color in the menu of a tab other than All: None and the palette, the current one checked.
+        QMenu onAll;
+        tabs.fillMenu(&onAll, 0);
+        QVERIFY(!menuAction(onAll, u"Tab Color"_s));
+        QMenu onUnread;
+        tabs.fillMenu(&onUnread, 1);
+        QAction *colorMenu = menuAction(onUnread, u"Tab Color"_s);
+        QVERIFY(colorMenu && colorMenu->menu());
+        QMenu &colors = *colorMenu->menu();
+        QCOMPARE(colors.actions().constFirst()->text(), u"None"_s);
+        QVERIFY(!menuAction(colors, u"None"_s)->isChecked());
+        QVERIFY(menuAction(colors, u"Blue"_s)->isChecked());
+        menuAction(colors, u"Red"_s)->trigger();
+        QCOMPARE(tabs.tabs().at(1).color, red);
+        menuAction(colors, u"None"_s)->trigger();
+        QVERIFY(!tabs.tabs().at(1).color.isValid());
+        QCOMPARE(tabs.tabRect(1).width(), plainWidth);
+
+        // A dragged tab keeps its color.
+        QVERIFY(tabs.setTabColor(3, blue));
+        tabs.moveTab(3, 1);
+        QCOMPARE(tabs.tabText(1), u"With Attachments"_s);
+        QCOMPARE(tabs.tabs().at(1).color, blue);
+        QCOMPARE(tabs.tabData(1).value<QColor>(), blue);
+        QVERIFY(!tabs.tabs().at(3).color.isValid());
+
+        // Kept across restarts; none stays none.
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        KConfig config(dir.filePath(u"tabs.rc"_s), KConfig::SimpleConfig);
+        KConfigGroup group(&config, u"FilterTabs"_s);
+        tabs.save(group);
+        FilterTabBar loaded(&filters);
+        loaded.load(group);
+        QVERIFY(loaded.tabs() == tabs.tabs());
+        QCOMPARE(loaded.tabData(1).value<QColor>(), blue);
+    }
+
+    void drawsTheColorAsAStripe()
+    {
+        StatusFilterActions filters(nullptr);
+        FilterTabBar tabs(&filters);
+        QPalette palette = tabs.palette();
+        palette.setColor(QPalette::Window, Qt::white);
+        palette.setColor(QPalette::WindowText, Qt::black);
+        tabs.setPalette(palette);
+        tabs.setHighContrastOverride(false);
+        const QColor red = paletteColor(u"Red"_s);
+        const QColor yellow = paletteColor(u"Yellow"_s);
+        tabs.setTabColor(1, red);
+        tabs.setTabColor(2, yellow);
+        tabs.setOn(true);
+        tabs.resize(tabs.sizeHint());
+        tabs.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&tabs));
+
+        QVERIFY(tabs.colorStripeRect(0).isEmpty());
+        QVERIFY(tabs.colorStripeRect(3).isEmpty());
+        // Red contrasts at least 3:1 with white and is drawn plain; yellow does not and is outlined in the text color.
+        QVERIFY(!tabs.outlinesColor(red));
+        QVERIFY(tabs.outlinesColor(yellow));
+        const QRect redStripe = tabs.colorStripeRect(1);
+        const QRect yellowStripe = tabs.colorStripeRect(2);
+        QCOMPARE(redStripe.width(), 3);
+        QCOMPARE(yellowStripe.width(), 5);
+        QVERIFY(tabs.tabRect(1).contains(redStripe));
+        QVERIFY(redStripe.left() < tabs.tabRect(1).center().x());
+        const QImage image = tabs.grab().toImage();
+        QVERIFY(near(image.pixelColor(redStripe.center()), red));
+        QVERIFY(near(image.pixelColor(yellowStripe.center()), yellow));
+        QVERIFY(near(image.pixelColor(yellowStripe.left(), yellowStripe.center().y()), Qt::black));
+
+        // High contrast outlines and widens every stripe.
+        tabs.setHighContrastOverride(true);
+        QVERIFY(tabs.outlinesColor(red));
+        QCOMPARE(tabs.colorStripeRect(1).width(), 5);
+
+        // At the leading edge, also from right to left.
+        tabs.setLayoutDirection(Qt::RightToLeft);
+        QVERIFY(tabs.colorStripeRect(1).right() > tabs.tabRect(1).center().x());
+    }
+
+    void stepsBetweenTabs()
+    {
+        QuickSearchLine row;
+        row.show();
+        StatusFilterActions filters(nullptr);
+        filters.setSearchRow(&row);
+        FilterTabBar tabs(&filters);
+        tabs.setSearchRow(&row);
+        tabs.setOn(true);
+        QSignalSpy active(&tabs, &FilterTabBar::activeTabChanged);
+        QVERIFY(tabs.usesScrollButtons());
+
+        tabs.chooseNextTab();
+        QCOMPARE(tabs.currentIndex(), 1);
+        QCOMPARE(filters.checkedNames(), QStringList{u"messagelist_status_unread"_s});
+        tabs.choosePreviousTab();
+        QCOMPARE(tabs.currentIndex(), 0);
+        QVERIFY(filters.checkedNames().isEmpty());
+        // Around the ends.
+        tabs.choosePreviousTab();
+        QCOMPARE(tabs.currentIndex(), 3);
+        tabs.chooseNextTab();
+        QCOMPARE(tabs.currentIndex(), 0);
+        QVERIFY(active.count() >= 4);
+        QCOMPARE(active.constLast().constFirst().toInt(), 0);
+
+        // Home and End for the first and last, besides Left and Right.
+        QTest::keyClick(&tabs, Qt::Key_End);
+        QCOMPARE(tabs.currentIndex(), 3);
+        QCOMPARE(filters.checkedNames(), QStringList{u"messagelist_status_has_attachment"_s});
+        QTest::keyClick(&tabs, Qt::Key_Home);
+        QCOMPARE(tabs.currentIndex(), 0);
+        QTest::keyClick(&tabs, Qt::Key_Right);
+        QCOMPARE(tabs.currentIndex(), 1);
+
+        // Choosing the chosen tab applies it again.
+        filters.setCheckedNames({u"messagelist_status_unread"_s, u"messagelist_status_important"_s});
+        QCOMPARE(tabs.currentIndex(), 1);
+        tabs.chooseTab(1);
+        QCOMPARE(filters.checkedNames(), QStringList{u"messagelist_status_unread"_s});
+    }
+
+    void saysWhenATabCannotFilter()
+    {
+        QuickSearchLine row;
+        row.show();
+        auto field = row.findChild<QLineEdit *>(u"quicksearch"_s);
+        StatusFilterActions filters(nullptr);
+        filters.setSearchRow(&row);
+        FilterTabBar tabs(&filters);
+        tabs.setSearchRow(&row);
+        tabs.setTabs(FilterTabBar::defaultTabs() + QList<FilterTabBar::Tab>{{u"Bills"_s, u"view-filter-symbolic"_s, {}, u"bill"_s, {}}});
+        QCOMPARE(tabs.indexOfTab(u"Bills"_s), 4);
+        QCOMPARE(tabs.indexOfTab(u"Missing"_s), -1);
+
+        // A search needs the search field.
+        field->setEnabled(false);
+        QVERIFY(!tabs.unavailableReason(4).isEmpty());
+        QVERIFY(tabs.unavailableReason(1).isEmpty());
+        field->setEnabled(true);
+        QVERIFY(tabs.unavailableReason(4).isEmpty());
+
+        // Status filters need their buttons; All needs nothing.
+        filters.setSearchRow(nullptr);
+        QVERIFY(!tabs.unavailableReason(1).isEmpty());
+        QVERIFY(tabs.unavailableReason(0).isEmpty());
+        QVERIFY(tabs.unavailableReason(9).isEmpty());
     }
 };
 

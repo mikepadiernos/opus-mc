@@ -14,6 +14,19 @@
 
 namespace KMail::SidebarPresentation
 {
+namespace
+{
+KToolBar *namedToolBar(const KMainWindow *window, const QString &name)
+{
+    if (!window) {
+        return nullptr;
+    }
+    // XMLGUI parents its toolbars to the main window, as KToolBar::mainWindow()
+    // expects, so a direct-child lookup cannot find an embedded toolbar.
+    return window->findChild<KToolBar *>(name, Qt::FindDirectChildrenOnly);
+}
+} // namespace
+
 QList<int> iconSizes()
 {
     // The standard small, medium, large, and huge KDE icon sizes.
@@ -22,12 +35,7 @@ QList<int> iconSizes()
 
 KToolBar *sidebar(const KMainWindow *window)
 {
-    if (!window) {
-        return nullptr;
-    }
-    // XMLGUI parents its toolbars to the main window, as KToolBar::mainWindow()
-    // expects, so a direct-child lookup cannot find an embedded toolbar.
-    return window->findChild<KToolBar *>(QLatin1StringView(toolBarName), Qt::FindDirectChildrenOnly);
+    return namedToolBar(window, QLatin1StringView(toolBarName));
 }
 
 int iconSize(const KToolBar *sidebar)
@@ -62,20 +70,31 @@ bool apply(KMainWindow *window, int size, bool showLabels)
 
 QAction *createVisibilityAction(KMainWindow *window)
 {
-    auto action = new KToggleAction(i18nc("@action:inmenu", "Show Main Toolbar"), window);
+    QAction *action = createToolBarVisibilityAction(window, QLatin1StringView(toolBarName), i18nc("@action:inmenu", "Show Main Toolbar"));
     action->setObjectName(QLatin1StringView(visibilityActionName));
+    return action;
+}
+
+void syncVisibilityAction(KMainWindow *window, QAction *action)
+{
+    syncToolBarVisibilityAction(window, QLatin1StringView(toolBarName), action);
+}
+
+QAction *createToolBarVisibilityAction(KMainWindow *window, const QString &name, const QString &text)
+{
+    auto action = new KToggleAction(text, window);
     action->setChecked(true);
-    QObject::connect(action, &QAction::toggled, window, [window](bool shown) {
-        if (KToolBar *bar = sidebar(window)) {
+    QObject::connect(action, &QAction::toggled, window, [window, name](bool shown) {
+        if (KToolBar *bar = namedToolBar(window, name)) {
             bar->setVisible(shown);
         }
     });
     return action;
 }
 
-void syncVisibilityAction(KMainWindow *window, QAction *action)
+void syncToolBarVisibilityAction(KMainWindow *window, const QString &name, QAction *action)
 {
-    KToolBar *bar = sidebar(window);
+    KToolBar *bar = namedToolBar(window, name);
     if (!bar || !action) {
         return;
     }

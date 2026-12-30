@@ -105,16 +105,7 @@ NextcloudAccountDialog::NextcloudAccountDialog(QWidget *parent, QNetworkAccessMa
     connect(mFlow, &NextcloudSignIn::LoginFlow::succeeded, this, [this](const NextcloudSignIn::Credentials &credentials) {
         mCredentials = credentials;
         setStatus(i18nc("@info", "Signed in. Checking what the server offers…"));
-        NextcloudSignIn::checkServer(mNetwork, credentials, this, [this](const QString &error, const NextcloudSignIn::ServerInfo &info) {
-            if (!error.isEmpty()) {
-                mCredentials = {};
-                setStatus(error.toHtmlEscaped());
-                mServer->setEnabled(true);
-                updateButtons();
-                return;
-            }
-            showServices(info);
-        });
+        checkServer();
     });
     updateButtons();
     resize(480, 420);
@@ -135,6 +126,37 @@ void NextcloudAccountDialog::setPollInterval(int milliseconds)
 NextcloudSignIn::Credentials NextcloudAccountDialog::credentials() const
 {
     return mCredentials;
+}
+
+void NextcloudAccountDialog::useSignIn(const NextcloudSignIn::Credentials &credentials)
+{
+    mFlow->cancel();
+    mFixedSignIn = true;
+    {
+        // Typing a new address forgets the sign-in; this one is given.
+        const QSignalBlocker blocker(mServer);
+        mServer->setText(credentials.server.toString());
+    }
+    mServer->setEnabled(false);
+    mSignIn->hide();
+    mCredentials = credentials;
+    setStatus(i18nc("@info", "Checking what the server offers…"));
+    checkServer();
+    updateButtons();
+}
+
+void NextcloudAccountDialog::checkServer()
+{
+    NextcloudSignIn::checkServer(mNetwork, mCredentials, this, [this](const QString &error, const NextcloudSignIn::ServerInfo &info) {
+        if (!error.isEmpty()) {
+            mCredentials = {};
+            setStatus(error.toHtmlEscaped());
+            mServer->setEnabled(!mFixedSignIn);
+            updateButtons();
+            return;
+        }
+        showServices(info);
+    });
 }
 
 void NextcloudAccountDialog::setUnavailable(NextcloudSignIn::Service service, const QString &note)
@@ -191,7 +213,7 @@ void NextcloudAccountDialog::showServices(const NextcloudSignIn::ServerInfo &inf
         item->setCheckState(offer.supported ? Qt::Checked : Qt::Unchecked);
     }
     mServices->show();
-    mServer->setEnabled(true);
+    mServer->setEnabled(!mFixedSignIn);
     updateButtons();
 }
 

@@ -255,6 +255,10 @@ contains "$prefix/share/applications/org.kde.kmail2.desktop" 'native desktop'
 contains "$desktop" 'Name=Plasma Opus Mail Client'
 desktop-file-validate "$desktop"
 contains "$desktop" 'MimeType=x-scheme-handler/mailto;'
+# Every agent with its own notifications, and the ones from Akonadi, can be hidden with Opus MC
+for notifyrc in "$SRC_DIR"/src/data/*.notifyrc "$SRC_DIR"/agents/*/*.notifyrc akonadi_newmailnotifier_agent; do
+	grep -Eq "^X-PlasmaWorkspaces-Notifications=(.*;)?$(basename "$notifyrc" .notifyrc);" "$desktop"
+done
 grep -Fxq "Icon=$app_icon" "$desktop"
 for icon in "${app_icons[@]}"; do
 	contains "$prefix/share/icons/hicolor/$icon" "<svg>$icon</svg>"

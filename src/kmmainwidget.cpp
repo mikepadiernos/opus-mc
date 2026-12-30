@@ -25,6 +25,7 @@
 #include "widgets/attachmentcolumn.h"
 #include "widgets/columnnavigator.h"
 #include "widgets/filtertabbar.h"
+#include "widgets/filtertabmemory.h"
 #include "widgets/foldercolumns.h"
 #include "widgets/iconnormalizer.h"
 #include "widgets/maintoolbaractions.h"
@@ -58,6 +59,7 @@
 #include "tag/tagactionmanager.h"
 #include "widgets/collectionpane.h"
 #include "widgets/folderaccordion.h"
+#include "widgets/folderheadermenu.h"
 #include "widgets/foldericonsize.h"
 #include "widgets/folderroles.h"
 #include "widgets/kactionmenuaccount.h"
@@ -284,10 +286,24 @@ using PimCommon::BroadcastStatus;
 
 static KMMainWidget *myMainWidget = nullptr;
 
-static KConfigGroup folderIconSizeGroup()
+/** The group the inherited folder view keeps its icon size, tooltip, and sorting choices in. */
+static KConfigGroup mainFolderViewGroup()
 {
     return KConfigGroup(KMKernel::self()->config(), u"MainFolderView"_s);
 }
+
+namespace
+{
+/** Gives the folder header menu access to the inherited folder view's protected sorting setter (#408). */
+struct FolderSortingAccess : MailCommon::FolderTreeView {
+    using MailCommon::FolderTreeView::setSortingPolicy;
+};
+
+static_assert(KMail::FolderHeaderMenu::toolTipsAlways == FolderTreeWidget::DisplayAlways);
+static_assert(KMail::FolderHeaderMenu::toolTipsNever == FolderTreeWidget::DisplayNever);
+static_assert(KMail::FolderHeaderMenu::sortByCurrentColumn == FolderTreeWidget::SortByCurrentColumn);
+static_assert(KMail::FolderHeaderMenu::sortManually == FolderTreeWidget::SortByDragAndDropKey);
+} // namespace
 //-----------------------------------------------------------------------------
 KMMainWidget::KMMainWidget(QWidget *parent, KXMLGUIClient *aGUIClient, KActionCollection *actionCollection, const KSharedConfig::Ptr &config)
     : QWidget(parent)
@@ -614,6 +630,10 @@ void KMMainWidget::slotHistorySwitchFolder(const Akonadi::Collection &collection
     if (mCurrentCollection == collection) {
         return;
     }
+    // The pane resets the search and filters for the new folder; that is not a tab to remember for this one.
+    if (mFilterTabMemory) {
+        mFilterTabMemory->leaveFolder();
+    }
     if (mFolderTreeWidget) {
         mFolderTreeWidget->selectCollectionFolder(collection, false); // Don't expand treewidget
     }
@@ -683,7 +703,12 @@ void KMMainWidget::slotShowSelectedFolderInPane()
 {
     if (mCurrentCollection.isValid()) {
         if (const QModelIndex idx = Akonadi::EntityTreeModel::modelIndexForCollection(KMKernel::self()->entityTreeModel(), mCurrentCollection); idx.isValid()) {
+            // The pane resets the search and filters, also for the same folder; not a choice to remember.
+            if (mFilterTabMemory) {
+                mFilterTabMemory->leaveFolder();
+            }
             mMessagePane->setCurrentFolder(mCurrentCollection, idx, mPreSelectionMode);
+            restoreFilterTab();
         }
     }
     updateMessageActions();
@@ -1194,6 +1219,21 @@ void KMMainWidget::createWidgets()
     opt |= FolderTreeWidget::ShowCollectionStatisticAnimation;
     opt |= FolderTreeWidget::DontKeyFilter;
     mFolderTreeWidget = new FolderTreeWidget(this, mGUIClient, opt);
+    {
+        // The header menu without the inherited Icon Size, which View > Folder Icon Size and Settings offer (#408).
+        auto headerMenu = new KMail::FolderHeaderMenu(mFolderTreeWidget->folderTreeView(), mainFolderViewGroup());
+        connect(headerMenu, &KMail::FolderHeaderMenu::toolTipsPolicyRequested, this, [this](int policy) {
+            // The same value as Settings > Appearance > Layout > Folder tooltips.
+            KMailSettings::self()->setToolTipDisplayPolicy(policy);
+            KMailSettings::self()->save();
+            mFolderTreeWidget->folderTreeView()->setTooltipsPolicy(static_cast<FolderTreeWidget::ToolTipDisplayPolicy>(policy));
+        });
+        connect(headerMenu, &KMail::FolderHeaderMenu::sortingPolicyRequested, this, [this](int policy) {
+            FolderTreeView *treeView = mFolderTreeWidget->folderTreeView();
+            const auto setSortingPolicy = &FolderSortingAccess::setSortingPolicy;
+            (treeView->*setSortingPolicy)(static_cast<FolderTreeWidget::SortingPolicy>(policy), true);
+        });
+    }
     // The accordion places its section headers in the folder tree widget too.
     KMail::IconNormalizer::setArea(mFolderTreeWidget, KMail::IconNormalizer::Area::FolderList);
     mFolderAccordion = new KMail::FolderAccordion(mFolderTreeWidget->folderTreeView(), KConfigGroup(mConfig, u"FolderAccordion"_s));
@@ -1260,6 +1300,16 @@ void KMMainWidget::createWidgets()
     // messagelib adds Show Quick Search Bar each time; Show Search Toolbar replaces it, with its Ctrl+H.
     if (QAction *quickSearch = mGUIClient->actionCollection()->action(u"show_quick_search"_s)) {
         mGUIClient->actionCollection()->removeAction(quickSearch);
+    }
+    // View > Message List repeats the Sorting, Aggregation, and Theme submenus of the message list's header menu, and
+    // Settings > Appearance > Message List has Aggregation and Theme too; View keeps the tab commands (#408).
+    if (auto messageListMenu = qobject_cast<KActionMenu *>(mGUIClient->actionCollection()->action(u"view_message_list"_s))) {
+        const QList<QAction *> entries = messageListMenu->menu()->actions();
+        for (QAction *entry : entries) {
+            if (entry->menu()) {
+                messageListMenu->removeAction(entry);
+            }
+        }
     }
     connect(mMessagePane, &MessageList::Pane::messageSelected, this, &KMMainWidget::slotMessageSelected);
     connect(mMessagePane, &MessageList::Pane::selectionChanged, this, &KMMainWidget::startUpdateMessageActionsTimer);
@@ -3348,7 +3398,7 @@ void KMMainWidget::setZoomChanged(qreal zoomFactor)
 
 void KMMainWidget::applyFolderIconSize()
 {
-    const KConfigGroup group = folderIconSizeGroup();
+    const KConfigGroup group = mainFolderViewGroup();
     KMail::FolderIconSize::apply(mFolderTreeWidget->folderTreeView(), group);
     if (auto action = qobject_cast<KSelectAction *>(actionCollection()->action(u"view_folder_icon_size"_s))) {
         action->setCurrentItem(KMail::FolderIconSize::iconSizes().indexOf(KMail::FolderIconSize::savedIconSize(group)));
@@ -3440,6 +3490,8 @@ void KMMainWidget::createMessageListToolBars()
     delete mFilterTabs;
     mFilterTabs = new KMail::FilterTabBar(mStatusFilters, mMessageListColumn);
     mFilterTabs->load(KConfigGroup(mConfig, u"FilterTabs"_s));
+    // Owned by the tabs, so it goes with them; the next folder shown sets its folder again.
+    mFilterTabMemory = new KMail::FilterTabMemory(mFilterTabs, mConfig, mFilterTabs);
     connect(mFilterTabs, &KMail::FilterTabBar::settingsChanged, this, [this]() {
         KConfigGroup group(mConfig, u"FilterTabs"_s);
         mFilterTabs->save(group);
@@ -3498,6 +3550,11 @@ void KMMainWidget::placeMessageListToolBars()
     for (const auto &name : {u"view_filter_tabs"_s, u"view_filter_tabs_save"_s}) {
         if (auto action = actionCollection()->action(name)) {
             action->setEnabled(!classic);
+        }
+    }
+    for (const auto &name : {u"view_filter_tabs_next"_s, u"view_filter_tabs_previous"_s}) {
+        if (auto action = actionCollection()->action(name)) {
+            action->setEnabled(tabsOn && !classic);
         }
     }
     if (auto toggle = actionCollection()->action(u"view_status_filters_toolbar"_s)) {
@@ -3595,6 +3652,10 @@ void KMMainWidget::bindStatusFilters()
     if (!mMessagePane || !mStatusFilters || !mSearchField) {
         return;
     }
+    // A mail tab keeps its own filters, which are the folder's filter tab only while that mail tab shows the folder.
+    if (mFilterTabMemory) {
+        mFilterTabMemory->leaveFolder();
+    }
     // The current tab's row may be in a toolbar, where it is no longer the tab's child.
     QWidget *tab = mMessagePane->currentWidget();
     QWidget *row = KMail::SearchFieldAction::searchRowOf(tab);
@@ -3628,6 +3689,31 @@ void KMMainWidget::bindStatusFilters()
     }
     if (mFilterTabs) {
         mFilterTabs->setSearchRow(row);
+    }
+    if (mFilterTabMemory && mCurrentCollection.isValid() && mMessagePane->currentFolder() == mCurrentCollection) {
+        mFilterTabMemory->followFolder(mCurrentCollection.id());
+    }
+}
+
+void KMMainWidget::restoreFilterTab()
+{
+    if (!mFilterTabMemory || !mCurrentCollection.isValid()) {
+        return;
+    }
+    const Akonadi::Collection::Id folder = mCurrentCollection.id();
+    // A locked search keeps its search and filters in every folder.
+    if (mSearchFieldActions && mSearchFieldActions->lockSearch() && mSearchFieldActions->lockSearch()->isChecked()) {
+        mFilterTabMemory->followFolder(folder);
+        return;
+    }
+    QString folderReason;
+    const QStringList types = mCurrentCollection.contentMimeTypes();
+    if (!types.isEmpty() && !types.contains(KMime::Message::mimeType())) {
+        folderReason = i18nc("@info:status why a filter tab cannot be used", "this folder holds only other folders");
+    }
+    const QString message = mFilterTabMemory->restoreFolder(folder, folderReason);
+    if (!message.isEmpty()) {
+        BroadcastStatus::instance()->setStatusMsg(message);
     }
 }
 
@@ -3703,6 +3789,36 @@ void KMMainWidget::setupActions()
             mFilterTabs->askSaveAsTab();
         });
         menu->addAction(saveAsTab);
+        // Alt with Page Up and Page Down, so Ctrl with them stays with the mail tabs.
+        const auto addStepEntry = [this, menu](const QString &name, const QString &icon, const QString &text, const QString &toolTip, Qt::Key key, bool next) {
+            auto step = new QAction(QIcon::fromTheme(icon), text, this);
+            step->setToolTip(toolTip);
+            actionCollection()->addAction(name, step);
+            actionCollection()->setDefaultShortcut(step, QKeySequence(Qt::ALT | key));
+            connect(step, &QAction::triggered, this, [this, next]() {
+                if (!mFilterTabs || !mFilterTabs->isOn()) {
+                    return;
+                }
+                if (next) {
+                    mFilterTabs->chooseNextTab();
+                } else {
+                    mFilterTabs->choosePreviousTab();
+                }
+            });
+            menu->addAction(step);
+        };
+        addStepEntry(u"view_filter_tabs_next"_s,
+                     u"go-next-view-symbolic"_s,
+                     i18nc("@action:inmenu", "Next Filter Tab"),
+                     i18nc("@info:tooltip", "Choose the filter tab after the current one"),
+                     Qt::Key_PageDown,
+                     true);
+        addStepEntry(u"view_filter_tabs_previous"_s,
+                     u"go-previous-view-symbolic"_s,
+                     i18nc("@action:inmenu", "Previous Filter Tab"),
+                     i18nc("@info:tooltip", "Choose the filter tab before the current one"),
+                     Qt::Key_PageUp,
+                     false);
         menu->addSeparator();
         auto classicToggle = new KToggleAction(i18nc("@action:inmenu", "Classic Search Row"), this);
         classicToggle->setToolTip(
@@ -3830,7 +3946,7 @@ void KMMainWidget::setupActions()
     iconSizeAction->setItems(iconSizeItems);
     actionCollection()->addAction(u"view_folder_icon_size"_s, iconSizeAction);
     connect(iconSizeAction, &KSelectAction::indexTriggered, this, [this, iconSizes](int index) {
-        KMail::FolderIconSize::save(folderIconSizeGroup(), iconSizes.at(index));
+        KMail::FolderIconSize::save(mainFolderViewGroup(), iconSizes.at(index));
         applyFolderIconSize();
     });
     applyFolderIconSize();
@@ -6116,6 +6232,9 @@ void KMMainWidget::slotCollectionRemoved(const Akonadi::Collection &col)
 {
     if (mFavoritesModel) {
         mFavoritesModel->removeCollection(col);
+    }
+    if (mFilterTabMemory) {
+        mFilterTabMemory->forgetFolder(col.id());
     }
 }
 

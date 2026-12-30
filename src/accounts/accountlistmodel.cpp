@@ -5,6 +5,7 @@
 
 #include "accountlistmodel.h"
 #include "accountcolors.h"
+#include "accountsync.h"
 
 #include <KLocalizedString>
 
@@ -59,6 +60,9 @@ bool AccountListModel::isAccount(const QStringList &capabilities, const QStringL
 
 QString AccountListModel::stateText(const AccountRecord &record)
 {
+    if (record.signInNeeded) {
+        return i18nc("@item account state: its server did not accept its sign-in", "Needs sign-in");
+    }
     switch (record.status) {
     case AccountRecord::Status::NotSetUp:
         return i18nc("@item account state", "Not set up");
@@ -71,7 +75,11 @@ QString AccountListModel::stateText(const AccountRecord &record)
     if (!record.online) {
         return i18nc("@item account state", "Offline");
     }
-    return record.status == AccountRecord::Status::Syncing ? i18nc("@item account state", "Syncing") : i18nc("@item account state", "Ready");
+    if (record.status != AccountRecord::Status::Syncing) {
+        return i18nc("@item account state", "Ready");
+    }
+    return record.progress >= 0 ? i18nc("@item account state, %1 is how far the sync is, in percent", "Syncing %1%", record.progress)
+                                : i18nc("@item account state", "Syncing");
 }
 
 QString AccountListModel::eventRangeText(int count, const QString &unit)
@@ -217,6 +225,21 @@ QString AccountListModel::pendingChangesText(qint64 count)
     return i18ncp("@item account state", "1 change waiting", "%1 changes waiting", count);
 }
 
+void AccountListModel::setLastSynced(const QString &identifier, const QDateTime &when)
+{
+    if (mLastSynced.value(identifier) == when) {
+        return;
+    }
+    if (when.isValid()) {
+        mLastSynced.insert(identifier, when);
+    } else {
+        mLastSynced.remove(identifier);
+    }
+    if (const int row = rowOf(identifier); row >= 0) {
+        Q_EMIT dataChanged(index(row, LastSyncedColumn), index(row, LastSyncedColumn));
+    }
+}
+
 void AccountListModel::setConflicts(const QString &identifier, const QList<ConflictReport::Conflict> &conflicts)
 {
     if (mConflicts.value(identifier) == conflicts) {
@@ -279,6 +302,7 @@ void AccountListModel::removeAccount(const QString &identifier)
 {
     mConflicts.remove(identifier);
     mPendingChanges.remove(identifier);
+    mLastSynced.remove(identifier);
     mOfflineLimits.remove(identifier);
     mColors.remove(identifier);
     const int row = rowOf(identifier);
@@ -361,6 +385,13 @@ QVariant AccountListModel::data(const QModelIndex &index, int role) const
     if (role == ConflictsRole) {
         return int(conflicts.size());
     }
+    const QDateTime lastSynced = mLastSynced.value(record.identifier);
+    if (role == LastSyncedRole) {
+        return lastSynced;
+    }
+    if (role == SortRole) {
+        return index.column() == LastSyncedColumn ? QVariant(lastSynced) : data(index, Qt::DisplayRole);
+    }
     const QList<Feature> areas = areasFor(record.mimeTypes);
     if (role == AreasRole) {
         QVariantList values;
@@ -416,6 +447,9 @@ QVariant AccountListModel::data(const QModelIndex &index, int role) const
             return limit.isEmpty() ? QVariant() : QVariant(QIcon::fromTheme(u"data-information"_s));
         case Qt::ToolTipRole: {
             QStringList lines;
+            if (record.signInNeeded) {
+                lines.append(i18nc("@info:tooltip", "Its server did not accept its sign-in. Choose Sign In Again to change the password or sign in."));
+            }
             if (!record.statusMessage.isEmpty()) {
                 lines.append(record.statusMessage);
             }
@@ -436,6 +470,18 @@ QVariant AccountListModel::data(const QModelIndex &index, int role) const
         default:
             return {};
         }
+    case LastSyncedColumn:
+        switch (role) {
+        case Qt::DisplayRole:
+            return AccountSyncTracker::syncedWhenText(lastSynced);
+        case Qt::ToolTipRole:
+            return lastSynced.isValid() ? i18nc("@info:tooltip %1 is a sentence such as: Last synced 10:42",
+                                                "%1, without an error. This is kept on this computer, so it shows offline too.",
+                                                AccountSyncTracker::lastSyncedText(lastSynced))
+                                        : QVariant();
+        default:
+            return {};
+        }
     default:
         return {};
     }
@@ -453,6 +499,8 @@ QVariant AccountListModel::headerData(int section, Qt::Orientation orientation, 
         return i18nc("@title:column areas such as Mail and Calendar that an account serves", "Areas");
     case StateColumn:
         return i18nc("@title:column", "State");
+    case LastSyncedColumn:
+        return i18nc("@title:column when the account last synced without an error", "Last Synced");
     default:
         return {};
     }

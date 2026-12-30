@@ -995,14 +995,17 @@ including the search field, separators, and spacers, and removes and reorders
 them. Filter tabs (All, Unread, Flagged, and With Attachments) can be turned
 on below or above the list and replace the Status filters toolbar while on;
 **Save as Tab** keeps the current search and filters as another tab, and tabs
-can be renamed, closed, and reordered. **Classic Search Row** puts the inherited
-row back. **Show Search Toolbar** is the only control for the search field, in
-the View menu and in Settings, in either placement; messagelib's **Show Quick
-Search Bar** is removed and its last state and Ctrl+H carried over. Every
-search and filter setting is in **Settings > Appearance > Message List > Search
-and Filters**, its primary place, and in one menu besides: showing and hiding
-in View, and position, icon size, labels, and items in the bar's context menu
-(#408). Toolbars in other columns and tab colors are not built yet.
+can be renamed, given a color, closed, and reordered. Each folder remembers
+its tab, and **Next Filter Tab** and **Previous Filter Tab** step through them
+([#452](https://github.com/mikepadiernos/opus-mc/issues/452)). **Classic
+Search Row** puts the inherited row back. **Show Search Toolbar** is the only
+control for the search field, in the View menu and in Settings, in either
+placement; messagelib's **Show Quick Search Bar** is removed and its last state
+and Ctrl+H carried over. Every search and filter setting is in **Settings >
+Appearance > Message List > Search and Filters**, its primary place, and in one
+menu besides: showing and hiding in View, and position, icon size, labels, and
+items in the bar's context menu (#408). Toolbars in other columns and tab
+counts are not built yet.
 
 The row splits into two toolbars. Each is an ordinary
 [column toolbar](#toolbars-and-customization-proposed), edited and moved like
@@ -1065,19 +1068,26 @@ profile.
   rules.
 - Each tab has an icon and a label. Labels can be turned off to show icons only,
   with the label kept as the tooltip and accessible name. A tab may also have a
-  color, but color is never the only way to tell tabs apart.
+  color, but color is never the only way to tell tabs apart. The color is a
+  stripe at the tab's leading edge beside its icon and label, outlined in the
+  text color when it contrasts less than 3:1 with the bar or when the system
+  asks for high contrast.
 - Build tabs on messagelib's saved filters. **Save as Tab** turns the current
   search and toggles into a tab. Tabs can be renamed, recolored, reordered by
   drag or keyboard, and closed; closing removes the tab, not any mail. **Restore
   Default** brings back the default set.
 - When the tabs do not fit, scroll buttons step to the first, previous, next,
   and last tab. Shortcuts move to the next and previous filter tab without
-  colliding with [mail tabs](#optional-mail-tabs-proposed).
+  colliding with [mail tabs](#optional-mail-tabs-proposed): Alt+Page Down and
+  Alt+Page Up, while mail tabs keep Ctrl+Page Down and Ctrl+Page Up. With the
+  tabs focused, Left and Right step and Home and End go to the ends.
 - A tab may show a count from statistics already loaded; it never fetches
   messages to compute one.
 - The tab set is shared by all folders, and each folder remembers its active tab
   like its other per-folder view settings. When a folder cannot apply a tab's
-  filter, the tab says why instead of showing an empty list.
+  filter, the tab says why instead of showing an empty list: **All** is shown
+  and the status bar says why, and the folder keeps its tab for later. A locked
+  search keeps its filter in every folder.
 - A filter tab narrows the current view, while a mail tab holds a separate view.
   Both can be on at once.
 

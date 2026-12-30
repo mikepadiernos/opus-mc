@@ -77,12 +77,14 @@ public:
     /** Returns whether the mail actions' shortcuts are currently blocked. */
     [[nodiscard]] bool mailShortcutsBlocked() const;
 
+    /** Returns whether @p object is an action whose shortcut is blocked now. */
+    [[nodiscard]] bool isBlockedAction(const QObject *object) const;
+
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     void updateShortcutBlocking();
-    [[nodiscard]] bool isBlockedAction(const QObject *object) const;
 
     QMap<Feature, QPointer<QWidget>> mWorkspaces;
     QMap<Feature, WorkspaceFactory> mFactories;

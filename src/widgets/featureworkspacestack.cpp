@@ -108,7 +108,7 @@ void FeatureWorkspaceStack::updateShortcutBlocking()
 bool FeatureWorkspaceStack::isBlockedAction(const QObject *object) const
 {
     const auto action = qobject_cast<const QAction *>(object);
-    if (!action || !mMailActions) {
+    if (!mBlocking || !action || !mMailActions) {
         return false;
     }
     const QString name = action->objectName();

@@ -85,7 +85,7 @@ QList<Offer> offers(const ServerInfo &info)
         offer(Service::Contacts, i18nc("@item Nextcloud service", "Contacts"), info.dav, true),
         offer(Service::News, i18nc("@item Nextcloud service", "News"), !info.newsVersion.isEmpty(), true),
         offer(Service::Notes, i18nc("@item Nextcloud service", "Notes"), !info.notesVersion.isEmpty(), true),
-        offer(Service::Deck, i18nc("@item Nextcloud service", "Deck"), !info.deckVersion.isEmpty(), false),
+        offer(Service::Deck, i18nc("@item Nextcloud service", "Deck"), !info.deckVersion.isEmpty(), true),
     };
 }
 

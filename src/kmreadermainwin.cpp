@@ -19,6 +19,7 @@
 #include "job/composenewmessagejob.h"
 #include "kmmainwidget.h"
 #include "kmreaderwin.h"
+#include "widgets/sidebarpresentation.h"
 #include "widgets/zoomlabelwidget.h"
 
 #include "kmcommands.h"
@@ -104,6 +105,7 @@ void KMReaderMainWin::initKMReaderMainWin()
 
     setStateConfigGroup(u"Separate Reader Window"_s);
     setAutoSaveSettings(stateConfigGroup(), true);
+    KMail::SidebarPresentation::syncVisibilityAction(this, actionCollection()->action(QLatin1StringView(KMail::SidebarPresentation::visibilityActionName)));
 
     mZoomLabelIndicator = new ZoomLabelWidget(statusBar());
     connect(mZoomLabelIndicator, &ZoomLabelWidget::changeZoom, mReaderWin, &KMReaderWin::zoomChangeRequested);
@@ -519,7 +521,10 @@ void KMReaderMainWin::setupAccel()
 
     connect(mReaderWin->viewer(), &MessageViewer::Viewer::itemRemoved, this, &QWidget::close);
 
-    setStandardToolBarMenuEnabled(true);
+    // View > Show Main Toolbar, also in Settings > Appearance > General, replaces KDE's Settings > Show Toolbar (#408).
+    setStandardToolBarMenuEnabled(false);
+    actionCollection()->addAction(QLatin1StringView(KMail::SidebarPresentation::visibilityActionName),
+                                  KMail::SidebarPresentation::createVisibilityAction(this));
     KStandardActions::configureToolbars(this, &KMReaderMainWin::slotEditToolbars, actionCollection());
     connect(mReaderWin->viewer(), &MessageViewer::Viewer::moveMessageToTrash, this, &KMReaderMainWin::slotTrashMessage);
 }
@@ -882,6 +887,7 @@ void KMReaderMainWin::slotUpdateToolbars()
 {
     createGUI(u"kmreadermainwin.rc"_s);
     applyMainWindowSettings(stateConfigGroup());
+    KMail::SidebarPresentation::syncVisibilityAction(this, actionCollection()->action(QLatin1StringView(KMail::SidebarPresentation::visibilityActionName)));
 }
 
 #include "moc_kmreadermainwin.cpp"

@@ -4,18 +4,31 @@
 */
 
 #include "filtertabbar.h"
+#include "../accounts/accountcolors.h"
 #include "statusfilteractions.h"
 
 #include <KConfigGroup>
 #include <KLocalizedString>
 
+#include <QAction>
 #include <QActionGroup>
 #include <QContextMenuEvent>
+#include <QGuiApplication>
 #include <QIcon>
 #include <QInputDialog>
+#include <QKeyEvent>
 #include <QLineEdit>
 #include <QMenu>
+#include <QPaintEvent>
+#include <QPainter>
 #include <QSet>
+#include <QStyle>
+#include <QStyleHints>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+#include <QAccessibilityHints>
+#endif
+
+#include <algorithm>
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -31,23 +44,39 @@ constexpr auto namesKey = "TabNames";
 constexpr auto iconsKey = "TabIcons";
 constexpr auto statusesKey = "TabStatuses";
 constexpr auto searchesKey = "TabSearches";
+// Each tab's color as #rrggbb, or empty for none.
+constexpr auto colorsKey = "TabColors";
 // messagelib's name for the search field in its row.
 constexpr auto searchFieldName = "quicksearch"_L1;
 constexpr auto savedTabIcon = "view-filter-symbolic"_L1;
 
+// The color stripe: its distance from the tab's leading edge, its width, and the room added on each side of a colored
+// tab so the stripe never covers the icon.
+constexpr int stripeMargin = 3;
+constexpr int stripeWidth = 3;
+constexpr int outlinedStripeWidth = 5;
+constexpr int stripeRoom = 5;
+// WCAG's minimum contrast for parts of the interface other than text.
+constexpr double minimumStripeContrast = 3.0;
+
 QSet<QString> setOf(const QStringList &list)
 {
     return {list.cbegin(), list.cend()};
+}
+
+QColor colorOf(const QVariant &data)
+{
+    return data.canConvert<QColor>() ? data.value<QColor>() : QColor();
 }
 }
 
 QList<FilterTabBar::Tab> FilterTabBar::defaultTabs()
 {
     return {
-        {i18nc("@title:tab filter tab showing every message", "All"), u"mail-message-symbolic"_s, {}, {}},
-        {i18nc("@title:tab filter tab", "Unread"), u"mail-unread-symbolic"_s, {u"messagelist_status_unread"_s}, {}},
-        {i18nc("@title:tab filter tab for important messages", "Flagged"), u"mail-mark-important-symbolic"_s, {u"messagelist_status_important"_s}, {}},
-        {i18nc("@title:tab filter tab", "With Attachments"), u"mail-attachment-symbolic"_s, {u"messagelist_status_has_attachment"_s}, {}},
+        {i18nc("@title:tab filter tab showing every message", "All"), u"mail-message-symbolic"_s, {}, {}, {}},
+        {i18nc("@title:tab filter tab", "Unread"), u"mail-unread-symbolic"_s, {u"messagelist_status_unread"_s}, {}, {}},
+        {i18nc("@title:tab filter tab for important messages", "Flagged"), u"mail-mark-important-symbolic"_s, {u"messagelist_status_important"_s}, {}, {}},
+        {i18nc("@title:tab filter tab", "With Attachments"), u"mail-attachment-symbolic"_s, {u"messagelist_status_has_attachment"_s}, {}, {}},
     };
 }
 
@@ -83,6 +112,13 @@ FilterTabBar::FilterTabBar(StatusFilterActions *filters, QWidget *parent)
     if (mFilters) {
         connect(mFilters, &StatusFilterActions::changed, this, &FilterTabBar::followFilters);
     }
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    if (qobject_cast<QGuiApplication *>(QCoreApplication::instance())) {
+        connect(QGuiApplication::styleHints()->accessibility(), &QAccessibilityHints::contrastPreferenceChanged, this, [this]() {
+            update();
+        });
+    }
+#endif
     followFilters();
     setVisible(mOn);
 }
@@ -114,7 +150,10 @@ void FilterTabBar::setTabs(const QList<Tab> &tabs)
     const Tab all = defaultTabs().constFirst();
     QList<Tab> ordered{all};
     for (const Tab &tab : tabs) {
-        if (!(tab == all) && !tab.name.isEmpty()) {
+        // All is All whatever its color; it has none.
+        Tab plain = tab;
+        plain.color = QColor();
+        if (!(plain == all) && !tab.name.isEmpty()) {
             ordered.append(tab);
         }
     }
@@ -129,12 +168,15 @@ void FilterTabBar::rebuild(int current)
         removeTab(0);
     }
     for (const Tab &tab : std::as_const(mTabs)) {
-        addTab(QIcon::fromTheme(tab.iconName), tab.name);
+        const int index = addTab(QIcon::fromTheme(tab.iconName), tab.name);
+        // Kept with the tab, so the color moves along while a tab is dragged.
+        setTabData(index, tab.color.isValid() ? QVariant(tab.color) : QVariant());
     }
     applyLabels();
     setCurrentIndex(std::clamp(current, 0, static_cast<int>(mTabs.size()) - 1));
     mBusy = false;
     followFilters();
+    Q_EMIT activeTabChanged(currentIndex());
 }
 
 int FilterTabBar::saveCurrentAsTab(const QString &name)
@@ -143,7 +185,7 @@ int FilterTabBar::saveCurrentAsTab(const QString &name)
     if (trimmed.isEmpty()) {
         return -1;
     }
-    mTabs.append({trimmed, QString(savedTabIcon), mFilters ? mFilters->checkedNames() : QStringList(), currentSearch()});
+    mTabs.append({trimmed, QString(savedTabIcon), mFilters ? mFilters->checkedNames() : QStringList(), currentSearch(), {}});
     rebuild(static_cast<int>(mTabs.size()) - 1);
     Q_EMIT settingsChanged();
     return static_cast<int>(mTabs.size()) - 1;
@@ -155,8 +197,10 @@ bool FilterTabBar::renameTab(int index, const QString &name)
     if (index <= 0 || index >= mTabs.size() || trimmed.isEmpty() || mTabs.at(index).name == trimmed) {
         return false;
     }
+    const QString before = mTabs.at(index).name;
     mTabs[index].name = trimmed;
     applyLabels();
+    Q_EMIT tabRenamed(before, trimmed);
     Q_EMIT settingsChanged();
     return true;
 }
@@ -173,10 +217,85 @@ bool FilterTabBar::closeTab(int index)
     return true;
 }
 
+bool FilterTabBar::setTabColor(int index, const QColor &color)
+{
+    if (index <= 0 || index >= mTabs.size()) {
+        return false;
+    }
+    const QColor value = color.isValid() ? color.toRgb() : QColor();
+    if (mTabs.at(index).color == value) {
+        return false;
+    }
+    mTabs[index].color = value;
+    setTabData(index, value.isValid() ? QVariant(value) : QVariant());
+    // Setting the labels again lays the tabs out again, with room for the stripe or without it.
+    applyLabels();
+    update();
+    Q_EMIT settingsChanged();
+    return true;
+}
+
 void FilterTabBar::restoreDefaultTabs()
 {
     setTabs(defaultTabs());
     Q_EMIT settingsChanged();
+}
+
+int FilterTabBar::indexOfTab(const QString &name) const
+{
+    for (int i = 0; i < mTabs.size(); ++i) {
+        if (mTabs.at(i).name == name) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void FilterTabBar::chooseTab(int index)
+{
+    if (index < 0 || index >= mTabs.size()) {
+        return;
+    }
+    if (index == currentIndex()) {
+        applyTab(index);
+    } else {
+        setCurrentIndex(index);
+    }
+}
+
+void FilterTabBar::chooseNextTab()
+{
+    if (count() > 0) {
+        chooseTab((currentIndex() + 1) % count());
+    }
+}
+
+void FilterTabBar::choosePreviousTab()
+{
+    if (count() > 0) {
+        chooseTab((currentIndex() - 1 + count()) % count());
+    }
+}
+
+QString FilterTabBar::unavailableReason(int index) const
+{
+    if (index < 0 || index >= mTabs.size()) {
+        return {};
+    }
+    const Tab &tab = mTabs.at(index);
+    if (!tab.search.isEmpty() && (!mSearchField || !mSearchField->isEnabled())) {
+        return i18nc("@info:status why a filter tab cannot be used", "the search field is not available here");
+    }
+    const QList<QAction *> actions = mFilters ? mFilters->actions() : QList<QAction *>();
+    for (const QString &status : tab.statuses) {
+        const auto found = std::find_if(actions.cbegin(), actions.cend(), [&status](const QAction *action) {
+            return action->objectName() == status;
+        });
+        if (found == actions.cend() || !(*found)->isEnabled()) {
+            return i18nc("@info:status why a filter tab cannot be used", "its status filters are not available here");
+        }
+    }
+    return {};
 }
 
 bool FilterTabBar::isOn() const
@@ -227,6 +346,78 @@ void FilterTabBar::applyLabels()
     }
 }
 
+bool FilterTabBar::highContrast() const
+{
+    return mHighContrastOverride ? *mHighContrastOverride : AccountColors::systemHighContrast();
+}
+
+void FilterTabBar::setHighContrastOverride(std::optional<bool> highContrast)
+{
+    mHighContrastOverride = highContrast;
+    update();
+}
+
+bool FilterTabBar::outlinesColor(const QColor &color) const
+{
+    return highContrast() || AccountColors::contrastRatio(color, palette().color(QPalette::Window)) < minimumStripeContrast;
+}
+
+QRect FilterTabBar::colorStripeRect(int index) const
+{
+    const QColor color = colorOf(tabData(index));
+    if (!color.isValid()) {
+        return {};
+    }
+    const QRect tab = tabRect(index);
+    const int inset = std::max(4, tab.height() / 5);
+    const QRect stripe(tab.left() + stripeMargin, tab.top() + inset, outlinesColor(color) ? outlinedStripeWidth : stripeWidth, tab.height() - 2 * inset);
+    // At the leading edge, also from right to left.
+    return QStyle::visualRect(layoutDirection(), tab, stripe);
+}
+
+QSize FilterTabBar::tabSizeHint(int index) const
+{
+    QSize size = QTabBar::tabSizeHint(index);
+    if (colorOf(tabData(index)).isValid()) {
+        // On both sides, so the icon and label stay centered.
+        size.rwidth() += 2 * stripeRoom;
+    }
+    return size;
+}
+
+void FilterTabBar::paintEvent(QPaintEvent *event)
+{
+    QTabBar::paintEvent(event);
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+    for (int i = 0; i < count(); ++i) {
+        const QRect stripe = colorStripeRect(i);
+        if (stripe.isEmpty() || !stripe.intersects(event->rect())) {
+            continue;
+        }
+        const QColor color = colorOf(tabData(i));
+        painter.setBrush(color);
+        if (outlinesColor(color)) {
+            painter.setPen(QPen(palette().color(QPalette::WindowText), 1));
+            painter.drawRoundedRect(QRectF(stripe).adjusted(0.5, 0.5, -0.5, -0.5), 1.5, 1.5);
+        } else {
+            painter.setPen(Qt::NoPen);
+            painter.drawRoundedRect(QRectF(stripe), 1.5, 1.5);
+        }
+    }
+}
+
+void FilterTabBar::keyPressEvent(QKeyEvent *event)
+{
+    // Left and Right step between tabs as in any tab bar; Home and End go to the first and last.
+    if (event->modifiers() == Qt::NoModifier && (event->key() == Qt::Key_Home || event->key() == Qt::Key_End)) {
+        chooseTab(event->key() == Qt::Key_Home ? 0 : count() - 1);
+        event->accept();
+        return;
+    }
+    QTabBar::keyPressEvent(event);
+}
+
 void FilterTabBar::load(const KConfigGroup &group)
 {
     setPlacement(group.readEntry(placementKey, QString()) == "Above"_L1 ? Placement::Above : Placement::Below);
@@ -235,9 +426,15 @@ void FilterTabBar::load(const KConfigGroup &group)
         const QStringList icons = group.readEntry(iconsKey, QStringList());
         const QStringList statuses = group.readEntry(statusesKey, QStringList());
         const QStringList searches = group.readEntry(searchesKey, QStringList());
+        const QStringList colors = group.readEntry(colorsKey, QStringList());
         QList<Tab> tabs;
         for (int i = 0; i < names.size(); ++i) {
-            tabs.append({names.at(i), icons.value(i, QString(savedTabIcon)), statuses.value(i).split(u',', Qt::SkipEmptyParts), searches.value(i)});
+            const QColor color = QColor::fromString(colors.value(i));
+            tabs.append({names.at(i),
+                         icons.value(i, QString(savedTabIcon)),
+                         statuses.value(i).split(u',', Qt::SkipEmptyParts),
+                         searches.value(i),
+                         color.isValid() ? color : QColor()});
         }
         setTabs(tabs);
     }
@@ -254,16 +451,19 @@ void FilterTabBar::save(KConfigGroup &group) const
     QStringList icons;
     QStringList statuses;
     QStringList searches;
+    QStringList colors;
     for (const Tab &tab : mTabs) {
         names.append(tab.name);
         icons.append(tab.iconName);
         statuses.append(tab.statuses.join(u','));
         searches.append(tab.search);
+        colors.append(tab.color.isValid() ? tab.color.name(QColor::HexRgb) : QString());
     }
     group.writeEntry(namesKey, names);
     group.writeEntry(iconsKey, icons);
     group.writeEntry(statusesKey, statuses);
     group.writeEntry(searchesKey, searches);
+    group.writeEntry(colorsKey, colors);
 }
 
 void FilterTabBar::applyTab(int index)
@@ -281,6 +481,7 @@ void FilterTabBar::applyTab(int index)
         mFilters->setCheckedNames(tab.statuses);
     }
     mBusy = false;
+    Q_EMIT activeTabChanged(index);
 }
 
 void FilterTabBar::followFilters()
@@ -302,6 +503,7 @@ void FilterTabBar::followFilters()
             mBusy = true;
             setCurrentIndex(i);
             mBusy = false;
+            Q_EMIT activeTabChanged(i);
             return;
         }
     }
@@ -323,6 +525,29 @@ void FilterTabBar::askSaveAsTab()
     }
 }
 
+void FilterTabBar::fillColorMenu(QMenu *menu, int index)
+{
+    QMenu *colors = menu->addMenu(QIcon::fromTheme(u"color-management-symbolic"_s), i18nc("@action:inmenu", "Tab Color"));
+    auto group = new QActionGroup(colors);
+    const QColor current = mTabs.at(index).color;
+    QAction *none = colors->addAction(i18nc("@item:inmenu filter tab color: no color", "None"), this, [this, index]() {
+        setTabColor(index, QColor());
+    });
+    none->setCheckable(true);
+    none->setChecked(!current.isValid());
+    group->addAction(none);
+    colors->addSeparator();
+    const QList<AccountColors::NamedColor> choices = AccountColors::palette();
+    for (const AccountColors::NamedColor &choice : choices) {
+        QAction *action = colors->addAction(AccountColors::swatch(choice.color), choice.name, this, [this, index, value = choice.color]() {
+            setTabColor(index, value);
+        });
+        action->setCheckable(true);
+        action->setChecked(current.isValid() && current == choice.color.toRgb());
+        group->addAction(action);
+    }
+}
+
 void FilterTabBar::fillMenu(QMenu *menu, int index)
 {
     menu->addAction(QIcon::fromTheme(u"tab-new-symbolic"_s), i18nc("@action:inmenu", "Save Current Filter as Tab…"), this, &FilterTabBar::askSaveAsTab);
@@ -339,6 +564,7 @@ void FilterTabBar::fillMenu(QMenu *menu, int index)
                 renameTab(index, name);
             }
         });
+        fillColorMenu(menu, index);
         menu->addAction(QIcon::fromTheme(u"tab-close-symbolic"_s), i18nc("@action:inmenu", "Close Tab"), this, [this, index]() {
             closeTab(index);
         });

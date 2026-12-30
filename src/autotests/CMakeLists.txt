@@ -225,6 +225,8 @@ ecm_mark_as_test(messagelistviewtest)
 add_executable(
     filtertabbartest
     filtertabbartest.cpp
+    ../accounts/accountcolors.cpp
+    ../accounts/accountcolors.h
     ../widgets/filtertabbar.cpp
     ../widgets/filtertabbar.h
     ../widgets/statusfilteractions.cpp
@@ -242,6 +244,31 @@ target_link_libraries(
 )
 add_test(NAME filtertabbartest COMMAND filtertabbartest)
 ecm_mark_as_test(filtertabbartest)
+
+add_executable(
+    filtertabmemorytest
+    filtertabmemorytest.cpp
+    ../accounts/accountcolors.cpp
+    ../accounts/accountcolors.h
+    ../widgets/filtertabbar.cpp
+    ../widgets/filtertabbar.h
+    ../widgets/filtertabmemory.cpp
+    ../widgets/filtertabmemory.h
+    ../widgets/statusfilteractions.cpp
+    ../widgets/statusfilteractions.h
+)
+target_link_libraries(
+    filtertabmemorytest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::XmlGui
+    KPim6::AkonadiMime
+    KPim6::MessageList
+)
+add_test(NAME filtertabmemorytest COMMAND filtertabmemorytest)
+ecm_mark_as_test(filtertabmemorytest)
 
 add_executable(
     searchfieldactionstest
@@ -392,6 +419,8 @@ add_executable(
     searchfilterssettingswidgettest.cpp
     ../configuredialog/searchfilterssettingswidget.cpp
     ../configuredialog/searchfilterssettingswidget.h
+    ../accounts/accountcolors.cpp
+    ../accounts/accountcolors.h
     ../widgets/filtertabbar.cpp
     ../widgets/filtertabbar.h
     ../widgets/messagelisttoolbar.cpp
@@ -440,6 +469,8 @@ add_executable(
     areavisibilitytest.cpp
     ../configuredialog/areavisibilitysettingswidget.cpp
     ../configuredialog/areavisibilitysettingswidget.h
+    ../configuredialog/windowtoolbarssettingswidget.cpp
+    ../configuredialog/windowtoolbarssettingswidget.h
     ../widgets/areashortcuts.cpp
     ../widgets/areashortcuts.h
     ../widgets/sidebarpresentation.cpp
@@ -450,6 +481,8 @@ target_compile_definitions(
     PRIVATE
         KMMAINWIN_RC_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../kmmainwin.rc"
         KMAIL_PART_RC_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../kmail_part.rc"
+        KMCOMPOSER_RC_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../kmcomposerui.rc"
+        KMREADER_RC_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../kmreadermainwin.rc"
 )
 target_link_libraries(
     areavisibilitytest
@@ -521,6 +554,23 @@ target_link_libraries(
 )
 add_test(NAME foldericonsizetest COMMAND foldericonsizetest)
 ecm_mark_as_test(foldericonsizetest)
+
+add_executable(
+    folderheadermenutest
+    folderheadermenutest.cpp
+    ../widgets/folderheadermenu.cpp
+    ../widgets/folderheadermenu.h
+)
+target_link_libraries(
+    folderheadermenutest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KPim6::AkonadiWidgets
+)
+add_test(NAME folderheadermenutest COMMAND folderheadermenutest)
+ecm_mark_as_test(folderheadermenutest)
 
 add_executable(
     settingspagelisttest
@@ -624,6 +674,8 @@ add_executable(
     ../accounts/accountcolors.h
     ../accounts/accountlistmodel.cpp
     ../accounts/accountlistmodel.h
+    ../accounts/accountsync.cpp
+    ../accounts/accountsync.h
     ../widgets/maintoolbaractions.cpp
     ../widgets/maintoolbaractions.h
 )
@@ -829,6 +881,35 @@ add_test(NAME statusindicatorstest COMMAND statusindicatorstest)
 ecm_mark_as_test(statusindicatorstest)
 
 add_executable(
+    accountsynctest
+    accountsynctest.cpp
+    ../accounts/accountsync.cpp
+    ../accounts/accountsync.h
+)
+target_link_libraries(
+    accountsynctest
+    Qt::Test
+    KF6::ConfigCore
+    KF6::I18n
+)
+add_test(NAME accountsynctest COMMAND accountsynctest)
+ecm_mark_as_test(accountsynctest)
+
+add_executable(
+    pendingkeystest
+    pendingkeystest.cpp
+    ../widgets/pendingkeys.cpp
+    ../widgets/pendingkeys.h
+)
+target_link_libraries(
+    pendingkeystest
+    Qt::Test
+    Qt::Widgets
+)
+add_test(NAME pendingkeystest COMMAND pendingkeystest)
+ecm_mark_as_test(pendingkeystest)
+
+add_executable(
     operationlogtest
     operationlogtest.cpp
     ../operations/operationlog.cpp
@@ -890,6 +971,24 @@ target_link_libraries(
 )
 add_test(NAME nextcloudsignintest COMMAND nextcloudsignintest)
 ecm_mark_as_test(nextcloudsignintest)
+
+# Built without KAccounts: the parts that need no Online Accounts service.
+add_executable(
+    onlineaccountstest
+    onlineaccountstest.cpp
+    ../accounts/onlineaccounts.cpp
+    ../accounts/onlineaccounts.h
+    ../accounts/nextcloudsignin.cpp
+    ../accounts/nextcloudsignin.h
+)
+target_link_libraries(
+    onlineaccountstest
+    Qt::Test
+    Qt::Network
+    KF6::I18n
+)
+add_test(NAME onlineaccountstest COMMAND onlineaccountstest)
+ecm_mark_as_test(onlineaccountstest)
 
 add_executable(
     googleaccountdialogtest
@@ -1137,6 +1236,7 @@ add_akonadi_isolated_test(SOURCE kmcommandstest.cpp LINK_LIBRARIES
     KPim6::IdentityManagementCore
     KF6::KIOCore
     KF6::KIOFileWidgets
+    KPim6::Libkleo
     KPim6::MessageComposer
     KPim6::MessageList
     KPim6::MessageViewer
@@ -1386,6 +1486,8 @@ if(OPUS_MC_WITH_CALENDAR)
         ../calendar/eventeditdialog.h
         ../calendar/eventreminders.cpp
         ../calendar/eventreminders.h
+        ../calendar/invitations.cpp
+        ../calendar/invitations.h
         ../calendar/repeatrule.cpp
         ../calendar/repeatrule.h
     )
@@ -1393,8 +1495,10 @@ if(OPUS_MC_WITH_CALENDAR)
         eventeditdialogtest
         Qt::Test
         Qt::Widgets
+        KF6::Codecs
         KF6::I18n
         KF6::CalendarCore
+        KF6::WidgetsAddons
         KPim6::AkonadiCore
     )
     add_test(NAME eventeditdialogtest COMMAND eventeditdialogtest)

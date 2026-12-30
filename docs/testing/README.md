@@ -175,9 +175,22 @@ conflict reported instead of overwriting, and error kinds), and
 Akonadi environment: the full download into categories, changes sent with their
 ETag, a conflict kept as a separate note, new and deleted notes, and empty
 categories. `nextcloudnoteslivetest` is the opt-in check against a real server.
+Nextcloud Deck has them too: `nextclouddeckclienttest` covers the Deck REST
+API client against an in-process server (secure addresses only, credentials in
+the header, boards, stacks, and cards, card changes, moves, and labels, and
+error kinds), `nextclouddeckmappingtest` the mapping of cards to to-dos and
+back, and `akonadi-sqlite-nextclouddeckresourcetest` the resource in an
+isolated Akonadi environment: boards and cards downloaded, a change sent after
+reading the card, a conflict kept as a separate card, a move between stacks,
+new and deleted cards, and changes made offline sent in order once back
+online. `nextclouddecklivetest` is a read-only opt-in check against a real
+server; it has not been run yet.
 `nextcloudsignintest` and `nextcloudaccountdialogtest` cover the single
-Nextcloud sign-in (Login Flow v2, the capability check, and the services
-offered), and `nextcloudnewsaccountdialogtest` the News account settings.
+Nextcloud sign-in (Login Flow v2, the capability check, the services offered,
+and a sign-in given by KDE Online Accounts), `onlineaccountstest` the Online
+Accounts entries Opus MC offers, and `nextcloudnewsaccountdialogtest` the
+News account settings. Reading a real Online Accounts entry is not covered; it
+needs the desktop's accounts service.
 
 `googleaccountdialogtest` covers the Google address and the services offered for
 it. `akonadi-sqlite-googleaccountsetuptest` adds Gmail in an isolated Akonadi
@@ -198,8 +211,10 @@ session as listed under "Verify" in [TODO](../TODO.md).
 - **Calendar:** `agendamodeltest`, `monthmodeltest` (months, weeks, work weeks,
   and custom spans), `dayviewtest` (one day or several side by side, hour by
   hour, and moving, resizing, and adding events in it), `eventtimingtest`,
-  `yearviewtest`, `eventeditdialogtest`, `invitationstest` (your answer,
-  answering, and the count waiting), `eventreminderstest` (one or
+  `yearviewtest`, `eventeditdialogtest` (including inviting and removing
+  people, and asking before saving), `invitationstest` (your answer,
+  answering, the count waiting, who is added or removed, and the question
+  that names who will be told), `eventreminderstest` (one or
   several reminders), `repeatruletest` (reading, setting, and describing repeat
   rules), `recurrenceedittest` (one occurrence of a series), `meetinglinkstest`,
   `sourcelabelmodeltest`, `calendarsourcestest` (check box choices that survive
@@ -223,15 +238,19 @@ session as listed under "Verify" in [TODO](../TODO.md).
 - **Local sources and accounts:** `akonadi-sqlite-localsourcestest` (making or
   adopting Local Calendar and Local Address Book), `localfirstproxymodeltest`,
   `accountlistmodeltest`, `accountcolorstest`, `changejournaltest`,
-  `conflictreporttest`, and the conflict guard agent's `conflictcopytest` and
-  `conflicttrackertest`.
+  `accountsynctest` (refused sign-ins, and the last successful sync kept on
+  this computer), `conflictreporttest`, and the conflict guard agent's
+  `conflictcopytest` and `conflicttrackertest`.
 - **Mail shell:** `messagelistspacingtest`, `messagelistselectiontest`,
   `messagelisttoolbartest`, `messagelisttoolbarlayouttest`,
   `messagelisttoolbareditortest`, `searchfieldactiontest`,
-  `searchfieldactionstest`, `statusfilteractionstest`, `filtertabbartest`,
+  `searchfieldactionstest`, `statusfilteractionstest`, `filtertabbartest`
+  (with tab colors and stepping between tabs), `filtertabmemorytest` (each
+  folder's filter tab),
   `searchfilterssettingswidgettest`, `statusindicatorstest`,
-  `operationlogtest`, `columnnavigatortest`, `navigationlettersdialogtest`,
-  `featureselectortest`,
+  `pendingkeystest` (the keys typed so far of a shortcut made of several
+  keys), `operationlogtest`, `columnnavigatortest`,
+  `navigationlettersdialogtest`, `featureselectortest`,
   `messagecontactstest`, `attachmentcolumntest`, `foldercolumnstest`,
   `foldercolumnsnavigationtest`, `foldericonsizetest`, `folderrolestest`,
   `featureaccordiontest` (the other features' accordions: counts, **Show**, the
@@ -371,8 +390,7 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir build-dev --output-on-failure \
 CI runs the whole suite with `QT_QPA_PLATFORM=offscreen`:
 
 ```sh
-dbus-run-session -- ctest --output-on-failure --no-tests=error --timeout 300 \
-  -E '^akonadi-sqlite-(kmcomposerwintest|kmcommandstest)$'
+dbus-run-session -- ctest --output-on-failure --no-tests=error --timeout 300
 ```
 
 CI runs the suite and the script tests below as an unprivileged `builder` user
@@ -384,13 +402,11 @@ set `QT_FORCE_STDERR_LOGGING`; without a terminal Qt would send those warnings
 to the journal.
 
 The Akonadi-isolated tests run inside `akonaditest`'s isolated directories and
-do not enable `QStandardPaths` test mode. Two of them still fail on every run on
-the CI image and are excluded until
-[#144](https://github.com/mikepadiernos/opus-mc/issues/144) is fixed:
-`kmcommandstest` does not find the composer's crypto indicator labels, and
-`kmcomposerwintest` fails crypto cases and times out. `archivemailwidgettest`
-runs again: it crashed on exit because the archive mail kernel was a static
-destroyed after the application.
+do not enable `QStandardPaths` test mode. None is excluded since
+[#144](https://github.com/mikepadiernos/opus-mc/issues/144). The composer
+crypto tests, `kmcommandstest` and `kmcomposerwintest`, put their test keys
+into Kleo's key cache, give their identities their own crypto settings, and do
+not call `KMKernel::init()`, which would request the special mail folders.
 
 CI then runs `tests/install-test.sh`, `tests/test_default_mail.py`, and
 `tests/test_runtime_data.py`. The headless KWin menu smoke test, the
@@ -564,7 +580,10 @@ the pull request and again on each promotion to `review` and `main`. Changes
 were first built and tested locally in a Debian container with messagelib
 24.12, and the isolated Akonadi tests for the feed and Nextcloud Notes resources
 ran there too. `nextcloudnoteslivetest` passed read-only against a Nextcloud 34
-server on 2026-12-25. None of this is a live Plasma session check.
+server on 2026-12-25. The Nextcloud Deck and Online Accounts changes were built
+and tested in a Fedora container with KDE Frameworks 6.33 and Akonadi 26.12,
+including the isolated Deck resource test. None of this is a live Plasma
+session check.
 
 ## Gaps and follow-ups
 
@@ -596,8 +615,6 @@ server on 2026-12-25. None of this is a live Plasma session check.
   [Nextcloud integration](../integrations/nextcloud.md) to the local services,
   so the News and Notes resources and the sign-in can be checked end to end
   without a personal server; until then the opt-in live checks cover them.
-- Fix the two inherited Akonadi-isolated tests still excluded from CI,
-  [#144](https://github.com/mikepadiernos/opus-mc/issues/144).
 - Run the "Verify" checks in [TODO](../TODO.md) in a live Plasma session; the
   workspaces have not run against real accounts yet.
 
