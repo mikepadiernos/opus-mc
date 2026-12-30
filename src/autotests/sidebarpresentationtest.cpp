@@ -248,6 +248,34 @@ private Q_SLOTS:
         QVERIFY(window.findChildren<KToolBar *>().isEmpty());
     }
 
+    void namedToolBarActionShowsAndHidesItsToolBar()
+    {
+        // The composer and message windows show their toolbars from the View menu (#408).
+        KXmlGuiWindow window;
+        KToolBar *bar = window.toolBar(u"directionToolBar"_s);
+        QAction *action = Sidebar::createToolBarVisibilityAction(&window, u"directionToolBar"_s, u"Show Text Direction Toolbar"_s);
+        QVERIFY(action->isCheckable());
+        QCOMPARE(action->text(), u"Show Text Direction Toolbar"_s);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        bar->hide();
+        Sidebar::syncToolBarVisibilityAction(&window, u"directionToolBar"_s, action);
+        QVERIFY(!action->isChecked());
+        action->trigger();
+        QVERIFY(!bar->isHidden());
+        bar->hide();
+        QVERIFY(!action->isChecked());
+        bar->show();
+        QVERIFY(action->isChecked());
+
+        // Another toolbar's action is left alone.
+        QAction *missing = Sidebar::createToolBarVisibilityAction(&window, u"missingToolBar"_s, u"Show Missing Toolbar"_s);
+        Sidebar::syncToolBarVisibilityAction(&window, u"missingToolBar"_s, missing);
+        missing->trigger();
+        QVERIFY(!bar->isHidden());
+        QCOMPARE(window.findChildren<KToolBar *>().size(), 1);
+    }
+
     void settingsWidgetShowsValuesWithoutReportingAChange()
     {
         SidebarSettingsWidget widget;

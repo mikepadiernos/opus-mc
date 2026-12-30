@@ -440,6 +440,8 @@ add_executable(
     areavisibilitytest.cpp
     ../configuredialog/areavisibilitysettingswidget.cpp
     ../configuredialog/areavisibilitysettingswidget.h
+    ../configuredialog/windowtoolbarssettingswidget.cpp
+    ../configuredialog/windowtoolbarssettingswidget.h
     ../widgets/areashortcuts.cpp
     ../widgets/areashortcuts.h
     ../widgets/sidebarpresentation.cpp
@@ -450,6 +452,8 @@ target_compile_definitions(
     PRIVATE
         KMMAINWIN_RC_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../kmmainwin.rc"
         KMAIL_PART_RC_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../kmail_part.rc"
+        KMCOMPOSER_RC_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../kmcomposerui.rc"
+        KMREADER_RC_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../kmreadermainwin.rc"
 )
 target_link_libraries(
     areavisibilitytest
@@ -521,6 +525,23 @@ target_link_libraries(
 )
 add_test(NAME foldericonsizetest COMMAND foldericonsizetest)
 ecm_mark_as_test(foldericonsizetest)
+
+add_executable(
+    folderheadermenutest
+    folderheadermenutest.cpp
+    ../widgets/folderheadermenu.cpp
+    ../widgets/folderheadermenu.h
+)
+target_link_libraries(
+    folderheadermenutest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KPim6::AkonadiWidgets
+)
+add_test(NAME folderheadermenutest COMMAND folderheadermenutest)
+ecm_mark_as_test(folderheadermenutest)
 
 add_executable(
     settingspagelisttest
