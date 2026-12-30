@@ -868,6 +868,20 @@ add_test(NAME messagecontactstest COMMAND messagecontactstest)
 ecm_mark_as_test(messagecontactstest)
 
 add_executable(
+    contactmenuactionstest
+    contactmenuactionstest.cpp
+    ../contacts/contactmenuactions.cpp
+    ../contacts/contactmenuactions.h
+)
+target_link_libraries(
+    contactmenuactionstest
+    Qt::Test
+    KPim6::AkonadiCore
+)
+add_test(NAME contactmenuactionstest COMMAND contactmenuactionstest)
+ecm_mark_as_test(contactmenuactionstest)
+
+add_executable(
     statusindicatorstest
     statusindicatorstest.cpp
     ../widgets/statusindicators.cpp
