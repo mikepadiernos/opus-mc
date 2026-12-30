@@ -248,6 +248,7 @@ target_sources(
         widgets/statusindicators.cpp
         widgets/messagelistselection.cpp
         widgets/foldericonsize.cpp
+        widgets/folderheadermenu.cpp
         widgets/iconnormalizer.cpp
         widgets/iconnormalizationstyle.cpp
         widgets/linevisibilitystyle.cpp
@@ -432,6 +433,7 @@ target_sources(
         operations/operationtracker.h
         widgets/sidebarpresentation.h
         widgets/foldericonsize.h
+        widgets/folderheadermenu.h
         widgets/kactionmenutransport.h
         widgets/kactionmenuaccount.h
         widgets/zoomlabelwidget.h

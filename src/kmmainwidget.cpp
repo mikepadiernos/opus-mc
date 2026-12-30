@@ -58,6 +58,7 @@
 #include "tag/tagactionmanager.h"
 #include "widgets/collectionpane.h"
 #include "widgets/folderaccordion.h"
+#include "widgets/folderheadermenu.h"
 #include "widgets/foldericonsize.h"
 #include "widgets/folderroles.h"
 #include "widgets/kactionmenuaccount.h"
@@ -284,10 +285,24 @@ using PimCommon::BroadcastStatus;
 
 static KMMainWidget *myMainWidget = nullptr;
 
-static KConfigGroup folderIconSizeGroup()
+/** The group the inherited folder view keeps its icon size, tooltip, and sorting choices in. */
+static KConfigGroup mainFolderViewGroup()
 {
     return KConfigGroup(KMKernel::self()->config(), u"MainFolderView"_s);
 }
+
+namespace
+{
+/** Gives the folder header menu access to the inherited folder view's protected sorting setter (#408). */
+struct FolderSortingAccess : MailCommon::FolderTreeView {
+    using MailCommon::FolderTreeView::setSortingPolicy;
+};
+
+static_assert(KMail::FolderHeaderMenu::toolTipsAlways == FolderTreeWidget::DisplayAlways);
+static_assert(KMail::FolderHeaderMenu::toolTipsNever == FolderTreeWidget::DisplayNever);
+static_assert(KMail::FolderHeaderMenu::sortByCurrentColumn == FolderTreeWidget::SortByCurrentColumn);
+static_assert(KMail::FolderHeaderMenu::sortManually == FolderTreeWidget::SortByDragAndDropKey);
+} // namespace
 //-----------------------------------------------------------------------------
 KMMainWidget::KMMainWidget(QWidget *parent, KXMLGUIClient *aGUIClient, KActionCollection *actionCollection, const KSharedConfig::Ptr &config)
     : QWidget(parent)
@@ -1194,6 +1209,21 @@ void KMMainWidget::createWidgets()
     opt |= FolderTreeWidget::ShowCollectionStatisticAnimation;
     opt |= FolderTreeWidget::DontKeyFilter;
     mFolderTreeWidget = new FolderTreeWidget(this, mGUIClient, opt);
+    {
+        // The header menu without the inherited Icon Size, which View > Folder Icon Size and Settings offer (#408).
+        auto headerMenu = new KMail::FolderHeaderMenu(mFolderTreeWidget->folderTreeView(), mainFolderViewGroup());
+        connect(headerMenu, &KMail::FolderHeaderMenu::toolTipsPolicyRequested, this, [this](int policy) {
+            // The same value as Settings > Appearance > Layout > Folder tooltips.
+            KMailSettings::self()->setToolTipDisplayPolicy(policy);
+            KMailSettings::self()->save();
+            mFolderTreeWidget->folderTreeView()->setTooltipsPolicy(static_cast<FolderTreeWidget::ToolTipDisplayPolicy>(policy));
+        });
+        connect(headerMenu, &KMail::FolderHeaderMenu::sortingPolicyRequested, this, [this](int policy) {
+            FolderTreeView *treeView = mFolderTreeWidget->folderTreeView();
+            const auto setSortingPolicy = &FolderSortingAccess::setSortingPolicy;
+            (treeView->*setSortingPolicy)(static_cast<FolderTreeWidget::SortingPolicy>(policy), true);
+        });
+    }
     // The accordion places its section headers in the folder tree widget too.
     KMail::IconNormalizer::setArea(mFolderTreeWidget, KMail::IconNormalizer::Area::FolderList);
     mFolderAccordion = new KMail::FolderAccordion(mFolderTreeWidget->folderTreeView(), KConfigGroup(mConfig, u"FolderAccordion"_s));
@@ -3348,7 +3378,7 @@ void KMMainWidget::setZoomChanged(qreal zoomFactor)
 
 void KMMainWidget::applyFolderIconSize()
 {
-    const KConfigGroup group = folderIconSizeGroup();
+    const KConfigGroup group = mainFolderViewGroup();
     KMail::FolderIconSize::apply(mFolderTreeWidget->folderTreeView(), group);
     if (auto action = qobject_cast<KSelectAction *>(actionCollection()->action(u"view_folder_icon_size"_s))) {
         action->setCurrentItem(KMail::FolderIconSize::iconSizes().indexOf(KMail::FolderIconSize::savedIconSize(group)));
@@ -3830,7 +3860,7 @@ void KMMainWidget::setupActions()
     iconSizeAction->setItems(iconSizeItems);
     actionCollection()->addAction(u"view_folder_icon_size"_s, iconSizeAction);
     connect(iconSizeAction, &KSelectAction::indexTriggered, this, [this, iconSizes](int index) {
-        KMail::FolderIconSize::save(folderIconSizeGroup(), iconSizes.at(index));
+        KMail::FolderIconSize::save(mainFolderViewGroup(), iconSizes.at(index));
         applyFolderIconSize();
     });
     applyFolderIconSize();
