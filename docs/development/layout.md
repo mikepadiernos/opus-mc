@@ -171,7 +171,8 @@ The default button set is implemented in #111, with offscreen tests
   logging is on).
 - The inherited buttons (New Message, Print, Check Mail In, Reply, Forward, Move
   to Trash, Create To-do, and others) are no longer on the default toolbar, but
-  stay registered: **Configure Toolbars** lists them under available actions.
+  stay registered: **Configure Toolbars**, in the toolbar's context menu and in
+  **Appearance > Layout > Sidebar**, lists them under available actions.
   User-chosen filter, tag, and plugin buttons keep their place.
 
 Sidebar presentation is implemented in #117, with offscreen tests
@@ -287,6 +288,43 @@ in a real Plasma session:
   `options_show_menubar`, and `KMMainWin` turns off KXmlGui's standard toolbar
   menu (`StandardToolBarMenuHandler`, **Settings > Show Toolbar**). Kontact's
   part keeps Kontact's own Settings menu.
+- The rest of the #408 audit, each with Settings and one menu:
+  - **View > Folder Icon Size** (`view_folder_icon_size`, `IconSize` in
+    `[MainFolderView]`) is also **Appearance > Layout > Folder icon size**.
+    MailCommon's folder header menu offered the same value as **Icon Size**;
+    `KMail::FolderHeaderMenu` replaces that menu with its columns, **Folder
+    Tooltips** (Settings' **Folder tooltips**, saved through
+    `KMailSettings::toolTipDisplayPolicy`), and **Sort Folders**, without the
+    icon size. `folderheadermenutest` covers it.
+  - **View > Accordion Folder List** (`view_folder_accordion`) is listed in
+    **Appearance > Layout > Show** above the folder sections, which its check
+    box enables (`AreaVisibilitySettingsWidget::setActions()`).
+  - **Configure Toolbars…** (`options_configure_toolbars`) is no longer in any
+    window's Settings menu: KToolBar's context menu always offers it, and the
+    dialog opens it from **Appearance > Layout > Sidebar**, **Composer >
+    General > Composer**, and **Appearance > General > Message Window**. Its
+    shortcut, if assigned, still works.
+  - The composer and message windows turn off KXmlGui's toolbar menu, which
+    also removes **Show Toolbar** from the toolbars' context menus. **View >
+    Show Main Toolbar** and, in the composer, **Show Text Direction Toolbar**
+    take its place (`SidebarPresentation::createToolBarVisibilityAction()`),
+    saved with the window state as before. `KMail::WindowToolBarsSettingsWidget`
+    lists them in Settings for the most recently opened window of its class.
+    The composer's HTML toolbar follows **Formatting (HTML)**, a command for the
+    message, so it has no toggle. `kmcomposerui.rc` (528) and
+    `kmreadermainwin.rc` (534) use `noMerge` Settings menus so KDE's standard
+    menu cannot add these back.
+  - **View > Use Fixed Font** and **Disable Emoticons** change
+    `MessageViewerSettings::useFixedFont` and `showEmoticons`, saved settings
+    rather than commands for one message, so **Appearance > General > Message
+    Window** lists them as **Use fixed font** and **Disable emoticons**;
+    `KMReaderWin` names messagelib's **Disable Emoticon** in the plural.
+  - **View > Message List** repeated the message list's header menu:
+    **Sorting**, and **Aggregation** and **Theme**, which set the defaults that
+    **Appearance > Message List** also sets. `KMMainWidget` removes the three
+    submenus after messagelib builds them and keeps the tab commands; the
+    dialog's labels are now **Aggregation** and **Theme**. Sorting is the
+    view's state, like clicking a column header.
 - **Settings > Appearance > Message List > Search and Filters**
   (`KMail::SearchFiltersSettingsWidget`) mirrors **View > Search and Filters**
   and the toolbars' and tabs' context menus: **Classic Search Row**, **Show

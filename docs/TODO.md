@@ -386,6 +386,41 @@ authoritative for fork issue status.
   entries are disabled except **Show Search Toolbar**, which hides and shows
   the row; turn it off and confirm they are back as they were.
 
+### Verify settings entry points
+
+- **Tracking:** [#408](https://github.com/mikepadiernos/opus-mc/issues/408).
+- **Current implementation:** Each setting the issue lists is in Settings and
+  at most one menu, worded the same; see
+  [layout](development/layout.md#main-toolbar-and-columns) for the details.
+  `folderheadermenutest`, `areavisibilitytest`, `sidebarpresentationtest`,
+  and `mainmenutest` cover the menus, rc files, and Settings controls offscreen.
+- **Remaining work:** The audit found settings outside the issue's list that
+  still need a decision: the Classic folder header's columns and **Sort
+  Folders** have no Settings entry; the composer's and message window's **Show
+  Menubar** is only in their Settings menus; the composer's View menu (**Use
+  Fixed Font**, the header field toggles) is not audited; the message list
+  header's **Display Tooltips** is worded differently from its Settings check
+  box. **Defaults** does not reset the composer's or message window's
+  toolbars.
+- **Verify:** In a Plasma session, choose 22 px in **View > Folder Icon Size**,
+  open **Settings > Configure KMail… > Appearance > Layout** and confirm
+  **Folder icon size** shows 22 px; set 32 px there, apply, and confirm the
+  folder list and the View menu follow. Turn off **Accordion Folder List**,
+  right-click the folder tree's column header, and confirm it offers columns,
+  **Folder Tooltips**, and **Sort Folders** but no icon size, and that a
+  tooltip choice shows in Settings. Turn the accordion back on from
+  **Appearance > Layout > Show** and confirm the folder sections there become
+  available. Confirm no Settings menu lists **Configure Toolbars…** and that
+  the main toolbar's context menu and **Appearance > Layout > Sidebar** open
+  the editor. In a composer, hide the main toolbar with **View > Show Main
+  Toolbar**, confirm **Composer > General** shows it hidden, show it from
+  there, and open its editor from the same page; show **Text Direction
+  Toolbar** and restart the composer. Repeat with a message opened in its own
+  window and **Appearance > General**. Press **X** and confirm **Use fixed
+  font** follows when Settings opens, and that **Disable emoticons** turns
+  emoticons off in the preview. Confirm **View > Message List** offers only the
+  tab commands and the header menu still sorts and changes the theme.
+
 ### Verify column navigation
 
 - **Tracking:** [#294](https://github.com/mikepadiernos/opus-mc/issues/294),
