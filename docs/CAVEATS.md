@@ -244,9 +244,10 @@ the repository as currently cloned.
   - **Calendar:** the event dialog sets daily, weekly, monthly (on the start's
     day), and yearly repeat rules, and reminders at an offset from the start.
     Other rules, such as "the second Tuesday", and reminders at a fixed time are
-    kept but cannot be edited. Invitations are not supported.
-  - **Tasks:** the table sorts and filters by tag but does not group or edit
-    cells in place.
+    kept but cannot be edited. You can answer invitations, but not invite
+    people from the event dialog.
+  - **Tasks:** the table sorts, filters by tag, and edits cells in place, but
+    does not group rows.
   - **News:** full article text is for Local Feeds only, at most 10 new
     articles' pages per update, and the main text is found by a heuristic that
     can miss on unusual pages. Newsgroups are not supported.
