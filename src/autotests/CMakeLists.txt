@@ -209,6 +209,8 @@ add_executable(
     ../widgets/messagelistview.h
     ../widgets/classicmessagelist.cpp
     ../widgets/classicmessagelist.h
+    ../widgets/messagelistselection.cpp
+    ../widgets/messagelistselection.h
 )
 target_link_libraries(
     messagelistviewtest

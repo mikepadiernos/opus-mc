@@ -46,10 +46,13 @@ public:
     [[nodiscard]] Akonadi::Item currentItem() const override;
     [[nodiscard]] std::shared_ptr<KMime::Message> currentMessage() const override;
     [[nodiscard]] Akonadi::Item::List selectedItems(bool includeCollapsedChildren = true) const override;
+    [[nodiscard]] QList<Akonadi::Item::Id> selectedItemIds(bool includeCollapsedChildren = true) const override;
     [[nodiscard]] Akonadi::Item::List currentThreadItems() const override;
     [[nodiscard]] std::optional<SelectionStats> selectionStats(bool includeCollapsedChildren = true) const override;
     [[nodiscard]] QItemSelectionModel *itemSelectionModel() const override;
     void selectAll() override;
+    void invertSelection() override;
+    void selectSimilar() override;
     [[nodiscard]] bool isThreaded() const override;
 
     [[nodiscard]] MessageSet selectionAsMessageSet(bool includeCollapsedChildren = true) const override;
@@ -69,6 +72,8 @@ public:
 
     void setCurrentThreadExpanded(bool expand) override;
     void setAllThreadsExpanded(bool expand) override;
+    void selectCurrentThread() override;
+    void selectAdjacentThread(bool forward) override;
 
     void focusSearch(const QString &selectedText = QString()) override;
     [[nodiscard]] bool searchHasFocus() const override;
