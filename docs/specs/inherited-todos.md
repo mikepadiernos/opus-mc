@@ -177,7 +177,6 @@ Details:
 | `archivefolderdialog.cpp:111` | Delete after archive looks harmless |
 | `archivefolderdialog.cpp:124` | Archive of online IMAP may be partial |
 | `configagentdelegate.cpp:215` | Fixed 22 px icon size |
-| `kmcomposerwin.cpp:785` | `send(0)` ignores the send setting |
 | `kmmainwin.cpp:340` | Status bar label reads rich text |
 | `kmmainwin.cpp:402` | Plugin actions not restored on rebuild |
 
@@ -206,14 +205,11 @@ Proposed issues, one per item:
    and the width sum use a fixed 22 px. Use the style's metric and check it at
    the scales in
    [accessibility](quality.md#define-accessibility-and-localization-acceptance-criteria).
-7. **Default send method** (`kmcomposerwin.cpp:785`): `send(0)` always queues
-   the message. Follow `MessageComposerSettings::sendImmediate()`, which the
-   redirect command already reads.
-8. **Status bar text** (`kmmainwin.cpp:340`): `mMessageLabel` uses Qt's
+7. **Status bar text** (`kmmainwin.cpp:340`): `mMessageLabel` uses Qt's
    automatic text format, so hover text such as a link or address can be read
    as rich text. Set plain text and check that `<user@example.com>` shows as
    typed.
-9. **Plugin actions after a GUI rebuild** (`kmmainwin.cpp:402`):
+8. **Plugin actions after a GUI rebuild** (`kmmainwin.cpp:402`):
    `slotUpdateGui()` clears plugin actions but does not plug them back, so
    they may vanish after **Configure Toolbars**. This was found by reading the
    code and has not been reproduced. Reproduce it, then add a test.
@@ -229,6 +225,7 @@ were removed. The line numbers are the triage's.
 | `kmmainwidget.cpp:4077` | Renamed **Expire Old Messages Now** |
 | `kmmainwidget.cpp:4083` | Off for empty, virtual, or read-only folders |
 | `mailserviceimpl.cpp:120` | No empty part; typed attachment |
+| `kmcomposerwin.cpp:785` | `send(0)` follows the send setting |
 
 Details:
 
@@ -243,6 +240,11 @@ Details:
   Before, the part was appended under a `text/plain` message, so it was not an
   attachment at all. The D-Bus method passes no file name, so none is set
   (`mailservicemessagetest`).
+- **Default send method** (`kmcomposerwin.cpp:785`): the composer's D-Bus
+  `send(0)`, and any value other than 1 or 2, now sends at once or queues as
+  `MessageComposerSettings::sendImmediate()` says, as the redirect command
+  does. `send(1)` still sends now and `send(2)` still queues. In the code base
+  only `addAttachmentsAndSend(..., 1)` calls it (`composersendhowtest`).
 
 ## Summary
 
@@ -250,8 +252,8 @@ Details:
 | --- | --- |
 | Keep | 43 |
 | Obsolete | 10 |
-| Follow-up | 11, in 9 proposed issues |
-| Fixed | 3, in #605 |
+| Follow-up | 10, in 8 proposed issues |
+| Fixed | 4, in #605 |
 | Total | 67 |
 
 The total matches the issue's count of 67. The search finds 69 lines; the two

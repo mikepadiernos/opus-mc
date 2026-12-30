@@ -689,6 +689,15 @@ add_test(NAME mailservicemessagetest COMMAND mailservicemessagetest)
 ecm_mark_as_test(mailservicemessagetest)
 
 add_executable(
+    composersendhowtest
+    composersendhowtest.cpp
+    ../editor/composersendhow.h
+)
+target_link_libraries(composersendhowtest Qt::Test)
+add_test(NAME composersendhowtest COMMAND composersendhowtest)
+ecm_mark_as_test(composersendhowtest)
+
+add_executable(
     temporaryattachmentcleanuptest
     temporaryattachmentcleanuptest.cpp
     ../temporaryattachmentcleanup.cpp

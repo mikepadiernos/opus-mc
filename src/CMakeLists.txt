@@ -346,6 +346,7 @@ target_sources(
         identity/identityfolderrequester.h
         editor/kmcomposereditorng.h
         editor/composer.h
+        editor/composersendhow.h
         editor/encryptionstate.h
         editor/kmcomposerwin.h
         editor/attachment/attachmentcontroller.h
