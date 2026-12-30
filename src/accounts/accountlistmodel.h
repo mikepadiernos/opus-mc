@@ -10,6 +10,7 @@
 
 #include <QAbstractTableModel>
 #include <QColor>
+#include <QDateTime>
 #include <QHash>
 #include <QIcon>
 #include <QList>
@@ -35,6 +36,10 @@ struct AccountRecord {
     /** The content types the account's resource type declares. */
     QStringList mimeTypes;
     Status status = Status::Ready;
+    /** How far the account's sync is, in percent, while it syncs; -1 when unknown. */
+    int progress = -1;
+    /** Whether its server refused its sign-in, until it syncs again. */
+    bool signInNeeded = false;
     bool online = true;
     /** Whether the account has a settings dialog; resource types with NoConfig have none. */
     bool configurable = true;
@@ -69,6 +74,7 @@ public:
         NameColumn,
         AreasColumn,
         StateColumn,
+        LastSyncedColumn,
         ColumnCount,
     };
 
@@ -84,6 +90,10 @@ public:
         PendingChangesRole,
         /** How many conflicts the account had that were not dismissed (int). */
         ConflictsRole,
+        /** When the account last synced without an error (QDateTime), invalid when not known. */
+        LastSyncedRole,
+        /** What the columns sort by: their text, and the time in Last Synced. */
+        SortRole,
     };
 
     /** Returns the areas, in toolbar order, that content of @p mimeTypes belongs to. */
@@ -95,7 +105,7 @@ public:
      */
     [[nodiscard]] static bool isAccount(const QStringList &capabilities, const QStringList &mimeTypes);
 
-    /** Returns the state shown for @p record; problems come before being offline. */
+    /** Returns the state shown for @p record; a refused sign-in and other problems come before being offline. */
     [[nodiscard]] static QString stateText(const AccountRecord &record);
 
     /**
@@ -146,6 +156,9 @@ public:
     /** Records how many changes the account @p identifier still has to send. */
     void setPendingChanges(const QString &identifier, qint64 count);
 
+    /** Records when the account @p identifier last synced without an error; invalid clears it. */
+    void setLastSynced(const QString &identifier, const QDateTime &when);
+
     /** Returns the words that say @p count changes are waiting, or an empty string for none. */
     [[nodiscard]] static QString pendingChangesText(qint64 count);
 
@@ -183,6 +196,7 @@ private:
     QHash<QString, QColor> mColors;
     QHash<QString, qint64> mPendingChanges;
     QHash<QString, QList<ConflictReport::Conflict>> mConflicts;
+    QHash<QString, QDateTime> mLastSynced;
 };
 } // namespace KMail
 

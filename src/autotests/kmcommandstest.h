@@ -8,7 +8,19 @@
 
 #include <QObject>
 
+#include <memory>
+
 class KMKernel;
+
+namespace Kleo
+{
+class KeyCache;
+}
+
+namespace KMail
+{
+class Composer;
+}
 
 class KMCommandsTest : public QObject
 {
@@ -25,8 +37,10 @@ private Q_SLOTS:
 
 private:
     void resetIdentities();
+    [[nodiscard]] KMail::Composer *waitForComposer();
     void verifySignature(bool sign);
     void verifyEncryption(bool encrypt);
     void waitForMainWindowToClose();
     KMKernel *mKernel = nullptr;
+    std::shared_ptr<Kleo::KeyCache> mKeyCache;
 };

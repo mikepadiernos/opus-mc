@@ -3,8 +3,8 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
-// Invitations in Calendar (#578): your answer, answering, and the count of
-// events waiting for it.
+// Invitations in Calendar (#578, #454): your answer, answering, the count of
+// events waiting for it, and asking before inviting people.
 
 #include "../calendar/invitations.h"
 
@@ -12,6 +12,7 @@
 #include <KCalendarCore/MemoryCalendar>
 #include <KCalendarCore/Recurrence>
 
+#include <QLocale>
 #include <QTest>
 #include <QTimeZone>
 
@@ -111,6 +112,85 @@ private Q_SLOTS:
         QCOMPARE(Invitations::answerName(Attendee::NeedsAction), u"Not answered yet"_s);
         KCalendarCore::Event::Ptr alone(new KCalendarCore::Event);
         QVERIFY(Invitations::attendeeLines(alone).isEmpty());
+    }
+
+    void listsWhoIsInvitedAndWhoIsNot()
+    {
+        const auto before = meeting(u"Review"_s, 1);
+        KCalendarCore::Event::Ptr after(before->clone());
+        after->setAttendees({Attendee(u"Ada Lovelace"_s, u"ADA@example.org"_s, false, Attendee::Accepted),
+                             Attendee(u"Grace Hopper"_s, u"grace@example.org"_s, true, Attendee::NeedsAction)});
+        const Invitations::Changes changes = Invitations::changes(before, after);
+        // An address in other letters is the same person.
+        QCOMPARE(changes.added.size(), 1);
+        QCOMPARE(changes.added.constFirst().email(), u"grace@example.org"_s);
+        QCOMPARE(changes.removed.size(), 1);
+        QCOMPARE(changes.removed.constFirst().name(), u"Me"_s);
+        QVERIFY(Invitations::changes(before, before).isEmpty());
+        // Everyone a new event invites is added.
+        QCOMPARE(Invitations::changes(nullptr, after).added.size(), 2);
+        QVERIFY(Invitations::changes(nullptr, nullptr).isEmpty());
+    }
+
+    void findsTheOrganizer()
+    {
+        const KCalendarCore::Person::List identities{KCalendarCore::Person(u"Mike"_s, u"me@example.org"_s),
+                                                     KCalendarCore::Person(u"Mike at Work"_s, u"me@work.example"_s)};
+        KCalendarCore::Event::Ptr event(new KCalendarCore::Event);
+        // A new event is yours, organized by your default identity.
+        QVERIFY(Invitations::organizedByYou(event, yours));
+        QCOMPARE(Invitations::organizerFor(event, identities), identities.constFirst());
+        QVERIFY(Invitations::organizerFor(event, {}).isEmpty());
+        // Your identity with the organizer's address names it.
+        event->setOrganizer(KCalendarCore::Person(QString(), u"ME@work.example"_s));
+        QVERIFY(Invitations::organizedByYou(event, yours));
+        QCOMPARE(Invitations::organizerFor(event, identities).name(), u"Mike at Work"_s);
+        QCOMPARE(Invitations::organizerFor(event, identities).email(), u"ME@work.example"_s);
+        // Someone else's event stays theirs.
+        const auto theirs = meeting(u"Review"_s, 1);
+        QVERIFY(!Invitations::organizedByYou(theirs, yours));
+        QCOMPARE(Invitations::organizerFor(theirs, identities).email(), u"ada@example.org"_s);
+        QVERIFY(!Invitations::organizedByYou(nullptr, yours));
+    }
+
+    void knowsWhoSendsInvitations()
+    {
+        QCOMPARE(Invitations::deliveryFor(u"akonadi_davgroupware_resource_0"_s), Invitations::Delivery::Server);
+        QCOMPARE(Invitations::deliveryFor(u"akonadi_ical_resource_2"_s), Invitations::Delivery::ThisComputer);
+        QCOMPARE(Invitations::deliveryFor(u"akonadi_icaldir_resource_0"_s), Invitations::Delivery::ThisComputer);
+        QCOMPARE(Invitations::deliveryFor(u"akonadi_google_resource_0"_s), Invitations::Delivery::Account);
+        QCOMPARE(Invitations::deliveryFor(QString()), Invitations::Delivery::Account);
+    }
+
+    void asksNamingWhoWillBeTold()
+    {
+        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedKingdom));
+        const Attendee ada(u"Ada Lovelace"_s, u"ada@example.org"_s);
+        const Attendee grace(QString(), u"grace@example.org"_s);
+        const Attendee alan(u"Alan"_s, u"alan@example.org"_s);
+
+        Invitations::Question question = Invitations::askBeforeSaving({{ada, grace}, {}}, Invitations::Delivery::Server);
+        QCOMPARE(question.text, u"Send the invitation to Ada Lovelace and grace@example.org?"_s);
+        QVERIFY(question.detail.contains(u"server"_s));
+        QCOMPARE(question.confirm, u"Send"_s);
+        QCOMPARE(question.decline, u"Don't Send"_s);
+
+        question = Invitations::askBeforeSaving({{}, {alan}}, Invitations::Delivery::Server);
+        QCOMPARE(question.text, u"Tell Alan they are no longer invited?"_s);
+        question = Invitations::askBeforeSaving({{ada}, {alan}}, Invitations::Delivery::Server);
+        QCOMPARE(question.text, u"Send the invitation to Ada Lovelace, and tell Alan they are no longer invited?"_s);
+
+        // A calendar only on this computer tells no one, and says so.
+        question = Invitations::askBeforeSaving({{ada}, {alan}}, Invitations::Delivery::ThisComputer);
+        QCOMPARE(question.text, u"Save without telling Ada Lovelace and Alan?"_s);
+        QVERIFY(question.detail.contains(u"only on this computer"_s));
+        QVERIFY(question.detail.contains(u"will not be told"_s));
+        QCOMPARE(question.confirm, u"Save"_s);
+
+        question = Invitations::askBeforeSaving({{ada}, {}}, Invitations::Delivery::Account);
+        QCOMPARE(question.text, u"Send the invitation to Ada Lovelace?"_s);
+        QVERIFY(question.detail.contains(u"No email is sent from this computer"_s));
+        QCOMPARE(question.confirm, u"Save"_s);
     }
 };
 

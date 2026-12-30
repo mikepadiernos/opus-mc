@@ -10,6 +10,7 @@
 class KMainWindow;
 class KToolBar;
 class QAction;
+class QString;
 
 namespace KMail
 {
@@ -80,5 +81,21 @@ inline constexpr const char *visibilityActionName = "view_show_main_toolbar";
  * when the window has no sidebar.
  */
 void syncVisibilityAction(KMainWindow *window, QAction *action);
+
+/**
+ * Creates a View menu action with @p text that shows and hides the toolbar
+ * named @p name in @p window, as createVisibilityAction() does for the
+ * sidebar. The composer and message windows use it for their toolbars, in
+ * place of KXmlGui's Settings > Show Toolbar (#408). Call
+ * syncToolBarVisibilityAction() once the GUI is built.
+ */
+[[nodiscard]] QAction *createToolBarVisibilityAction(KMainWindow *window, const QString &name, const QString &text);
+
+/**
+ * Checks @p action when the toolbar named @p name in @p window is shown
+ * and keeps it in step with the toolbar. Does nothing when the window has no
+ * such toolbar.
+ */
+void syncToolBarVisibilityAction(KMainWindow *window, const QString &name, QAction *action);
 } // namespace SidebarPresentation
 } // namespace KMail

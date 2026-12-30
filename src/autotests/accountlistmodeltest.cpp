@@ -6,7 +6,10 @@
 #include "accounts/accountlistmodel.h"
 
 #include <QAbstractItemModelTester>
+#include <QDateTime>
+#include <QLocale>
 #include <QSignalSpy>
+#include <QSortFilterProxyModel>
 #include <QTest>
 
 using namespace Qt::Literals::StringLiterals;
@@ -311,6 +314,65 @@ private Q_SLOTS:
         QCOMPARE(model.rowOf(u"a"_s), -1);
         model.removeAccount(u"missing"_s);
         QCOMPARE(model.rowCount(), 1);
+    }
+
+    void stateShowsProgressAndRefusedSignIn()
+    {
+        AccountRecord record = account(u"a"_s, u"A"_s, {u"message/rfc822"_s});
+        record.status = AccountRecord::Status::Syncing;
+        record.progress = 45;
+        QCOMPARE(AccountListModel::stateText(record), u"Syncing 45%"_s);
+        record.progress = -1;
+        QCOMPARE(AccountListModel::stateText(record), u"Syncing"_s);
+
+        // A refused sign-in comes first, also while offline.
+        record.status = AccountRecord::Status::NeedsAttention;
+        record.online = false;
+        record.signInNeeded = true;
+        QCOMPARE(AccountListModel::stateText(record), u"Needs sign-in"_s);
+
+        AccountListModel model;
+        model.setAccounts({record});
+        QVERIFY(model.data(model.index(0, AccountListModel::StateColumn), Qt::ToolTipRole).toString().contains(u"did not accept"_s));
+    }
+
+    void lastSyncedHasItsColumn()
+    {
+        AccountListModel model;
+        QAbstractItemModelTester tester(&model, QAbstractItemModelTester::FailureReportingMode::QtTest);
+        model.setAccounts({account(u"a"_s, u"A"_s, {u"message/rfc822"_s}), account(u"b"_s, u"B"_s, {u"text/directory"_s})});
+        QCOMPARE(model.headerData(AccountListModel::LastSyncedColumn, Qt::Horizontal).toString(), u"Last Synced"_s);
+        QVERIFY(display(model, 0, AccountListModel::LastSyncedColumn).isEmpty());
+        QVERIFY(!model.data(model.index(0, AccountListModel::LastSyncedColumn), Qt::ToolTipRole).isValid());
+
+        const QDateTime earlier = QDateTime::currentDateTime().addDays(-3);
+        const QDateTime later = QDateTime::currentDateTime();
+        QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+        model.setLastSynced(u"a"_s, later);
+        model.setLastSynced(u"b"_s, earlier);
+        QCOMPARE(changed.count(), 2);
+        model.setLastSynced(u"a"_s, later);
+        QCOMPARE(changed.count(), 2);
+
+        QCOMPARE(display(model, 0, AccountListModel::LastSyncedColumn), QLocale().toString(later.time(), QLocale::ShortFormat));
+        QCOMPARE(display(model, 1, AccountListModel::LastSyncedColumn), QLocale().toString(earlier.date(), QLocale::ShortFormat));
+        QVERIFY(model.data(model.index(0, AccountListModel::LastSyncedColumn), Qt::ToolTipRole).toString().startsWith(u"Last synced "_s));
+        QCOMPARE(model.data(model.index(1, AccountListModel::NameColumn), AccountListModel::LastSyncedRole).toDateTime(), earlier);
+
+        // The column sorts by time; the others by their text.
+        QCOMPARE(model.data(model.index(1, AccountListModel::LastSyncedColumn), AccountListModel::SortRole).toDateTime(), earlier);
+        QCOMPARE(model.data(model.index(1, AccountListModel::NameColumn), AccountListModel::SortRole).toString(), u"B"_s);
+        QSortFilterProxyModel sorted;
+        sorted.setSourceModel(&model);
+        sorted.setSortRole(AccountListModel::SortRole);
+        sorted.sort(AccountListModel::LastSyncedColumn, Qt::AscendingOrder);
+        QCOMPARE(sorted.index(0, AccountListModel::NameColumn).data().toString(), u"B"_s);
+
+        model.setLastSynced(u"a"_s, {});
+        QVERIFY(display(model, 0, AccountListModel::LastSyncedColumn).isEmpty());
+        model.removeAccount(u"b"_s);
+        model.updateAccount(account(u"b"_s, u"B"_s, {u"text/directory"_s}));
+        QVERIFY(display(model, 1, AccountListModel::LastSyncedColumn).isEmpty());
     }
 };
 

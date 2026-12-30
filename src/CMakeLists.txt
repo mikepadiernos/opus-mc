@@ -111,6 +111,7 @@ target_sources(
         configuredialog/settingspagelist.cpp
         configuredialog/featuresettingswidget.cpp
         configuredialog/areavisibilitysettingswidget.cpp
+        configuredialog/windowtoolbarssettingswidget.cpp
         configuredialog/searchfilterssettingswidget.cpp
         configuredialog/sidebarsettingswidget.cpp
         configuredialog/iconnormalizationsettingswidget.cpp
@@ -216,8 +217,11 @@ target_sources(
         accounts/googlesignindialog.cpp
         accounts/nextcloudaccountdialog.cpp
         accounts/nextcloudsignin.cpp
+        accounts/onlineaccounts.cpp
         accounts/conflictreport.cpp
         accounts/accountlistmodel.cpp
+        accounts/accountsync.cpp
+        accounts/accountsyncmonitor.cpp
         temporaryattachmentcleanup.cpp
         accounts/accountswindow.cpp
         accounts/localsources.cpp
@@ -241,13 +245,16 @@ target_sources(
         widgets/messagelisttoolbareditor.cpp
         widgets/messagelisttoolbarlayout.cpp
         widgets/filtertabbar.cpp
+        widgets/filtertabmemory.cpp
         widgets/searchfieldaction.cpp
         widgets/searchfieldactions.cpp
         widgets/statusfilteractions.cpp
         widgets/messagelisttoolbar.cpp
         widgets/statusindicators.cpp
+        widgets/pendingkeys.cpp
         widgets/messagelistselection.cpp
         widgets/foldericonsize.cpp
+        widgets/folderheadermenu.cpp
         widgets/iconnormalizer.cpp
         widgets/iconnormalizationstyle.cpp
         widgets/linevisibilitystyle.cpp
@@ -405,11 +412,13 @@ target_sources(
         widgets/messagelisttoolbareditor.h
         widgets/messagelisttoolbarlayout.h
         widgets/filtertabbar.h
+        widgets/filtertabmemory.h
         widgets/searchfieldaction.h
         widgets/searchfieldactions.h
         widgets/statusfilteractions.h
         widgets/messagelisttoolbar.h
         widgets/statusindicators.h
+        widgets/pendingkeys.h
         widgets/featureworkspacestack.h
         features/featureregistry.h
         accounts/accountcolors.h
@@ -421,8 +430,11 @@ target_sources(
         accounts/googlesignindialog.h
         accounts/nextcloudaccountdialog.h
         accounts/nextcloudsignin.h
+        accounts/onlineaccounts.h
         accounts/conflictreport.h
         accounts/accountlistmodel.h
+        accounts/accountsync.h
+        accounts/accountsyncmonitor.h
         temporaryattachmentcleanup.h
         accounts/accountswindow.h
         accounts/localsources.h
@@ -432,6 +444,7 @@ target_sources(
         operations/operationtracker.h
         widgets/sidebarpresentation.h
         widgets/foldericonsize.h
+        widgets/folderheadermenu.h
         widgets/kactionmenutransport.h
         widgets/kactionmenuaccount.h
         widgets/zoomlabelwidget.h
@@ -813,6 +826,12 @@ endif()
 
 if(KMAIL_HAVE_ACTIVITY_SUPPORT)
     target_link_libraries(kmailprivate PRIVATE KPim6::PimCommonActivities)
+endif()
+
+# Nextcloud and ownCloud accounts from KDE Online Accounts (#455).
+if(OPUS_MC_WITH_ONLINE_ACCOUNTS)
+    target_compile_definitions(kmailprivate PRIVATE OPUS_MC_WITH_ONLINE_ACCOUNTS)
+    target_link_libraries(kmailprivate PRIVATE KAccounts6)
 endif()
 
 if(KPim6AkonadiSearch_FOUND)

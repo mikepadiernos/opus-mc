@@ -34,6 +34,7 @@ class AreaVisibilitySettingsWidget;
 class IconNormalizationSettingsWidget;
 class SearchFiltersSettingsWidget;
 class SidebarSettingsWidget;
+class WindowToolBarsSettingsWidget;
 }
 
 namespace MessageList
@@ -116,15 +117,18 @@ private: // data
     QButtonGroup *mReaderWindowModeGroup = nullptr;
     QButtonGroup *mFolderToolTipsGroup = nullptr;
     QButtonGroup *mFavoriteFoldersViewGroup = nullptr;
+    QComboBox *mFolderIconSize = nullptr;
     QCheckBox *mFolderQuickSearchCB = nullptr;
     QCheckBox *mHideHtmlTabCB = nullptr;
     QCheckBox *mShowLinesCB = nullptr;
     KMail::SidebarSettingsWidget *mSidebarSettings = nullptr;
+    QPushButton *mConfigureToolBars = nullptr;
     KMail::SidebarSettingsWidget *mSettingsPageListSettings = nullptr;
     KMail::AreaVisibilitySettingsWidget *mAreaVisibility = nullptr;
     KMail::IconNormalizationSettingsWidget *mIconNormalizationSettings = nullptr;
     QCheckBox *mSettingsPageListClassic = nullptr;
     bool mSidebarChanged = false;
+    bool mFolderIconSizeChanged = false;
     bool mSettingsPageListChanged = false;
 };
 
@@ -179,7 +183,10 @@ private:
 
 private: // data
     QCheckBox *mCloseAfterReplyOrForwardCheck = nullptr;
+    QCheckBox *mUseFixedFontCheck = nullptr;
+    QCheckBox *mDisableEmoticonsCheck = nullptr;
     MessageViewer::ConfigureWidget *mViewerSettings = nullptr;
+    KMail::WindowToolBarsSettingsWidget *mReaderToolBars = nullptr;
     QCheckBox *mSystemTrayCheck = nullptr;
     QCheckBox *mStartInTrayCheck = nullptr;
     QCheckBox *mShowNumberInTaskBar = nullptr;

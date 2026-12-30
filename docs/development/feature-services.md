@@ -151,9 +151,10 @@ supported KAccounts/Accounts-SSO/SignOn flows. Show which services are
 available, authorized, enabled, or unavailable; a calendar grant or desktop
 login does not authorize Mail. Request additional scopes only for an explicit
 feature/service selection. Preserve authorized provider/broker reuse, manual
-fallback, and the credential namespace boundaries under [#47]. The planned
-Nextcloud sign-in uses Login Flow v2 app passwords and lists Nextcloud entries
-from KDE Online Accounts ([M00](../ROADMAP.md#m00-global) item 10).
+fallback, and the credential namespace boundaries under [#47]. The Nextcloud
+sign-in uses Login Flow v2 app passwords and, when built with KAccounts, offers
+the Nextcloud and ownCloud entries in KDE Online Accounts after the user opts
+in ([#455]; [M00](../ROADMAP.md#m00-global) item 10).
 
 Configured accounts remain inspectable when a bound feature is disabled; opening
 Accounts must not initialize its adapters, request scopes, or start feature-only
@@ -452,3 +453,4 @@ bypassed by claiming a fake-only test validates the full application.
 [#57]: https://github.com/mikepadiernos/opus-mc/issues/57
 [#59]: https://github.com/mikepadiernos/opus-mc/issues/59
 [#180]: https://github.com/mikepadiernos/opus-mc/issues/180
+[#455]: https://github.com/mikepadiernos/opus-mc/issues/455

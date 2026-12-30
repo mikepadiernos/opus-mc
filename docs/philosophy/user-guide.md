@@ -247,6 +247,27 @@ starts or calls. Its behavior has not been verified in a live session.
   back. Right-click a tab other than **All** to rename or close it, drag tabs
   into another order, and choose **Restore Default Tabs** for the original
   four. Closing a tab does not change the list or any mail.
+- Right-click a tab other than **All** and choose **Tab Color** to mark it
+  with a color, or **None**, the default, to remove it. The color is a stripe
+  at the tab's edge beside its icon and label, so tabs never differ by color
+  alone. A light color gets a dark outline so it stays visible, and when the
+  system asks for high contrast every stripe is outlined and wider.
+- **View > Search and Filters > Next Filter Tab** (**Alt+Page Down**) and
+  **Previous Filter Tab** (**Alt+Page Up**) step through the tabs, wrapping at
+  the ends; mail tabs keep **Ctrl+Page Down** and **Ctrl+Page Up**. With the
+  tabs focused, **Left** and **Right** step, and **Home** and **End** go to the
+  first and last tab. When the tabs do not fit, arrow buttons at the end of the
+  strip scroll it.
+- Each folder remembers its filter tab: choose **Unread** in one folder and
+  **Flagged** in another, and each shows its own tab when you come back.
+  Choosing **All** clears the folder's choice. When a folder cannot use its tab,
+  such as a tab with a search where the search field is not available, or a
+  folder that holds only other folders, the folder shows **All** and the status
+  bar says why; the folder keeps its tab for when it can be used again. While
+  **Lock Search** is on, the search and filters stay as they are in every
+  folder. Tabs are remembered only while they are shown. See the
+  [filter tabs](../../src/widgets/filtertabbar.cpp) and
+  [each folder's tab](../../src/widgets/filtertabmemory.cpp).
 - **View > Search and Filters > Classic Search Row** puts the search field,
   **Lock Search**, **Saved Filters**, and the status buttons back together in
   one row above the list, as in KMail. The Search and Status Filters toolbars
@@ -344,7 +365,8 @@ open at a time. Focus a header and press **Enter** or **Space** to open or close
 it. Reorder accounts by dragging an account header onto another, with
 **Alt+Up/Down**, or with **Move Account Up/Down** in the header's context menu.
 Disable **View > Accordion Folder List** to return to the Classic folder tree;
-the choice is saved. **View > Folder Sections** shows or hides **Unified
+the choice is saved, and **Settings > Configure KMail… > Appearance > Layout >
+Show** lists it too. **View > Folder Sections** shows or hides **Unified
 Mailboxes**, **Snoozed**, **Local Folders**, and each account section in
 accordion mode; hiding the open section opens the next shown one. Hidden
 sections keep their mail, folders, and counts, and stay hidden after a restart.
@@ -479,24 +501,54 @@ Preview**, and the **Statusbar**; every area is shown by default and choices
 survive a restart. Hiding the message preview sets **Settings > Configure
 KMail… > Appearance > Layout > Message preview pane** to hidden, and showing it
 again restores the position it had. The same page's **Show** group lists the
-menu bar, main toolbar, folder list, status bar, and folder sections, applied on
-**Apply** or **OK**. With the menu bar hidden, use the hamburger menu or
-**Ctrl+M** to show it again.
+menu bar, main toolbar, folder list, status bar, **Accordion Folder List**, and
+the folder sections, which it enables, applied on **Apply** or **OK**. With the
+menu bar hidden, use the hamburger menu or **Ctrl+M** to show it again.
 
-| Area | Default shortcut |
-| --- | --- |
-| Main toolbar (sidebar) | Ctrl+Alt+1 |
-| Folder list | Ctrl+Alt+2 |
-| Message preview | Ctrl+Alt+3 |
-| Status bar | Ctrl+Alt+4 |
-| Unified Mailboxes section | Ctrl+Alt+5 |
-| Snoozed section | Ctrl+Alt+6 |
-| Local Folders section | Ctrl+Alt+7 |
-| Menu bar | Ctrl+M |
+| Area                      | Default shortcut |
+| ------------------------- | ---------------- |
+| Main toolbar (sidebar)    | Ctrl+Alt+1       |
+| Folder list               | Ctrl+Alt+2       |
+| Message preview           | Ctrl+Alt+3       |
+| Status bar                | Ctrl+Alt+4       |
+| Unified Mailboxes section | Ctrl+Alt+5       |
+| Snoozed section           | Ctrl+Alt+6       |
+| Local Folders section     | Ctrl+Alt+7       |
+| Menu bar                  | Ctrl+M           |
 
 Each shortcut shows a hidden area or hides a shown one. Change them, or give an
 account section its own shortcut, in **Settings > Configure Keyboard
 Shortcuts…**.
+
+### Settings and their menus
+
+Every setting is in **Settings > Configure KMail…**, and at most one menu
+offers it too, with the same name:
+
+- **View > Folder Icon Size** and **Appearance > Layout > Folder icon size**
+  size the folder list's icons: 16 px by default, 22 px, or 32 px. The
+  Classic folder tree's column header menu offers its columns, **Folder
+  Tooltips**, and **Sort Folders**, but no longer an icon size.
+- **View > Accordion Folder List** is also in **Appearance > Layout > Show**.
+- **Configure Toolbars…** is in each toolbar's context menu and, for the main
+  window, in **Appearance > Layout > Sidebar**; the Settings menu no longer
+  lists it.
+- In the composer, **View > Show Main Toolbar** and **View > Show Text
+  Direction Toolbar** replace KDE's **Settings > Show Toolbar**; the HTML
+  toolbar follows **Formatting (HTML)**. **Composer > General > Composer**
+  lists the same toolbars, with **Configure Toolbars…**.
+- A message opened in its own window has **View > Show Main Toolbar**, also in
+  **Appearance > General > Message Window**, with **Configure Toolbars…**.
+  These two pages act on the most recently opened composer or message window
+  and say how to open one when none is open.
+- **View > Use Fixed Font** (**X**) and **View > Disable Emoticons** are saved
+  settings, also in **Appearance > General > Message Window** as **Use fixed
+  font** and **Disable emoticons**.
+- **View > Message List** keeps the tab commands. Sorting, aggregation, and
+  theme are in the message list's column header menu, and aggregation and
+  theme in **Appearance > Message List** as **Aggregation** and **Theme**.
+
+See [#408](https://github.com/mikepadiernos/opus-mc/issues/408).
 
 ### Finding actions
 
@@ -547,8 +599,14 @@ every account. The **Application** menu holds **Accounts…**, **Network**,
 **Settings > Accounts…**. Accounts are added there, with **Add Account**; the
 Settings menu no longer has an **Add Account…** entry. The window lists every
 account, the areas it serves, such as Mail or Calendar, and whether it is ready,
-syncing, offline, or needs attention, with how many changes made on this
-computer still wait to be sent and how many conflicts it had.
+syncing (with how far it is, such as **Syncing 45%**), offline, needs sign-in,
+or needs attention, with how many changes made on this computer still wait to
+be sent and how many conflicts it had. **Last Synced** says when the account
+last finished syncing without an error, such as 10:42 or **Yesterday at
+18:05**; it is kept on this computer, so it shows offline too. An account
+whose server refused its sign-in has **Sign In Again…**, which opens its
+settings and then syncs it; Gmail accounts always have it, and sign in through
+the browser.
 Areas that are off are marked, and their accounts stay listed. A calendar
 account that keeps only recent events says so, with **Keep Everything Offline**
 to download the whole calendar. For the selected account, **Sync Now** syncs it
@@ -587,14 +645,23 @@ and the accounts made here do not appear there.
 **Add Account > Nextcloud Account…** signs in to your Nextcloud once for every
 service. Enter the server address and choose **Sign In in Browser…**; grant
 access on the page that opens. The window then lists what the server offers,
-all selected: **Calendar and Tasks**, **Contacts**, **News**, and **Notes**.
-Untick any you do not want, then choose **Add Account**. Calendars, task
-lists, and address books become one account that keeps every event offline,
-and News and Notes each become their own account; a News or Notes account you
+all selected: **Calendar and Tasks**, **Contacts**, **News**, **Notes**, and
+**Deck**. Untick any you do not want, then choose **Add Account**. Calendars,
+task lists, and address books become one account that keeps every event
+offline, and News, Notes, and Deck each become their own account; one you
 already have for the same user and server is kept and takes the new sign-in.
-The password Nextcloud creates for Opus MC is kept in the system keychain.
-**Deck** is listed but cannot be chosen yet. Nothing is downloaded until you add
-the account (see [Nextcloud](../integrations/nextcloud.md)). Removing the last
+Deck boards show in Tasks (see [Tasks](#tasks)). The password Nextcloud creates
+for Opus MC is kept in the system keychain. Nothing is downloaded until you
+add the account (see [Nextcloud](../integrations/nextcloud.md)).
+
+If you added Nextcloud or ownCloud in KDE's **Online Accounts** settings,
+**Add Account > Nextcloud from Online Accounts…** uses that account instead of
+a new sign-in. The first time, it asks whether Opus MC may read those
+accounts; nothing is read before you agree. Choose one, and the same service
+list opens. Opus MC keeps its own copy of the password, and removing the
+accounts made this way never revokes it, so the desktop account keeps
+working. The entry is there only when Opus MC was built with KDE Online
+Accounts support. Removing the last
 account that uses a sign-in offers **Remove and Revoke Access**, which also
 stops its password working on the server; **Remove Only** leaves that to you in
 Nextcloud under Personal settings › Security.
@@ -611,7 +678,9 @@ details follow a running job, stay readable after the job leaves the list, and
 **Copy** puts them on the clipboard, such as to report a problem. The menu entry
 says how many jobs run or failed. This is unrelated to Plasma Activities. The
 inherited buttons, such as New Message, Reply, and Forward, are no longer on the
-toolbar by default; add them back with **Settings > Configure Toolbars…**. See
+toolbar by default; add them back with **Configure Toolbars…** in the toolbar's
+context menu or in **Settings > Configure KMail… > Appearance > Layout >
+Sidebar**. See
 the [toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
 [toolbar definition](../../src/kmmainwin.rc).
 
@@ -703,12 +772,28 @@ it. See the
 
 The right side of the status bar shows these items only while they apply:
 
+- The keys typed so far of a shortcut made of several keys, such as
+  **Ctrl+K …**, while you type it. It goes away when the shortcut is complete,
+  when you press **Escape** or a key that completes no shortcut, after two
+  seconds without a key, or when you leave the window. A text field keeps the
+  letters typed into it.
 - **Offline** while the app is set to work offline. Everything stays readable,
   and changes are kept on this computer; click it to go online. **No network**
-  shows instead while the computer has no connection.
-- **N accounts need attention** while an account is not set up, or reports a
-  problem such as a refused password while the app is online; its tooltip
-  names them, and clicking it opens **Accounts**.
+  shows instead while the computer has no connection. Its tooltip says when
+  each account last synced, which is kept on this computer, so it shows
+  offline and after a restart.
+- **Sign In to** an account while its server refuses its password or
+  authorization. Click it to sign in again: Gmail opens the browser sign-in,
+  and other accounts open their settings in **Accounts**, then sync. It goes
+  away once the account syncs. With several such accounts it reads **Sign In
+  (N accounts)** and offers a menu of them.
+- **N accounts need attention** while an account is not set up, or reports
+  another problem while the app is online; its tooltip names them, and
+  clicking it opens **Accounts**.
+- **Syncing** with the account's name and how far it is, such as **Syncing
+  Work (45%)**, or **Syncing N accounts**, while accounts sync. Its tooltip
+  lists each one with what it is doing, and when each account last synced;
+  clicking it opens **Accounts**.
 - **N changes to sync** while changes made on this computer, such as edited
   events, tasks, contacts, or mail flags, wait to be sent to their accounts.
   They are sent in order when the accounts are online; click it to open
@@ -805,12 +890,24 @@ offline; the changes are sent when the account is online again.
   answer** shows yours, and **Accept**, **Maybe**, and **Decline** change it,
   for the whole series of a repeating event. The answer is saved on this
   computer at once, also offline; a CalDAV server such as Nextcloud tells the
-  organizer when the account syncs. Calendar sends no email itself. Your
-  addresses are those of your identities, and the buttons are shown only in a
-  calendar you can change.
+  organizer when the account syncs. Your addresses are those of your
+  identities, and the buttons are shown only in a calendar you can change.
+  To invite people, type their addresses under **Invite** in the event
+  dialog, such as `Ada Lovelace <ada@example.org>, grace@example.org`, and
+  press **Invite** or Enter; **Remove** takes the chosen people off, and the
+  list shows each person's answer. Once an event invites people you are its
+  organizer, as the identity with the organizer's address or else your
+  default identity. In an event someone else organizes, the list only shows
+  who is invited. Saving a change to who is invited asks first and names who
+  will be told, such as "Send the invitation to Ada and Grace?". In a CalDAV
+  calendar, **Send** saves the event and the server sends the invitations
+  when the account syncs, also after you were offline; **Don't Send** goes
+  back to the event. A calendar only on this computer has no server to send
+  them, so it asks whether to save without telling them. Calendar sends no
+  email itself.
 - **Changing events:** **New Event…** below the view opens a dialog for the
-  title, all-day, start and end, place, repeat, reminders, description, and
-  calendar; it
+  title, all-day, start and end, place, repeat, reminders, who is invited,
+  description, and calendar; it
   starts at the next whole hour today, or at 09:00 on another day. In the agenda
   that day is the chosen event's later day; in the month view it is the chosen
   day, and Enter or a double-click on a day starts there too. **Edit…** (or a
@@ -921,6 +1018,16 @@ can be added, edited, and completed offline.
   the card. The tag box applies to the board too, tasks in read-only lists
   cannot be moved, and the columns and the view are kept. The board only
   arranges the tasks; the list and the table show and change the same tasks.
+- **Nextcloud Deck:** with a Deck account, added with **Add Account >
+  Nextcloud Account…** in the Accounts window, each open board is a list in
+  its color, and each card a task: its title, description, due date, and
+  labels as tags. Completing a task marks the card done, or moves it to the
+  board's **Done** stack on servers before Deck 1.12. A new task goes to the
+  board's first stack. Archived cards and boards are not shown. Changes made
+  offline are sent in order when the account is online again; if someone
+  changed a card in Nextcloud meanwhile, your version is kept as a separate
+  card beside theirs. A task's priority, reminder, and start date stay on
+  this computer, as Deck has no place for them.
 
 Turn Tasks off in **Settings → Misc → Features** to hide it. See the
 [Tasks workspace](../../src/tasks/tasksworkspace.cpp).

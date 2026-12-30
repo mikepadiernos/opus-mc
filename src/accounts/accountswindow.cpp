@@ -9,6 +9,7 @@
 #include "accountcolors.h"
 #include "accountlistmodel.h"
 #include "accountnames.h"
+#include "accountsync.h"
 #include "changejournal.h"
 #include "conflictreport.h"
 #include "features/featureregistry.h"
@@ -18,6 +19,7 @@
 #include "localsources.h"
 #include "nextcloudaccountdialog.h"
 #include "nextcloudsignin.h"
+#include "onlineaccounts.h"
 #if OPUS_MC_WITH_NEWS
 #include "news/nextcloudnewsaccountdialog.h"
 #endif
@@ -54,6 +56,7 @@
 
 #include <QDialogButtonBox>
 #include <QHeaderView>
+#include <QInputDialog>
 #include <QLabel>
 #include <QMenu>
 #include <QNetworkAccessManager>
@@ -81,6 +84,8 @@ constexpr auto davSettingsInterface = "org.kde.Akonadi.davGroupware.Settings"_L1
 constexpr auto nextcloudNewsResourceType = "akonadi_opusmc_nextcloud_news_resource"_L1;
 // Opus MC's optional Nextcloud Notes sync (#455), set up the same way.
 constexpr auto nextcloudNotesResourceType = "akonadi_opusmc_nextcloud_notes_resource"_L1;
+// Opus MC's optional Nextcloud Deck sync (#455), set up the same way as Notes.
+constexpr auto nextcloudDeckResourceType = "akonadi_opusmc_nextcloud_deck_resource"_L1;
 
 /** The state config key that holds when the conflicts of an account were last dismissed. */
 QString conflictsSeenKey(const QString &identifier)
@@ -115,22 +120,49 @@ bool nextcloudNotesInstalled()
     return Akonadi::AgentManager::self()->type(QString(nextcloudNotesResourceType)).isValid();
 }
 
+/** Returns whether the Nextcloud Deck resource is installed. */
+bool nextcloudDeckInstalled()
+{
+    return Akonadi::AgentManager::self()->type(QString(nextcloudDeckResourceType)).isValid();
+}
+
+/** Returns whether @p type is one of Opus MC's own Nextcloud resources, which keep their account in "General". */
+bool isOwnNextcloudResource(const QString &type)
+{
+    return type == nextcloudNewsResourceType || type == nextcloudNotesResourceType || type == nextcloudDeckResourceType;
+}
+
+/** The resource type, and its D-Bus path and interface, of the Notes or Deck service. */
+struct OwnResource {
+    QLatin1StringView type;
+    QString path;
+    QString interface;
+};
+
+OwnResource ownResource(NextcloudSignIn::Service service)
+{
+    if (service == NextcloudSignIn::Service::Deck) {
+        return {nextcloudDeckResourceType, u"/NextcloudDeck"_s, u"org.kde.opusmc.NextcloudDeck"_s};
+    }
+    return {nextcloudNotesResourceType, u"/NextcloudNotes"_s, u"org.kde.opusmc.NextcloudNotes"_s};
+}
+
 /** Returns @p server as written in settings, without a trailing slash, for comparing. */
 QUrl comparableServer(const QUrl &server)
 {
     return server.adjusted(QUrl::StripTrailingSlash | QUrl::NormalizePathSegments);
 }
 
-/** Returns the Nextcloud sign-in of a News, Notes, or DAV account, from its settings, or an invalid one. */
+/** Returns the Nextcloud sign-in of a News, Notes, Deck, or DAV account, from its settings, or an invalid one. */
 NextcloudSignIn::SignIn nextcloudSignIn(const Akonadi::AgentInstance &instance)
 {
     const QString type = instance.type().identifier();
-    if (type != nextcloudNewsResourceType && type != nextcloudNotesResourceType && type != davResourceType) {
+    if (!isOwnNextcloudResource(type) && type != davResourceType) {
         return {};
     }
     const KConfig settings(Akonadi::ServerManager::addNamespace(instance.identifier()) + u"rc"_s, KConfig::SimpleConfig);
     const KConfigGroup general(&settings, u"General"_s);
-    if (type == nextcloudNewsResourceType || type == nextcloudNotesResourceType) {
+    if (isOwnNextcloudResource(type)) {
         return {QUrl(general.readEntry("ServerUrl", QString())), general.readEntry("UserName", QString()), {}};
     }
     return NextcloudSignIn::davSignIn(general.readEntry("remoteUrls", QStringList()), general.readEntry("defaultUsername", QString()));
@@ -151,6 +183,21 @@ Akonadi::AgentInstance existingAccount(QLatin1StringView type, const QUrl &serve
         }
     }
     return {};
+}
+
+/** Settings of KDE Online Accounts use: whether the user opted in, and the sign-ins taken from it. */
+constexpr auto onlineAccountsGroup = "OnlineAccounts"_L1;
+
+QString onlineSignInKey(const QUrl &server, const QString &user)
+{
+    return user + u'|' + comparableServer(server).toString();
+}
+
+/** Returns whether @p signIn came from KDE Online Accounts, whose password the desktop account still uses. */
+bool fromOnlineAccounts(const NextcloudSignIn::SignIn &signIn)
+{
+    const KConfigGroup group(KSharedConfig::openConfig(), onlineAccountsGroup);
+    return group.readEntry("SignIns", QStringList()).contains(onlineSignInKey(signIn.server, signIn.user));
 }
 } // namespace
 
@@ -187,6 +234,8 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     mSortedModel->setSourceModel(mModel);
     mSortedModel->setSortCaseSensitivity(Qt::CaseInsensitive);
     mSortedModel->setSortLocaleAware(true);
+    // Last Synced sorts by time, not by its text.
+    mSortedModel->setSortRole(AccountListModel::SortRole);
     mView->setObjectName(u"accountList"_s);
     mView->setModel(mSortedModel);
     mView->setRootIsDecorated(false);
@@ -199,6 +248,7 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     mView->header()->setSectionResizeMode(AccountListModel::NameColumn, QHeaderView::Stretch);
     mView->header()->setSectionResizeMode(AccountListModel::AreasColumn, QHeaderView::ResizeToContents);
     mView->header()->setSectionResizeMode(AccountListModel::StateColumn, QHeaderView::ResizeToContents);
+    mView->header()->setSectionResizeMode(AccountListModel::LastSyncedColumn, QHeaderView::ResizeToContents);
     layout->addWidget(mView);
 
     // Actions for the current account, also in its context menu; double-click opens its settings.
@@ -206,9 +256,8 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     mSyncAction->setToolTip(i18nc("@info:tooltip", "Download what changed and send waiting changes now"));
     mToggleOnlineAction->setObjectName(u"toggleAccountOnline"_s);
     mSignInAction->setObjectName(u"signInAccount"_s);
-    mSignInAction->setToolTip(i18nc("@info:tooltip", "Sign in to Google again, for example after changing the password"));
     connect(mSignInAction, &QAction::triggered, this, [this]() {
-        GoogleSignInDialog::signInAgain(Akonadi::AgentManager::self()->instance(currentAccount()), this);
+        signIn(currentAccount());
     });
     mConfigureAction->setObjectName(u"configureAccount"_s);
     mConfigureAction->setToolTip(i18nc("@info:tooltip", "Change the account's server, sign-in, and sync settings"));
@@ -254,12 +303,22 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
         google->setObjectName(u"addGoogleAccount"_s);
     }
     // One sign-in for every Nextcloud service this installation can sync.
-    if (Akonadi::AgentManager::self()->type(QString(davResourceType)).isValid() || nextcloudNewsInstalled() || nextcloudNotesInstalled()) {
+    if (Akonadi::AgentManager::self()->type(QString(davResourceType)).isValid() || nextcloudNewsInstalled() || nextcloudNotesInstalled()
+        || nextcloudDeckInstalled()) {
         auto nextcloud = addMenu->addAction(QIcon::fromTheme(u"internet-services-symbolic"_s),
                                             i18nc("@action:inmenu", "Nextcloud Account…"),
                                             this,
                                             &AccountsWindow::addNextcloudAccount);
         nextcloud->setObjectName(u"addNextcloudAccount"_s);
+        // Only after the user opts in, and only when built with KDE Online Accounts.
+        if (OnlineAccounts::isAvailable()) {
+            auto online = addMenu->addAction(QIcon::fromTheme(u"internet-services-symbolic"_s),
+                                             i18nc("@action:inmenu", "Nextcloud from Online Accounts…"),
+                                             this,
+                                             &AccountsWindow::addOnlineAccount);
+            online->setObjectName(u"addOnlineAccount"_s);
+            online->setToolTip(i18nc("@info:tooltip", "Use a Nextcloud or ownCloud account added in KDE's Online Accounts settings"));
+        }
     }
     addMenu->addAction(QIcon::fromTheme(u"list-add-symbolic"_s), i18nc("@action:inmenu", "Other Account…"), this, &AccountsWindow::addOtherAccount);
     addButton->setMenu(addMenu);
@@ -321,6 +380,7 @@ AccountsWindow::AccountsWindow(FeatureRegistry *features, AccountColors *colors,
     auto manager = Akonadi::AgentManager::self();
     connect(manager, &Akonadi::AgentManager::instanceAdded, this, &AccountsWindow::updateAccount);
     connect(manager, &Akonadi::AgentManager::instanceStatusChanged, this, &AccountsWindow::updateAccount);
+    connect(manager, &Akonadi::AgentManager::instanceProgressChanged, this, &AccountsWindow::updateAccount);
     connect(manager, &Akonadi::AgentManager::instanceNameChanged, this, &AccountsWindow::updateAccount);
     connect(manager, &Akonadi::AgentManager::instanceOnline, this, [this](const Akonadi::AgentInstance &instance) {
         updateAccount(instance);
@@ -393,6 +453,7 @@ AccountRecord AccountsWindow::recordFor(const Akonadi::AgentInstance &instance)
         break;
     case Akonadi::AgentInstance::Running:
         record.status = AccountRecord::Status::Syncing;
+        record.progress = instance.progress();
         break;
     case Akonadi::AgentInstance::Broken:
         record.status = AccountRecord::Status::NeedsAttention;
@@ -410,7 +471,9 @@ void AccountsWindow::loadAccounts()
     const Akonadi::AgentInstance::List instances = Akonadi::AgentManager::self()->instances();
     for (const Akonadi::AgentInstance &instance : instances) {
         if (AccountListModel::isAccount(instance.type().capabilities(), instance.type().mimeTypes())) {
-            accounts.append(recordFor(instance));
+            AccountRecord record = recordFor(instance);
+            record.signInNeeded = mSyncTracker && mSyncTracker->account(record.identifier).signInNeeded;
+            accounts.append(record);
         }
     }
     mModel->setAccounts(accounts);
@@ -418,6 +481,36 @@ void AccountsWindow::loadAccounts()
     for (const Akonadi::AgentInstance &instance : instances) {
         readOfflineLimit(instance);
         updateAccountColor(instance.identifier());
+        updateSyncState(instance.identifier());
+    }
+}
+
+void AccountsWindow::setSyncTracker(AccountSyncTracker *tracker)
+{
+    if (mSyncTracker) {
+        disconnect(mSyncTracker, nullptr, this, nullptr);
+    }
+    mSyncTracker = tracker;
+    if (mSyncTracker) {
+        connect(mSyncTracker, &AccountSyncTracker::changed, this, &AccountsWindow::updateSyncState);
+    }
+    for (int row = 0; row < mModel->rowCount(); ++row) {
+        updateSyncState(mModel->accountAt(row).identifier);
+    }
+}
+
+void AccountsWindow::updateSyncState(const QString &identifier)
+{
+    const int row = mModel->rowOf(identifier);
+    if (row < 0) {
+        return;
+    }
+    const AccountSyncTracker::Account state = mSyncTracker ? mSyncTracker->account(identifier) : AccountSyncTracker::Account();
+    mModel->setLastSynced(identifier, state.lastSynced);
+    if (mModel->accountAt(row).signInNeeded != state.signInNeeded) {
+        AccountRecord record = mModel->accountAt(row);
+        record.signInNeeded = state.signInNeeded;
+        mModel->updateAccount(record);
     }
 }
 
@@ -431,12 +524,15 @@ void AccountsWindow::updateAccountColor(const QString &identifier)
 void AccountsWindow::updateAccount(const Akonadi::AgentInstance &instance)
 {
     if (AccountListModel::isAccount(instance.type().capabilities(), instance.type().mimeTypes())) {
-        mModel->updateAccount(recordFor(instance));
+        AccountRecord record = recordFor(instance);
+        record.signInNeeded = mSyncTracker && mSyncTracker->account(record.identifier).signInNeeded;
+        mModel->updateAccount(record);
         updateEmptyState();
         updatePendingChanges();
         // Also after a change in the account's own settings dialog.
         readOfflineLimit(instance);
         updateAccountColor(instance.identifier());
+        updateSyncState(instance.identifier());
     }
 }
 
@@ -552,10 +648,14 @@ QString AccountsWindow::currentAccount() const
 void AccountsWindow::updateAccountActions()
 {
     const int row = mModel->rowOf(currentAccount());
-    // Only Gmail accounts sign in through the browser here.
+    // Gmail accounts sign in through the browser here; others whose sign-in was refused, in their settings.
     const bool gmail = row >= 0 && !GoogleAccountSetup::mailAddress(Akonadi::AgentManager::self()->instance(currentAccount())).isEmpty();
-    mSignInAction->setVisible(gmail);
-    mSignInButton->setVisible(gmail);
+    const bool refused = row >= 0 && mModel->accountAt(row).signInNeeded;
+    mSignInAction->setVisible(gmail || refused);
+    mSignInButton->setVisible(gmail || refused);
+    mSignInAction->setEnabled(gmail || (row >= 0 && mModel->accountAt(row).configurable));
+    mSignInAction->setToolTip(gmail ? i18nc("@info:tooltip", "Sign in to Google again, for example after changing the password")
+                                    : i18nc("@info:tooltip", "The server did not accept the account's sign-in. Change its password or sign-in settings."));
     if (row < 0) {
         for (QAction *action : {mSyncAction, mToggleOnlineAction, mConfigureAction, mRenameAction, mColorAction, mRemoveAction}) {
             action->setEnabled(false);
@@ -600,6 +700,29 @@ void AccountsWindow::toggleCurrentAccountOnline()
     instance.setIsOnline(!instance.isOnline());
 }
 
+void AccountsWindow::signIn(const QString &identifier)
+{
+    const int row = mModel->rowOf(identifier);
+    if (row < 0) {
+        return;
+    }
+    const QModelIndex index = mSortedModel->mapFromSource(mModel->index(row, AccountListModel::NameColumn));
+    mView->setCurrentIndex(index);
+    mView->scrollTo(index);
+    Akonadi::AgentInstance instance = Akonadi::AgentManager::self()->instance(identifier);
+    // Gmail's settings hold no password: it signs in through the browser, then connects again.
+    if (!instance.isValid() || GoogleSignInDialog::signInAgain(instance, this)) {
+        return;
+    }
+    if (!mModel->accountAt(row).configurable) {
+        return;
+    }
+    if (openSettings(instance) && instance.isOnline()) {
+        // Sync with the new sign-in now, rather than at the next interval.
+        instance.synchronize();
+    }
+}
+
 void AccountsWindow::configureCurrentAccount()
 {
     const QString identifier = currentAccount();
@@ -609,23 +732,24 @@ void AccountsWindow::configureCurrentAccount()
     openSettings(Akonadi::AgentManager::self()->instance(identifier));
 }
 
-void AccountsWindow::openSettings(const Akonadi::AgentInstance &instance)
+bool AccountsWindow::openSettings(const Akonadi::AgentInstance &instance)
 {
-    if (instance.type().identifier() == nextcloudNotesResourceType) {
+    if (instance.type().identifier() == nextcloudNotesResourceType || instance.type().identifier() == nextcloudDeckResourceType) {
         // Signing in again gives the account its new address or app password.
         addNextcloudAccount();
-        return;
+        return false;
     }
 #if OPUS_MC_WITH_NEWS
     if (instance.type().identifier() == nextcloudNewsResourceType) {
         editNextcloudNewsAccount(instance);
-        return;
+        return false;
     }
 #endif
     // The resource's own dialog, as in Settings; the window follows any change it makes.
     QPointer<Akonadi::AgentConfigurationDialog> dialog = new Akonadi::AgentConfigurationDialog(instance, this);
-    dialog->exec();
+    const bool accepted = dialog->exec() == QDialog::Accepted;
     delete dialog;
+    return accepted;
 }
 
 void AccountsWindow::addOtherAccount()
@@ -737,6 +861,11 @@ void AccountsWindow::addGoogleAccount()
 
 void AccountsWindow::addNextcloudAccount()
 {
+    addNextcloudServices(nullptr);
+}
+
+void AccountsWindow::addNextcloudServices(const NextcloudSignIn::Credentials *signIn)
+{
     const bool davInstalled = Akonadi::AgentManager::self()->type(QString(davResourceType)).isValid();
     QPointer<NextcloudAccountDialog> dialog = new NextcloudAccountDialog(this);
     const QString missing = i18nc("@info a Nextcloud service", "Needs a part of Opus MC that is not installed");
@@ -750,6 +879,12 @@ void AccountsWindow::addNextcloudAccount()
     if (!nextcloudNotesInstalled()) {
         dialog->setUnavailable(NextcloudSignIn::Service::Notes, missing);
     }
+    if (!nextcloudDeckInstalled()) {
+        dialog->setUnavailable(NextcloudSignIn::Service::Deck, missing);
+    }
+    if (signIn) {
+        dialog->useSignIn(*signIn);
+    }
     if (dialog->exec() != QDialog::Accepted || !dialog) {
         delete dialog;
         return;
@@ -757,19 +892,33 @@ void AccountsWindow::addNextcloudAccount()
     const NextcloudSignIn::Credentials credentials = dialog->credentials();
     const QSet<NextcloudSignIn::Service> chosen = dialog->chosenServices();
     delete dialog;
+    if (signIn) {
+        // Removing these accounts must not revoke the desktop account's password.
+        KConfigGroup group(KSharedConfig::openConfig(), onlineAccountsGroup);
+        QStringList signIns = group.readEntry("SignIns", QStringList());
+        const QString key = onlineSignInKey(credentials.server, credentials.user);
+        if (!signIns.contains(key)) {
+            signIns.append(key);
+            group.writeEntry("SignIns", signIns);
+            group.sync();
+        }
+    }
 
     const bool calendar = chosen.contains(NextcloudSignIn::Service::CalendarAndTasks);
     const bool contacts = chosen.contains(NextcloudSignIn::Service::Contacts);
     if (calendar || contacts) {
         addNextcloudDavAccount(credentials, calendar, contacts);
     }
-    if (chosen.contains(NextcloudSignIn::Service::Notes)) {
-        // A Notes account for the same user and server takes the new app password instead of a second copy.
-        const Akonadi::AgentInstance existing = existingAccount(nextcloudNotesResourceType, credentials.server, credentials.user);
+    for (const NextcloudSignIn::Service service : {NextcloudSignIn::Service::Notes, NextcloudSignIn::Service::Deck}) {
+        if (!chosen.contains(service)) {
+            continue;
+        }
+        // An account for the same user and server takes the new app password instead of a second copy.
+        const Akonadi::AgentInstance existing = existingAccount(ownResource(service).type, credentials.server, credentials.user);
         if (existing.isValid()) {
-            sendNextcloudNotesAccount(existing.identifier(), credentials.server, credentials.user, credentials.appPassword, 0);
+            sendNextcloudServiceAccount(service, existing.identifier(), credentials.server, credentials.user, credentials.appPassword, 0);
         } else {
-            createNextcloudNotesAccount(credentials.server, credentials.user, credentials.appPassword);
+            createNextcloudServiceAccount(service, credentials.server, credentials.user, credentials.appPassword);
         }
     }
 #if OPUS_MC_WITH_NEWS
@@ -785,25 +934,82 @@ void AccountsWindow::addNextcloudAccount()
 #endif
 }
 
-void AccountsWindow::createNextcloudNotesAccount(const QUrl &server, const QString &user, const QString &password)
+void AccountsWindow::addOnlineAccount()
 {
-    auto create = new Akonadi::AgentInstanceCreateJob(QString(nextcloudNotesResourceType), this);
-    connect(create, &KJob::result, this, [this, create, server, user, password]() {
+    KConfigGroup group(KSharedConfig::openConfig(), onlineAccountsGroup);
+    if (!group.readEntry("Enabled", false)) {
+        // Nothing is read from Online Accounts until the user agrees.
+        const int choice = KMessageBox::questionTwoActions(
+            this,
+            i18nc("@info",
+                  "Opus MC can use a Nextcloud or ownCloud account you added in KDE's Online Accounts settings, instead of signing in again. "
+                  "It then reads the server and user of those accounts, and the password of the one you choose. The accounts set up here keep "
+                  "their own copy of it, so removing them leaves the desktop account as it is."),
+            i18nc("@title:window", "Use Online Accounts"),
+            KGuiItem(i18nc("@action:button", "Use Online Accounts"), u"internet-services-symbolic"_s),
+            KStandardGuiItem::cancel());
+        if (choice != KMessageBox::PrimaryAction) {
+            return;
+        }
+        group.writeEntry("Enabled", true);
+        group.sync();
+    }
+    const QList<OnlineAccounts::Entry> entries = OnlineAccounts::nextcloudEntries();
+    if (entries.isEmpty()) {
+        KMessageBox::information(this,
+                                 i18nc("@info",
+                                       "There is no Nextcloud or ownCloud account with an https address in Online Accounts. Add one in System "
+                                       "Settings, Online Accounts, or choose Nextcloud Account… to sign in here."),
+                                 i18nc("@title:window", "No Online Accounts"));
+        return;
+    }
+    QStringList names;
+    for (const OnlineAccounts::Entry &entry : entries) {
+        names.append(entry.displayName());
+    }
+    bool chosen = false;
+    const QString name =
+        QInputDialog::getItem(this, i18nc("@title:window", "Nextcloud from Online Accounts"), i18nc("@label:listbox", "Account:"), names, 0, false, &chosen);
+    if (!chosen) {
+        return;
+    }
+    const OnlineAccounts::Entry entry = entries.at(std::max<qsizetype>(0, names.indexOf(name)));
+    OnlineAccounts::credentials(entry, this, [this](const QString &error, const NextcloudSignIn::Credentials &credentials) {
+        if (!error.isEmpty()) {
+            KMessageBox::error(this, error, i18nc("@title:window", "Cannot Add the Account"));
+            return;
+        }
+        addNextcloudServices(&credentials);
+    });
+}
+
+void AccountsWindow::createNextcloudServiceAccount(NextcloudSignIn::Service service, const QUrl &server, const QString &user, const QString &password)
+{
+    auto create = new Akonadi::AgentInstanceCreateJob(QString(ownResource(service).type), this);
+    connect(create, &KJob::result, this, [this, create, service, server, user, password]() {
         if (create->error()) {
             KMessageBox::error(this, create->errorString(), i18nc("@title:window", "Cannot Add the Account"));
             return;
         }
         Akonadi::AgentInstance instance = create->instance();
-        instance.setName(i18nc("@item account name, %1 is the user and %2 the server", "Nextcloud Notes (%1 on %2)", user, server.host()));
-        sendNextcloudNotesAccount(instance.identifier(), server, user, password, 0);
+        instance.setName(service == NextcloudSignIn::Service::Deck
+                             ? i18nc("@item account name, %1 is the user and %2 the server", "Nextcloud Deck (%1 on %2)", user, server.host())
+                             : i18nc("@item account name, %1 is the user and %2 the server", "Nextcloud Notes (%1 on %2)", user, server.host()));
+        sendNextcloudServiceAccount(service, instance.identifier(), server, user, password, 0);
     });
     create->start();
 }
 
-void AccountsWindow::sendNextcloudNotesAccount(const QString &identifier, const QUrl &server, const QString &user, const QString &password, int attempt)
+void AccountsWindow::sendNextcloudServiceAccount(NextcloudSignIn::Service service,
+                                                 const QString &identifier,
+                                                 const QUrl &server,
+                                                 const QString &user,
+                                                 const QString &password,
+                                                 int attempt)
 {
-    const QString service = Akonadi::ServerManager::agentServiceName(Akonadi::ServerManager::Resource, identifier);
-    QDBusMessage message = QDBusMessage::createMethodCall(service, u"/NextcloudNotes"_s, u"org.kde.opusmc.NextcloudNotes"_s, u"configureAccount"_s);
+    const OwnResource resource = ownResource(service);
+    const QString dbusService = Akonadi::ServerManager::agentServiceName(Akonadi::ServerManager::Resource, identifier);
+    QDBusMessage message = QDBusMessage::createMethodCall(dbusService, resource.path, resource.interface, u"configureAccount"_s);
     message << server.toString() << user << password;
     auto watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [=, this](QDBusPendingCallWatcher *call) {
@@ -814,12 +1020,14 @@ void AccountsWindow::sendNextcloudNotesAccount(const QString &identifier, const 
         // A new resource may still be starting.
         if (attempt < 20) {
             QTimer::singleShot(500, this, [=, this]() {
-                sendNextcloudNotesAccount(identifier, server, user, password, attempt + 1);
+                sendNextcloudServiceAccount(service, identifier, server, user, password, attempt + 1);
             });
             return;
         }
         KMessageBox::error(this,
-                           i18nc("@info %1 is the error message", "The Nextcloud Notes account could not be set up: %1", call->error().message()),
+                           service == NextcloudSignIn::Service::Deck
+                               ? i18nc("@info %1 is the error message", "The Nextcloud Deck account could not be set up: %1", call->error().message())
+                               : i18nc("@info %1 is the error message", "The Nextcloud Notes account could not be set up: %1", call->error().message()),
                            i18nc("@title:window", "Cannot Set Up the Account"));
     });
 }
@@ -1008,18 +1216,26 @@ void AccountsWindow::removeCurrentAccount()
             break;
         }
     }
-    if (shared) {
-        if (KMessageBox::warningContinueCancel(
-                this,
-                AccountListModel::removalQuestion(record) + u"\n\n"_s
-                    + i18nc("@info %1 is the server", "Its sign-in to %1 stays, as another account still uses it.", signIn.server.host()),
-                i18nc("@title:window", "Remove Account"),
-                KStandardGuiItem::remove(),
-                KStandardGuiItem::cancel(),
-                QString(),
-                KMessageBox::Dangerous)
+    if (shared || fromOnlineAccounts(signIn)) {
+        // A sign-in from Online Accounts is never revoked: the desktop account still uses its password.
+        const QString kept = shared ? i18nc("@info %1 is the server", "Its sign-in to %1 stays, as another account still uses it.", signIn.server.host())
+                                    : i18nc("@info", "Its sign-in comes from KDE Online Accounts and stays there.");
+        if (KMessageBox::warningContinueCancel(this,
+                                               AccountListModel::removalQuestion(record) + u"\n\n"_s + kept,
+                                               i18nc("@title:window", "Remove Account"),
+                                               KStandardGuiItem::remove(),
+                                               KStandardGuiItem::cancel(),
+                                               QString(),
+                                               KMessageBox::Dangerous)
             == KMessageBox::Continue) {
-            removeNextcloudAccount(instance, signIn, true, false);
+            if (!shared) {
+                KConfigGroup group(KSharedConfig::openConfig(), onlineAccountsGroup);
+                QStringList signIns = group.readEntry("SignIns", QStringList());
+                signIns.removeAll(onlineSignInKey(signIn.server, signIn.user));
+                group.writeEntry("SignIns", signIns);
+                group.sync();
+            }
+            removeNextcloudAccount(instance, signIn, shared, false);
         }
         return;
     }
@@ -1044,11 +1260,12 @@ void AccountsWindow::removeCurrentAccount()
 
 void AccountsWindow::removeNextcloudAccount(const Akonadi::AgentInstance &instance, const NextcloudSignIn::SignIn &signIn, bool shared, bool revoke)
 {
-    // Where the account keeps its app password: the DAV resource's keys, or the News or Notes resource's own entry.
+    // Where the account keeps its app password: the DAV resource's keys, or the News, Notes, or Deck resource's own entry.
     const QString type = instance.type().identifier();
-    const bool ownEntry = type == nextcloudNewsResourceType || type == nextcloudNotesResourceType;
+    const bool ownEntry = isOwnNextcloudResource(type);
     const QString service = type == nextcloudNewsResourceType ? u"opus-mc-nextcloud-news"_s
         : type == nextcloudNotesResourceType                  ? u"opus-mc-nextcloud-notes"_s
+        : type == nextcloudDeckResourceType                   ? u"opus-mc-nextcloud-deck"_s
                                                               : u"Passwords"_s;
     QStringList keys = ownEntry ? QStringList{instance.identifier()} : signIn.davPasswordKeys;
     if (shared && !ownEntry) {

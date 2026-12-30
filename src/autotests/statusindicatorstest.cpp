@@ -5,6 +5,8 @@
 
 #include "../widgets/statusindicators.h"
 
+#include <QAction>
+#include <QMenu>
 #include <QSignalSpy>
 #include <QTest>
 #include <QToolButton>
@@ -34,7 +36,10 @@ private Q_SLOTS:
                                  StatusIndicators::attentionName,
                                  StatusIndicators::pendingName,
                                  StatusIndicators::outboxName,
-                                 StatusIndicators::operationsName}) {
+                                 StatusIndicators::operationsName,
+                                 StatusIndicators::signInName,
+                                 StatusIndicators::syncingName,
+                                 StatusIndicators::pendingKeysName}) {
             QVERIFY(button(indicators, name));
             QVERIFY2(!shown(indicators, name), name);
         }
@@ -117,6 +122,87 @@ private Q_SLOTS:
         QCOMPARE(operations.count(), 1);
         indicators.setOperationCounts(0, 0);
         QVERIFY(!shown(indicators, StatusIndicators::operationsName));
+    }
+
+    void signInShowsForRefusedAccounts()
+    {
+        StatusIndicators indicators;
+        QSignalSpy signIn(&indicators, &StatusIndicators::signInRequested);
+        QToolButton *item = button(indicators, StatusIndicators::signInName);
+
+        indicators.setSignIn({{u"imap_0"_s, u"Work"_s, u"Authentication failed"_s}});
+        QVERIFY(shown(indicators, StatusIndicators::signInName));
+        QCOMPARE(item->text(), u"Sign In to Work"_s);
+        QVERIFY(item->toolTip().contains(u"Authentication failed"_s));
+        QVERIFY(!item->menu());
+        item->click();
+        QCOMPARE(signIn.count(), 1);
+        QCOMPARE(signIn.constFirst().constFirst().toString(), u"imap_0"_s);
+
+        // Several are chosen from a menu.
+        indicators.setSignIn({{u"imap_0"_s, u"Work"_s, u"Authentication failed"_s}, {u"dav_0"_s, u"Calendar"_s, {}}});
+        QCOMPARE(item->text(), u"Sign In (2 accounts)"_s);
+        QVERIFY(item->toolTip().contains(u"Work: Authentication failed"_s));
+        QVERIFY(item->menu());
+        const QList<QAction *> choices = item->menu()->actions();
+        QCOMPARE(choices.size(), 2);
+        QCOMPARE(choices.at(1)->text(), u"Sign In to Calendar…"_s);
+        choices.at(1)->trigger();
+        QCOMPARE(signIn.count(), 2);
+        QCOMPARE(signIn.constLast().constFirst().toString(), u"dav_0"_s);
+
+        indicators.setSignIn({});
+        QVERIFY(!shown(indicators, StatusIndicators::signInName));
+    }
+
+    void syncingAccountsShowTheirProgress()
+    {
+        StatusIndicators indicators;
+        QSignalSpy accounts(&indicators, &StatusIndicators::accountsRequested);
+        QToolButton *item = button(indicators, StatusIndicators::syncingName);
+
+        indicators.setSyncing({{u"Work"_s, 45, u"45%, Fetching mail"_s}});
+        QVERIFY(shown(indicators, StatusIndicators::syncingName));
+        QCOMPARE(item->text(), u"Syncing Work (45%)"_s);
+        QVERIFY(item->toolTip().contains(u"Work: 45%, Fetching mail"_s));
+        item->click();
+        QCOMPARE(accounts.count(), 1);
+
+        indicators.setSyncing({{u"Work"_s, -1, {}}, {u"Calendar"_s, 10, u"10%"_s}});
+        QCOMPARE(item->text(), u"Syncing 2 accounts"_s);
+        QVERIFY(item->toolTip().contains(u"Calendar: 10%"_s));
+        indicators.setSyncing({{u"Work"_s, -1, {}}});
+        QCOMPARE(item->text(), u"Syncing Work"_s);
+
+        indicators.setSyncing({});
+        QVERIFY(!shown(indicators, StatusIndicators::syncingName));
+    }
+
+    void lastSyncedShowsOffline()
+    {
+        StatusIndicators indicators;
+        indicators.setLastSynced(u"Work: Last synced 10:42"_s);
+        indicators.setConnection(StatusIndicators::Connection::WorkingOffline);
+        QVERIFY(button(indicators, StatusIndicators::connectionName)->toolTip().contains(u"Work: Last synced 10:42"_s));
+        indicators.setConnection(StatusIndicators::Connection::NoNetwork);
+        QVERIFY(button(indicators, StatusIndicators::connectionName)->toolTip().contains(u"Work: Last synced 10:42"_s));
+        indicators.setLastSynced(u"Work: Last synced 11:00"_s);
+        QVERIFY(button(indicators, StatusIndicators::connectionName)->toolTip().contains(u"Work: Last synced 11:00"_s));
+        indicators.setSyncing({{u"Calendar"_s, -1, {}}});
+        QVERIFY(button(indicators, StatusIndicators::syncingName)->toolTip().contains(u"Work: Last synced 11:00"_s));
+    }
+
+    void pendingKeysShowWhileTyped()
+    {
+        StatusIndicators indicators;
+        QToolButton *item = button(indicators, StatusIndicators::pendingKeysName);
+        indicators.setPendingKeys(u"Ctrl+K"_s);
+        QVERIFY(shown(indicators, StatusIndicators::pendingKeysName));
+        QCOMPARE(item->text(), u"Ctrl+K …"_s);
+        QVERIFY(item->accessibleName().contains(u"Ctrl+K"_s));
+        QCOMPARE(item->focusPolicy(), Qt::NoFocus);
+        indicators.setPendingKeys({});
+        QVERIFY(!shown(indicators, StatusIndicators::pendingKeysName));
     }
 };
 

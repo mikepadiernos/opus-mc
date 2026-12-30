@@ -335,7 +335,12 @@ authoritative for fork issue status.
   `searchfieldactionstest` covers it with the wrapping category buttons.
   `KMail::FilterTabBar` shows the filter tabs, saved in `[FilterTabs]`, and
   sets the status filters through `StatusFilterActions::setCheckedNames`;
-  `filtertabbartest` runs against the real search row.
+  `filtertabbartest` runs against the real search row. Tab colors are kept in
+  `[FilterTabs]` too and drawn as a stripe, and Alt+Page Down and Alt+Page Up
+  step through the tabs (#452); `filtertabbartest` checks the stripe's pixels
+  and outline. `KMail::FilterTabMemory` keeps each folder's tab by collection
+  id in `[FilterTabsPerFolder]`; `KMMainWidget::restoreFilterTab` chooses it
+  after the pane shows the folder, and `filtertabmemorytest` covers it.
   `statusfilteractionstest` runs against messagelib's real search row, so a
   rename there fails CI; it and `messagelisttoolbartest` pass with
   messagelib 24.12 and 26.12. `KMail::MessageListToolBarEditor` edits its
@@ -344,10 +349,9 @@ authoritative for fork issue status.
   filters actions that drive the field's own buttons, which are taken out of
   the field; `searchfieldactionstest` runs against the real search row with
   messagelib 24.12 and 26.12.
-- **Remaining work:** Toolbars in other columns; colors and per-folder active
-  filter tabs. Tracked in
-  [#371](https://github.com/mikepadiernos/opus-mc/issues/371),
-  [#452](https://github.com/mikepadiernos/opus-mc/issues/452).
+- **Remaining work:** Toolbars in other columns, tracked in
+  [#371](https://github.com/mikepadiernos/opus-mc/issues/371); counts on the
+  filter tabs.
 - **Verify:** In a Plasma session, confirm the Search toolbar sits above the
   message list with the search field, typing filters the list, Escape leaves the
   field, and Alt+Q focuses it. Open a second tab and confirm the field follows
@@ -384,7 +388,56 @@ authoritative for fork issue status.
   **Classic Search Row** and confirm the field shows its lock, saved filters,
   and status buttons above the list, the toolbars and tabs are gone, and their
   entries are disabled except **Show Search Toolbar**, which hides and shows
-  the row; turn it off and confirm they are back as they were.
+  the row; turn it off and confirm they are back as they were. With the tabs
+  on, right-click **Unread**, choose **Tab Color > Blue**, and confirm a blue
+  stripe shows beside its icon and label; choose **Yellow** and confirm the
+  stripe is outlined; turn on high contrast in System Settings and confirm
+  every stripe is outlined and wider; restart and confirm the color is kept,
+  then choose **None**. Press Alt+Page Down and Alt+Page Up and confirm the
+  filter tabs step and wrap while Ctrl+Page Down still changes mail tabs;
+  focus the tabs and confirm Home and End. Narrow the window until the scroll
+  buttons show and step with them. Choose **Unread** in Inbox and **Flagged**
+  in another folder, switch between them and restart, and confirm each folder
+  comes back with its tab; choose **All** in one and confirm it stays on All.
+  Choose **Unread** in an account's top-level entry that holds only folders,
+  switch away and back, and confirm it shows All with a status bar message
+  saying why. Turn on **Lock Search** and confirm changing folders keeps the
+  current tab and filter.
+
+### Verify settings entry points
+
+- **Tracking:** [#408](https://github.com/mikepadiernos/opus-mc/issues/408).
+- **Current implementation:** Each setting the issue lists is in Settings and
+  at most one menu, worded the same; see
+  [layout](development/layout.md#main-toolbar-and-columns) for the details.
+  `folderheadermenutest`, `areavisibilitytest`, `sidebarpresentationtest`,
+  and `mainmenutest` cover the menus, rc files, and Settings controls offscreen.
+- **Remaining work:** The audit found settings outside the issue's list that
+  still need a decision: the Classic folder header's columns and **Sort
+  Folders** have no Settings entry; the composer's and message window's **Show
+  Menubar** is only in their Settings menus; the composer's View menu (**Use
+  Fixed Font**, the header field toggles) is not audited; the message list
+  header's **Display Tooltips** is worded differently from its Settings check
+  box. **Defaults** does not reset the composer's or message window's
+  toolbars.
+- **Verify:** In a Plasma session, choose 22 px in **View > Folder Icon Size**,
+  open **Settings > Configure KMail… > Appearance > Layout** and confirm
+  **Folder icon size** shows 22 px; set 32 px there, apply, and confirm the
+  folder list and the View menu follow. Turn off **Accordion Folder List**,
+  right-click the folder tree's column header, and confirm it offers columns,
+  **Folder Tooltips**, and **Sort Folders** but no icon size, and that a
+  tooltip choice shows in Settings. Turn the accordion back on from
+  **Appearance > Layout > Show** and confirm the folder sections there become
+  available. Confirm no Settings menu lists **Configure Toolbars…** and that
+  the main toolbar's context menu and **Appearance > Layout > Sidebar** open
+  the editor. In a composer, hide the main toolbar with **View > Show Main
+  Toolbar**, confirm **Composer > General** shows it hidden, show it from
+  there, and open its editor from the same page; show **Text Direction
+  Toolbar** and restart the composer. Repeat with a message opened in its own
+  window and **Appearance > General**. Press **X** and confirm **Use fixed
+  font** follows when Settings opens, and that **Disable emoticons** turns
+  emoticons off in the preview. Confirm **View > Message List** offers only the
+  tab commands and the header menu still sorts and changes the theme.
 
 ### Verify column navigation
 
@@ -545,9 +598,10 @@ authoritative for fork issue status.
   detail rows; `operationdetailsdialogtest` covers the details window.
   Failed jobs are saved to `opus-mc/operation-failures.json` in the data
   directory and listed again at startup until dismissed (#325).
-- **Remaining work:** Per-account progress below the job level; and the outbox
-  states of M01 item 5. Tracked in
-  [#458](https://github.com/mikepadiernos/opus-mc/issues/458),
+  Per-account progress below the job level is in the status bar's
+  **Syncing** item and the Accounts window
+  ([#458](https://github.com/mikepadiernos/opus-mc/issues/458)).
+- **Remaining work:** The outbox states of M01 item 5. Tracked in
   [#15](https://github.com/mikepadiernos/opus-mc/issues/15).
 - **Verify:** In a Plasma session, sync an IMAP account and confirm the job
   shows progress and then Done. Change its password to a wrong one, sync again,
@@ -571,18 +625,38 @@ authoritative for fork issue status.
   shows and what it sends.
   Accounts that are not set up, or broken while online, show as needing
   attention (#339).
-- **Remaining work:** Sign In; per-account sync progress and the last successful
-  sync; pending keys of a multi-key sequence. Tracked in
-  [#458](https://github.com/mikepadiernos/opus-mc/issues/458).
+  `KMail::AccountSyncTracker`, fed by `KMail::AccountSyncMonitor` from the
+  Akonadi agent manager, keeps each account's state, progress, refused
+  sign-in, and last successful sync; the last is saved in `[AccountLastSynced]`
+  of the app's configuration, keyed by resource identifier. A refused sign-in
+  is recognized from the words of the agent's Broken message or error, such as
+  "authentication", "password", or "401". `KMail::PendingKeys` takes over
+  shortcuts made of several keys through `ShortcutOverride`, as Qt offers no
+  hook or timeout for them, and ends them after 2 s
+  ([#458](https://github.com/mikepadiernos/opus-mc/issues/458)).
+  `accountsynctest`, `pendingkeystest`, `statusindicatorstest`, and
+  `accountlistmodeltest` cover them.
+- **Remaining work:** Nothing beyond the checks below. Outbox states are
+  tracked in [#15](https://github.com/mikepadiernos/opus-mc/issues/15).
 - **Verify:** In a Plasma session, choose **Work Offline** and confirm
   **Offline** appears; edit an event in a DAV calendar and confirm "1 change to
   sync" appears and opens Accounts. Write a message, send it, and confirm "1
   message to send" appears and opens the outbox. Click **Offline**, confirm
   the app goes online, the message is sent, and both items disappear. Unplug
   the network and confirm **No network** appears. Change an IMAP account's
-  password to a wrong one, sync, and confirm "1 account needs attention"
-  names it and opens Accounts; go offline and confirm it is no longer
-  counted.
+  password to a wrong one, sync, and confirm **Sign In to** the account
+  appears, is not counted as needing attention, and opens its settings in
+  Accounts, where its state reads "Needs sign-in"; enter the right password and
+  confirm it syncs and **Sign In** disappears. Stop a POP3 or DAV account's
+  server and confirm "1 account needs attention" names it while online, and is
+  no longer counted offline. Sync an IMAP account with many messages and
+  confirm **Syncing** names it with a percentage, its tooltip says what it is
+  doing, and Accounts shows "Syncing 45%" and then **Last Synced** with the
+  time. Go offline, restart, and confirm the **Offline** tooltip and Accounts
+  still show when each account last synced. In **Settings > Configure Keyboard
+  Shortcuts…**, give an action a shortcut such as Ctrl+K, Ctrl+D; press Ctrl+K
+  and confirm "Ctrl+K …" shows until Ctrl+D runs the action, and that
+  **Escape** or a two-second pause clears it.
 
 ### Verify the Calendar workspace
 
@@ -641,9 +715,14 @@ authoritative for fork issue status.
   `.ics` import and export (#511) use `KMail::IcsTransfer`; `icstransfertest`
   covers reading events and tasks, skipping what a calendar has by UID, and a
   file that reads back.
-- **Remaining work:** The M00 accordion for sources, and invitations. Tracked
-  in
-  [#454](https://github.com/mikepadiernos/opus-mc/issues/454).
+  Inviting people from `KMail::EventEditDialog` (#454) keeps everyone's
+  answers; `KMail::Invitations::changes()` lists who is added or removed and
+  `askBeforeSaving()` names them in the question asked before saving, told
+  by a CalDAV calendar's server and by no one in a calendar on this computer.
+  `invitationstest` and `eventeditdialogtest` cover them. The workspace keeps
+  `IncidenceChanger`'s groupware email off.
+- **Remaining work:** The M00 accordion for sources, item 2 of M02 in the
+  [roadmap](ROADMAP.md).
 - **Verify:** In a Plasma session with a local calendar and a DAV account,
   choose **Calendar** and confirm both calendars are listed and checked,
   unchecking one hides its events and survives a restart, a daily event
@@ -693,6 +772,16 @@ authoritative for fork issue status.
   rule and both reminders, both reminders appear, and Nextcloud shows the
   same rule. Open an event whose rule was set in Nextcloud as "every second
   Tuesday of the month" and confirm the dialog keeps it.
+  In the DAV calendar, add an event, type two people's addresses under
+  **Invite**, and press **Save**: confirm it asks "Send the invitation to …?"
+  naming both, **Don't Send** goes back to the event, and **Send** saves it.
+  Go offline, invite a third person, send, reconnect, and confirm Nextcloud
+  sends the invitations, the people receive them, and their answers show in
+  the list after they reply. Remove one and confirm the question says they
+  are no longer invited. In the Local Calendar, invite someone and confirm the
+  question says they will not be told because the calendar is only on this
+  computer. Edit an event someone else organizes and confirm only the list of
+  people and answers is shown.
   In **Week**, **Month**, and **Year**, confirm **Today** sits beside the
   settings button and opens today in **Day**, and that it is hidden in Agenda
   and Day. Copy the school calendar address in
@@ -851,8 +940,22 @@ authoritative for fork issue status.
   `nextcloudnotesresourcetest` the download, changes sent with their ETag,
   conflicts kept as a separate note, new and deleted notes, and empty
   categories.
-- **Remaining work:** KDE Online Accounts entries, and a Deck resource.
-  Tracked in
+  The Deck resource, `akonadi_opusmc_nextcloud_deck_resource` in
+  `agents/nextclouddeck/`, keeps the account's boards in Akonadi as task
+  lists and their cards as to-dos (#455); the sign-in offers **Deck** and
+  creates it, or reuses the one for the same server and user.
+  `nextclouddeckclienttest` covers its API client, `nextclouddeckmappingtest`
+  the card and to-do mapping, and the isolated `nextclouddeckresourcetest`
+  the download, a change checked against the card first, a conflict kept as
+  a separate card, a move between stacks, new and deleted cards, and offline
+  changes replayed in order. When built with KAccounts,
+  **Add Account > Nextcloud from Online Accounts…** asks once, then lists the
+  Nextcloud and ownCloud accounts in KDE Online Accounts and opens the same
+  service list with that account's sign-in; `onlineaccountstest` and
+  `nextcloudaccountdialogtest` cover the parts that need no Online Accounts
+  service.
+- **Remaining work:** the Tasks board's columns by Deck stack, and checks
+  against a real Deck server and a real Online Accounts entry. Tracked in
   [#455](https://github.com/mikepadiernos/opus-mc/issues/455).
 - **Verify:** In a Plasma session, sign in to a real server in the browser,
   confirm the app password appears under Personal settings › Security as
@@ -863,8 +966,18 @@ authoritative for fork issue status.
   confirm a "Nextcloud Notes (user on host)" account lists the server's notes
   and categories in Notes, an edit here shows in Nextcloud, and an edit made
   in Nextcloud at the same time as one here leaves both versions. Go offline,
-  edit and add a note, reconnect, and confirm both reach the server. Remove the
-  News account
+  edit and add a note, reconnect, and confirm both reach the server. With
+  **Deck** chosen, confirm a "Nextcloud Deck (user on host)" account shows
+  each open board as a task list in Tasks, in the board's color, with its
+  cards' titles, descriptions, due dates, labels as tags, and done state.
+  Finish a task and confirm the card is done in Deck, or moves to Done on a
+  server before Deck 1.12; edit a card in Deck while editing it here and
+  confirm both versions are kept. Go offline, add and edit a task, reconnect,
+  and confirm both reach the board in that order. In System Settings, Online
+  Accounts, add a Nextcloud account; then choose **Add Account > Nextcloud
+  from Online Accounts…**, agree once, pick it, and confirm the service list
+  opens without a browser sign-in. Removing the accounts made from it offers
+  no revoke, and the desktop account keeps working. Remove the News account
   and confirm the calendar account keeps working; then remove that one with
   **Remove and Revoke Access** and confirm "Opus MC" is gone from Security.
 

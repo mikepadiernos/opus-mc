@@ -8,6 +8,7 @@
 #include <Akonadi/Collection>
 #include <Akonadi/ETMCalendar>
 #include <KCalendarCore/Attendee>
+#include <KCalendarCore/Person>
 
 #include <QDate>
 #include <QSet>
@@ -40,6 +41,7 @@ class MonthModel;
 class CalendarSubscription;
 class FolderAccordion;
 class DayView;
+class EventEditDialog;
 class YearView;
 
 /**
@@ -152,6 +154,10 @@ private:
     void answerInvitation(KCalendarCore::Attendee::PartStat answer);
     /** Your addresses, from your identities, for invitations. */
     [[nodiscard]] static QStringList yourEmails();
+    /** Your identities' names and addresses, the default one first, to organize events that invite people (#454). */
+    [[nodiscard]] static KCalendarCore::Person::List yourIdentities();
+    /** Prepares @p dialog for an event in @p calendar: your identities, and the first day of the week. */
+    void prepareEventDialog(EventEditDialog *dialog, const Akonadi::Collection &calendar = {}) const;
     /** Asks for a published calendar's address, checks it, and subscribes to it. */
     void subscribeToCalendar();
     /** Offers to update or remove the subscription under @p position in the calendar list. */
