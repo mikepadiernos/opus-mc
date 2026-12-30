@@ -641,9 +641,14 @@ authoritative for fork issue status.
   `.ics` import and export (#511) use `KMail::IcsTransfer`; `icstransfertest`
   covers reading events and tasks, skipping what a calendar has by UID, and a
   file that reads back.
-- **Remaining work:** The M00 accordion for sources, and invitations. Tracked
-  in
-  [#454](https://github.com/mikepadiernos/opus-mc/issues/454).
+  Inviting people from `KMail::EventEditDialog` (#454) keeps everyone's
+  answers; `KMail::Invitations::changes()` lists who is added or removed and
+  `askBeforeSaving()` names them in the question asked before saving, told
+  by a CalDAV calendar's server and by no one in a calendar on this computer.
+  `invitationstest` and `eventeditdialogtest` cover them. The workspace keeps
+  `IncidenceChanger`'s groupware email off.
+- **Remaining work:** The M00 accordion for sources, item 2 of M02 in the
+  [roadmap](ROADMAP.md).
 - **Verify:** In a Plasma session with a local calendar and a DAV account,
   choose **Calendar** and confirm both calendars are listed and checked,
   unchecking one hides its events and survives a restart, a daily event
@@ -693,6 +698,16 @@ authoritative for fork issue status.
   rule and both reminders, both reminders appear, and Nextcloud shows the
   same rule. Open an event whose rule was set in Nextcloud as "every second
   Tuesday of the month" and confirm the dialog keeps it.
+  In the DAV calendar, add an event, type two people's addresses under
+  **Invite**, and press **Save**: confirm it asks "Send the invitation to …?"
+  naming both, **Don't Send** goes back to the event, and **Send** saves it.
+  Go offline, invite a third person, send, reconnect, and confirm Nextcloud
+  sends the invitations, the people receive them, and their answers show in
+  the list after they reply. Remove one and confirm the question says they
+  are no longer invited. In the Local Calendar, invite someone and confirm the
+  question says they will not be told because the calendar is only on this
+  computer. Edit an event someone else organizes and confirm only the list of
+  people and answers is shown.
   In **Week**, **Month**, and **Year**, confirm **Today** sits beside the
   settings button and opens today in **Day**, and that it is hidden in Agenda
   and Day. Copy the school calendar address in

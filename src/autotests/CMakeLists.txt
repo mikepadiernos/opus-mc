@@ -1387,6 +1387,8 @@ if(OPUS_MC_WITH_CALENDAR)
         ../calendar/eventeditdialog.h
         ../calendar/eventreminders.cpp
         ../calendar/eventreminders.h
+        ../calendar/invitations.cpp
+        ../calendar/invitations.h
         ../calendar/repeatrule.cpp
         ../calendar/repeatrule.h
     )
@@ -1394,8 +1396,10 @@ if(OPUS_MC_WITH_CALENDAR)
         eventeditdialogtest
         Qt::Test
         Qt::Widgets
+        KF6::Codecs
         KF6::I18n
         KF6::CalendarCore
+        KF6::WidgetsAddons
         KPim6::AkonadiCore
     )
     add_test(NAME eventeditdialogtest COMMAND eventeditdialogtest)
