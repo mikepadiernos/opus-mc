@@ -89,6 +89,10 @@ KMReaderWin::KMReaderWin(QWidget *aParent, QWidget *mainWindow, KActionCollectio
     vlay->setContentsMargins({});
     vlay->setSpacing(0);
     mViewer = new Viewer(this, mainWindow, mActionCollection);
+    // Worded as Settings > Appearance > General > Message Window words it (#408).
+    if (QAction *emoticons = mActionCollection ? mActionCollection->action(u"disable_emoticon"_s) : nullptr) {
+        emoticons->setText(i18nc("@action:inmenu", "Disable Emoticons"));
+    }
     createMessageFormatTabs(vlay);
     mViewer->setIdentityManager(kmkernel->identityManager());
     connect(mViewer, qOverload<const Akonadi::Item &, const QUrl &>(&Viewer::urlClicked), this, &KMReaderWin::slotUrlClicked);

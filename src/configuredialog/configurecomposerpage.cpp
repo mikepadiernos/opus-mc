@@ -11,6 +11,7 @@ using namespace PimCommon::ConfigureImmutableWidgetUtils;
 #include "kmkernel.h"
 
 #include "configuredialog/configuredialoglistview.h"
+#include "configuredialog/windowtoolbarssettingswidget.h"
 #include "kmmainwidget.h"
 #include "settings/kmailsettings.h"
 #include <MessageComposer/ImageScalingWidget>
@@ -380,8 +381,15 @@ ComposerPageGeneralTab::ComposerPageGeneralTab(QWidget *parent)
 
     // "Composer" group
     groupBox = new QGroupBox(i18nc("@title:group", "Composer"));
-    groupHBoxLayout = new QHBoxLayout(groupBox);
-    groupHBoxLayout->addWidget(mActivateQuickTextFormatCheck);
+    auto composerLayout = new QVBoxLayout(groupBox);
+    composerLayout->addWidget(mActivateQuickTextFormatCheck);
+    // The composer's toolbars, also in its View menu, in place of KDE's Settings > Show Toolbar (#408).
+    mComposerToolBars = new KMail::WindowToolBarsSettingsWidget(QByteArrayLiteral("KMComposerWin"),
+                                                                QStringList{u"view_show_main_toolbar"_s, u"view_show_direction_toolbar"_s},
+                                                                i18nc("@info", "Open a composer window to choose which of its toolbars are shown."),
+                                                                groupBox);
+    composerLayout->addWidget(mComposerToolBars);
+    connect(mComposerToolBars, &KMail::WindowToolBarsSettingsWidget::changed, this, &ConfigModuleTab::slotEmitChanged);
 
     helpText = i18n("Activate quick text format toolbar");
     mActivateQuickTextFormatCheck->setToolTip(helpText);
@@ -458,6 +466,7 @@ void ComposerPageGeneralTab::doLoadFromGlobalSettings()
     mImprovePlainTextOfHtmlMessage->setChecked(MessageComposer::MessageComposerSettings::self()->improvePlainTextOfHtmlMessage());
 
     mMaximumRecentAddress->setValue(RecentAddresses::self(MessageComposer::MessageComposerSettings::self()->config())->maxCount());
+    mComposerToolBars->load();
 }
 
 void ComposerPageGeneralTab::save()
@@ -481,6 +490,7 @@ void ComposerPageGeneralTab::save()
     MessageComposer::MessageComposerSettings::self()->setImprovePlainTextOfHtmlMessage(mImprovePlainTextOfHtmlMessage->isChecked());
 
     RecentAddresses::self(MessageComposer::MessageComposerSettings::self()->config())->setMaxCount(mMaximumRecentAddress->value());
+    mComposerToolBars->apply();
 
     MessageComposer::MessageComposerSettings::self()->requestSync();
 }

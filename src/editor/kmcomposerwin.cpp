@@ -46,6 +46,7 @@
 #include "warningwidgets/externaleditorwarning.h"
 #include "widgets/cryptostateindicatorwidget.h"
 #include "widgets/kactionmenutransport.h"
+#include "widgets/sidebarpresentation.h"
 #include <TextAddonsWidgets/ExecutableUtils>
 
 #if KMAIL_HAVE_ACTIVITY_SUPPORT
@@ -206,6 +207,21 @@ using MailTransport::TransportManager;
 using Sonnet::DictionaryComboBox;
 using namespace Qt::Literals::StringLiterals;
 Q_DECLARE_METATYPE(MessageComposer::Recipient::Ptr)
+
+namespace
+{
+/** The composer's text direction toolbar, in kmcomposerui.rc. */
+constexpr auto directionToolBarName = "directionToolBar"_L1;
+constexpr auto directionToolBarActionName = "view_show_direction_toolbar"_L1;
+
+/** Checks the View menu's toolbar actions when their toolbars are shown, once the GUI is built. */
+void syncToolBarActions(KXmlGuiWindow *window)
+{
+    KMail::SidebarPresentation::syncVisibilityAction(window,
+                                                     window->actionCollection()->action(QLatin1StringView(KMail::SidebarPresentation::visibilityActionName)));
+    KMail::SidebarPresentation::syncToolBarVisibilityAction(window, directionToolBarName, window->actionCollection()->action(directionToolBarActionName));
+}
+} // namespace
 
 KMail::Composer *KMail::makeComposer(const std::shared_ptr<KMime::Message> &msg,
                                      bool lastSignState,
@@ -587,6 +603,7 @@ KMComposerWin::KMComposerWin(const std::shared_ptr<KMime::Message> &aMsg,
 
     setStateConfigGroup(u"Composer"_s);
     setAutoSaveSettings(stateConfigGroup(), true);
+    syncToolBarActions(this);
 }
 
 KMComposerWin::~KMComposerWin()
@@ -1465,7 +1482,14 @@ void KMComposerWin::setupActions()
 
     mComposerBase->attachmentController()->createActions();
 
-    setStandardToolBarMenuEnabled(true);
+    // View > Show Main Toolbar and Show Text Direction Toolbar, also in Settings > Composer > General, replace KDE's
+    // Settings > Show Toolbar; the HTML toolbar follows Formatting (HTML) (#408).
+    setStandardToolBarMenuEnabled(false);
+    actionCollection()->addAction(QLatin1StringView(KMail::SidebarPresentation::visibilityActionName),
+                                  KMail::SidebarPresentation::createVisibilityAction(this));
+    actionCollection()->addAction(
+        directionToolBarActionName,
+        KMail::SidebarPresentation::createToolBarVisibilityAction(this, directionToolBarName, i18nc("@action:inmenu", "Show Text Direction Toolbar")));
 
     KStandardActions::keyBindings(this, &KMComposerWin::slotEditKeys, actionCollection());
     KStandardActions::configureToolbars(this, &KMComposerWin::slotEditToolbars, actionCollection());
@@ -3942,6 +3966,7 @@ void KMComposerWin::slotUpdateToolbars()
 {
     createGUI(u"kmcomposerui.rc"_s);
     applyMainWindowSettings(stateConfigGroup());
+    syncToolBarActions(this);
 }
 
 void KMComposerWin::slotEditKeys()

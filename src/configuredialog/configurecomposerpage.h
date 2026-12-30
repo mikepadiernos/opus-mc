@@ -31,6 +31,10 @@ namespace MessageComposer
 {
 class ImageScalingWidget;
 }
+namespace KMail
+{
+class WindowToolBarsSettingsWidget;
+}
 
 class ComposerPageGeneralTab : public ConfigModuleTab
 {
@@ -64,6 +68,7 @@ private:
     QSpinBox *mMaximumRecipients = nullptr;
     QCheckBox *mImprovePlainTextOfHtmlMessage = nullptr;
     QSpinBox *mMaximumRecentAddress = nullptr;
+    KMail::WindowToolBarsSettingsWidget *mComposerToolBars = nullptr;
 };
 
 class ComposerPageTemplatesTab : public ConfigModuleTab

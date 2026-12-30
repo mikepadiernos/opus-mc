@@ -4,6 +4,7 @@
 */
 
 #include "../configuredialog/areavisibilitysettingswidget.h"
+#include "../configuredialog/windowtoolbarssettingswidget.h"
 #include "../widgets/areashortcuts.h"
 #include "../widgets/sidebarpresentation.h"
 
@@ -20,11 +21,14 @@
 #include <QLabel>
 #include <QMenu>
 #include <QMenuBar>
+#include <QPushButton>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QTest>
 #include <QXmlStreamReader>
+
+#include <algorithm>
 
 using namespace Qt::Literals::StringLiterals;
 using KMail::AreaVisibilitySettingsWidget;
@@ -281,6 +285,140 @@ private Q_SLOTS:
         QVERIFY(!widget.apply());
         widget.setActions({}, {});
         QVERIFY(checkBoxes(widget).isEmpty());
+    }
+
+    void accordionEnablesTheFolderSections()
+    {
+        // Accordion Folder List is in Settings as well as the View menu (#408); the sections need it on.
+        QWidget owner;
+        auto accordion = new KToggleAction(u"Accordion &Folder List"_s, &owner);
+        accordion->setChecked(false);
+        auto unified = new KToggleAction(u"Show Unified Mailboxes Section"_s, &owner);
+        unified->setChecked(false);
+        unified->setEnabled(false);
+        connect(accordion, &QAction::toggled, unified, &QAction::setEnabled);
+
+        AreaVisibilitySettingsWidget widget;
+        QSignalSpy changed(&widget, &AreaVisibilitySettingsWidget::changed);
+        widget.setActions({}, {unified}, accordion);
+        QCOMPARE(changed.count(), 0);
+        const auto boxes = checkBoxes(widget);
+        QCOMPARE(boxes.size(), 2);
+        QCOMPARE(boxes.at(0)->text(), u"Accordion Folder List"_s);
+        QVERIFY(!boxes.at(0)->isChecked());
+        QVERIFY(!boxes.at(1)->isEnabled());
+        QVERIFY(!boxes.at(1)->toolTip().isEmpty());
+
+        // Turning the accordion on in Settings lets the sections be chosen before saving.
+        boxes.at(0)->setChecked(true);
+        QVERIFY(boxes.at(1)->isEnabled());
+        QVERIFY(boxes.at(1)->toolTip().isEmpty());
+        boxes.at(1)->setChecked(true);
+        QVERIFY(widget.apply());
+        QVERIFY(accordion->isChecked());
+        QVERIFY(unified->isChecked());
+
+        boxes.at(0)->setChecked(false);
+        QVERIFY(!boxes.at(1)->isEnabled());
+        QVERIFY(widget.apply());
+        QVERIFY(!accordion->isChecked());
+        QVERIFY(!unified->isEnabled());
+
+        // The accordion is on by default.
+        widget.restoreDefaults();
+        QVERIFY(boxes.at(0)->isChecked());
+        QVERIFY(boxes.at(1)->isEnabled());
+        QVERIFY(widget.apply());
+        QVERIFY(accordion->isChecked());
+        QVERIFY(unified->isEnabled());
+    }
+
+    void unavailableTextNamesTheWindow()
+    {
+        AreaVisibilitySettingsWidget widget;
+        widget.setUnavailableText(u"Open a composer window"_s);
+        widget.setActions({}, {});
+        const auto labels = widget.findChildren<QLabel *>();
+        QVERIFY(std::any_of(labels.cbegin(), labels.cend(), [](const QLabel *label) {
+            return label->text() == u"Open a composer window"_s && !label->isHidden();
+        }));
+    }
+
+    void secondaryWindowsShowToolBarsFromTheViewMenu_data()
+    {
+        QTest::addColumn<QString>("path");
+        QTest::addColumn<int>("minimumVersion");
+        QTest::addColumn<QStringList>("toolBarActions");
+        QTest::newRow("composer") << QStringLiteral(KMCOMPOSER_RC_PATH) << 528 << QStringList{u"view_show_main_toolbar"_s, u"view_show_direction_toolbar"_s};
+        QTest::newRow("message window") << QStringLiteral(KMREADER_RC_PATH) << 534 << QStringList{u"view_show_main_toolbar"_s};
+    }
+
+    void secondaryWindowsShowToolBarsFromTheViewMenu()
+    {
+        // View and Settings show the toolbars in place of KDE's Settings > Show Toolbar, and Configure Toolbars is in
+        // the toolbars' context menu and Settings, not the Settings menu too (#408).
+        QFETCH(QString, path);
+        QFETCH(int, minimumVersion);
+        QFETCH(QStringList, toolBarActions);
+        int version = 0;
+        const QStringList entries = viewMenuEntries(path, &version);
+        QVERIFY(version >= minimumVersion);
+        for (const QString &name : std::as_const(toolBarActions)) {
+            QVERIFY2(entries.contains(name), qPrintable(name));
+        }
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QByteArray rc = file.readAll();
+        QVERIFY(!rc.contains("StandardToolBarMenuHandler"));
+        QVERIFY(!rc.contains("options_configure_toolbars"));
+        // Without noMerge, KDE's standard Settings menu would add Configure Toolbars back.
+        QVERIFY(rc.contains(R"(<Menu noMerge="1" name="settings")"));
+    }
+
+    void windowToolBarsFollowTheLastWindow()
+    {
+        const QString unavailable = u"Open a test window"_s;
+        const QStringList actionNames{u"view_show_main_toolbar"_s};
+        {
+            KMail::WindowToolBarsSettingsWidget widget(QByteArrayLiteral("KXmlGuiWindow"), actionNames, unavailable);
+            QVERIFY(widget.findChildren<QCheckBox *>().isEmpty());
+            QVERIFY(!widget.findChild<QPushButton *>()->isEnabled());
+        }
+
+        KXmlGuiWindow window;
+        KToolBar *bar = window.toolBar(u"mainToolBar"_s);
+        QAction *show = KMail::SidebarPresentation::createVisibilityAction(&window);
+        window.actionCollection()->addAction(u"view_show_main_toolbar"_s, show);
+        int configured = 0;
+        auto configure = new QAction(u"Configure &Toolbars…"_s, &window);
+        window.actionCollection()->addAction(u"options_configure_toolbars"_s, configure);
+        connect(configure, &QAction::triggered, &window, [&configured]() {
+            ++configured;
+        });
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        KMail::SidebarPresentation::syncVisibilityAction(&window, show);
+        QCOMPARE(KMail::WindowToolBarsSettingsWidget::lastWindow(QByteArrayLiteral("KXmlGuiWindow")), &window);
+        QVERIFY(!KMail::WindowToolBarsSettingsWidget::lastWindow(QByteArrayLiteral("KMComposerWin")));
+
+        KMail::WindowToolBarsSettingsWidget widget(QByteArrayLiteral("KXmlGuiWindow"), actionNames, unavailable);
+        QSignalSpy changed(&widget, &KMail::WindowToolBarsSettingsWidget::changed);
+        const auto boxes = widget.findChildren<QCheckBox *>();
+        QCOMPARE(boxes.size(), 1);
+        QCOMPARE(boxes.first()->text(), u"Show Main Toolbar"_s);
+        QVERIFY(boxes.first()->isChecked());
+        auto button = widget.findChild<QPushButton *>();
+        QVERIFY(button->isEnabled());
+        QCOMPARE(button->text(), u"Configure Toolbars…"_s);
+
+        boxes.first()->setChecked(false);
+        QCOMPARE(changed.count(), 1);
+        QVERIFY(bar->isVisible());
+        QVERIFY(widget.apply());
+        QVERIFY(bar->isHidden());
+        QVERIFY(!show->isChecked());
+        button->click();
+        QCOMPARE(configured, 1);
     }
 };
 

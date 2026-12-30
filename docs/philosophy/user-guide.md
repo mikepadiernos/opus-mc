@@ -365,7 +365,8 @@ open at a time. Focus a header and press **Enter** or **Space** to open or close
 it. Reorder accounts by dragging an account header onto another, with
 **Alt+Up/Down**, or with **Move Account Up/Down** in the header's context menu.
 Disable **View > Accordion Folder List** to return to the Classic folder tree;
-the choice is saved. **View > Folder Sections** shows or hides **Unified
+the choice is saved, and **Settings > Configure KMail… > Appearance > Layout >
+Show** lists it too. **View > Folder Sections** shows or hides **Unified
 Mailboxes**, **Snoozed**, **Local Folders**, and each account section in
 accordion mode; hiding the open section opens the next shown one. Hidden
 sections keep their mail, folders, and counts, and stay hidden after a restart.
@@ -500,9 +501,9 @@ Preview**, and the **Statusbar**; every area is shown by default and choices
 survive a restart. Hiding the message preview sets **Settings > Configure
 KMail… > Appearance > Layout > Message preview pane** to hidden, and showing it
 again restores the position it had. The same page's **Show** group lists the
-menu bar, main toolbar, folder list, status bar, and folder sections, applied on
-**Apply** or **OK**. With the menu bar hidden, use the hamburger menu or
-**Ctrl+M** to show it again.
+menu bar, main toolbar, folder list, status bar, **Accordion Folder List**, and
+the folder sections, which it enables, applied on **Apply** or **OK**. With the
+menu bar hidden, use the hamburger menu or **Ctrl+M** to show it again.
 
 | Area                      | Default shortcut |
 | ------------------------- | ---------------- |
@@ -518,6 +519,36 @@ menu bar, main toolbar, folder list, status bar, and folder sections, applied on
 Each shortcut shows a hidden area or hides a shown one. Change them, or give an
 account section its own shortcut, in **Settings > Configure Keyboard
 Shortcuts…**.
+
+### Settings and their menus
+
+Every setting is in **Settings > Configure KMail…**, and at most one menu
+offers it too, with the same name:
+
+- **View > Folder Icon Size** and **Appearance > Layout > Folder icon size**
+  size the folder list's icons: 16 px by default, 22 px, or 32 px. The
+  Classic folder tree's column header menu offers its columns, **Folder
+  Tooltips**, and **Sort Folders**, but no longer an icon size.
+- **View > Accordion Folder List** is also in **Appearance > Layout > Show**.
+- **Configure Toolbars…** is in each toolbar's context menu and, for the main
+  window, in **Appearance > Layout > Sidebar**; the Settings menu no longer
+  lists it.
+- In the composer, **View > Show Main Toolbar** and **View > Show Text
+  Direction Toolbar** replace KDE's **Settings > Show Toolbar**; the HTML
+  toolbar follows **Formatting (HTML)**. **Composer > General > Composer**
+  lists the same toolbars, with **Configure Toolbars…**.
+- A message opened in its own window has **View > Show Main Toolbar**, also in
+  **Appearance > General > Message Window**, with **Configure Toolbars…**.
+  These two pages act on the most recently opened composer or message window
+  and say how to open one when none is open.
+- **View > Use Fixed Font** (**X**) and **View > Disable Emoticons** are saved
+  settings, also in **Appearance > General > Message Window** as **Use fixed
+  font** and **Disable emoticons**.
+- **View > Message List** keeps the tab commands. Sorting, aggregation, and
+  theme are in the message list's column header menu, and aggregation and
+  theme in **Appearance > Message List** as **Aggregation** and **Theme**.
+
+See [#408](https://github.com/mikepadiernos/opus-mc/issues/408).
 
 ### Finding actions
 
@@ -647,7 +678,9 @@ details follow a running job, stay readable after the job leaves the list, and
 **Copy** puts them on the clipboard, such as to report a problem. The menu entry
 says how many jobs run or failed. This is unrelated to Plasma Activities. The
 inherited buttons, such as New Message, Reply, and Forward, are no longer on the
-toolbar by default; add them back with **Settings > Configure Toolbars…**. See
+toolbar by default; add them back with **Configure Toolbars…** in the toolbar's
+context menu or in **Settings > Configure KMail… > Appearance > Layout >
+Sidebar**. See
 the [toolbar actions](../../src/widgets/maintoolbaractions.cpp) and
 [toolbar definition](../../src/kmmainwin.rc).
 
