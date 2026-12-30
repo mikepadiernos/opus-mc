@@ -52,6 +52,7 @@ GpgME::Key createSigningKey(const QByteArray &uid, const QByteArray &keyId)
     Q_ASSERT(key->uids);
     key->fpr = strdup(keyId.rightJustified(40, '0').constData());
     key->can_sign = 1;
+    key->has_sign = 1;
     key->secret = 1;
     key->uids->validity = GPGME_VALIDITY_FULL;
     auto subkey = static_cast<gpgme_subkey_t>(calloc(1, sizeof(*key->subkeys)));

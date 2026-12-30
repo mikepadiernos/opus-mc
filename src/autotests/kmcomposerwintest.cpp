@@ -93,6 +93,10 @@ GpgME::Key createTestKey(QByteArray uid,
     key->disabled = 0;
     key->can_encrypt = int(usage == Kleo::KeyCache::KeyUsage::AnyUsage || usage == Kleo::KeyCache::KeyUsage::Encrypt);
     key->can_sign = int(usage == Kleo::KeyCache::KeyUsage::AnyUsage || usage == Kleo::KeyCache::KeyUsage::Sign);
+    // Kleo checks has_encrypt and has_sign (GpgME 1.23) to find keys that can
+    // encrypt or sign; without them no recipient key is found.
+    key->has_encrypt = key->can_encrypt;
+    key->has_sign = key->can_sign;
     key->secret = 1;
     key->uids->validity = mapValidity(validity);
     gpgme_subkey_t subkey;
