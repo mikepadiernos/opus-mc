@@ -16,10 +16,13 @@
 #include <QComboBox>
 #include <QDateEdit>
 #include <QLineEdit>
+#include <QLocale>
 #include <QPlainTextEdit>
 #include <QSignalSpy>
 #include <QTest>
+#include <QTimeEdit>
 #include <QTimeZone>
+#include <QTimer>
 
 using namespace Qt::Literals::StringLiterals;
 using KMail::TaskEditDialog;
@@ -283,6 +286,174 @@ private Q_SLOTS:
             QVERIFY(dialog.editedTodo()->alarms().isEmpty());
         }
         QCOMPARE(TaskEditDialog::tagsFromText(u", ,"_s), QStringList());
+    }
+
+    void editKeepsADueTime()
+    {
+        // Due at 14:30 in Tokyo, a zone other than this one.
+        const QTimeZone tokyo("Asia/Tokyo");
+        auto original = task(u"Call bank"_s);
+        original->setDtDue(QDateTime(mToday, QTime(14, 30), tokyo), true);
+        original->setAllDay(false);
+        KMail::EventReminders::setOffset(original, -15);
+        const QDateTime shown = original->dtDue().toTimeZone(QTimeZone::systemTimeZone());
+        {
+            TaskEditDialog dialog(original);
+            QVERIFY(dialog.findChild<QCheckBox *>(u"taskHasTime"_s)->isChecked());
+            QVERIFY(dialog.findChild<QTimeEdit *>(u"taskTime"_s)->isEnabled());
+            QCOMPARE(dialog.findChild<QTimeEdit *>(u"taskTime"_s)->time(), shown.time());
+            QCOMPARE(dialog.findChild<QDateEdit *>(u"taskDue"_s)->date(), shown.date());
+            QCOMPARE(dialog.findChild<QComboBox *>(u"taskReminder"_s)->currentData().toInt(), -15);
+
+            // Changing the title leaves the due time, its zone, and the reminder.
+            dialog.findChild<QLineEdit *>(u"taskTitle"_s)->setText(u"Call the bank"_s);
+            const KCalendarCore::Todo::Ptr edited = dialog.editedTodo();
+            QCOMPARE(edited->summary(), u"Call the bank"_s);
+            QVERIFY(!edited->allDay());
+            QCOMPARE(edited->dtDue(), original->dtDue());
+            QCOMPARE(edited->dtDue().timeZone(), tokyo);
+            QCOMPARE(KMail::EventReminders::offsetOf(edited).value_or(-1), -15);
+        }
+        {
+            // Another day keeps the time and the zone.
+            TaskEditDialog dialog(original);
+            auto date = dialog.findChild<QDateEdit *>(u"taskDue"_s);
+            date->setDate(date->date().addDays(1));
+            const KCalendarCore::Todo::Ptr edited = dialog.editedTodo();
+            QVERIFY(!edited->allDay());
+            QCOMPARE(edited->dtDue(), original->dtDue().addDays(1));
+            QCOMPARE(edited->dtDue().timeZone(), tokyo);
+        }
+        {
+            // Without the time, the task is due all day on the date shown.
+            TaskEditDialog dialog(original);
+            dialog.findChild<QCheckBox *>(u"taskHasTime"_s)->setChecked(false);
+            QVERIFY(!dialog.findChild<QTimeEdit *>(u"taskTime"_s)->isEnabled());
+            // 15 minutes before becomes 09:00 on the day.
+            QCOMPARE(dialog.findChild<QComboBox *>(u"taskReminder"_s)->currentData().toInt(), 9 * 60);
+            const KCalendarCore::Todo::Ptr edited = dialog.editedTodo();
+            QVERIFY(edited->allDay());
+            QCOMPARE(edited->dtDue().date(), shown.date());
+            QCOMPARE(KMail::EventReminders::offsetOf(edited).value_or(-1), 9 * 60);
+        }
+    }
+
+    void editAddsATime()
+    {
+        auto original = task(u"Report"_s, mToday, 5);
+        KMail::EventReminders::setOffset(original, 9 * 60 - 24 * 60);
+        TaskEditDialog dialog(original);
+        auto hasTime = dialog.findChild<QCheckBox *>(u"taskHasTime"_s);
+        auto time = dialog.findChild<QTimeEdit *>(u"taskTime"_s);
+        auto reminder = dialog.findChild<QComboBox *>(u"taskReminder"_s);
+        QVERIFY(!hasTime->isChecked());
+        QVERIFY(!time->isEnabled());
+
+        hasTime->setChecked(true);
+        QVERIFY(time->isEnabled());
+        time->setTime(QTime(16, 45));
+        // The day before at 09:00 becomes a day before the due time.
+        QCOMPARE(reminder->currentData().toInt(), -24 * 60);
+        QCOMPARE(reminder->currentText(), KMail::EventReminders::describe(-24 * 60, false));
+        KCalendarCore::Todo::Ptr edited = dialog.editedTodo();
+        QVERIFY(!edited->allDay());
+        QCOMPARE(edited->dtDue(), QDateTime(mToday, QTime(16, 45), QTimeZone::systemTimeZone()));
+        QCOMPARE(KMail::EventReminders::offsetOf(edited).value_or(-1), -24 * 60);
+        QCOMPARE(edited->priority(), 5);
+
+        // At the due time, named for a task.
+        reminder->setCurrentIndex(reminder->findData(0));
+        QCOMPARE(reminder->currentText(), TaskEditDialog::describeReminder(0, false));
+        QCOMPARE(KMail::EventReminders::offsetOf(dialog.editedTodo()).value_or(-1), 0);
+
+        // Taking the time away again leaves the task as it was.
+        reminder->setCurrentIndex(reminder->findData(-24 * 60));
+        hasTime->setChecked(false);
+        QCOMPARE(reminder->currentData().toInt(), 9 * 60 - 24 * 60);
+        edited = dialog.editedTodo();
+        QVERIFY(edited->allDay());
+        QCOMPARE(edited->dtDue(), original->dtDue());
+        QCOMPARE(KMail::EventReminders::offsetOf(edited).value_or(-1), 9 * 60 - 24 * 60);
+    }
+
+    void allDayStaysAllDay()
+    {
+        auto original = task(u"Rent"_s, mToday, 9);
+        TaskEditDialog dialog(original);
+        dialog.findChild<QLineEdit *>(u"taskTitle"_s)->setText(u"Pay rent"_s);
+        dialog.findChild<QComboBox *>(u"taskPriority"_s)->setCurrentIndex(1);
+        // A time typed but not chosen is not used.
+        dialog.findChild<QTimeEdit *>(u"taskTime"_s)->setTime(QTime(7, 0));
+        const KCalendarCore::Todo::Ptr edited = dialog.editedTodo();
+        QVERIFY(edited->allDay());
+        QCOMPARE(edited->dtDue(), original->dtDue());
+        QCOMPARE(edited->dtDue().date(), mToday);
+        QCOMPARE(edited->priority(), 1);
+    }
+
+    void showsTheDueTime()
+    {
+        auto calendar = KCalendarCore::MemoryCalendar::Ptr(new KCalendarCore::MemoryCalendar(QTimeZone::systemTimeZone()));
+        auto timed = task(u"Call"_s);
+        timed->setDtDue(QDateTime(mToday, QTime(14, 30), QTimeZone::systemTimeZone()), true);
+        timed->setAllDay(false);
+        calendar->addTodo(timed);
+        calendar->addTodo(task(u"Rent"_s, mToday));
+        TaskModel model(calendar);
+        model.setToday(mToday);
+        QCOMPARE(titles(model, 0), (QStringList{u"Rent"_s, u"Call"_s}));
+        const QString date = QLocale().toString(mToday, QLocale::ShortFormat);
+        QCOMPARE(model.item(0)->child(0, TaskModel::DueColumn)->text(), date);
+        QCOMPARE(model.item(0)->child(1, TaskModel::DueColumn)->text(), date + u", "_s + QLocale().toString(QTime(14, 30), QLocale::ShortFormat));
+    }
+
+    void rollsOverAtMidnight()
+    {
+        auto calendar = KCalendarCore::MemoryCalendar::Ptr(new KCalendarCore::MemoryCalendar(QTimeZone::systemTimeZone()));
+        calendar->addTodo(task(u"Pay rent"_s, mToday));
+        calendar->addTodo(task(u"Plan party"_s, mToday.addDays(1)));
+        calendar->addTodo(task(u"Someday"_s));
+        TaskModel model(calendar);
+        QAbstractItemModelTester tester(&model, QAbstractItemModelTester::FailureReportingMode::QtTest);
+
+        // Following the clock, the list is built again just after midnight.
+        auto timer = model.findChild<QTimer *>(u"taskMidnightTimer"_s);
+        QVERIFY(timer);
+        QVERIFY(timer->isActive());
+        QVERIFY(timer->interval() >= 1000);
+        QVERIFY(timer->interval() <= 25 * 60 * 60 * 1000);
+        QSignalSpy rebuilt(&model, &TaskModel::rebuilt);
+        timer->start(0);
+        QTRY_COMPARE(rebuilt.size(), 1);
+        QCOMPARE(model.today(), QDate::currentDate());
+        QVERIFY(timer->isActive());
+        QVERIFY(timer->interval() >= 1000);
+
+        // A fixed day stops following the clock.
+        QSignalSpy changed(&model, &TaskModel::todayChanged);
+        model.setToday(mToday);
+        QVERIFY(!timer->isActive());
+        changed.clear();
+        model.setScope(TaskModel::DueToday);
+        QCOMPARE(model.openCount(TaskModel::DueToday), 1);
+        QCOMPARE(model.openCount(TaskModel::PastDue), 0);
+        QCOMPARE(titles(model, 0), QStringList{u"Pay rent"_s});
+
+        // The next day: today's task is overdue and tomorrow's is today's.
+        model.setToday(mToday.addDays(1));
+        QCOMPARE(changed.size(), 1);
+        QCOMPARE(changed.at(0).at(0).toDate(), mToday.addDays(1));
+        QCOMPARE(model.today(), mToday.addDays(1));
+        QCOMPARE(model.openCount(TaskModel::DueToday), 2);
+        QCOMPARE(model.openCount(TaskModel::PastDue), 1);
+        QCOMPARE(model.rowCount(), 2);
+        QCOMPARE(model.item(0)->data(TaskModel::GroupRole).toInt(), int(TaskModel::Overdue));
+        QCOMPARE(titles(model, 0), QStringList{u"Pay rent"_s});
+        QCOMPARE(titles(model, 1), QStringList{u"Plan party"_s});
+
+        // Building again on the same day changes nothing.
+        model.rebuild();
+        QCOMPARE(changed.size(), 1);
     }
 };
 
