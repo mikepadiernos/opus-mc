@@ -547,8 +547,14 @@ every account. The **Application** menu holds **Accounts…**, **Network**,
 **Settings > Accounts…**. Accounts are added there, with **Add Account**; the
 Settings menu no longer has an **Add Account…** entry. The window lists every
 account, the areas it serves, such as Mail or Calendar, and whether it is ready,
-syncing, offline, or needs attention, with how many changes made on this
-computer still wait to be sent and how many conflicts it had.
+syncing (with how far it is, such as **Syncing 45%**), offline, needs sign-in,
+or needs attention, with how many changes made on this computer still wait to
+be sent and how many conflicts it had. **Last Synced** says when the account
+last finished syncing without an error, such as 10:42 or **Yesterday at
+18:05**; it is kept on this computer, so it shows offline too. An account
+whose server refused its sign-in has **Sign In Again…**, which opens its
+settings and then syncs it; Gmail accounts always have it, and sign in through
+the browser.
 Areas that are off are marked, and their accounts stay listed. A calendar
 account that keeps only recent events says so, with **Keep Everything Offline**
 to download the whole calendar. For the selected account, **Sync Now** syncs it
@@ -703,12 +709,28 @@ it. See the
 
 The right side of the status bar shows these items only while they apply:
 
+- The keys typed so far of a shortcut made of several keys, such as
+  **Ctrl+K …**, while you type it. It goes away when the shortcut is complete,
+  when you press **Escape** or a key that completes no shortcut, after two
+  seconds without a key, or when you leave the window. A text field keeps the
+  letters typed into it.
 - **Offline** while the app is set to work offline. Everything stays readable,
   and changes are kept on this computer; click it to go online. **No network**
-  shows instead while the computer has no connection.
-- **N accounts need attention** while an account is not set up, or reports a
-  problem such as a refused password while the app is online; its tooltip
-  names them, and clicking it opens **Accounts**.
+  shows instead while the computer has no connection. Its tooltip says when
+  each account last synced, which is kept on this computer, so it shows
+  offline and after a restart.
+- **Sign In to** an account while its server refuses its password or
+  authorization. Click it to sign in again: Gmail opens the browser sign-in,
+  and other accounts open their settings in **Accounts**, then sync. It goes
+  away once the account syncs. With several such accounts it reads **Sign In
+  (N accounts)** and offers a menu of them.
+- **N accounts need attention** while an account is not set up, or reports
+  another problem while the app is online; its tooltip names them, and
+  clicking it opens **Accounts**.
+- **Syncing** with the account's name and how far it is, such as **Syncing
+  Work (45%)**, or **Syncing N accounts**, while accounts sync. Its tooltip
+  lists each one with what it is doing, and when each account last synced;
+  clicking it opens **Accounts**.
 - **N changes to sync** while changes made on this computer, such as edited
   events, tasks, contacts, or mail flags, wait to be sent to their accounts.
   They are sent in order when the accounts are online; click it to open

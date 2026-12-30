@@ -540,7 +540,8 @@ are planning estimates, not commitments:
            them: **Application > Activities** opens Mail Operations ([#291]),
            fed by the progress manager and agent errors from startup.
      - [ ] Show progress and partial results. Progress and the latest status
-           are shown; partial results remain.
+           are shown, also per account in the status bar and the Accounts
+           window ([#458]); partial results remain.
      - [ ] Show each job's details, with its account, full status or error, and
            times, and cancel a running job ([#417]): **Details…** opens them for
            the selected job, and **Cancel** stops it.
@@ -1859,10 +1860,13 @@ are planning estimates, not commitments:
            **No network**, and the count of changes waiting to sync, are in
            the status bar ([#320]), as is an alert for accounts that need
            attention ([#339]).
-     - [ ] Operations, Outbox, and Sign In buttons backed by the M01 operations
-           center. Operations and Outbox are in ([#320]); Sign In remains.
-     - [ ] Per-account sync progress and last successful sync.
-     - [ ] Pending keys of a multi-key sequence.
+     - [x] Operations, Outbox, and Sign In buttons backed by the M01 operations
+           center. Operations and Outbox are in ([#320]), and **Sign In** while
+           an account's server refuses its sign-in ([#458]).
+     - [x] Per-account sync progress and last successful sync ([#458]), also
+           in the Accounts window; the last sync is kept on this computer and
+           shown offline.
+     - [x] Pending keys of a multi-key sequence ([#458]).
   10. [ ] **Vim-style key hints and remapping** (P2, M): M00's column navigation
           provides h/j/k/l alongside arrow keys; this item makes the bindings
           discoverable and adjustable without intercepting text entry or
@@ -2579,6 +2583,7 @@ Record unresolved verification and limitations in [pending tasks](TODO.md) and
 [#314]: https://github.com/mikepadiernos/opus-mc/issues/314
 [#318]: https://github.com/mikepadiernos/opus-mc/issues/318
 [#320]: https://github.com/mikepadiernos/opus-mc/issues/320
+[#458]: https://github.com/mikepadiernos/opus-mc/issues/458
 [#268]: https://github.com/mikepadiernos/opus-mc/issues/268
 [#182]: https://github.com/mikepadiernos/opus-mc/issues/182
 [#45]: https://github.com/mikepadiernos/opus-mc/issues/45

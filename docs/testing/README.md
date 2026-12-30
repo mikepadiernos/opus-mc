@@ -223,15 +223,17 @@ session as listed under "Verify" in [TODO](../TODO.md).
 - **Local sources and accounts:** `akonadi-sqlite-localsourcestest` (making or
   adopting Local Calendar and Local Address Book), `localfirstproxymodeltest`,
   `accountlistmodeltest`, `accountcolorstest`, `changejournaltest`,
-  `conflictreporttest`, and the conflict guard agent's `conflictcopytest` and
-  `conflicttrackertest`.
+  `accountsynctest` (refused sign-ins, and the last successful sync kept on
+  this computer), `conflictreporttest`, and the conflict guard agent's
+  `conflictcopytest` and `conflicttrackertest`.
 - **Mail shell:** `messagelistspacingtest`, `messagelistselectiontest`,
   `messagelisttoolbartest`, `messagelisttoolbarlayouttest`,
   `messagelisttoolbareditortest`, `searchfieldactiontest`,
   `searchfieldactionstest`, `statusfilteractionstest`, `filtertabbartest`,
   `searchfilterssettingswidgettest`, `statusindicatorstest`,
-  `operationlogtest`, `columnnavigatortest`, `navigationlettersdialogtest`,
-  `featureselectortest`,
+  `pendingkeystest` (the keys typed so far of a shortcut made of several
+  keys), `operationlogtest`, `columnnavigatortest`,
+  `navigationlettersdialogtest`, `featureselectortest`,
   `messagecontactstest`, `attachmentcolumntest`, `foldercolumnstest`,
   `foldercolumnsnavigationtest`, `foldericonsizetest`, `folderrolestest`,
   `featureaccordiontest` (the other features' accordions: counts, **Show**, the
