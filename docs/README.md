@@ -30,6 +30,7 @@ docs/
   integrations/   Desktop, companion-app, and Nextcloud contracts
   parity/         Upstream KMail and archived Plasma Impresario references
   philosophy/     Product scope, inspirations, and proposed interface design
+  specs/          Specifications that answer the planning issues
   testing/        Test guidance, results, and local integration services
 
   CAVEATS.md      Verified limitations
@@ -46,7 +47,7 @@ docs/
 [Account manager](development/feature-services.md#global-account-manager) |
 [Branding](BRANDING.md) | [Product scope](philosophy/scope.md) |
 [Inspirations](philosophy/inspirations.md) |
-[Interface design](philosophy/design.md)
+[Interface design](philosophy/design.md) | [Specifications](specs/README.md)
 
 ## Development and verification
 
