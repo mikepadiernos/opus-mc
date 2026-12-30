@@ -159,8 +159,13 @@ void TaskBoardView::setColumns(const QList<TaskBoard::Column> &columns, const Wr
             mTodos.insert(id, todo);
             QString text = todo->summary().isEmpty() ? i18nc("@item a task without a title", "(No title)") : todo->summary();
             if (todo->hasDueDate()) {
-                const QDate due = todo->allDay() ? todo->dtDue().date() : todo->dtDue().toTimeZone(QTimeZone::systemTimeZone()).date();
-                text += u'\n' + i18nc("@item %1 is a date", "Due %1", QLocale().toString(due, QLocale::ShortFormat));
+                const QDateTime local = todo->dtDue().toTimeZone(QTimeZone::systemTimeZone());
+                const QString due = todo->allDay() ? QLocale().toString(todo->dtDue().date(), QLocale::ShortFormat)
+                                                   : i18nc("@item due date and time",
+                                                           "%1, %2",
+                                                           QLocale().toString(local.date(), QLocale::ShortFormat),
+                                                           QLocale().toString(local.time(), QLocale::ShortFormat));
+                text += u'\n' + i18nc("@item %1 is a date, or a date and time", "Due %1", due);
             }
             auto item = new QListWidgetItem(text, list);
             item->setData(IdRole, id);

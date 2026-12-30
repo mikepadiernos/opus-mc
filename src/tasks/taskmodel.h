@@ -20,6 +20,7 @@ namespace KMail
  * Open tasks sort by due date, then priority; completed ones by when they were
  * completed, newest first. A task's check box asks to complete or reopen it
  * through completionRequested(); the list changes once the calendar does.
+ * Just after midnight the list is built again for the new day (#603).
  */
 class TaskModel : public QStandardItemModel, private KCalendarCore::Calendar::CalendarObserver
 {
@@ -63,7 +64,7 @@ public:
     explicit TaskModel(const KCalendarCore::Calendar::Ptr &calendar, QObject *parent = nullptr);
     ~TaskModel() override;
 
-    /** Uses @p today instead of the current date; tests set it. */
+    /** Uses @p today instead of the current date, and stops following the clock; tests set it. */
     void setToday(QDate today);
 
     /** Returns the group of @p todo when the list is built on @p today. */
@@ -99,18 +100,28 @@ Q_SIGNALS:
     void completionRequested(const KCalendarCore::Todo::Ptr &todo, bool completed);
     /** The list was built again and has its rows. */
     void rebuilt();
+    /**
+     * The day the scopes and groups are reckoned from changed, after midnight
+     * or through setToday(); emitted before the list is built for @p today.
+     */
+    void todayChanged(QDate today);
 
 private:
     void calendarIncidenceAdded(const KCalendarCore::Incidence::Ptr &incidence) override;
     void calendarIncidenceChanged(const KCalendarCore::Incidence::Ptr &incidence) override;
     void calendarIncidenceDeleted(const KCalendarCore::Incidence::Ptr &incidence, const KCalendarCore::Calendar *calendar) override;
+    void scheduleMidnight();
 
     KCalendarCore::Calendar::Ptr mCalendar;
     QDate mToday;
+    /** The day the list was last built for. */
+    QDate mBuiltToday;
     QString mTag;
     Scope mScope = AllTasks;
     bool mFixedToday = false;
     int mTasks = 0;
     QTimer mRebuildTimer;
+    /** Fires just after midnight; a child named taskMidnightTimer, so tests can find it. */
+    QTimer *const mMidnightTimer;
 };
 } // namespace KMail

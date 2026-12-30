@@ -217,6 +217,12 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
         }
     };
     connect(mTasks, &TaskModel::rebuilt, this, updateCounts);
+    // After midnight the table, and the board built from it, filter by the new day too.
+    connect(mTasks, &TaskModel::todayChanged, this, [this]() {
+        if (mTasks->scope() != TaskModel::AllTasks) {
+            mTable->rebuild();
+        }
+    });
     updateCounts();
     int savedScope = KSharedConfig::openConfig()->group(u"Tasks"_s).readEntry("PinnedView", int(TaskModel::AllTasks));
     if (savedScope < TaskModel::AllTasks || savedScope > TaskModel::Scheduled) {
@@ -746,7 +752,7 @@ QString TasksWorkspace::detailsHtml(const KCalendarCore::Todo::Ptr &todo, const 
     if (const std::optional<int> reminder = EventReminders::offsetOf(todo); !reminder) {
         html += row(i18nc("@label", "Reminder:"), i18nc("@info more than one reminder, or one at a fixed time", "Set"));
     } else if (*reminder != EventReminders::none) {
-        html += row(i18nc("@label", "Reminder:"), EventReminders::describe(*reminder, true));
+        html += row(i18nc("@label", "Reminder:"), TaskEditDialog::describeReminder(*reminder, todo->allDay()));
     }
     if (todo->recurs()) {
         html += row(i18nc("@label", "Repeats:"), i18nc("@info", "Yes; completing it moves it to the next time"));
