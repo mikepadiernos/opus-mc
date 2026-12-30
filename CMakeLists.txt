@@ -281,6 +281,25 @@ cmake_dependent_option(
     "KF6Syndication_FOUND"
     OFF
 )
+# KDE Online Accounts, to offer its Nextcloud and ownCloud accounts after the
+# user opts in (#455). KAccounts links Qt Xml without finding it.
+find_package(Qt6Xml ${QT_REQUIRED_VERSION} CONFIG QUIET)
+find_package(KAccounts6 CONFIG QUIET)
+set_package_properties(
+    KAccounts6
+    PROPERTIES
+        DESCRIPTION
+            "KDE Online Accounts, to offer its Nextcloud and ownCloud accounts"
+        TYPE
+            OPTIONAL
+)
+cmake_dependent_option(
+    OPUS_MC_WITH_ONLINE_ACCOUNTS
+    "Offer Nextcloud and ownCloud accounts from KDE Online Accounts, after the user opts in"
+    ON
+    "KAccounts6_FOUND;Qt6Xml_FOUND"
+    OFF
+)
 find_package(KF6WidgetsAddons ${KF_MIN_VERSION} CONFIG REQUIRED)
 find_package(KF6WindowSystem ${KF_MIN_VERSION} CONFIG REQUIRED)
 find_package(KF6XmlGui ${KF_MIN_VERSION} CONFIG REQUIRED)

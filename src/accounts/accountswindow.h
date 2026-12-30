@@ -30,6 +30,7 @@ namespace NextcloudSignIn
 {
 struct Credentials;
 struct SignIn;
+enum class Service;
 }
 
 /**
@@ -89,17 +90,33 @@ private:
     /**
      * Signs in to a Nextcloud server once, then sets up each service the user
      * chose (#374): one DAV account for Calendar, Tasks, and Contacts, and a
-     * News account, reusing one that already syncs the same user and server.
+     * News, Notes, and Deck account each, reusing one that already syncs the
+     * same user and server.
      */
     void addNextcloudAccount();
+    /**
+     * Sets up the Nextcloud services the user chooses, after signing in in the
+     * browser, or with @p signIn when given, such as from Online Accounts.
+     */
+    void addNextcloudServices(const NextcloudSignIn::Credentials *signIn);
+    /**
+     * Offers the Nextcloud and ownCloud accounts in KDE Online Accounts (#455),
+     * once the user opted in, then sets up the services chosen for one.
+     */
+    void addOnlineAccount();
     /** Creates a DAV account for @p credentials' server, after storing the app password where the DAV resource reads it. */
     void addNextcloudDavAccount(const NextcloudSignIn::Credentials &credentials, bool calendar, bool contacts);
     /** Hands the new DAV account @p identifier its server and user, retrying while it starts, then syncs it. */
     void configureNextcloudDav(const QString &identifier, const QString &name, const QString &user, const QStringList &remoteUrls, int attempt);
-    /** Creates the Nextcloud Notes resource and hands the account to it. */
-    void createNextcloudNotesAccount(const QUrl &server, const QString &user, const QString &password);
-    /** Gives the Notes resource @p identifier the account over D-Bus, retrying while it starts. */
-    void sendNextcloudNotesAccount(const QString &identifier, const QUrl &server, const QString &user, const QString &password, int attempt);
+    /** Creates the Nextcloud Notes or Deck resource for @p service and hands the account to it. */
+    void createNextcloudServiceAccount(NextcloudSignIn::Service service, const QUrl &server, const QString &user, const QString &password);
+    /** Gives the Notes or Deck resource @p identifier the account over D-Bus, retrying while it starts. */
+    void sendNextcloudServiceAccount(NextcloudSignIn::Service service,
+                                     const QString &identifier,
+                                     const QUrl &server,
+                                     const QString &user,
+                                     const QString &password,
+                                     int attempt);
     /** Creates the Nextcloud News resource and hands the account to it. */
     void createNextcloudNewsAccount(const QUrl &server, const QString &user, const QString &password);
     void editNextcloudNewsAccount(const Akonadi::AgentInstance &instance);

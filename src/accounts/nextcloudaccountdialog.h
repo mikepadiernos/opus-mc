@@ -44,6 +44,13 @@ public:
      */
     void setUnavailable(NextcloudSignIn::Service service, const QString &note);
 
+    /**
+     * Uses @p credentials, such as an account from KDE Online Accounts,
+     * instead of signing in in the browser: checks the server and lists its
+     * services. The address cannot be changed then.
+     */
+    void useSignIn(const NextcloudSignIn::Credentials &credentials);
+
     /** For tests: what opens the sign-in page; by default the browser. */
     void setOpenUrl(std::function<void(const QUrl &)> openUrl);
     /** For tests: how often the sign-in is checked. */
@@ -51,6 +58,8 @@ public:
 
 private:
     void signIn();
+    /** Checks the signed-in server's services and lists them. */
+    void checkServer();
     void showServices(const NextcloudSignIn::ServerInfo &info);
     void updateButtons();
     void setStatus(const QString &text);
@@ -65,5 +74,7 @@ private:
     QLabel *const mStatus;
     QListWidget *const mServices;
     QPushButton *mAdd = nullptr;
+    /** The sign-in was given with useSignIn(), so the address stays as it is. */
+    bool mFixedSignIn = false;
 };
 } // namespace KMail
