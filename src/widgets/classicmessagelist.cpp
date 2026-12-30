@@ -4,10 +4,15 @@
 */
 
 #include "classicmessagelist.h"
+#include "messagelistselection.h"
 
 #include <Akonadi/MessageStatus>
 #include <KMime/Message>
 #include <MessageList/Pane>
+#include <MessageList/View>
+#include <MessageList/WidgetBase>
+
+#include <QTreeView>
 
 using namespace KMail;
 namespace Core = MessageList::Core;
@@ -57,6 +62,26 @@ Core::PreSelectionMode toCore(MessageListView::PreSelection preSelection)
 
 // messagelib's "no set" is -1, the same as noMessageSet.
 static_assert(MessageListView::noMessageSet == -1);
+
+/** Returns the message list view of the folder shown in @p pane, or nullptr. */
+QTreeView *messageListView(QTabWidget *pane)
+{
+    auto widget = pane ? qobject_cast<MessageList::Core::Widget *>(pane->currentWidget()) : nullptr;
+    return widget ? widget->view() : nullptr;
+}
+
+/** Returns the subject of the message at @p index from the headers the list already loaded. */
+QString messageSubject(const QModelIndex &index)
+{
+    // EntityTreeModel::ItemRole, which message-list rows answer.
+    const auto item = index.data(Qt::UserRole + 2).value<Akonadi::Item>();
+    if (item.hasPayload<std::shared_ptr<KMime::Message>>()) {
+        if (auto subject = item.payload<std::shared_ptr<KMime::Message>>()->subject(KMime::CreatePolicy::DontCreate)) {
+            return subject->asUnicodeString();
+        }
+    }
+    return {};
+}
 }
 
 ClassicMessageList::ClassicMessageList(MessageList::Pane *pane, QObject *parent)
@@ -137,6 +162,11 @@ Akonadi::Item::List ClassicMessageList::selectedItems(bool includeCollapsedChild
     return mPane ? mPane->selectionAsMessageItemList(includeCollapsedChildren) : Akonadi::Item::List();
 }
 
+QList<Akonadi::Item::Id> ClassicMessageList::selectedItemIds(bool includeCollapsedChildren) const
+{
+    return mPane ? mPane->selectionAsMessageItemListId(includeCollapsedChildren) : QList<Akonadi::Item::Id>();
+}
+
 Akonadi::Item::List ClassicMessageList::currentThreadItems() const
 {
     return mPane ? mPane->currentThreadAsMessageList() : Akonadi::Item::List();
@@ -160,6 +190,21 @@ void ClassicMessageList::selectAll()
 {
     if (mPane) {
         mPane->selectAll();
+    }
+}
+
+void ClassicMessageList::invertSelection()
+{
+    if (QTreeView *view = messageListView(mPane)) {
+        KMail::MessageListSelection::invertSelection(view);
+    }
+}
+
+void ClassicMessageList::selectSimilar()
+{
+    if (QTreeView *view = messageListView(mPane)) {
+        const QModelIndex current = view->currentIndex().siblingAtColumn(0);
+        KMail::MessageListSelection::select(view, KMail::MessageListSelection::similarMessages(current, messageSubject), current);
     }
 }
 
@@ -255,6 +300,24 @@ void ClassicMessageList::setAllThreadsExpanded(bool expand)
 {
     if (mPane) {
         mPane->setAllThreadsExpanded(expand);
+    }
+}
+
+void ClassicMessageList::selectCurrentThread()
+{
+    if (QTreeView *view = messageListView(mPane)) {
+        const QModelIndex root = KMail::MessageListSelection::threadRoot(view->currentIndex());
+        KMail::MessageListSelection::select(view, KMail::MessageListSelection::threadMessages(root), view->currentIndex());
+    }
+}
+
+void ClassicMessageList::selectAdjacentThread(bool forward)
+{
+    if (QTreeView *view = messageListView(mPane)) {
+        const QModelIndex target = KMail::MessageListSelection::adjacentThread(view->currentIndex(), forward);
+        if (target.isValid()) {
+            KMail::MessageListSelection::select(view, {target}, target);
+        }
     }
 }
 
