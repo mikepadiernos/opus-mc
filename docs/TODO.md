@@ -181,6 +181,37 @@ authoritative for fork issue status.
   pictures off with **Apply**, in every open tab. Check with a screen reader
   that the strip does not take focus.
 
+### Verify the main window on the message list interface
+
+- **Tracking:** [#401](https://github.com/mikepadiernos/opus-mc/issues/401),
+  slice 1.
+- **Current implementation:** `KMMainWidget` creates the Classic message list
+  (`KMail::ClassicMessageList`) with the inherited pane and works through
+  `KMail::MessageListView` for the list's signals, current folder and message,
+  selection and its stats, message sets for move, delete, and trash,
+  navigation, threads, Select Thread, Select Similar Messages, Invert
+  Selection, Next and Previous Thread, and search focus. The filter commands
+  read the selected ids from it. Each call reaches the same `MessageList::Pane`
+  function as before. `messagelistviewtest` covers the interface on an empty
+  list.
+- **Remaining work:** Slice 2 is the Opus MC list on
+  `MessageList::MessageModel`, implementing the same interface. The Classic
+  list's tabs, tag filter, search rows, search commands, status filter combo,
+  quick search placeholder, and per-tab row spacing, stripes, accent, and
+  sender pictures still use the pane directly; search and filters move in
+  slice 3.
+- **Verify:** Nothing should look or act differently. In a Plasma session,
+  open folders with each **Enter folder** choice and confirm the preselected
+  message. Use next and previous, unread, first and last, extend selection,
+  expand and collapse threads, Select Thread, Select Similar Messages, Invert
+  Selection, and Next and Previous Thread. Delete, move, copy, and trash a
+  selection and a thread, cancel a delete, and apply a filter from **Apply
+  Filter**. Confirm the message actions enable as before, Enter opens the
+  message but not from the search field, Escape in the search field moves
+  focus to the preview, and switching tabs updates the caption and selection.
+  Change the reader window layout in Settings, which rebuilds the list, and
+  repeat a few of these.
+
 ### Verify the Plasma color scheme and accent
 
 - **Tracking:** [#430](https://github.com/mikepadiernos/opus-mc/issues/430).
@@ -1031,8 +1062,10 @@ authoritative for fork issue status.
   **Dismiss** hides them until the next conflict (#255). **Accounts…** on the
   **Settings > Misc > Features** page opens it too, and on the first start it
   opens after the mail account wizard or import is offered.
-- **Remaining work:** Authorization state and reauthentication, and KDE Online
-  Accounts linking.
+- **Remaining work:** None in code: **Sign In Again…** and the last successful
+  sync came with #458, and **Add Account > Nextcloud from Online Accounts…**
+  with #455. The live checks are below and in
+  [#207](https://github.com/mikepadiernos/opus-mc/issues/207).
 - **Verify:** In a Plasma session with an IMAP account, a DAV account, and the
   local feeds, open **Application > Accounts…** and confirm each account shows
   its areas (DAV as Calendar, Contacts, Tasks). Confirm the DAV account reports

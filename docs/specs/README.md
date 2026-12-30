@@ -5,6 +5,9 @@ source, the behavior each area should have, and the checks that show it works.
 They are plans, not claims that the proposed behavior is built; the
 [user guide](../philosophy/user-guide.md) describes what is.
 
+- [Native identity and ownership](native-identity.md): the dependency audit,
+  profile and agent ownership with explicit import, feature lifecycle
+  contracts, and the live checks for clean installs and coexistence.
 - [Mail](mail.md): inherited workflows, account setup and outbox recovery,
   triage and bulk actions, and cross-account search and views.
 - [Calendar and Tasks](calendar-tasks.md): the calendar workspace and agenda,

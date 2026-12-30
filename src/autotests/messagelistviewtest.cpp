@@ -92,6 +92,7 @@ private Q_SLOTS:
         QVERIFY(!list.currentItem().isValid());
         QVERIFY(!list.currentMessage());
         QVERIFY(list.selectedItems().isEmpty());
+        QVERIFY(list.selectedItemIds().isEmpty());
         QVERIFY(list.currentThreadItems().isEmpty());
         const auto stats = list.selectionStats();
         QVERIFY(!stats || (stats->selected.isEmpty() && stats->selectedVisible.isEmpty()));
@@ -146,7 +147,13 @@ private Q_SLOTS:
         list.focusView();
         list.saveCurrentSelection();
         list.reloadGlobalConfiguration();
+        list.selectCurrentThread();
+        list.selectAdjacentThread(true);
+        list.selectAdjacentThread(false);
+        list.selectSimilar();
+        list.invertSelection();
         QVERIFY(list.selectedItems().isEmpty());
+        QVERIFY(list.selectedItemIds().isEmpty());
     }
 };
 
@@ -219,8 +226,13 @@ private Q_SLOTS:
         QCOMPARE(list.selectionAsMessageSet(), MessageListView::noMessageSet);
         QVERIFY(!list.selectNext(MessageListView::Messages::Any, MessageListView::ExistingSelection::Clear, true, true));
         QVERIFY(!list.isThreaded());
+        QVERIFY(list.selectedItemIds().isEmpty());
         list.setCurrentFolder(Akonadi::Collection(), QModelIndex(), MessageListView::PreSelection::LastSelected);
         list.focusSearch(u"text"_s);
+        list.selectCurrentThread();
+        list.selectAdjacentThread(true);
+        list.selectSimilar();
+        list.invertSelection();
     }
 };
 

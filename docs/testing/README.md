@@ -321,11 +321,13 @@ The Cancel action and the window itself need Akonadi and are compiled only.
 `messagelistviewtest` is the contract every message list meets (#401). Each
 case runs once per implementation, today the Classic list over messagelib's
 real `MessageList::Pane`: an empty list has no folder, current message,
-selection, or message sets, navigation finds nothing, and commands with nothing
-to act on do nothing. It also checks that the Classic list passes on every
-signal of the inherited list and keeps working after that list is destroyed.
-The Opus MC list joins as a second row of the same cases. A list with real
-messages and a real Akonadi store is not covered yet.
+selection, selected ids, or message sets, navigation finds nothing, and
+commands with nothing to act on, including the thread and selection commands,
+do nothing. It also checks that the Classic list passes on every signal of the
+inherited list and keeps working after that list is destroyed. The Opus MC
+list joins as a second row of the same cases. A list with real messages and a
+real Akonadi store is not covered yet; the main window's use of the interface
+is compiled only.
 
 `areavisibilitytest` covers the View menu entries of `kmmainwin.rc` and
 `kmail_part.rc`, Show Main Toolbar and Show Statusbar in a window built from

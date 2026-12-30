@@ -327,13 +327,13 @@ are planning estimates, not commitments:
            (**Accounts…** on the Features settings page), and from first-run
            setup (it opens after the mail account wizard or import is
            offered).
-     - [ ] Open it from **File > Accounts…**, and drop **Add Account…** from
+     - [x] Open it from **File > Accounts…**, and drop **Add Account…** from
            the Settings menu, since accounts are added in the window
            ([#413]).
-     - [ ] Add authorization state and recovery actions without activating
+     - [x] Add authorization state and recovery actions without activating
            disabled features or requesting new scopes on inspection. Sync Now,
-           Work Offline/Online, and Settings… per account are done;
-           authorization state and reauthentication remain.
+           Work Offline/Online, and Settings… per account, and **Sign In
+           Again…** for an account whose sign-in is refused ([#458]).
      - [x] Add accounts (the mail account wizard, or any resource that serves
            an area) and remove them after a confirmation that says what is
            lost; Local Folders and Local Feeds cannot be removed.
@@ -719,11 +719,16 @@ are planning estimates, not commitments:
           first area to follow the
           [Opus MC and Classic versions](philosophy/design.md#opus-mc-and-classic-versions)
           model ([#402]). Items 16 and 17 are drawn by the Opus MC list.
-      - [ ] Move the main window's message-list calls behind one interface, with
-            the Classic list as its first implementation and no visible change.
-            The interface (`KMail::MessageListView`), the Classic list behind
-            it, and the contract tests exist ([#401]); the main window still
-            uses the inherited list directly.
+      - [x] Move the main window's message-list calls behind one interface, with
+            the Classic list as its first implementation and no visible change
+            ([#401]). The interface (`KMail::MessageListView`), the Classic
+            list behind it, and the contract tests came first; the main window
+            now takes the list's signals, folder, current message, selection,
+            message sets, navigation, threads, and search focus from it, and
+            the filter commands read the selection from it. The Classic list's
+            tabs, tag filter, search rows, search commands, and per-tab list
+            styling stay on the inherited pane until slice 3 and the Opus MC
+            list.
       - [ ] The Opus MC list: threading, sorting, date groups, selection,
             keyboard, drag and drop, and per-folder settings.
       - [ ] Search, status filters, filter tabs, and search commands on both

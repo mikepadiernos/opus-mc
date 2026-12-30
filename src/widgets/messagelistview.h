@@ -102,12 +102,18 @@ public:
     [[nodiscard]] virtual Akonadi::Item currentItem() const = 0;
     [[nodiscard]] virtual std::shared_ptr<KMime::Message> currentMessage() const = 0;
     [[nodiscard]] virtual Akonadi::Item::List selectedItems(bool includeCollapsedChildren = true) const = 0;
+    /** The identifiers of selectedItems(), for commands that fetch the messages themselves. */
+    [[nodiscard]] virtual QList<Akonadi::Item::Id> selectedItemIds(bool includeCollapsedChildren = true) const = 0;
     [[nodiscard]] virtual Akonadi::Item::List currentThreadItems() const = 0;
     /** Returns nothing when the list cannot report a selection; empty lists when nothing is selected. */
     [[nodiscard]] virtual std::optional<SelectionStats> selectionStats(bool includeCollapsedChildren = true) const = 0;
     /** The selection model of the messages, for Akonadi's standard actions. */
     [[nodiscard]] virtual QItemSelectionModel *itemSelectionModel() const = 0;
     virtual void selectAll() = 0;
+    /** Selects the visible messages that are not selected and deselects the others. */
+    virtual void invertSelection() = 0;
+    /** Selects every message with the current message's subject, ignoring reply and forward prefixes. */
+    virtual void selectSimilar() = 0;
     [[nodiscard]] virtual bool isThreaded() const = 0;
 
     // Message sets
@@ -131,6 +137,10 @@ public:
     // Threads
     virtual void setCurrentThreadExpanded(bool expand) = 0;
     virtual void setAllThreadsExpanded(bool expand) = 0;
+    /** Selects every message of the current thread. */
+    virtual void selectCurrentThread() = 0;
+    /** Selects the first message of the next (or previous) thread; in a flat list, the next message. */
+    virtual void selectAdjacentThread(bool forward) = 0;
 
     // Search
     virtual void focusSearch(const QString &selectedText = QString()) = 0;
