@@ -846,6 +846,20 @@ add_test(NAME accountsynctest COMMAND accountsynctest)
 ecm_mark_as_test(accountsynctest)
 
 add_executable(
+    pendingkeystest
+    pendingkeystest.cpp
+    ../widgets/pendingkeys.cpp
+    ../widgets/pendingkeys.h
+)
+target_link_libraries(
+    pendingkeystest
+    Qt::Test
+    Qt::Widgets
+)
+add_test(NAME pendingkeystest COMMAND pendingkeystest)
+ecm_mark_as_test(pendingkeystest)
+
+add_executable(
     operationlogtest
     operationlogtest.cpp
     ../operations/operationlog.cpp
