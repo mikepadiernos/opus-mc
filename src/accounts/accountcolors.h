@@ -60,6 +60,9 @@ public:
     /** Saves @p color for the account @p resource; an invalid color removes it. */
     void setColor(const QString &resource, const QColor &color);
 
+    /** Whether the system asks for high contrast; false without a GUI application or before Qt 6.10. */
+    [[nodiscard]] static bool systemHighContrast();
+
     /** Whether colors show as stripes: the system asks for high contrast, unless overridden. */
     [[nodiscard]] bool highContrast() const;
 

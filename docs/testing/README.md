@@ -230,7 +230,9 @@ session as listed under "Verify" in [TODO](../TODO.md).
 - **Mail shell:** `messagelistspacingtest`, `messagelistselectiontest`,
   `messagelisttoolbartest`, `messagelisttoolbarlayouttest`,
   `messagelisttoolbareditortest`, `searchfieldactiontest`,
-  `searchfieldactionstest`, `statusfilteractionstest`, `filtertabbartest`,
+  `searchfieldactionstest`, `statusfilteractionstest`, `filtertabbartest`
+  (with tab colors and stepping between tabs), `filtertabmemorytest` (each
+  folder's filter tab),
   `searchfilterssettingswidgettest`, `statusindicatorstest`,
   `operationlogtest`, `columnnavigatortest`, `navigationlettersdialogtest`,
   `featureselectortest`,

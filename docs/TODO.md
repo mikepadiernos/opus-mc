@@ -335,7 +335,12 @@ authoritative for fork issue status.
   `searchfieldactionstest` covers it with the wrapping category buttons.
   `KMail::FilterTabBar` shows the filter tabs, saved in `[FilterTabs]`, and
   sets the status filters through `StatusFilterActions::setCheckedNames`;
-  `filtertabbartest` runs against the real search row.
+  `filtertabbartest` runs against the real search row. Tab colors are kept in
+  `[FilterTabs]` too and drawn as a stripe, and Alt+Page Down and Alt+Page Up
+  step through the tabs (#452); `filtertabbartest` checks the stripe's pixels
+  and outline. `KMail::FilterTabMemory` keeps each folder's tab by collection
+  id in `[FilterTabsPerFolder]`; `KMMainWidget::restoreFilterTab` chooses it
+  after the pane shows the folder, and `filtertabmemorytest` covers it.
   `statusfilteractionstest` runs against messagelib's real search row, so a
   rename there fails CI; it and `messagelisttoolbartest` pass with
   messagelib 24.12 and 26.12. `KMail::MessageListToolBarEditor` edits its
@@ -344,10 +349,9 @@ authoritative for fork issue status.
   filters actions that drive the field's own buttons, which are taken out of
   the field; `searchfieldactionstest` runs against the real search row with
   messagelib 24.12 and 26.12.
-- **Remaining work:** Toolbars in other columns; colors and per-folder active
-  filter tabs. Tracked in
-  [#371](https://github.com/mikepadiernos/opus-mc/issues/371),
-  [#452](https://github.com/mikepadiernos/opus-mc/issues/452).
+- **Remaining work:** Toolbars in other columns, tracked in
+  [#371](https://github.com/mikepadiernos/opus-mc/issues/371); counts on the
+  filter tabs.
 - **Verify:** In a Plasma session, confirm the Search toolbar sits above the
   message list with the search field, typing filters the list, Escape leaves the
   field, and Alt+Q focuses it. Open a second tab and confirm the field follows
@@ -384,7 +388,21 @@ authoritative for fork issue status.
   **Classic Search Row** and confirm the field shows its lock, saved filters,
   and status buttons above the list, the toolbars and tabs are gone, and their
   entries are disabled except **Show Search Toolbar**, which hides and shows
-  the row; turn it off and confirm they are back as they were.
+  the row; turn it off and confirm they are back as they were. With the tabs
+  on, right-click **Unread**, choose **Tab Color > Blue**, and confirm a blue
+  stripe shows beside its icon and label; choose **Yellow** and confirm the
+  stripe is outlined; turn on high contrast in System Settings and confirm
+  every stripe is outlined and wider; restart and confirm the color is kept,
+  then choose **None**. Press Alt+Page Down and Alt+Page Up and confirm the
+  filter tabs step and wrap while Ctrl+Page Down still changes mail tabs;
+  focus the tabs and confirm Home and End. Narrow the window until the scroll
+  buttons show and step with them. Choose **Unread** in Inbox and **Flagged**
+  in another folder, switch between them and restart, and confirm each folder
+  comes back with its tab; choose **All** in one and confirm it stays on All.
+  Choose **Unread** in an account's top-level entry that holds only folders,
+  switch away and back, and confirm it shows All with a status bar message
+  saying why. Turn on **Lock Search** and confirm changing folders keeps the
+  current tab and filter.
 
 ### Verify column navigation
 

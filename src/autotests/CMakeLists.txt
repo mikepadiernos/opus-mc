@@ -225,6 +225,8 @@ ecm_mark_as_test(messagelistviewtest)
 add_executable(
     filtertabbartest
     filtertabbartest.cpp
+    ../accounts/accountcolors.cpp
+    ../accounts/accountcolors.h
     ../widgets/filtertabbar.cpp
     ../widgets/filtertabbar.h
     ../widgets/statusfilteractions.cpp
@@ -242,6 +244,31 @@ target_link_libraries(
 )
 add_test(NAME filtertabbartest COMMAND filtertabbartest)
 ecm_mark_as_test(filtertabbartest)
+
+add_executable(
+    filtertabmemorytest
+    filtertabmemorytest.cpp
+    ../accounts/accountcolors.cpp
+    ../accounts/accountcolors.h
+    ../widgets/filtertabbar.cpp
+    ../widgets/filtertabbar.h
+    ../widgets/filtertabmemory.cpp
+    ../widgets/filtertabmemory.h
+    ../widgets/statusfilteractions.cpp
+    ../widgets/statusfilteractions.h
+)
+target_link_libraries(
+    filtertabmemorytest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KF6::XmlGui
+    KPim6::AkonadiMime
+    KPim6::MessageList
+)
+add_test(NAME filtertabmemorytest COMMAND filtertabmemorytest)
+ecm_mark_as_test(filtertabmemorytest)
 
 add_executable(
     searchfieldactionstest
@@ -392,6 +419,8 @@ add_executable(
     searchfilterssettingswidgettest.cpp
     ../configuredialog/searchfilterssettingswidget.cpp
     ../configuredialog/searchfilterssettingswidget.h
+    ../accounts/accountcolors.cpp
+    ../accounts/accountcolors.h
     ../widgets/filtertabbar.cpp
     ../widgets/filtertabbar.h
     ../widgets/messagelisttoolbar.cpp
