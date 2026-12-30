@@ -65,12 +65,13 @@ private Q_SLOTS:
         QVERIFY(!offers.at(2).onServer);
         QVERIFY(!offers.at(2).supported);
         QCOMPARE(offers.at(2).note, u"Not installed on the server"_s);
-        // Notes is there and synced; Deck is there, but not synced by Opus MC yet.
+        // Notes and Deck are there and synced.
         QCOMPARE(offers.at(3).service, NextcloudSignIn::Service::Notes);
         QVERIFY(offers.at(3).onServer);
         QVERIFY(offers.at(3).supported);
-        QVERIFY(!offers.at(4).supported);
-        QCOMPARE(offers.at(4).note, u"Not supported by Opus MC yet"_s);
+        QCOMPARE(offers.at(4).service, NextcloudSignIn::Service::Deck);
+        QVERIFY(offers.at(4).supported);
+        QVERIFY(offers.at(4).note.isEmpty());
         info.newsVersion = u"25.3.0"_s;
         QVERIFY(NextcloudSignIn::offers(info).at(2).supported);
     }

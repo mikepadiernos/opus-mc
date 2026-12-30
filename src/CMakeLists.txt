@@ -216,6 +216,7 @@ target_sources(
         accounts/googlesignindialog.cpp
         accounts/nextcloudaccountdialog.cpp
         accounts/nextcloudsignin.cpp
+        accounts/onlineaccounts.cpp
         accounts/conflictreport.cpp
         accounts/accountlistmodel.cpp
         temporaryattachmentcleanup.cpp
@@ -423,6 +424,7 @@ target_sources(
         accounts/googlesignindialog.h
         accounts/nextcloudaccountdialog.h
         accounts/nextcloudsignin.h
+        accounts/onlineaccounts.h
         accounts/conflictreport.h
         accounts/accountlistmodel.h
         temporaryattachmentcleanup.h
@@ -815,6 +817,12 @@ endif()
 
 if(KMAIL_HAVE_ACTIVITY_SUPPORT)
     target_link_libraries(kmailprivate PRIVATE KPim6::PimCommonActivities)
+endif()
+
+# Nextcloud and ownCloud accounts from KDE Online Accounts (#455).
+if(OPUS_MC_WITH_ONLINE_ACCOUNTS)
+    target_compile_definitions(kmailprivate PRIVATE OPUS_MC_WITH_ONLINE_ACCOUNTS)
+    target_link_libraries(kmailprivate PRIVATE KAccounts6)
 endif()
 
 if(KPim6AkonadiSearch_FOUND)

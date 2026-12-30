@@ -920,6 +920,24 @@ target_link_libraries(
 add_test(NAME nextcloudsignintest COMMAND nextcloudsignintest)
 ecm_mark_as_test(nextcloudsignintest)
 
+# Built without KAccounts: the parts that need no Online Accounts service.
+add_executable(
+    onlineaccountstest
+    onlineaccountstest.cpp
+    ../accounts/onlineaccounts.cpp
+    ../accounts/onlineaccounts.h
+    ../accounts/nextcloudsignin.cpp
+    ../accounts/nextcloudsignin.h
+)
+target_link_libraries(
+    onlineaccountstest
+    Qt::Test
+    Qt::Network
+    KF6::I18n
+)
+add_test(NAME onlineaccountstest COMMAND onlineaccountstest)
+ecm_mark_as_test(onlineaccountstest)
+
 add_executable(
     googleaccountdialogtest
     googleaccountdialogtest.cpp

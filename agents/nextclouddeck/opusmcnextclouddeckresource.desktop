@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Opus MC Nextcloud Deck
+Comment=Optional sync of Tasks with the boards of a Nextcloud Deck account, usable offline
+Type=AkonadiResource
+Exec=akonadi_opusmc_nextcloud_deck_resource
+Icon=view-pim-tasks
+X-Akonadi-MimeTypes=application/x-vnd.akonadi.calendar.todo
+X-Akonadi-Capabilities=Resource
+X-Akonadi-Identifier=akonadi_opusmc_nextcloud_deck_resource

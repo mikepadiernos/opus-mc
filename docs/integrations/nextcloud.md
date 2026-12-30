@@ -69,14 +69,27 @@ Opus MC can sync start selected, and the others say why they cannot be chosen.
 For calendars, tasks, and contacts the window writes the app password to the
 system keychain under the keys KDE's DAV resource reads (`url,CalDav,user` and
 `url,CardDav,user`), creates one DAV resource, and sets its name, user, and
-`/remote.php/dav` addresses over D-Bus, keeping every event offline. For News it
-creates the News resource, or hands the new app password to the one that
-already syncs the same server and user. Removing an account keeps the sign-in
-while another account for the same server and user uses it; removing the last
-one offers to revoke the app password on the server, and deletes the keychain
-entries the window wrote. Revoking needs a connection; when it fails, the
-account is still removed and the message says how to revoke it in Nextcloud.
-KDE Online Accounts and the second address remain.
+`/remote.php/dav` addresses over D-Bus, keeping every event offline. For News,
+Notes, and Deck it creates that service's resource, or hands the new app
+password to the one that already syncs the same server and user. Removing an
+account keeps the sign-in while another account for the same server and user
+uses it; removing the last one offers to revoke the app password on the
+server, and deletes the keychain entries the window wrote. Revoking needs a
+connection; when it fails, the account is still removed and the message says
+how to revoke it in Nextcloud.
+
+KDE Online Accounts ([#455]) is optional at build time: with KAccounts found
+(`find_package(KAccounts6)`, `OPUS_MC_WITH_ONLINE_ACCOUNTS`), the window adds
+**Add Account > Nextcloud from Online Accounts…**. Nothing is read until the
+user agrees once; then `KMail::OnlineAccounts` lists the enabled `nextcloud`
+and `owncloud` accounts with an https address from their `server` setting,
+and reads the chosen one's user and password with KAccounts'
+`GetCredentialsJob`. The Nextcloud dialog then checks that server and lists
+its services as after a browser sign-in. The resources keep their own copy of
+the password, so later changes in Online Accounts are not followed. Sign-ins
+taken from Online Accounts are remembered, and removing their accounts never
+offers to revoke the password, which the desktop account still uses. The
+second address remains.
 
 1. **Add an account** in the M00 Global Accounts window: enter the server
    address, then sign in through Nextcloud
@@ -171,10 +184,26 @@ milestone.
   Tasks workspace's Kanban view with the board's stacks as its columns and its
   cards as tasks. A card's title, Markdown description, due date, labels (as
   tags), assignees, and done state map onto the task, and moving a card between
-  stacks moves it on the server. No Akonadi resource exists, so build one on the
-  [Deck API](https://deck.readthedocs.io/en/latest/API/), as for News. Deck can
-  also publish boards to CalDAV; check
-  what that carries before relying on it instead.
+  stacks moves it on the server. The resource is
+  `akonadi_opusmc_nextcloud_deck_resource` in `agents/nextclouddeck/` ([#455]),
+  built on the [Deck API](https://deck.readthedocs.io/en/latest/API/) v1.0 with
+  the News and Notes clients' rules for https, the app password, and
+  redirects. The account is the root collection; each open board is a
+  collection of `application/x-vnd.akonadi.calendar.todo` items with the
+  board's color and the user's rights on it. Each card is a
+  `KCalendarCore::Todo`: title, description, due date, labels as categories,
+  and done from the card's `done` field, or on servers before Deck 1.12 from a
+  stack named Done. The stack's id and title are kept as custom properties;
+  changing the id moves the card. A sync reads each board's stacks with their
+  cards in one request and stores only cards whose revision changed, keeping
+  what Deck has no place for, such as priority. Deck does not check versions
+  on updates, so before a change the resource reads the card and compares its
+  `lastModified`; when it changed meanwhile, the local version is saved as a
+  separate card and the server's comes back, as for Notes. Changes made
+  offline are replayed in order. New categories become board labels, and
+  boards can be created, renamed, and deleted. Archived cards and boards are
+  not shown, and assignees are not mapped yet. The Tasks board's columns by
+  stack remain. Deck can also publish boards to CalDAV; that path is not used.
 - **Not mapped yet:** Talk and Bookmarks have no Opus MC feature to show them.
   Photos and Files stay in opus-fm.
 
@@ -228,7 +257,7 @@ Akonadi and kdepim-runtime sources on 2026-12-20:
 - **Search:** the Akonadi indexing agent keeps a local full-text index of mail,
   contacts, and calendars, so offline search covers the local copy.
 
-The new Notes and News resources follow the same pattern: an Akonadi resource
+The Notes, News, and Deck resources follow the same pattern: an Akonadi resource
 that sets an `ALL`, no-expiry cache policy, uses `ChangeRecorder` for offline
 changes, and stores each item's ETag as its remote revision.
 
@@ -267,7 +296,8 @@ connection returns.
   cache policy only drops content, not the items themselves.
 - **How it is kept:** the collection's Akonadi cache policy keeps all parts
   locally without expiry and syncs on a schedule rather than only on demand. The
-  DAV resource already sets this; the new Notes and News resources set it too.
+  DAV resource already sets this; the Notes, News, and Deck resources set it
+  too.
   Whether a per-collection override that turns it off survives resource
   reconfiguration needs to be verified before the option is offered for DAV
   collections.
@@ -334,17 +364,19 @@ connection returns.
      writes, it creates a note in an _Opus MC test_ category, changes it,
      checks that an update with the old ETag is refused, and deletes the note.
      On 2026-12-25 it passed read-only against the same server, whose Notes
-     app offers API versions 0.2, 1.3, and 1.4.
+     app offers API versions 0.2, 1.3, and 1.4. `nextclouddecklivetest` takes
+     the same variables and only reads: it lists the boards, reads one board's
+     stacks and cards, and maps each card to a task. It has not been run yet.
 2. **Account:** Login Flow v2, the capability check, every available service
    selected for confirmation, adopting an existing News account, removal with
    revoke, and the optional second address.
 3. **Calendar, tasks, and contacts:** configure the DAV resource for an account,
    then verify each workspace, recipient completion, offline edits, conflicts,
    and shared collections.
-4. **Notes, news, and Deck:** build Opus MC Akonadi resources for the Notes,
-   News, and Deck APIs, as the News resource already is. Verify API version
-   negotiation, ETag conflicts, read-state sync, and moving Deck cards between
-   stacks.
+4. **Notes, news, and Deck:** Opus MC's Akonadi resources for the Notes,
+   News, and Deck APIs are built. Verify API version negotiation, ETag and
+   `lastModified` conflicts, read-state sync, and moving Deck cards between
+   stacks against a real server.
 5. **Local management:** status, cache control, server collection changes, and
    pause or resume.
 6. **Available offline:** pull everything, then disconnect and create, edit, and

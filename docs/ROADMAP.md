@@ -1678,7 +1678,9 @@ are planning estimates, not commitments:
            Status, priority, and tag columns, with undo, are done ([#516]);
            columns by list remain.
      - [ ] Nextcloud Deck boards with their stacks as columns; moving a card
-           moves it between stacks on the server ([#374]).
+           moves it between stacks on the server ([#374]). The Deck resource
+           keeps each task's stack and moves the card when it changes
+           ([#455]); the columns remain.
 - **Implementation path:** verify an existing to-do store; ship list-based
   capture and lifecycle first; add Kanban as an alternate view of the same
   tasks; add reminders and mail/calendar handoffs only where supported.
@@ -2191,7 +2193,12 @@ are planning estimates, not commitments:
            probes News, and lists Calendar and Tasks, Contacts, News, Notes,
            and Deck, the ones it can sync selected. The app password goes to
            the system keychain. Removing the last account of a sign-in offers
-           to revoke its app password. KDE Online Accounts remain.
+           to revoke its app password. KDE Online Accounts entries are built
+           too ([#455]), when KAccounts is available: **Add Account >
+           Nextcloud from Online Accounts…** asks once, then lists the
+           Nextcloud and ownCloud accounts there and sets up the services
+           chosen for one, never revoking its password. A Plasma session check
+           remains.
      - [x] Adopt an existing Nextcloud News account ([#297]) into the Nextcloud
            account for the same server and user, keeping its local copy: the
            account with the same `ServerUrl` and `UserName` takes the new app
@@ -2230,6 +2237,11 @@ are planning estimates, not commitments:
            [#189]).
      - [ ] Deck through a new Akonadi resource for the Deck API: boards as task
            lists, stacks as Kanban columns, and cards as tasks (feeds M06).
+           The resource is built ([#455]): boards are task lists, cards are
+           tasks with their stack kept, offline changes are replayed in order,
+           and a card changed on the server meanwhile keeps both versions. It
+           is added from the Nextcloud sign-in. Stack columns in the Tasks
+           board and a real-server check remain.
      - [ ] An optional second address for the same server, such as a home
            network address and a public one, used only after confirming the
            server and user match, without downgrading TLS (P3).
