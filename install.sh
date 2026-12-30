@@ -23,6 +23,9 @@ STAGE_DIR=""
 INSTALL_COPY_STARTED=0
 JOB_MEMORY_KIB=$((1536 * 1024))
 DESKTOP_ID=io.github.mikepadiernos.opus-mc.desktop
+# Names under which Opus MC and its agents send notifications, so that Plasma Workspaces can
+# hide their content while Opus MC is in a locked activity
+NOTIFICATION_SENDERS='kmail2;akonadi_archivemail_agent;akonadi_followupreminder_agent;akonadi_maildispatcher_agent;akonadi_mailfilter_agent;akonadi_mailmerge_agent;akonadi_newmailnotifier_agent;akonadi_opusmc_conflictguard_agent;akonadi_sendlater_agent;akonadi_snooze_agent;'
 APP_ICON=io.github.mikepadiernos.opus-mc
 APP_ICONS=("16x16/apps/$APP_ICON.svg" "22x22/apps/$APP_ICON.svg" "32x32/apps/$APP_ICON.svg"
 	"scalable/apps/$APP_ICON.svg" "scalable/apps/$APP_ICON-symbolic.svg")
@@ -489,6 +492,7 @@ stage_launchers() {
 		'Comment=Mail client with an independent profile' "Icon=$APP_ICON" \
 		"Exec=/usr/bin/env \"$exec_path\" --desktop-launch %u" 'Terminal=false' 'Categories=Qt;KDE;Network;Email;' \
 		'MimeType=x-scheme-handler/mailto;' \
+		"X-PlasmaWorkspaces-Notifications=$NOTIFICATION_SENDERS" \
 		>"$staged_prefix/share/applications/$DESKTOP_ID"
 	printf 'opus-mc\n' >"$STAGE_DIR$PAYLOAD_DIR/.opus-mc-installer"
 	printf '\n%s\n' "$PREFIX/bin/opus-mc" "$PREFIX/share/applications/$DESKTOP_ID" \
