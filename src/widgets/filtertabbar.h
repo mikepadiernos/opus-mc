@@ -5,10 +5,13 @@
 
 #pragma once
 
+#include <QColor>
 #include <QList>
 #include <QPointer>
 #include <QStringList>
 #include <QTabBar>
+
+#include <optional>
 
 class KConfigGroup;
 class QLineEdit;
@@ -26,9 +29,19 @@ class StatusFilterActions;
  * moves mail, changes flags, or runs rules. The tab follows when the search
  * or filters change another way. Off by default.
  *
- * **All** stays first and cannot be renamed or closed. Other tabs can be
- * renamed, closed, and dragged into another order; **Restore Default Tabs**
- * brings back the default set.
+ * **All** stays first and cannot be renamed, recolored, or closed. Other tabs
+ * can be renamed, given a color, closed, and dragged into another order;
+ * **Restore Default Tabs** brings back the default set.
+ *
+ * A tab's color is a stripe at its leading edge, beside its icon and label, so
+ * the color is never the only way to tell tabs apart. A color that contrasts
+ * less than 3:1 with the bar, or any color while the system asks for high
+ * contrast, is outlined in the text color; in high contrast the stripe is also
+ * wider.
+ *
+ * Left and Right step between the tabs, as in any tab bar, and Home and End
+ * choose the first and the last. The scroll buttons show when the tabs do not
+ * fit.
  */
 class FilterTabBar : public QTabBar
 {
@@ -41,6 +54,8 @@ public:
         QStringList statuses;
         /** The text the tab puts in the search field; empty for none. */
         QString search;
+        /** The tab's color, or an invalid color for none. */
+        QColor color;
 
         friend bool operator==(const Tab &, const Tab &) = default;
     };
@@ -69,7 +84,32 @@ public:
     bool renameTab(int index, const QString &name);
     /** Closes the tab at @p index, except All; the filter stays as it is. Returns whether it closed. */
     bool closeTab(int index);
+    /** Sets the color of the tab at @p index, except All; an invalid color removes it. Returns whether it changed. */
+    bool setTabColor(int index, const QColor &color);
     void restoreDefaultTabs();
+
+    /** Returns the index of the tab named @p name, or -1. */
+    [[nodiscard]] int indexOfTab(const QString &name) const;
+    /** Chooses the tab at @p index and applies its filter, also when it is already chosen. */
+    void chooseTab(int index);
+    /** Chooses the next tab, or the first after the last. */
+    void chooseNextTab();
+    /** Chooses the previous tab, or the last before the first. */
+    void choosePreviousTab();
+    /**
+     * Returns why the tab at @p index cannot filter the current list, such as
+     * a search without a search field, or an empty string when it can.
+     */
+    [[nodiscard]] QString unavailableReason(int index) const;
+
+    /** Whether colors are outlined and wider: the system asks for high contrast, unless overridden. */
+    [[nodiscard]] bool highContrast() const;
+    /** Replaces the system's contrast preference, for tests. */
+    void setHighContrastOverride(std::optional<bool> highContrast);
+    /** Returns where the color stripe of the tab at @p index is drawn, or an empty rectangle without a color. */
+    [[nodiscard]] QRect colorStripeRect(int index) const;
+    /** Whether the stripe of @p color is outlined: in high contrast, or below 3:1 against the bar. */
+    [[nodiscard]] bool outlinesColor(const QColor &color) const;
 
     [[nodiscard]] bool isOn() const;
     /** Turns the tabs on or off; off keeps the active filter. */
@@ -97,15 +137,23 @@ public:
 Q_SIGNALS:
     /** The tabs, being on, the placement, or the labels changed from the tabs; save and place them again. */
     void settingsChanged();
+    /** The chosen tab changed, by choosing it or by following the filters. */
+    void activeTabChanged(int index);
+    /** The tab named @p from is now named @p to. */
+    void tabRenamed(const QString &from, const QString &to);
 
 protected:
     void contextMenuEvent(QContextMenuEvent *event) override;
+    void paintEvent(QPaintEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
+    [[nodiscard]] QSize tabSizeHint(int index) const override;
 
 private:
     void rebuild(int current);
     void applyLabels();
     void applyTab(int index);
     void followFilters();
+    void fillColorMenu(QMenu *menu, int index);
     [[nodiscard]] QString currentSearch() const;
 
     QPointer<StatusFilterActions> mFilters;
@@ -115,6 +163,7 @@ private:
     bool mOn = false;
     Placement mPlacement = defaultPlacement;
     bool mShowLabels = defaultShowLabels;
+    std::optional<bool> mHighContrastOverride;
     /** Set while the bar changes the current tab or applies one, so neither reacts to the other. */
     bool mBusy = false;
 };

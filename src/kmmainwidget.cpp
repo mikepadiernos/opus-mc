@@ -25,6 +25,7 @@
 #include "widgets/attachmentcolumn.h"
 #include "widgets/columnnavigator.h"
 #include "widgets/filtertabbar.h"
+#include "widgets/filtertabmemory.h"
 #include "widgets/foldercolumns.h"
 #include "widgets/iconnormalizer.h"
 #include "widgets/maintoolbaractions.h"
@@ -614,6 +615,10 @@ void KMMainWidget::slotHistorySwitchFolder(const Akonadi::Collection &collection
     if (mCurrentCollection == collection) {
         return;
     }
+    // The pane resets the search and filters for the new folder; that is not a tab to remember for this one.
+    if (mFilterTabMemory) {
+        mFilterTabMemory->leaveFolder();
+    }
     if (mFolderTreeWidget) {
         mFolderTreeWidget->selectCollectionFolder(collection, false); // Don't expand treewidget
     }
@@ -683,7 +688,12 @@ void KMMainWidget::slotShowSelectedFolderInPane()
 {
     if (mCurrentCollection.isValid()) {
         if (const QModelIndex idx = Akonadi::EntityTreeModel::modelIndexForCollection(KMKernel::self()->entityTreeModel(), mCurrentCollection); idx.isValid()) {
+            // The pane resets the search and filters, also for the same folder; not a choice to remember.
+            if (mFilterTabMemory) {
+                mFilterTabMemory->leaveFolder();
+            }
             mMessagePane->setCurrentFolder(mCurrentCollection, idx, mPreSelectionMode);
+            restoreFilterTab();
         }
     }
     updateMessageActions();
@@ -3440,6 +3450,8 @@ void KMMainWidget::createMessageListToolBars()
     delete mFilterTabs;
     mFilterTabs = new KMail::FilterTabBar(mStatusFilters, mMessageListColumn);
     mFilterTabs->load(KConfigGroup(mConfig, u"FilterTabs"_s));
+    // Owned by the tabs, so it goes with them; the next folder shown sets its folder again.
+    mFilterTabMemory = new KMail::FilterTabMemory(mFilterTabs, mConfig, mFilterTabs);
     connect(mFilterTabs, &KMail::FilterTabBar::settingsChanged, this, [this]() {
         KConfigGroup group(mConfig, u"FilterTabs"_s);
         mFilterTabs->save(group);
@@ -3498,6 +3510,11 @@ void KMMainWidget::placeMessageListToolBars()
     for (const auto &name : {u"view_filter_tabs"_s, u"view_filter_tabs_save"_s}) {
         if (auto action = actionCollection()->action(name)) {
             action->setEnabled(!classic);
+        }
+    }
+    for (const auto &name : {u"view_filter_tabs_next"_s, u"view_filter_tabs_previous"_s}) {
+        if (auto action = actionCollection()->action(name)) {
+            action->setEnabled(tabsOn && !classic);
         }
     }
     if (auto toggle = actionCollection()->action(u"view_status_filters_toolbar"_s)) {
@@ -3595,6 +3612,10 @@ void KMMainWidget::bindStatusFilters()
     if (!mMessagePane || !mStatusFilters || !mSearchField) {
         return;
     }
+    // A mail tab keeps its own filters, which are the folder's filter tab only while that mail tab shows the folder.
+    if (mFilterTabMemory) {
+        mFilterTabMemory->leaveFolder();
+    }
     // The current tab's row may be in a toolbar, where it is no longer the tab's child.
     QWidget *tab = mMessagePane->currentWidget();
     QWidget *row = KMail::SearchFieldAction::searchRowOf(tab);
@@ -3628,6 +3649,31 @@ void KMMainWidget::bindStatusFilters()
     }
     if (mFilterTabs) {
         mFilterTabs->setSearchRow(row);
+    }
+    if (mFilterTabMemory && mCurrentCollection.isValid() && mMessagePane->currentFolder() == mCurrentCollection) {
+        mFilterTabMemory->followFolder(mCurrentCollection.id());
+    }
+}
+
+void KMMainWidget::restoreFilterTab()
+{
+    if (!mFilterTabMemory || !mCurrentCollection.isValid()) {
+        return;
+    }
+    const Akonadi::Collection::Id folder = mCurrentCollection.id();
+    // A locked search keeps its search and filters in every folder.
+    if (mSearchFieldActions && mSearchFieldActions->lockSearch() && mSearchFieldActions->lockSearch()->isChecked()) {
+        mFilterTabMemory->followFolder(folder);
+        return;
+    }
+    QString folderReason;
+    const QStringList types = mCurrentCollection.contentMimeTypes();
+    if (!types.isEmpty() && !types.contains(KMime::Message::mimeType())) {
+        folderReason = i18nc("@info:status why a filter tab cannot be used", "this folder holds only other folders");
+    }
+    const QString message = mFilterTabMemory->restoreFolder(folder, folderReason);
+    if (!message.isEmpty()) {
+        BroadcastStatus::instance()->setStatusMsg(message);
     }
 }
 
@@ -3703,6 +3749,36 @@ void KMMainWidget::setupActions()
             mFilterTabs->askSaveAsTab();
         });
         menu->addAction(saveAsTab);
+        // Alt with Page Up and Page Down, so Ctrl with them stays with the mail tabs.
+        const auto addStepEntry = [this, menu](const QString &name, const QString &icon, const QString &text, const QString &toolTip, Qt::Key key, bool next) {
+            auto step = new QAction(QIcon::fromTheme(icon), text, this);
+            step->setToolTip(toolTip);
+            actionCollection()->addAction(name, step);
+            actionCollection()->setDefaultShortcut(step, QKeySequence(Qt::ALT | key));
+            connect(step, &QAction::triggered, this, [this, next]() {
+                if (!mFilterTabs || !mFilterTabs->isOn()) {
+                    return;
+                }
+                if (next) {
+                    mFilterTabs->chooseNextTab();
+                } else {
+                    mFilterTabs->choosePreviousTab();
+                }
+            });
+            menu->addAction(step);
+        };
+        addStepEntry(u"view_filter_tabs_next"_s,
+                     u"go-next-view-symbolic"_s,
+                     i18nc("@action:inmenu", "Next Filter Tab"),
+                     i18nc("@info:tooltip", "Choose the filter tab after the current one"),
+                     Qt::Key_PageDown,
+                     true);
+        addStepEntry(u"view_filter_tabs_previous"_s,
+                     u"go-previous-view-symbolic"_s,
+                     i18nc("@action:inmenu", "Previous Filter Tab"),
+                     i18nc("@info:tooltip", "Choose the filter tab before the current one"),
+                     Qt::Key_PageUp,
+                     false);
         menu->addSeparator();
         auto classicToggle = new KToggleAction(i18nc("@action:inmenu", "Classic Search Row"), this);
         classicToggle->setToolTip(
@@ -6116,6 +6192,9 @@ void KMMainWidget::slotCollectionRemoved(const Akonadi::Collection &col)
 {
     if (mFavoritesModel) {
         mFavoritesModel->removeCollection(col);
+    }
+    if (mFilterTabMemory) {
+        mFilterTabMemory->forgetFolder(col.id());
     }
 }
 

@@ -241,6 +241,7 @@ target_sources(
         widgets/messagelisttoolbareditor.cpp
         widgets/messagelisttoolbarlayout.cpp
         widgets/filtertabbar.cpp
+        widgets/filtertabmemory.cpp
         widgets/searchfieldaction.cpp
         widgets/searchfieldactions.cpp
         widgets/statusfilteractions.cpp
@@ -405,6 +406,7 @@ target_sources(
         widgets/messagelisttoolbareditor.h
         widgets/messagelisttoolbarlayout.h
         widgets/filtertabbar.h
+        widgets/filtertabmemory.h
         widgets/searchfieldaction.h
         widgets/searchfieldactions.h
         widgets/statusfilteractions.h
