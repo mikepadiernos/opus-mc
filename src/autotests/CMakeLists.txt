@@ -1137,6 +1137,7 @@ add_akonadi_isolated_test(SOURCE kmcommandstest.cpp LINK_LIBRARIES
     KPim6::IdentityManagementCore
     KF6::KIOCore
     KF6::KIOFileWidgets
+    KPim6::Libkleo
     KPim6::MessageComposer
     KPim6::MessageList
     KPim6::MessageViewer

@@ -5,6 +5,7 @@
 */
 
 #include "kmcommandstest.h"
+#include "editor/composer.h"
 #include "kmcommands.h"
 #include "kmkernel.h"
 #include <KIdentityManagementCore/Identity>
@@ -15,13 +16,64 @@
 
 #include <KMime/Message>
 
+#include <KMainWindow>
+
+#include <Libkleo/KeyCache>
+
+#include <gpgme++/key.h>
+#include <gpgme.h>
+
 #include <akonadi/qtest_akonadi.h>
 
-#include <QEventLoop>
 #include <QLabel>
+#include <QPointer>
 #include <QTest>
 
+#include <chrono>
+#include <cstdlib>
+#include <cstring>
+
 using namespace Qt::Literals::StringLiterals;
+using namespace std::chrono_literals;
+
+namespace
+{
+// Signing keys of the test identities. The composer offers signing only with
+// a key it finds in the key ring, so these go into Kleo's key cache.
+constexpr const char defaultSigningKey[] = "123456789";
+constexpr const char secundusSigningKey[] = "234567890";
+constexpr const char dreiSigningKey[] = "345678901";
+
+GpgME::Key createSigningKey(const QByteArray &uid, const QByteArray &keyId)
+{
+    gpgme_key_t key = nullptr;
+    gpgme_key_from_uid(&key, uid.constData());
+    Q_ASSERT(key);
+    Q_ASSERT(key->uids);
+    key->fpr = strdup(keyId.rightJustified(40, '0').constData());
+    key->can_sign = 1;
+    key->secret = 1;
+    key->uids->validity = GPGME_VALIDITY_FULL;
+    auto subkey = static_cast<gpgme_subkey_t>(calloc(1, sizeof(*key->subkeys)));
+    subkey->timestamp = 123456789;
+    subkey->keyid = strdup(keyId.constData());
+    subkey->can_sign = 1;
+    key->subkeys = subkey;
+    key->_last_subkey = subkey;
+    return GpgME::Key(key, false);
+}
+
+KMail::Composer *findComposer()
+{
+    const auto windows = KMainWindow::memberList();
+    for (KMainWindow *window : windows) {
+        if (auto composer = qobject_cast<KMail::Composer *>(window)) {
+            return composer;
+        }
+    }
+    return nullptr;
+}
+}
 
 Akonadi::Item createItem(const KIdentityManagementCore::Identity &ident)
 {
@@ -69,40 +121,71 @@ void KMCommandsTest::initTestCase()
     mKernel->identityManager()->newFromScratch(u"test2"_s);
     mKernel->identityManager()->newFromScratch(u"test3"_s);
     mKernel->identityManager()->commit();
+
+    // Keep a reference, so the cache and its test keys outlive each composer.
+    mKeyCache = Kleo::KeyCache::mutableInstance();
+    mKeyCache->setKeys({
+        createSigningKey("default <firstname.lastname@example.com>", defaultSigningKey),
+        createSigningKey("second <secundus@example.com>", secundusSigningKey),
+        createSigningKey("third <drei@example.com>", dreiSigningKey),
+    });
 }
 
 void KMCommandsTest::resetIdentities()
 {
+    // Each identity overrides the global crypto defaults, so its own auto-sign
+    // setting applies. Without the override the composer follows the global
+    // "sign all messages" setting, which is on by default.
     KIdentityManagementCore::Identity &i1 = mKernel->identityManager()->modifyIdentityForName(u"default"_s);
     i1.setFullName(u"default"_s);
     i1.setPrimaryEmailAddress(u"firstname.lastname@example.com"_s);
-    i1.setPGPSigningKey("0x123456789");
+    i1.setPGPSigningKey(defaultSigningKey);
+    i1.setEncryptionOverride(true);
     i1.setPgpAutoSign(true);
     KIdentityManagementCore::Identity &i2 = mKernel->identityManager()->modifyIdentityForName(u"test2"_s);
     i2.setFullName(u"second"_s);
     i2.setPrimaryEmailAddress(u"secundus@example.com"_s);
-    i2.setPGPSigningKey("0x234567890");
+    i2.setPGPSigningKey(secundusSigningKey);
+    i2.setEncryptionOverride(true);
     i2.setPgpAutoSign(false);
     KIdentityManagementCore::Identity &i3 = mKernel->identityManager()->modifyIdentityForName(u"test3"_s);
     i3.setFullName(u"third"_s);
     i3.setPrimaryEmailAddress(u"drei@example.com"_s);
-    i3.setPGPSigningKey("0x345678901");
+    i3.setPGPSigningKey(dreiSigningKey);
+    i3.setEncryptionOverride(true);
     i3.setPgpAutoSign(true);
     mKernel->identityManager()->commit();
 }
 
+KMail::Composer *KMCommandsTest::waitForComposer()
+{
+    // Reply commands build the reply in a job and open the composer when the
+    // job is done. Wait for the composer itself: KMKernel::mainWin() would
+    // create a main window, which has no crypto indicators.
+    KMail::Composer *composer = nullptr;
+    const bool found = QTest::qWaitFor(
+        [&composer]() {
+            composer = findComposer();
+            return composer != nullptr;
+        },
+        30s);
+    return found ? composer : nullptr;
+}
+
 void KMCommandsTest::verifyEncryption(bool encrypt)
 {
-    const KMainWindow *w = mKernel->mainWin();
-    auto encryption = w->findChild<QLabel *>(u"encryptionindicator"_s);
+    const KMail::Composer *composer = waitForComposer();
+    QVERIFY(composer);
+    auto encryption = composer->findChild<QLabel *>(u"encryptionindicator"_s);
     QVERIFY(encryption);
     QCOMPARE(encryption->isVisible(), encrypt);
 }
 
 void KMCommandsTest::verifySignature(bool sign)
 {
-    const KMainWindow *w = mKernel->mainWin();
-    auto signature = w->findChild<QLabel *>(u"signatureindicator"_s);
+    const KMail::Composer *composer = waitForComposer();
+    QVERIFY(composer);
+    auto signature = composer->findChild<QLabel *>(u"signatureindicator"_s);
     QVERIFY(signature);
     QCOMPARE(signature->isVisible(), sign);
 }
@@ -226,17 +309,28 @@ void KMCommandsTest::testSendAgain()
         auto cmd(new KMResendMessageCommand(nullptr, item));
         cmd->start();
         QVERIFY(!cmd->retrievedMsgs().isEmpty());
+        QVERIFY(waitForComposer());
         waitForMainWindowToClose();
     }
 }
 
 void KMCommandsTest::waitForMainWindowToClose()
 {
-    KMainWindow *w = mKernel->mainWin();
-    QEventLoop loop;
-    loop.connect(w, &QMainWindow::destroyed, &loop, &QEventLoop::quit);
-    w->close();
-    loop.exec();
+    // Close every window, so the next case finds only its own composer. A
+    // modified composer would ask whether to save the message, which blocks.
+    const auto windows = KMainWindow::memberList();
+    for (KMainWindow *window : windows) {
+        if (auto composer = qobject_cast<KMail::Composer *>(window)) {
+            composer->setModified(false);
+        }
+        QPointer<KMainWindow> guard(window);
+        window->close();
+        QVERIFY(QTest::qWaitFor(
+            [&guard]() {
+                return guard.isNull();
+            },
+            10s));
+    }
 }
 
 int main(int argc, char *argv[])
