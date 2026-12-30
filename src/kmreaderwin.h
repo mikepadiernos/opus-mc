@@ -9,10 +9,12 @@
 #pragma once
 
 #include <functional>
+#include <optional>
 
 #include "kmail_export.h"
 #include "widgets/messageformattabbar.h"
 
+#include <Akonadi/Collection>
 #include <Akonadi/Item>
 #include <KContacts/Addressee>
 #include <MessageComposer/MDNAdviceHelper>
@@ -173,8 +175,16 @@ public:
 
     [[nodiscard]] bool printSelectedText(bool preview);
 
-    void setContactItem(const Akonadi::Item &contact, const KContacts::Addressee &address);
+    /**
+     * Keeps the contact matched for the address clicked and reads its address
+     * book's rights, then calls @p rightsKnown unless another contact was set
+     * meanwhile. Until the rights are known, editContactAction() shows the
+     * contact read-only (#604).
+     */
+    void setContactItem(const Akonadi::Item &contact, const KContacts::Addressee &address, const std::function<void()> &rightsKnown = {});
     void clearContactItem();
+    /** The rights of the matched contact's address book, once known. */
+    [[nodiscard]] std::optional<Akonadi::Collection::Rights> contactRights() const;
 
     [[nodiscard]] bool mimePartTreeIsEmpty() const;
     [[nodiscard]] KActionMenu *shareServiceUrlMenu() const;
@@ -242,6 +252,8 @@ private:
     KMAIL_NO_EXPORT void slotMessageFormatRequested(MessageFormatTabBar::Format format);
     KMAIL_NO_EXPORT void createActions();
     KMAIL_NO_EXPORT void updateHtmlActions();
+    KMAIL_NO_EXPORT void fetchContactRights(const std::function<void()> &rightsKnown);
+    KMAIL_NO_EXPORT void updateContactAction();
     KMAIL_NO_EXPORT void slotContactHtmlPreferencesUpdated(const Akonadi::Item &contact, Akonadi::Item::Id id, bool showAsHTML, bool remoteContent);
     KMAIL_NO_EXPORT void slotSendMdnResponse(MessageViewer::MDNWarningWidget::ResponseType type, KMime::MDN::SendingMode sendingMode);
     KMAIL_NO_EXPORT void sendMdnInfo(const Akonadi::Item &item);
@@ -251,6 +263,8 @@ private:
 
     KContacts::Addressee mSearchedAddress;
     Akonadi::Item mSearchedContact;
+    std::optional<Akonadi::Collection::Rights> mSearchedContactRights;
+    quint64 mContactRightsRequest = 0;
     QWidget *const mMainWindow;
     KActionCollection *const mActionCollection;
 

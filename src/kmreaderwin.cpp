@@ -10,6 +10,7 @@
 // filehtmlwriter.out in the current working directory
 #include "kmreaderwin.h"
 
+#include "contacts/contactmenuactions.h"
 #include "dialog/addemailtoexistingcontactdialog.h"
 #include "job/addemailtoexistingcontactjob.h"
 #include "kmkernel.h"
@@ -21,6 +22,7 @@
 #include "kmcommands.h"
 #include <Akonadi/AddEmailAddressJob>
 #include <Akonadi/AddEmailDisplayJob>
+#include <Akonadi/CollectionFetchJob>
 #include <Akonadi/MDNStateAttribute>
 #include <Akonadi/OpenEmailAddressJob>
 #include <KEmailAddress>
@@ -46,6 +48,7 @@ using namespace MessageViewer;
 
 #include <Akonadi/ChangeRecorder>
 #include <Akonadi/ContactEditorDialog>
+#include <Akonadi/ContactViewerDialog>
 
 #include "kmail_debug.h"
 #include <KActionCollection>
@@ -1001,17 +1004,65 @@ void KMReaderWin::slotPrintComposeResult(KJob *job)
 
 void KMReaderWin::clearContactItem()
 {
+    ++mContactRightsRequest;
     mSearchedContact = Akonadi::Item();
+    mSearchedContactRights.reset();
     mSearchedAddress = KContacts::Addressee();
     mLoadExternalReference->setChecked(false);
     mViewAsHtml->setChecked(false);
+    updateContactAction();
 }
 
-void KMReaderWin::setContactItem(const Akonadi::Item &contact, const KContacts::Addressee &address)
+void KMReaderWin::setContactItem(const Akonadi::Item &contact, const KContacts::Addressee &address, const std::function<void()> &rightsKnown)
 {
     mSearchedContact = contact;
     mSearchedAddress = address;
     updateHtmlActions();
+    fetchContactRights(rightsKnown);
+}
+
+std::optional<Akonadi::Collection::Rights> KMReaderWin::contactRights() const
+{
+    return mSearchedContactRights;
+}
+
+void KMReaderWin::fetchContactRights(const std::function<void()> &rightsKnown)
+{
+    const quint64 request = ++mContactRightsRequest;
+    mSearchedContactRights.reset();
+    updateContactAction();
+    const Akonadi::Collection addressBook = mSearchedContact.parentCollection();
+    if (!addressBook.isValid()) {
+        if (rightsKnown) {
+            rightsKnown();
+        }
+        return;
+    }
+    auto job = new Akonadi::CollectionFetchJob(addressBook, Akonadi::CollectionFetchJob::Base, this);
+    connect(job, &KJob::result, this, [this, job, request, rightsKnown]() {
+        // A later right-click replaced the contact; its own fetch answers.
+        if (request != mContactRightsRequest) {
+            return;
+        }
+        if (job->error()) {
+            qCWarning(KMAIL_LOG) << "Cannot read the address book's rights:" << job->errorString();
+        } else if (!job->collections().isEmpty()) {
+            mSearchedContactRights = job->collections().constFirst().rights();
+        }
+        updateContactAction();
+        if (rightsKnown) {
+            rightsKnown();
+        }
+    });
+}
+
+void KMReaderWin::updateContactAction()
+{
+    if (ContactMenuActions::contactAction(mSearchedContactRights) == ContactMenuActions::Action::EditContact) {
+        mEditContactAction->setText(i18n("Edit contact…"));
+    } else {
+        mEditContactAction->setText(i18n("Show Contact"));
+    }
 }
 
 void KMReaderWin::updateHtmlActions()
@@ -1061,7 +1112,15 @@ void KMReaderWin::slotContactHtmlPreferencesUpdated([[maybe_unused]] const Akona
 
 void KMReaderWin::slotEditContact()
 {
-    if (mSearchedContact.isValid()) {
+    if (!mSearchedContact.isValid()) {
+        return;
+    }
+    if (ContactMenuActions::contactAction(mSearchedContactRights) == ContactMenuActions::Action::ShowContact) {
+        QPointer<Akonadi::ContactViewerDialog> dlg = new Akonadi::ContactViewerDialog(this);
+        dlg->setContact(mSearchedContact);
+        dlg->exec();
+        delete dlg;
+    } else {
         QPointer<Akonadi::ContactEditorDialog> dlg = new Akonadi::ContactEditorDialog(Akonadi::ContactEditorDialog::EditMode, this);
         connect(dlg.data(), &Akonadi::ContactEditorDialog::contactStored, this, &KMReaderWin::contactStored);
         connect(dlg.data(), &Akonadi::ContactEditorDialog::error, this, &KMReaderWin::slotContactEditorError);
