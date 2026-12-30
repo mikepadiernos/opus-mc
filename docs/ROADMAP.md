@@ -202,10 +202,10 @@ are planning estimates, not commitments:
          acceptance and M09 refinements consume these foundations.
      - [ ] Expand CI beyond the two offscreen tests: the full `ctest` suite,
            installer tests, and offscreen runtime and menu tests. [#142] runs
-           the suite, except three inherited Akonadi-isolated tests tracked in
-           [#144], and the installer, default-mail, and runtime-data tests; the
-           headless menu, native-activation smoke, and private runtime build
-           remain local.
+           the whole suite, including the inherited Akonadi-isolated tests
+           since [#144], and the installer, default-mail, and runtime-data
+           tests; the headless menu, native-activation smoke, and private
+           runtime build remain local.
      - [ ] Write the shared accessibility, localization, and failure/status
            criteria [#40].
      - [ ] Record workload budgets for large folders and bulk actions, and add

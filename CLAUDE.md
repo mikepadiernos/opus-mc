@@ -56,12 +56,10 @@ the pull request's branch to be up to date:
   `cmake --build build`, then the whole suite with `QT_QPA_PLATFORM=offscreen`:
 
   ```sh
-  dbus-run-session -- ctest --output-on-failure --no-tests=error --timeout 300 \
-    -E '^akonadi-sqlite-(kmcomposerwintest|kmcommandstest)$'
+  dbus-run-session -- ctest --output-on-failure --no-tests=error --timeout 300
   ```
 
-  The two excluded Akonadi-isolated tests are tracked in #144. It then runs
-  `tests/install-test.sh`, `tests/test_default_mail.py`, and
+  It then runs `tests/install-test.sh`, `tests/test_default_mail.py`, and
   `tests/test_runtime_data.py`. Tests run as an unprivileged user: QtWebEngine
   will not start as root, and the installer refuses default-mail changes as
   root.
