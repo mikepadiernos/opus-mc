@@ -23,6 +23,7 @@
 #include "widgets/addressbookphotos.h"
 #include "widgets/areashortcuts.h"
 #include "widgets/attachmentcolumn.h"
+#include "widgets/classicmessagelist.h"
 #include "widgets/columnnavigator.h"
 #include "widgets/filtertabbar.h"
 #include "widgets/filtertabmemory.h"
@@ -640,24 +641,24 @@ void KMMainWidget::slotHistorySwitchFolder(const Akonadi::Collection &collection
     // Store previous collection
     if (mGoToFirstUnreadMessageInSelectedFolder) {
         // the default action has been overridden from outside
-        mPreSelectionMode = MessageList::Core::PreSelectFirstUnreadCentered;
+        mPreSelectionMode = MessageListView::PreSelection::FirstUnreadCentered;
     } else {
         // use the default action
         switch (KMailSettings::self()->actionEnterFolder()) {
         case KMailSettings::EnumActionEnterFolder::SelectFirstUnread:
-            mPreSelectionMode = MessageList::Core::PreSelectFirstUnreadCentered;
+            mPreSelectionMode = MessageListView::PreSelection::FirstUnreadCentered;
             break;
         case KMailSettings::EnumActionEnterFolder::SelectLastSelected:
-            mPreSelectionMode = MessageList::Core::PreSelectLastSelected;
+            mPreSelectionMode = MessageListView::PreSelection::LastSelected;
             break;
         case KMailSettings::EnumActionEnterFolder::SelectNewest:
-            mPreSelectionMode = MessageList::Core::PreSelectNewestCentered;
+            mPreSelectionMode = MessageListView::PreSelection::NewestCentered;
             break;
         case KMailSettings::EnumActionEnterFolder::SelectOldest:
-            mPreSelectionMode = MessageList::Core::PreSelectOldestCentered;
+            mPreSelectionMode = MessageListView::PreSelection::OldestCentered;
             break;
         default:
-            mPreSelectionMode = MessageList::Core::PreSelectNone;
+            mPreSelectionMode = MessageListView::PreSelection::None;
             break;
         }
     }
@@ -686,7 +687,7 @@ void KMMainWidget::slotHistorySwitchFolder(const Akonadi::Collection &collection
         assignLoadExternalReference();
     }
 
-    mMessagePane->show();
+    mMessageList->widget()->show();
 
     // The message pane uses the selection model of the folder view to load the correct aggregation model and theme
     //  settings. At this point the selection model hasn't been updated yet to the user's new choice, so it would load
@@ -707,7 +708,7 @@ void KMMainWidget::slotShowSelectedFolderInPane()
             if (mFilterTabMemory) {
                 mFilterTabMemory->leaveFolder();
             }
-            mMessagePane->setCurrentFolder(mCurrentCollection, idx, mPreSelectionMode);
+            mMessageList->setCurrentFolder(mCurrentCollection, idx, mPreSelectionMode);
             restoreFilterTab();
         }
     }
@@ -1036,7 +1037,7 @@ void KMMainWidget::readConfig()
         if (mMsgView) {
             mMsgView->readConfig();
         }
-        mMessagePane->reloadGlobalConfiguration();
+        mMessageList->reloadGlobalConfiguration();
         applyMessageListSpacing();
         applyMessageListStripes();
         applySenderAvatars();
@@ -1092,7 +1093,7 @@ void KMMainWidget::writeConfig(bool force)
         // The height of the header widget can be 0, this happens when the user
         // did not switch to the header widget onced and the "Welcome to KMail"
         // HTML widget was shown the whole time
-        int headersHeight = mMessagePane->height();
+        int headersHeight = mMessageList->widget()->height();
         if (headersHeight == 0) {
             headersHeight = height() / 2;
         }
@@ -1103,7 +1104,7 @@ void KMMainWidget::writeConfig(bool force)
         // With a long folder list and the reader window below or hidden, the message list takes all
         // the remaining width, so its width isn't meaningful (and would squeeze a reader window at the side)
         if (sizesShown && (!mLongFolderList || (mReaderWindowActive && !mReaderWindowBelow))) {
-            KMailSettings::self()->setSearchAndHeaderWidth(mMessagePane->width());
+            KMailSettings::self()->setSearchAndHeaderWidth(mMessageList->widget()->width());
         }
         // A hidden folder list has no size; keep the sizes it had when shown.
         const bool folderListShown = KMailSettings::self()->showFolderList();
@@ -1167,6 +1168,11 @@ void KMMainWidget::writeReaderConfig()
 KMReaderWin *KMMainWidget::messageView() const
 {
     return mMsgView;
+}
+
+KMail::MessageListView *KMMainWidget::messageList() const
+{
+    return mMessageList;
 }
 
 CollectionPane *KMMainWidget::messageListPane() const
@@ -1284,6 +1290,9 @@ void KMMainWidget::createWidgets()
                                       KMKernel::self()->entityTreeModel(),
                                       mFolderTreeWidget->folderTreeView()->selectionModel(),
                                       this);
+    // The Classic message list stands for the pane wherever the main window uses a message list (#401). It is the
+    // pane's child, so it goes with the pane.
+    mMessageList = new KMail::ClassicMessageList(mMessagePane, mMessagePane);
 
     // Connect this only once mMessagePane exists: the CollectionPane constructor restores the
     // session by setting the current index on the folder tree's selection model, which would
@@ -1311,17 +1320,17 @@ void KMMainWidget::createWidgets()
             }
         }
     }
-    connect(mMessagePane, &MessageList::Pane::messageSelected, this, &KMMainWidget::slotMessageSelected);
-    connect(mMessagePane, &MessageList::Pane::selectionChanged, this, &KMMainWidget::startUpdateMessageActionsTimer);
-    connect(mMessagePane, &MessageList::Pane::messageCollapsed, this, &KMMainWidget::startUpdateMessageActionsTimer);
-    connect(mMessagePane, &MessageList::Pane::messageExpanded, this, &KMMainWidget::startUpdateMessageActionsTimer);
-    connect(mMessagePane, &CollectionPane::currentTabChanged, this, &KMMainWidget::refreshMessageListSelection);
-    connect(mMessagePane, &MessageList::Pane::messageActivated, this, &KMMainWidget::slotMessageActivated);
-    connect(mMessagePane, &MessageList::Pane::messageStatusChangeRequest, this, &KMMainWidget::slotMessageStatusChangeRequest);
+    connect(mMessageList, &KMail::MessageListView::messageSelected, this, &KMMainWidget::slotMessageSelected);
+    connect(mMessageList, &KMail::MessageListView::selectionChanged, this, &KMMainWidget::startUpdateMessageActionsTimer);
+    connect(mMessageList, &KMail::MessageListView::messageCollapsed, this, &KMMainWidget::startUpdateMessageActionsTimer);
+    connect(mMessageList, &KMail::MessageListView::messageExpanded, this, &KMMainWidget::startUpdateMessageActionsTimer);
+    connect(mMessageList, &KMail::MessageListView::currentFolderChanged, this, &KMMainWidget::refreshMessageListSelection);
+    connect(mMessageList, &KMail::MessageListView::messageActivated, this, &KMMainWidget::slotMessageActivated);
+    connect(mMessageList, &KMail::MessageListView::messageStatusChangeRequest, this, &KMMainWidget::slotMessageStatusChangeRequest);
 
-    connect(mMessagePane, &MessageList::Pane::statusMessage, this, &KMMainWidget::showMessageActivities);
+    connect(mMessageList, &KMail::MessageListView::statusMessage, this, &KMMainWidget::showMessageActivities);
 
-    connect(mMessagePane, &MessageList::Pane::forceLostFocus, this, &KMMainWidget::slotSetFocusToViewer);
+    connect(mMessageList, &KMail::MessageListView::focusLeft, this, &KMMainWidget::slotSetFocusToViewer);
 
     // The message list sits in a column with the toolbars that go above or below it (#237).
     mMessageListColumn = new QWidget(this);
@@ -1338,7 +1347,7 @@ void KMMainWidget::createWidgets()
     mFolderColumns = new KMail::FolderColumns(mFolderTreeWidget->folderTreeView(), listRow);
     mFolderColumns->setOn(KConfigGroup(mConfig, u"FolderColumns"_s).readEntry("Enabled", false));
     listRowLayout->addWidget(mFolderColumns);
-    listRowLayout->addWidget(mMessagePane, 1);
+    listRowLayout->addWidget(mMessageList->widget(), 1);
     columnLayout->addWidget(listRow, 1);
     // Each tab has its own search row; the status filters follow the current one.
     connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::bindStatusFilters);
@@ -1395,7 +1404,7 @@ void KMMainWidget::createWidgets()
     connect(mAkonadiStandardActionManager, &Akonadi::StandardMailActionManager::actionStateUpdated, this, &KMMainWidget::slotAkonadiStandardActionUpdated);
 
     mAkonadiStandardActionManager->setCollectionSelectionModel(mFolderTreeWidget->folderTreeView()->selectionModel());
-    mAkonadiStandardActionManager->setItemSelectionModel(mMessagePane->currentItemSelectionModel());
+    mAkonadiStandardActionManager->setItemSelectionModel(mMessageList->itemSelectionModel());
 
     if (mEnableFavoriteFolderView) {
         mFavoriteCollectionsView = new FavoriteCollectionWidget(KMKernel::self()->mailCommonSettings(), mGUIClient, this);
@@ -1630,7 +1639,7 @@ void KMMainWidget::slotCollectionChanged(const Akonadi::Collection &collection, 
 {
     if ((collection == mCurrentCollection) && (set.contains("MESSAGEFOLDER") || set.contains("expirationcollectionattribute"))) {
         if (set.contains("MESSAGEFOLDER")) {
-            mMessagePane->resetModelStorage();
+            mMessageList->resetModelStorage();
         } else {
             setCurrentCollection(collection);
         }
@@ -2495,10 +2504,10 @@ void KMMainWidget::slotUpdateMessageTagList(const Akonadi::Tag &tag)
 
 void KMMainWidget::refreshMessageListSelection()
 {
-    setCurrentCollection(mMessagePane->currentFolder());
-    mAkonadiStandardActionManager->setItemSelectionModel(mMessagePane->currentItemSelectionModel());
+    setCurrentCollection(mMessageList->currentFolder());
+    mAkonadiStandardActionManager->setItemSelectionModel(mMessageList->itemSelectionModel());
     slotMessageSelected(mMessagePane->currentItem());
-    Q_EMIT captionChangeRequest(MailCommon::Util::fullCollectionPath(mMessagePane->currentFolder()));
+    Q_EMIT captionChangeRequest(MailCommon::Util::fullCollectionPath(mMessageList->currentFolder()));
 }
 
 //-----------------------------------------------------------------------------
@@ -3690,7 +3699,7 @@ void KMMainWidget::bindStatusFilters()
     if (mFilterTabs) {
         mFilterTabs->setSearchRow(row);
     }
-    if (mFilterTabMemory && mCurrentCollection.isValid() && mMessagePane->currentFolder() == mCurrentCollection) {
+    if (mFilterTabMemory && mCurrentCollection.isValid() && mMessageList->currentFolder() == mCurrentCollection) {
         mFilterTabMemory->followFolder(mCurrentCollection.id());
     }
 }
@@ -6030,8 +6039,8 @@ void KMMainWidget::itemsReceived(const Akonadi::Item::List &list)
     }
     Item item = list.first();
 
-    if (mMessagePane) {
-        mMessagePane->show();
+    if (mMessageList) {
+        mMessageList->widget()->show();
 
         if (mMessagePane->currentItem() != item) {
             // The user has selected another email already, so don't render this one.
@@ -6070,7 +6079,7 @@ void KMMainWidget::itemsFetchDone(KJob *job)
         const QString resource = job->property("_resource").toString();
         if (const Akonadi::AgentInstance agentInstance = Akonadi::AgentManager::self()->instance(resource); !agentInstance.isOnline()) {
             // The resource is offline
-            mMessagePane->show();
+            mMessageList->widget()->show();
             if (mMsgView) {
                 mMsgView->viewer()->enableMessageDisplay();
                 mMsgView->clear(true);
@@ -6139,8 +6148,8 @@ void KMMainWidget::slotRestartAccount()
 
 void KMMainWidget::savePaneSelection()
 {
-    if (mMessagePane) {
-        mMessagePane->saveCurrentSelection();
+    if (mMessageList) {
+        mMessageList->saveCurrentSelection();
     }
 }
 

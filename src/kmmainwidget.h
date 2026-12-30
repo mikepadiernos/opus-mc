@@ -17,6 +17,7 @@
 #include <MailCommon/FolderTreeWidget>
 
 #include "messageactions.h"
+#include "widgets/messagelistview.h"
 #include <Akonadi/StandardMailActionManager>
 #include <KXMLGUIClient>
 #include <MailCommon/FolderSettings>
@@ -136,7 +137,9 @@ public:
 
     /** Easy access to main components of the window. */
     [[nodiscard]] KMReaderWin *messageView() const;
-    /** Access to the header list pane. */
+    /** The message list the window shows (#401). */
+    [[nodiscard]] KMail::MessageListView *messageList() const;
+    /** Access to the header list pane, for what only the Classic message list has. */
     CollectionPane *messageListPane() const;
 
     [[nodiscard]] Akonadi::Collection currentCollection() const;
@@ -700,6 +703,11 @@ private:
     KMail::MessageActions *mMsgActions = nullptr;
     Akonadi::StandardMailActionManager *mAkonadiStandardActionManager = nullptr;
     CollectionPane *mMessagePane = nullptr;
+    /**
+     * The message list behind its interface (#401): today the Classic list, wrapping mMessagePane and owned by it.
+     * mMessagePane stays for what only the Classic list has: its tabs, tag filter, search rows, and list views.
+     */
+    KMail::MessageListView *mMessageList = nullptr;
     /** The message list with the toolbars above and below it (#237). */
     QPointer<QWidget> mMessageListColumn;
     QPointer<KMail::MessageListToolBar> mStatusFiltersToolBar;
@@ -727,7 +735,7 @@ private:
     KMail::VacationScriptIndicatorWidget *mVacationScriptIndicator = nullptr;
     bool mVacationIndicatorActive = false;
     bool mGoToFirstUnreadMessageInSelectedFolder = false;
-    MessageList::Core::PreSelectionMode mPreSelectionMode;
+    KMail::MessageListView::PreSelection mPreSelectionMode;
 
     QTimer mCheckMailTimer;
 
