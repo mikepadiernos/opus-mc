@@ -300,6 +300,12 @@ cmake_dependent_option(
     "KAccounts6_FOUND;Qt6Xml_FOUND"
     OFF
 )
+# The QUIET search is left out of the package summary; this says what was built.
+add_feature_info(
+    OnlineAccounts
+    OPUS_MC_WITH_ONLINE_ACCOUNTS
+    "Nextcloud and ownCloud accounts from KDE Online Accounts (needs KAccounts6)"
+)
 find_package(KF6WidgetsAddons ${KF_MIN_VERSION} CONFIG REQUIRED)
 find_package(KF6WindowSystem ${KF_MIN_VERSION} CONFIG REQUIRED)
 find_package(KF6XmlGui ${KF_MIN_VERSION} CONFIG REQUIRED)
