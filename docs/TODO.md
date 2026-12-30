@@ -1062,8 +1062,10 @@ authoritative for fork issue status.
   **Dismiss** hides them until the next conflict (#255). **Accounts…** on the
   **Settings > Misc > Features** page opens it too, and on the first start it
   opens after the mail account wizard or import is offered.
-- **Remaining work:** Authorization state and reauthentication, and KDE Online
-  Accounts linking.
+- **Remaining work:** None in code: **Sign In Again…** and the last successful
+  sync came with #458, and **Add Account > Nextcloud from Online Accounts…**
+  with #455. The live checks are below and in
+  [#207](https://github.com/mikepadiernos/opus-mc/issues/207).
 - **Verify:** In a Plasma session with an IMAP account, a DAV account, and the
   local feeds, open **Application > Accounts…** and confirm each account shows
   its areas (DAV as Calendar, Contacts, Tasks). Confirm the DAV account reports

@@ -327,13 +327,13 @@ are planning estimates, not commitments:
            (**Accounts…** on the Features settings page), and from first-run
            setup (it opens after the mail account wizard or import is
            offered).
-     - [ ] Open it from **File > Accounts…**, and drop **Add Account…** from
+     - [x] Open it from **File > Accounts…**, and drop **Add Account…** from
            the Settings menu, since accounts are added in the window
            ([#413]).
-     - [ ] Add authorization state and recovery actions without activating
+     - [x] Add authorization state and recovery actions without activating
            disabled features or requesting new scopes on inspection. Sync Now,
-           Work Offline/Online, and Settings… per account are done;
-           authorization state and reauthentication remain.
+           Work Offline/Online, and Settings… per account, and **Sign In
+           Again…** for an account whose sign-in is refused ([#458]).
      - [x] Add accounts (the mail account wizard, or any resource that serves
            an area) and remove them after a confirmation that says what is
            lost; Local Folders and Local Feeds cannot be removed.
