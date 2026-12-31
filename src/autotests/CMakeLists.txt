@@ -1998,6 +1998,20 @@ target_link_libraries(
 add_test(NAME searchfolderkindtest COMMAND searchfolderkindtest)
 ecm_mark_as_test(searchfolderkindtest)
 
+add_executable(
+    archivefoldernoticetest
+    archivefoldernoticetest.cpp
+    ../dialog/archivefoldernotice.cpp
+    ../dialog/archivefoldernotice.h
+)
+target_link_libraries(
+    archivefoldernoticetest
+    Qt::Test
+    KF6::I18n
+)
+add_test(NAME archivefoldernoticetest COMMAND archivefoldernoticetest)
+ecm_mark_as_test(archivefoldernoticetest)
+
 # Opt-in offline scenario checks against local test servers.
 add_subdirectory(offlinescenario)
 add_subdirectory(googleaccount)

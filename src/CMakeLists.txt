@@ -167,6 +167,7 @@ target_sources(
         editor/potentialphishingemail/potentialphishingdetaildialog.cpp
         editor/potentialphishingemail/potentialphishingdetailwidget.cpp
         dialog/archivefolderdialog.cpp
+        dialog/archivefoldernotice.cpp
         dialog/addemailtoexistingcontactdialog.cpp
         dialog/kmknotify.cpp
         dialog/spellcheckerconfigdialog.cpp
@@ -367,6 +368,7 @@ target_sources(
         editor/potentialphishingemail/potentialphishingdetaildialog.h
         editor/potentialphishingemail/potentialphishingdetailwidget.h
         dialog/archivefolderdialog.h
+        dialog/archivefoldernotice.h
         dialog/addemailtoexistingcontactdialog.h
         dialog/kmknotify.h
         dialog/spellcheckerconfigdialog.h

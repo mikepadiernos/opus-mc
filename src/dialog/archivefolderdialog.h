@@ -9,6 +9,7 @@
 #include <QDialog>
 
 class QCheckBox;
+class KMessageWidget;
 class KUrlRequester;
 class QComboBox;
 class QPushButton;
@@ -39,6 +40,8 @@ private:
     void slotAccepted();
     void slotUrlChanged(const QString &);
     void updateOkButtonState(const Akonadi::Collection &folder);
+    /** Shows what an archive of a server folder leaves out, or hides the warning for a local folder. */
+    void updateServerWarning(const Akonadi::Collection &folder);
 
     [[nodiscard]] bool allowToDeleteFolders(const Akonadi::Collection &folder) const;
     [[nodiscard]] static QString standardArchivePath(const QString &folderName);
@@ -50,5 +53,6 @@ private:
     QComboBox *mFormatComboBox = nullptr;
     KUrlRequester *mUrlRequester = nullptr;
     QPushButton *mOkButton = nullptr;
+    KMessageWidget *mServerWarning = nullptr;
 };
 }
