@@ -12,6 +12,7 @@
 #include "kmcomposerwin.h"
 #include "attachment/attachmentcontroller.h"
 #include "attachment/attachmentview.h"
+#include "composersendhow.h"
 #include "config-kmail.h"
 #include "custommimeheader.h"
 #include "editor/kmcomposereditorng.h"
@@ -793,14 +794,11 @@ void KMComposerWin::slotEditorTextChanged()
 
 void KMComposerWin::send(int how)
 {
-    switch (how) {
-    case 1:
+    switch (KMail::ComposerSendHow::method(how, MessageComposer::MessageComposerSettings::self()->sendImmediate())) {
+    case KMail::ComposerSendHow::Method::Now:
         slotSendNow();
         break;
-    default:
-    case 0:
-    // TODO: find out, what the default send method is and send it this way
-    case 2:
+    case KMail::ComposerSendHow::Method::Later:
         slotSendLater();
         break;
     }

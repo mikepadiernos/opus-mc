@@ -660,6 +660,58 @@ add_test(NAME folderrolestest COMMAND folderrolestest)
 ecm_mark_as_test(folderrolestest)
 
 add_executable(
+    expirefolderactiontest
+    expirefolderactiontest.cpp
+    ../widgets/expirefolderaction.cpp
+    ../widgets/expirefolderaction.h
+)
+target_link_libraries(
+    expirefolderactiontest
+    Qt::Test
+    KF6::I18n
+    KPim6::AkonadiCore
+)
+add_test(NAME expirefolderactiontest COMMAND expirefolderactiontest)
+ecm_mark_as_test(expirefolderactiontest)
+
+add_executable(
+    mailservicemessagetest
+    mailservicemessagetest.cpp
+    ../mailservicemessage.cpp
+    ../mailservicemessage.h
+)
+target_link_libraries(
+    mailservicemessagetest
+    Qt::Test
+    KF6::Mime
+)
+add_test(NAME mailservicemessagetest COMMAND mailservicemessagetest)
+ecm_mark_as_test(mailservicemessagetest)
+
+add_executable(
+    composersendhowtest
+    composersendhowtest.cpp
+    ../editor/composersendhow.h
+)
+target_link_libraries(composersendhowtest Qt::Test)
+add_test(NAME composersendhowtest COMMAND composersendhowtest)
+ecm_mark_as_test(composersendhowtest)
+
+add_executable(
+    searchfolderresulttest
+    searchfolderresulttest.cpp
+    ../searchdialog/searchfolderresult.cpp
+    ../searchdialog/searchfolderresult.h
+)
+target_link_libraries(
+    searchfolderresulttest
+    Qt::Test
+    KPim6::AkonadiCore
+)
+add_test(NAME searchfolderresulttest COMMAND searchfolderresulttest)
+ecm_mark_as_test(searchfolderresulttest)
+
+add_executable(
     temporaryattachmentcleanuptest
     temporaryattachmentcleanuptest.cpp
     ../temporaryattachmentcleanup.cpp
@@ -895,6 +947,20 @@ target_link_libraries(
 )
 add_test(NAME statusindicatorstest COMMAND statusindicatorstest)
 ecm_mark_as_test(statusindicatorstest)
+
+add_executable(
+    statusmessagelabeltest
+    statusmessagelabeltest.cpp
+    ../widgets/statusmessagelabel.cpp
+    ../widgets/statusmessagelabel.h
+)
+target_link_libraries(
+    statusmessagelabeltest
+    Qt::Test
+    Qt::Widgets
+)
+add_test(NAME statusmessagelabeltest COMMAND statusmessagelabeltest)
+ecm_mark_as_test(statusmessagelabeltest)
 
 add_executable(
     accountsynctest

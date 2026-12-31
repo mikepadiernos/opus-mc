@@ -19,6 +19,7 @@
 #include "kmmainwidget.h"
 #include "kmsearchmessagemodel.h"
 #include "searchdescriptionattribute.h"
+#include "searchfolderresult.h"
 #include "searchpatternwarning.h"
 #include <KActionCollection>
 #include <MailCommon/FolderRequester>
@@ -532,14 +533,21 @@ void SearchWindowDialog::searchDone(KJob *job)
         mUi.mSearchFolderEdt->setEnabled(true);
         mUi.mStatusLbl->setText(i18n("Search failed."));
     } else {
+        Akonadi::Collection folder;
         if (const auto searchJob = qobject_cast<Akonadi::SearchCreateJob *>(job)) {
-            mFolder = searchJob->createdCollection();
+            folder = searchJob->createdCollection();
         } else if (const auto modifyJob = qobject_cast<Akonadi::CollectionModifyJob *>(job)) {
-            mFolder = modifyJob->collection();
+            folder = modifyJob->collection();
         }
-        /// TODO: cope better with cases where this fails
-        Q_ASSERT(mFolder.isValid());
-        Q_ASSERT(mFolder.hasAttribute<Akonadi::PersistentSearchAttribute>());
+        if (!KMail::SearchFolderResult::isUsable(folder)) {
+            qCWarning(KMAIL_LOG) << "The search folder job returned no usable folder:" << folder.id();
+            KMessageBox::error(this, i18n("Cannot save the search folder."));
+            enableGUI();
+            mUi.mSearchFolderEdt->setEnabled(true);
+            mUi.mStatusLbl->setText(i18n("Search failed."));
+            return;
+        }
+        mFolder = folder;
 
         KMailSettings::setLastSearchCollectionId(mFolder.id());
         KMailSettings::self()->save();

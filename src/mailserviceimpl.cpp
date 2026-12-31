@@ -9,6 +9,7 @@
 #include "mailserviceimpl.h"
 #include "editor/composer.h"
 #include "kmkernel.h"
+#include "mailservicemessage.h"
 #include <serviceadaptor.h>
 
 // kdepim includes
@@ -47,24 +48,7 @@ bool MailServiceImpl::sendMessage(const QString &from,
     // Already defined in MessageHelper::initHeader
     msg->contentType(KMime::CreatePolicy::DontCreate)->setCharset("utf-8"_ba);
 
-    if (!from.isEmpty()) {
-        msg->from()->fromUnicodeString(from);
-    }
-    if (!to.isEmpty()) {
-        msg->to()->fromUnicodeString(to);
-    }
-    if (!cc.isEmpty()) {
-        msg->cc()->fromUnicodeString(cc);
-    }
-    if (!bcc.isEmpty()) {
-        msg->bcc()->fromUnicodeString(bcc);
-    }
-    if (!subject.isEmpty()) {
-        msg->subject()->fromUnicodeString(subject);
-    }
-    if (!body.isEmpty()) {
-        msg->setBody(body.toUtf8());
-    }
+    MailServiceMessage::setFields(*msg, from, to, cc, bcc, subject, body);
 
     KMail::Composer *cWin = KMail::makeComposer(msg);
 
@@ -96,29 +80,9 @@ bool MailServiceImpl::sendMessage(const QString &from,
     // Already defined in MessageHelper::initHeader
     msg->contentType(KMime::CreatePolicy::DontCreate)->setCharset("utf-8"_ba);
 
-    if (!from.isEmpty()) {
-        msg->from()->fromUnicodeString(from);
-    }
-    if (!to.isEmpty()) {
-        msg->to()->fromUnicodeString(to);
-    }
-    if (!cc.isEmpty()) {
-        msg->cc()->fromUnicodeString(cc);
-    }
-    if (!bcc.isEmpty()) {
-        msg->bcc()->fromUnicodeString(bcc);
-    }
-    if (!subject.isEmpty()) {
-        msg->subject()->fromUnicodeString(subject);
-    }
-    if (!body.isEmpty()) {
-        msg->setBody(body.toUtf8());
-    }
-
-    auto part = std::unique_ptr<KMime::Content>(new KMime::Content);
-    part->contentTransferEncoding()->setEncoding(KMime::Headers::CEbase64);
-    part->setBody(attachment); // TODO: check it!
-    msg->appendContent(std::move(part));
+    MailServiceMessage::setFields(*msg, from, to, cc, bcc, subject, body);
+    // The D-Bus method passes no file name for the attachment.
+    MailServiceMessage::addAttachment(*msg, attachment);
 
     KMail::Composer *cWin = KMail::makeComposer(msg, false, false);
     cWin->slotSendNow();
