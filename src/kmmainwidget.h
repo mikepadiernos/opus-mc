@@ -705,7 +705,7 @@ private:
     CollectionPane *mMessagePane = nullptr;
     /**
      * The message list behind its interface (#401): today the Classic list, wrapping mMessagePane and owned by it.
-     * mMessagePane stays for what only the Classic list has: its tabs, tag filter, search rows, and list views.
+     * mMessagePane stays for what only the Classic list has: its tabs, its XML GUI client, and its list views' styling.
      */
     KMail::MessageListView *mMessageList = nullptr;
     /** The message list with the toolbars above and below it (#237). */

@@ -109,7 +109,6 @@
 
 #include <MessageComposer/MessageHelper>
 #include <MessageComposer/MessageSender>
-#include <MessageList/QuickSearchLine>
 #include <MessageList/StorageModel>
 #include <MessageList/WidgetBase>
 #include <QTreeView>
@@ -1329,7 +1328,7 @@ void KMMainWidget::createWidgets()
     listRowLayout->addWidget(mMessageList->widget(), 1);
     columnLayout->addWidget(listRow, 1);
     // Each tab has its own search row; the status filters follow the current one.
-    connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::bindStatusFilters);
+    connect(mMessageList, &KMail::MessageListView::searchRowChanged, this, &KMMainWidget::bindStatusFilters);
     // A new tab has its own list, which needs the spacing too.
     connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::applyMessageListSpacing);
     applyMessageListSpacing();
@@ -3637,31 +3636,19 @@ void KMMainWidget::applySenderAvatars()
 
 void KMMainWidget::bindStatusFilters()
 {
-    if (!mMessagePane || !mStatusFilters || !mSearchField) {
+    if (!mMessageList || !mStatusFilters || !mSearchField) {
         return;
     }
     // A mail tab keeps its own filters, which are the folder's filter tab only while that mail tab shows the folder.
     if (mFilterTabMemory) {
         mFilterTabMemory->leaveFolder();
     }
-    // The current tab's row may be in a toolbar, where it is no longer the tab's child.
-    QWidget *tab = mMessagePane->currentWidget();
-    QWidget *row = KMail::SearchFieldAction::searchRowOf(tab);
-    if (!row && tab) {
-        row = tab->findChild<MessageList::Core::QuickSearchLine *>();
-    }
+    QWidget *row = mMessageList->searchRow();
     // The filters are the actions now, in the toolbars and the View menu; the rows keep the search field. The Classic
     // placement puts them back in the rows, and the row stays in its tab.
     const bool classic = classicSearch(mConfig);
-    QList<QWidget *> rows;
-    const QList<MessageList::Core::QuickSearchLine *> found = mMessagePane->findChildren<MessageList::Core::QuickSearchLine *>();
-    for (MessageList::Core::QuickSearchLine *other : found) {
-        rows.append(other);
-    }
-    if (row && !rows.contains(row)) {
-        rows.append(row);
-    }
-    for (QWidget *each : std::as_const(rows)) {
+    const QList<QWidget *> rows = mMessageList->searchRows();
+    for (QWidget *each : rows) {
         KMail::StatusFilterActions::setInlineButtonsVisible(each, classic);
         KMail::SearchFieldActions::setInlineButtonsVisible(each, classic);
     }
@@ -3671,7 +3658,7 @@ void KMMainWidget::bindStatusFilters()
     if (classic) {
         // The Classic row stays in its tab, so Show Search Toolbar shows and hides it there.
         const bool shown = !mSearchToolBar || mSearchToolBar->toolBarLayout().visible();
-        for (QWidget *each : std::as_const(rows)) {
+        for (QWidget *each : rows) {
             each->setVisible(shown);
         }
     }
@@ -5770,144 +5757,141 @@ void KMMainWidget::slotRequestFullSearchFromQuickSearch()
 
     assert(mSearchWinDlg);
     SearchPattern patternNew;
-    const QList<MessageList::Core::SearchLineCommand::SearchLineInfo> searchinfos = mMessagePane->searchLineCommands();
-    for (const MessageList::Core::SearchLineCommand::SearchLineInfo &info : searchinfos) {
+    const QList<KMail::MessageListView::SearchTerm> terms = mMessageList->searchTerms();
+    for (const KMail::MessageListView::SearchTerm &info : terms) {
         QByteArray searchStringVal;
 
-        switch (info.type) {
-        case MessageList::Core::SearchLineCommand::SearchLineType::Unknown:
-        case MessageList::Core::SearchLineCommand::SearchLineType::HasStateOrAttachment:
-            break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::Literal:
+        switch (info.kind) {
+        case KMail::MessageListView::SearchTerm::Kind::Text:
             searchStringVal = "<message>"_ba;
             patternNew.append(SearchRule::createInstance(searchStringVal, SearchRule::FuncContains, info.argument));
             break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::To:
+        case KMail::MessageListView::SearchTerm::Kind::To:
             searchStringVal = "to"_ba;
             patternNew.append(SearchRule::createInstance(searchStringVal, SearchRule::FuncContains, info.argument));
             break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::Bcc:
+        case KMail::MessageListView::SearchTerm::Kind::Bcc:
             searchStringVal = "bcc"_ba;
             patternNew.append(SearchRule::createInstance(searchStringVal, SearchRule::FuncContains, info.argument));
             break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::Cc:
+        case KMail::MessageListView::SearchTerm::Kind::Cc:
             searchStringVal = "cc"_ba;
             patternNew.append(SearchRule::createInstance(searchStringVal, SearchRule::FuncContains, info.argument));
             break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::From:
+        case KMail::MessageListView::SearchTerm::Kind::From:
             searchStringVal = "from"_ba;
             patternNew.append(SearchRule::createInstance(searchStringVal, SearchRule::FuncContains, info.argument));
             break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::Subject:
+        case KMail::MessageListView::SearchTerm::Kind::Subject:
             searchStringVal = "subject"_ba;
             patternNew.append(SearchRule::createInstance(searchStringVal, SearchRule::FuncContains, info.argument));
             break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::Body:
+        case KMail::MessageListView::SearchTerm::Kind::Body:
             searchStringVal = "<body>"_ba;
             patternNew.append(SearchRule::createInstance(searchStringVal, SearchRule::FuncContains, info.argument));
             break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::Date:
+        case KMail::MessageListView::SearchTerm::Kind::Date:
             break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::Size:
+        case KMail::MessageListView::SearchTerm::Kind::Size:
             break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::HasAttachment:
+        case KMail::MessageListView::SearchTerm::Kind::HasAttachment:
             searchStringVal = "<attachment>"_ba;
             patternNew.append(SearchRule::createInstance(searchStringVal, SearchRule::FuncHasAttachment, info.argument));
             break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::HasInvitation:
+        case KMail::MessageListView::SearchTerm::Kind::HasInvitation:
             searchStringVal = "<invitation>"_ba;
             patternNew.append(SearchRule::createInstance(searchStringVal, SearchRule::FuncHasInvitation, info.argument));
             break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsImportant: {
+        case KMail::MessageListView::SearchTerm::Kind::IsImportant: {
             Akonadi::MessageStatus status;
             status.setImportant(true);
             patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
             break;
         }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsRead: {
+        case KMail::MessageListView::SearchTerm::Kind::IsRead: {
             Akonadi::MessageStatus status;
             status.setRead(true);
             patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
             break;
         }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsUnRead: {
+        case KMail::MessageListView::SearchTerm::Kind::IsUnread: {
             Akonadi::MessageStatus status;
             status.setRead(false);
             patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
             break;
         }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsIgnored: {
+        case KMail::MessageListView::SearchTerm::Kind::IsIgnored: {
             Akonadi::MessageStatus status;
             status.setIgnored(true);
             patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
             break;
         }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsHam: {
+        case KMail::MessageListView::SearchTerm::Kind::IsHam: {
             Akonadi::MessageStatus status;
             status.setHam(true);
             patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
             break;
         }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsDeleted: {
+        case KMail::MessageListView::SearchTerm::Kind::IsDeleted: {
             Akonadi::MessageStatus status;
             status.setDeleted(true);
             patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
             break;
         }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsSpam: {
+        case KMail::MessageListView::SearchTerm::Kind::IsSpam: {
             Akonadi::MessageStatus status;
             status.setSpam(true);
             patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
             break;
         }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsWatched: {
+        case KMail::MessageListView::SearchTerm::Kind::IsWatched: {
             Akonadi::MessageStatus status;
             status.setWatched(true);
             patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
             break;
         }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsReplied: {
+        case KMail::MessageListView::SearchTerm::Kind::IsReplied: {
             Akonadi::MessageStatus status;
             status.setReplied(true);
             patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
             break;
         }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsForwarded: {
+        case KMail::MessageListView::SearchTerm::Kind::IsForwarded: {
             Akonadi::MessageStatus status;
             status.setForwarded(true);
             patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
             break;
         }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsEncrypted: {
+        case KMail::MessageListView::SearchTerm::Kind::IsEncrypted: {
             Akonadi::MessageStatus status;
             status.setEncrypted(true);
             patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
             break;
         }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsQueued: {
+        case KMail::MessageListView::SearchTerm::Kind::IsQueued: {
             Akonadi::MessageStatus status;
             status.setQueued(true);
             patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
             break;
         }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsSent: {
+        case KMail::MessageListView::SearchTerm::Kind::IsSent: {
             Akonadi::MessageStatus status;
             status.setSent(true);
             patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
             break;
         }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsAction: {
+        case KMail::MessageListView::SearchTerm::Kind::IsToAct: {
             Akonadi::MessageStatus status;
             status.setToAct(true);
             patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
             break;
         }
 
-        case MessageList::Core::SearchLineCommand::SearchLineType::Larger:
-        case MessageList::Core::SearchLineCommand::SearchLineType::Smaller:
-        case MessageList::Core::SearchLineCommand::SearchLineType::OlderThan:
-        case MessageList::Core::SearchLineCommand::SearchLineType::NewerThan:
-        case MessageList::Core::SearchLineCommand::SearchLineType::Category:
+        case KMail::MessageListView::SearchTerm::Kind::Larger:
+        case KMail::MessageListView::SearchTerm::Kind::Smaller:
+        case KMail::MessageListView::SearchTerm::Kind::OlderThan:
+        case KMail::MessageListView::SearchTerm::Kind::NewerThan:
+        case KMail::MessageListView::SearchTerm::Kind::Category:
             // TODO implement in the future
             break;
         }
@@ -6119,8 +6103,8 @@ void KMMainWidget::savePaneSelection()
 
 void KMMainWidget::updatePaneTagComboBox()
 {
-    if (mMessagePane) {
-        mMessagePane->updateTagComboBox();
+    if (mMessageList) {
+        mMessageList->reloadTags();
     }
 }
 
@@ -6160,7 +6144,7 @@ void KMMainWidget::slotArchiveMails()
 void KMMainWidget::updateQuickSearchLineText()
 {
     // If change shortcut
-    mMessagePane->setQuickSearchClickMessage(
+    mMessageList->setSearchPlaceholder(
         i18nc("Show shortcut for focus quick search. Don't change it", "Search… <%1>", mQuickSearchAction->shortcut().toString(QKeySequence::NativeText)));
 }
 
@@ -6198,7 +6182,7 @@ void KMMainWidget::slotChangeDisplayMessageFormat(MessageViewer::Viewer::Display
 
 void KMMainWidget::populateMessageListStatusFilterCombo()
 {
-    mMessagePane->populateStatusFilterCombo();
+    mMessageList->reloadStatusFilters();
 }
 
 void KMMainWidget::slotCollectionRemoved(const Akonadi::Collection &col)
