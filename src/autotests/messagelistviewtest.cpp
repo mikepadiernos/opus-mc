@@ -4,10 +4,14 @@
 */
 
 #include "../widgets/classicmessagelist.h"
+#include "../widgets/messagelistfactory.h"
+#include "../widgets/opusmessagelist.h"
 #include "../widgets/searchfieldaction.h"
+#include "messagelisttestdata.h"
 
 #include <Akonadi/MessageStatus>
 #include <KMime/Message>
+#include <KSharedConfig>
 #include <MessageList/Pane>
 #include <MessageList/QuickSearchLine>
 
@@ -28,7 +32,7 @@ namespace
 {
 /** One message list implementation on an empty folder model, as the contract tests use it. */
 struct Fixture {
-    QStandardItemModel folders;
+    MessageListTestData::EntityModel folders;
     QItemSelectionModel folderSelection{&folders};
     std::unique_ptr<QWidget> widget;
     std::unique_ptr<MessageListView> list;
@@ -42,13 +46,21 @@ void classic(Fixture &fixture)
     fixture.widget.reset(pane);
     fixture.list = std::make_unique<KMail::ClassicMessageList>(pane);
 }
+
+void opus(Fixture &fixture)
+{
+    auto list = std::make_unique<KMail::OpusMessageList>(&fixture.folders, KSharedConfig::openConfig(u"messagelistviewtest-opusrc"_s, KConfig::SimpleConfig));
+    // Created without a parent widget, the list's widget belongs to the caller.
+    fixture.widget.reset(list->widget());
+    fixture.list = std::move(list);
+}
 }
 
 Q_DECLARE_METATYPE(Factory)
 
 /**
  * The contract every message list implementation meets (#401). Each test runs
- * once per implementation; the Opus MC list joins as a second row.
+ * once per implementation: the Classic list and the Opus MC list.
  */
 class MessageListViewTest : public QObject
 {
@@ -59,6 +71,7 @@ private:
     {
         QTest::addColumn<Factory>("factory");
         QTest::newRow("classic") << Factory(classic);
+        QTest::newRow("opus") << Factory(opus);
     }
 
 private Q_SLOTS:
@@ -181,6 +194,31 @@ private Q_SLOTS:
         list.reloadStatusFilters();
         list.reloadTags();
         QVERIFY(list.searchTerms().isEmpty());
+    }
+
+    void factoryMakesEachKind()
+    {
+        Fixture fixture;
+        auto pane = new MessageList::Pane(false, &fixture.folders, &fixture.folderSelection);
+        fixture.widget.reset(pane);
+        QObject owner;
+
+        MessageListView *classicList = KMail::createMessageList(KMail::MessageListKind::Classic, {.pane = pane}, &owner);
+        QVERIFY(qobject_cast<KMail::ClassicMessageList *>(classicList));
+        QCOMPARE(classicList->parent(), &owner);
+        QCOMPARE(classicList->widget(), static_cast<QWidget *>(pane));
+
+        QWidget holder;
+        MessageListView *opusList = KMail::createMessageList(KMail::MessageListKind::OpusMC,
+                                                             {.entityTreeModel = &fixture.folders,
+                                                              .config = KSharedConfig::openConfig(u"messagelistviewtest-opusrc"_s, KConfig::SimpleConfig),
+                                                              .parentWidget = &holder},
+                                                             &owner);
+        QVERIFY(qobject_cast<KMail::OpusMessageList *>(opusList));
+        QCOMPARE(opusList->parent(), &owner);
+        QVERIFY(opusList->widget());
+        QCOMPARE(opusList->widget()->parentWidget(), &holder);
+        delete opusList;
     }
 };
 
