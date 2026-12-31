@@ -50,11 +50,18 @@ public:
     [[nodiscard]] static QString identifier(Kind kind);
     /** Returns whether @p identifier is a local source, which cannot be removed. */
     [[nodiscard]] static bool isLocalSource(const QString &identifier);
+    /**
+     * What a workspace shows when the local source of @p kind can't be made:
+     * the missing backend when @p backendInstalled is false, otherwise
+     * @p error. Nothing is installed or started to fix it.
+     */
+    [[nodiscard]] static QString describeFailure(Kind kind, bool backendInstalled, const QString &error = {});
 
     /**
      * Makes sure the local source of @p kind exists: the one remembered, an
      * existing resource of its kind, or a new one. Reports ready() or
-     * failed(); does nothing more while a source of that kind is being made.
+     * failed(), with a message from describeFailure(); does nothing more
+     * while a source of that kind is being made.
      */
     void ensure(Kind kind);
 

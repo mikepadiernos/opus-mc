@@ -1984,6 +1984,25 @@ target_link_libraries(
 add_test(NAME aboutdatatest COMMAND aboutdatatest)
 ecm_mark_as_test(aboutdatatest)
 
+# The message a workspace shows when its local source can't be made (#612).
+add_executable(
+    localsourcesfailuretest
+    localsourcesfailuretest.cpp
+    ../accounts/localsources.cpp
+    ../accounts/localsources.h
+)
+target_include_directories(localsourcesfailuretest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_link_libraries(
+    localsourcesfailuretest
+    Qt::Test
+    Qt::DBus
+    KF6::ConfigCore
+    KF6::I18n
+    KPim6::AkonadiCore
+)
+add_test(NAME localsourcesfailuretest COMMAND localsourcesfailuretest)
+ecm_mark_as_test(localsourcesfailuretest)
+
 # Opt-in offline scenario checks against local test servers.
 add_subdirectory(offlinescenario)
 add_subdirectory(googleaccount)
