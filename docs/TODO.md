@@ -1069,7 +1069,11 @@ authoritative for fork issue status.
   `KMail::LocalFirstProxyModel` lists each one first in Calendar, Tasks,
   Contacts, and Notes, keeping the other sources in their order
   ([#456](https://github.com/mikepadiernos/opus-mc/issues/456));
-  `localfirstproxymodeltest` covers the order.
+  `localfirstproxymodeltest` covers the order. When a backend is missing or
+  the source cannot be made, Calendar, Tasks, and Contacts show
+  `LocalSources::describeFailure()` in their message bar
+  ([#612](https://github.com/mikepadiernos/opus-mc/issues/612));
+  `localsourcesfailuretest` covers the wording.
 - **Verify:** On a new profile in a Plasma session, open Calendar, Tasks, and
   Contacts and confirm one **Local Calendar** and one **Local Address Book**
   appear, add an event, a task, and a contact without choosing a calendar or
@@ -1078,7 +1082,10 @@ authoritative for fork issue status.
   Contacts, confirm it becomes Local Address Book instead of a second one.
   Add a CalDAV and a CardDAV account, and confirm Local Calendar and Local
   Address Book stay at the top of the Calendar, Tasks, and Contacts lists after
-  a restart.
+  a restart. On a system without `kdepim-runtime`, on a new profile, open
+  Calendar, Tasks, and Contacts and confirm each names the missing backend,
+  `akonadi_ical_resource` or `akonadi_contacts_resource`, and that nothing is
+  installed or started.
 
 ### Verify the Accounts window
 
@@ -1392,6 +1399,10 @@ authoritative for fork issue status.
   orders; verify transport changes, credentials, agent shutdown, repeat
   activation, Plasma global menu, and explicit replacement/import rollback.
   Uninstalling KMail is not the fix and must not be required for coexistence.
+  With KMail installed, send an Opus MC notification (for example, archive
+  a folder) and confirm Plasma shows Plasma Opus Mail Client and its icon,
+  not KMail, and that its settings in System Settings > Notifications are
+  Opus MC's ([#612](https://github.com/mikepadiernos/opus-mc/issues/612)).
 
 ### Verify full-client default-handler activation
 

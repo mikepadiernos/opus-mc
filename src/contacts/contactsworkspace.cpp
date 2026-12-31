@@ -312,6 +312,12 @@ ContactsWorkspace::ContactsWorkspace(QWidget *parent)
     navigator->setTitles({i18nc("@title:column", "Address Books"), i18nc("@title:column", "Contacts"), i18nc("@title:column", "Contact")});
     layout->insertWidget(layout->indexOf(splitter), navigator->pathBar(this));
     updateActions();
+    // Say what is missing when Local Address Book can't be made (#612).
+    connect(LocalSources::self(), &LocalSources::failed, this, [this](LocalSources::Kind kind, const QString &message) {
+        if (kind == LocalSources::Kind::AddressBook) {
+            showError(message);
+        }
+    });
     // New contacts go to Local Address Book when no other address book is chosen (#373).
     LocalSources::self()->ensure(LocalSources::Kind::AddressBook);
 }

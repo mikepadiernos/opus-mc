@@ -124,7 +124,7 @@ setting is on. See `confirmBeforeSend()` in the
 
 With **Enable Undo Send** on and the send-later agent registered and enabled,
 a sent message is scheduled for the chosen delay: 10 to 50 seconds, or 5
-minutes. KMail then shows a persistent desktop notification with an **Undo
+minutes. Opus MC then shows a persistent desktop notification with an **Undo
 send** action. Choosing it removes the scheduled send, and a timer closes the
 notification. See the [undo send job](../../src/undosend/undosendcreatejob.cpp).
 The notification depends on the desktop notification service, which has not
@@ -631,9 +631,11 @@ removed: they are where mail, feeds, events, tasks, contacts, and notes go when
 no account is chosen. Local Calendar and Local Address Book are made the first
 time Calendar, Tasks, or Contacts opens, keep their data on this computer, and
 take over an existing local calendar file or Personal Contacts instead of making
-a second one. **Add Account** starts the mail account wizard, adds a Google or
-Nextcloud account, or adds another kind of account. The window stays open beside
-the main window and follows changes as they happen.
+a second one. If one cannot be made, the workspace says why; see
+[Missing calendar or contacts backend](#missing-calendar-or-contacts-backend).
+**Add Account** starts the mail account wizard, adds a Google or Nextcloud
+account, or adds another kind of account. The window stays open beside the main
+window and follows changes as they happen.
 
 **Add Account > Google Account…** sets up Gmail and Google's calendars,
 contacts, and tasks for one address. Enter the address, untick anything you do
@@ -1229,9 +1231,22 @@ CalDAV and CardDAV, such as Nextcloud. Turn the notification off or on in
 
 ## Troubleshooting
 
-This section covers launcher startup errors and the mail filter log. It comes
+This section covers launcher startup errors, the mail filter log, and a
+missing calendar or contacts backend. It comes
 from the current source. None of these steps have been run in a live KDE
 session, so treat them as source-verified only.
+
+### Missing calendar or contacts backend
+
+Local Calendar and Local Address Book use KDE's iCalendar and contacts
+backends, `akonadi_ical_resource` and `akonadi_contacts_resource`, which come
+with KDE PIM Runtime (`kdepim-runtime`). When one is not installed, Calendar
+and Tasks, or Contacts, show a message at the top of the workspace, such as
+"Local Calendar can't be created: the calendar backend
+(akonadi_ical_resource) is not installed." Opus MC does not install anything
+or start another application. Install the package, then restart Opus MC. See
+`LocalSources::describeFailure()` in
+[local sources](../../src/accounts/localsources.cpp).
 
 ### Debug logging and the mail filter log
 
