@@ -728,8 +728,27 @@ are planning estimates, not commitments:
             the filter commands read the selection from it. The Classic list's
             tabs and per-tab list styling stay on the inherited pane as
             Classic-only features.
-      - [ ] The Opus MC list: threading, sorting, date groups, selection,
-            keyboard, drag and drop, and per-folder settings.
+      - [x] The Opus MC list: threading, sorting, date groups, selection,
+            keyboard, drag and drop, and per-folder settings ([#401]).
+            `KMail::OpusMessageList` implements the interface over
+            messagelib's `MessageList::MessageModel` (messagelib 26.12),
+            with its own rows, view, and date groups, since that model
+            answers only Akonadi's item roles, has no grouping, and sorts
+            newest first only. A closed thread's row shows its latest
+            message with a count badge; rows sort either way by date under
+            Today, Yesterday, This Week, Last Week, This Month, and Older.
+            Threads, sort order, date groups, and the last selected message
+            are kept per folder in its `Folder-<id>` group.
+            `KMail::createMessageList()` makes either list; the main window
+            still makes the Classic one, so users cannot reach it yet.
+            Slice 4 needs: the View and Settings choice through the
+            factory, moving the folder, selection, and focus across, the
+            Opus MC list's own search row (slice 3), commands for its
+            per-folder settings, and the Classic-only pane calls (tabs,
+            row spacing, stripes, accent, sender pictures) skipped for it.
+            Slice 5 needs: large-folder timing (thread counts and sorting
+            walk each thread), screen reader checks of the rows' accessible
+            names, and right-to-left rows.
       - [ ] Search, status filters, filter tabs, and search commands on both
             lists. The Classic side is done ([#401]): the main window reads
             the search terms and search rows, sets the search placeholder, and
@@ -769,7 +788,9 @@ are planning estimates, not commitments:
             `MessageModel`, which reports each thread's root and messages: the
             latest message on the collapsed row, a thread message count, a
             header row, and the thread bar. The Classic list keeps the inherited
-            rows.
+            rows. The Opus MC list draws the collapsed row, its badge, and the
+            bar on replies; the header row is still to come, and an open
+            thread keeps its replies nested under the first message.
       - [ ] Collapsed row: latest message, count badge (optionally
             unread/total), and unread, flagged, and attachment state from any
             message.

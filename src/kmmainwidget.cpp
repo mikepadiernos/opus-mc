@@ -24,7 +24,6 @@
 #include "widgets/addressbookphotos.h"
 #include "widgets/areashortcuts.h"
 #include "widgets/attachmentcolumn.h"
-#include "widgets/classicmessagelist.h"
 #include "widgets/columnnavigator.h"
 #include "widgets/expirefolderaction.h"
 #include "widgets/filtertabbar.h"
@@ -34,6 +33,7 @@
 #include "widgets/maintoolbaractions.h"
 #include "widgets/messagecontacts.h"
 #include "widgets/messagecontactsselector.h"
+#include "widgets/messagelistfactory.h"
 #include "widgets/messagelistspacing.h"
 #include "widgets/messagelisttoolbar.h"
 #include "widgets/messagelisttoolbarlayout.h"
@@ -1270,8 +1270,9 @@ void KMMainWidget::createWidgets()
                                       mFolderTreeWidget->folderTreeView()->selectionModel(),
                                       this);
     // The Classic message list stands for the pane wherever the main window uses a message list (#401). It is the
-    // pane's child, so it goes with the pane.
-    mMessageList = new KMail::ClassicMessageList(mMessagePane, mMessagePane);
+    // pane's child, so it goes with the pane. The View and Settings choice of the Opus MC list will come through the
+    // same factory.
+    mMessageList = KMail::createMessageList(KMail::MessageListKind::Classic, {.pane = mMessagePane}, mMessagePane);
 
     // Connect this only once mMessagePane exists: the CollectionPane constructor restores the
     // session by setting the current index on the folder tree's selection model, which would

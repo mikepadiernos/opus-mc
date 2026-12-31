@@ -319,8 +319,9 @@ down and as it fails, keeping its last details once it is dismissed, and Copy.
 The Cancel action and the window itself need Akonadi and are compiled only.
 
 `messagelistviewtest` is the contract every message list meets (#401). Each
-case runs once per implementation, today the Classic list over messagelib's
-real `MessageList::Pane`: an empty list has no folder, current message,
+case runs once per implementation: the Classic list over messagelib's real
+`MessageList::Pane`, and the Opus MC list over messagelib's real
+`MessageList::MessageModel`. An empty list has no folder, current message,
 selection, selected ids, or message sets, navigation finds nothing, and
 commands with nothing to act on, including the thread and selection commands,
 do nothing. An empty list has no search terms, its current search row is among
@@ -328,10 +329,23 @@ its rows, and setting the placeholder and reloading the filters and tags does
 nothing harmful. It also checks that the Classic list passes on every signal of
 the inherited list, tab changes included as `searchRowChanged()`, that its
 search row is the shown tab's and stays it while the search field shows it in a
-toolbar, and that it keeps working after that list is destroyed. The Opus MC
-list joins as a second row of the same cases. A list with real messages and a
-real Akonadi store is not covered yet; the main window's use of the interface
-is compiled only.
+toolbar, that it keeps working after that list is destroyed, and that
+`createMessageList()` makes each kind. A real Akonadi store is not covered;
+the main window's use of the interface is compiled only.
+
+`opusmessagelisttest` covers the Opus MC message list (#401) with real KMime
+messages in an in-memory entity tree. On their own, the rows group by date
+for fixed days and never return to a newer group, a closed thread's row shows
+its latest message and counts, rows sort both ways by each thread's latest
+message, groups start and are shared, a reply moves its thread, dragged URLs
+name their folder, and rows about to be removed cannot be selected. Through
+messagelib's model, it checks threading by `In-Reply-To`, the rows and
+groups, loading progress, drag actions per folder rights, Up, Down, Home,
+End, Space, and Enter, every navigation and selection method, opening and
+closing threads, per-folder settings kept and read again, each pre-selection,
+message sets, and working on after the widget is destroyed. Painting is
+exercised offscreen with Fusion only; a Plasma session, large folders, and a
+screen reader remain unverified.
 
 `quicksearchtofullsearchtest` covers **Search Messages** from a quick search
 (#401): one term of every kind becomes the full search's condition, with sizes

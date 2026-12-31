@@ -205,10 +205,21 @@ ecm_mark_as_test(statusfilteractionstest)
 add_executable(
     messagelistviewtest
     messagelistviewtest.cpp
+    messagelisttestdata.h
     ../widgets/messagelistview.cpp
     ../widgets/messagelistview.h
     ../widgets/classicmessagelist.cpp
     ../widgets/classicmessagelist.h
+    ../widgets/opusmessagelist.cpp
+    ../widgets/opusmessagelist.h
+    ../widgets/opusmessagelistsettings.cpp
+    ../widgets/opusmessagelistsettings.h
+    ../widgets/opusmessagemodel.cpp
+    ../widgets/opusmessagemodel.h
+    ../widgets/opusmessagetree.cpp
+    ../widgets/opusmessagetree.h
+    ../widgets/messagelistfactory.cpp
+    ../widgets/messagelistfactory.h
     ../widgets/messagelistselection.cpp
     ../widgets/messagelistselection.h
     ../widgets/messagelisttoolbarlayout.cpp
@@ -226,9 +237,42 @@ target_link_libraries(
     KPim6::AkonadiMime
     KF6::Mime
     KPim6::MessageList
+    KPim6::MailCommon
 )
 add_test(NAME messagelistviewtest COMMAND messagelistviewtest)
 ecm_mark_as_test(messagelistviewtest)
+
+add_executable(
+    opusmessagelisttest
+    opusmessagelisttest.cpp
+    messagelisttestdata.h
+    ../widgets/messagelistview.cpp
+    ../widgets/messagelistview.h
+    ../widgets/opusmessagelist.cpp
+    ../widgets/opusmessagelist.h
+    ../widgets/opusmessagelistsettings.cpp
+    ../widgets/opusmessagelistsettings.h
+    ../widgets/opusmessagemodel.cpp
+    ../widgets/opusmessagemodel.h
+    ../widgets/opusmessagetree.cpp
+    ../widgets/opusmessagetree.h
+    ../widgets/messagelistselection.cpp
+    ../widgets/messagelistselection.h
+)
+target_link_libraries(
+    opusmessagelisttest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KPim6::AkonadiCore
+    KPim6::AkonadiMime
+    KF6::Mime
+    KPim6::MessageList
+    KPim6::MailCommon
+)
+add_test(NAME opusmessagelisttest COMMAND opusmessagelisttest)
+ecm_mark_as_test(opusmessagelisttest)
 
 add_executable(
     quicksearchtofullsearchtest
