@@ -118,6 +118,7 @@ target_sources(
         configuredialog/iconnormalizationsettings.cpp
         configuredialog/configureplugins/configurepluginslistwidget.cpp
         searchdialog/kmsearchmessagemodel.cpp
+        searchdialog/quicksearchtofullsearch.cpp
         searchdialog/searchpatternwarning.cpp
         searchdialog/kmailsearchpatternedit.cpp
         searchdialog/searchwindowdialog.cpp
@@ -329,6 +330,7 @@ target_sources(
         configuredialog/sidebarsettingswidget.h
         configuredialog/configureplugins/configurepluginslistwidget.h
         searchdialog/kmsearchmessagemodel.h
+        searchdialog/quicksearchtofullsearch.h
         searchdialog/searchpatternwarning.h
         searchdialog/kmailsearchpatternedit.h
         searchdialog/searchwindowdialog.h
