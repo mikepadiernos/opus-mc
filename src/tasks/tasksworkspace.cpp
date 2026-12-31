@@ -411,6 +411,12 @@ TasksWorkspace::TasksWorkspace(QWidget *parent)
     showTask({});
     updateEntry();
     updateTagFilter();
+    // Say what is missing when Local Calendar can't be made (#612).
+    connect(LocalSources::self(), &LocalSources::failed, this, [this](LocalSources::Kind kind, const QString &message) {
+        if (kind == LocalSources::Kind::Calendar) {
+            showError(message);
+        }
+    });
     // Tasks go to Local Calendar when no other list is chosen (#373).
     LocalSources::self()->ensure(LocalSources::Kind::Calendar);
 }

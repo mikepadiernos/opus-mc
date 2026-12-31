@@ -634,6 +634,12 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
                 : view == "year"_L1     ? View::Year
                 : view == "day"_L1      ? View::Day
                                         : View::Agenda);
+    // Say what is missing when Local Calendar can't be made (#612).
+    connect(LocalSources::self(), &LocalSources::failed, this, [this](LocalSources::Kind kind, const QString &message) {
+        if (kind == LocalSources::Kind::Calendar) {
+            showError(message);
+        }
+    });
     // Events go to Local Calendar when no other calendar is chosen (#373).
     LocalSources::self()->ensure(LocalSources::Kind::Calendar);
 }
