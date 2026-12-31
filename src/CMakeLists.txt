@@ -118,10 +118,13 @@ target_sources(
         configuredialog/iconnormalizationsettings.cpp
         configuredialog/configureplugins/configurepluginslistwidget.cpp
         searchdialog/kmsearchmessagemodel.cpp
+        searchdialog/quicksearchtofullsearch.cpp
         searchdialog/searchpatternwarning.cpp
+        searchdialog/searchfolderkind.cpp
         searchdialog/kmailsearchpatternedit.cpp
         searchdialog/searchwindowdialog.cpp
         searchdialog/searchdescriptionattribute.cpp
+        searchdialog/searchfolderresult.cpp
         searchdialog/incompleteindexdialog.cpp
         identity/identitydialog.cpp
         identity/signatureconfigurator.cpp
@@ -166,6 +169,7 @@ target_sources(
         editor/potentialphishingemail/potentialphishingdetaildialog.cpp
         editor/potentialphishingemail/potentialphishingdetailwidget.cpp
         dialog/archivefolderdialog.cpp
+        dialog/archivefoldernotice.cpp
         dialog/addemailtoexistingcontactdialog.cpp
         dialog/kmknotify.cpp
         dialog/spellcheckerconfigdialog.cpp
@@ -198,6 +202,7 @@ target_sources(
         widgets/accentfoldericon.cpp
         widgets/folderaccordion.cpp
         widgets/folderroles.cpp
+        widgets/expirefolderaction.cpp
         widgets/folderaccordionheader.cpp
         widgets/maintoolbaractions.cpp
         widgets/featureworkspacestack.cpp
@@ -207,6 +212,7 @@ target_sources(
         widgets/foldercolumns.cpp
         widgets/messagecontacts.cpp
         widgets/messagecontactsselector.cpp
+        contacts/contactmenuactions.cpp
         features/featureregistry.cpp
         accounts/accountcolors.cpp
         accounts/accountnames.cpp
@@ -242,6 +248,11 @@ target_sources(
         widgets/addressbookphotos.cpp
         widgets/messagelistview.cpp
         widgets/classicmessagelist.cpp
+        widgets/opusmessagelistsettings.cpp
+        widgets/opusmessagemodel.cpp
+        widgets/opusmessagetree.cpp
+        widgets/opusmessagelist.cpp
+        widgets/messagelistfactory.cpp
         widgets/messagelisttoolbareditor.cpp
         widgets/messagelisttoolbarlayout.cpp
         widgets/filtertabbar.cpp
@@ -251,6 +262,7 @@ target_sources(
         widgets/statusfilteractions.cpp
         widgets/messagelisttoolbar.cpp
         widgets/statusindicators.cpp
+        widgets/statusmessagelabel.cpp
         widgets/pendingkeys.cpp
         widgets/messagelistselection.cpp
         widgets/foldericonsize.cpp
@@ -292,6 +304,7 @@ target_sources(
         kmmainwidget.cpp
         aboutdata.cpp
         mailserviceimpl.cpp
+        mailservicemessage.cpp
         secondarywindow.cpp
         util.cpp
         kmail_options.h
@@ -329,10 +342,13 @@ target_sources(
         configuredialog/sidebarsettingswidget.h
         configuredialog/configureplugins/configurepluginslistwidget.h
         searchdialog/kmsearchmessagemodel.h
+        searchdialog/quicksearchtofullsearch.h
         searchdialog/searchpatternwarning.h
+        searchdialog/searchfolderkind.h
         searchdialog/kmailsearchpatternedit.h
         searchdialog/searchwindowdialog.h
         searchdialog/searchdescriptionattribute.h
+        searchdialog/searchfolderresult.h
         searchdialog/incompleteindexdialog.h
         identity/identitydialog.h
         identity/xfaceconfigurator.h
@@ -344,6 +360,7 @@ target_sources(
         identity/identityfolderrequester.h
         editor/kmcomposereditorng.h
         editor/composer.h
+        editor/composersendhow.h
         editor/encryptionstate.h
         editor/kmcomposerwin.h
         editor/attachment/attachmentcontroller.h
@@ -365,6 +382,7 @@ target_sources(
         editor/potentialphishingemail/potentialphishingdetaildialog.h
         editor/potentialphishingemail/potentialphishingdetailwidget.h
         dialog/archivefolderdialog.h
+        dialog/archivefoldernotice.h
         dialog/addemailtoexistingcontactdialog.h
         dialog/kmknotify.h
         dialog/spellcheckerconfigdialog.h
@@ -395,6 +413,7 @@ target_sources(
         widgets/accentfoldericon.h
         widgets/folderaccordion.h
         widgets/folderroles.h
+        widgets/expirefolderaction.h
         widgets/folderaccordionheader_p.h
         widgets/folderaccordionmodel_p.h
         widgets/maintoolbaractions.h
@@ -409,6 +428,11 @@ target_sources(
         widgets/addressbookphotos.h
         widgets/messagelistview.h
         widgets/classicmessagelist.h
+        widgets/opusmessagelistsettings.h
+        widgets/opusmessagemodel.h
+        widgets/opusmessagetree.h
+        widgets/opusmessagelist.h
+        widgets/messagelistfactory.h
         widgets/messagelisttoolbareditor.h
         widgets/messagelisttoolbarlayout.h
         widgets/filtertabbar.h
@@ -418,6 +442,7 @@ target_sources(
         widgets/statusfilteractions.h
         widgets/messagelisttoolbar.h
         widgets/statusindicators.h
+        widgets/statusmessagelabel.h
         widgets/pendingkeys.h
         widgets/featureworkspacestack.h
         features/featureregistry.h
@@ -474,6 +499,7 @@ target_sources(
         kmmainwidget.h
         aboutdata.h
         mailserviceimpl.h
+        mailservicemessage.h
         secondarywindow.h
         util.h
         messageactions.h

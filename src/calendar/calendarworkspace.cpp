@@ -11,6 +11,7 @@
 #include "dayview.h"
 #include "eventeditdialog.h"
 #include "eventreminders.h"
+#include "eventrights.h"
 #include "eventtiming.h"
 #include "firstdayofweek.h"
 #include "icstransfer.h"
@@ -76,6 +77,7 @@
 #include <algorithm>
 
 #include <functional>
+#include <utility>
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -424,6 +426,10 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
         mMessage->animatedHide();
         mChanger->history()->undo(this);
     });
+    // After a save that failed, the dialog again with the values that were not saved (#602).
+    mEditAgainAction = new QAction(QIcon::fromTheme(u"document-edit-symbolic"_s), i18nc("@action:button", "Edit Again"), this);
+    mEditAgainAction->setObjectName(u"eventEditAgain"_s);
+    connect(mEditAgainAction, &QAction::triggered, this, &CalendarWorkspace::editAgain);
     connect(mDayList, &QListWidget::currentRowChanged, this, [this](int row) {
         if (mViewStack->currentWidget() == mDayPage) {
             mDayView->setCurrent(mChosenDay, row);
@@ -449,18 +455,20 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
             &Akonadi::IncidenceChanger::createFinished,
             this,
             [this](int changeId, const Akonadi::Item &, Akonadi::IncidenceChanger::ResultCode result, const QString &error) {
+                const Unsaved unsaved = mSaving.take(changeId);
                 if (mImport.pending.contains(changeId)) {
                     finishImportStep(changeId, result == Akonadi::IncidenceChanger::ResultCodeSuccess);
                 } else if (result != Akonadi::IncidenceChanger::ResultCodeSuccess) {
-                    showError(i18nc("@info %1 is the error message", "The event could not be added: %1", error));
+                    offerEditAgain(unsaved, i18nc("@info %1 is the error message", "The event could not be added: %1", error));
                 }
             });
     connect(mChanger,
             &Akonadi::IncidenceChanger::modifyFinished,
             this,
-            [this](int, const Akonadi::Item &, Akonadi::IncidenceChanger::ResultCode result, const QString &error) {
+            [this](int changeId, const Akonadi::Item &, Akonadi::IncidenceChanger::ResultCode result, const QString &error) {
+                const Unsaved unsaved = mSaving.take(changeId);
                 if (result != Akonadi::IncidenceChanger::ResultCodeSuccess) {
-                    showError(i18nc("@info %1 is the error message", "The event could not be changed: %1", error));
+                    offerEditAgain(unsaved, i18nc("@info %1 is the error message", "The event could not be changed: %1", error));
                 }
             });
     connect(mChanger,
@@ -634,6 +642,12 @@ CalendarWorkspace::CalendarWorkspace(QWidget *parent)
                 : view == "year"_L1     ? View::Year
                 : view == "day"_L1      ? View::Day
                                         : View::Agenda);
+    // Say what is missing when Local Calendar can't be made (#612).
+    connect(LocalSources::self(), &LocalSources::failed, this, [this](LocalSources::Kind kind, const QString &message) {
+        if (kind == LocalSources::Kind::Calendar) {
+            showError(message);
+        }
+    });
     // Events go to Local Calendar when no other calendar is chosen (#373).
     LocalSources::self()->ensure(LocalSources::Kind::Calendar);
 }
@@ -1127,8 +1141,14 @@ void CalendarWorkspace::showOccurrence(const QModelIndex &index)
 
 void CalendarWorkspace::showDetails(const KCalendarCore::Incidence::Ptr &incidence, const QDateTime &start, const QDateTime &end, bool allDay)
 {
-    mEditButton->setEnabled(incidence != nullptr);
-    mDeleteButton->setEnabled(incidence != nullptr);
+    // Only where the calendar takes the change, saying why not otherwise (#602).
+    const auto offer = [this, &incidence](QPushButton *button, EventRights::Action action) {
+        const QString refusal = incidence ? refusalFor(incidence, action) : QString();
+        button->setEnabled(incidence && refusal.isEmpty());
+        button->setToolTip(refusal);
+    };
+    offer(mEditButton, EventRights::Action::Change);
+    offer(mDeleteButton, EventRights::Action::Delete);
     // The place first, then the event's own link, then its description.
     mMeeting = incidence ? MeetingLinks::find({incidence->location(), incidence->url().toString(), incidence->description()}) : QUrl();
     mJoinButton->setVisible(mMeeting.isValid());
@@ -1266,7 +1286,7 @@ void CalendarWorkspace::newEventAt(const QDateTime &start)
     if (dialog->exec() == QDialog::Accepted && dialog) {
         const Akonadi::Collection calendar = dialog->chosenCalendar();
         if (calendar.isValid()) {
-            mChanger->createIncidence(dialog->editedEvent(), calendar, this);
+            saveEdited(dialog->editedEvent(), Akonadi::Item(), calendar);
         }
     }
     delete dialog;
@@ -1280,6 +1300,11 @@ void CalendarWorkspace::editEvent()
     }
     Akonadi::Item item = mCalendar->item(event);
     if (!item.isValid()) {
+        return;
+    }
+    // Enter and double-click say why, as the disabled Edit… button does (#602).
+    if (const QString refusal = refusalFor(event, EventRights::Action::Change); !refusal.isEmpty()) {
+        showError(refusal);
         return;
     }
     const QDateTime occurrence = currentOccurrenceStart();
@@ -1297,7 +1322,7 @@ void CalendarWorkspace::editEvent()
             QPointer<EventEditDialog> dialog = new EventEditDialog(exception, false, {}, -1, this);
             prepareEventDialog(dialog, calendar);
             if (dialog->exec() == QDialog::Accepted && dialog) {
-                mChanger->createIncidence(dialog->editedEvent(), calendar, this);
+                saveEdited(dialog->editedEvent(), Akonadi::Item(), calendar);
             }
             delete dialog;
             return;
@@ -1306,8 +1331,7 @@ void CalendarWorkspace::editEvent()
     QPointer<EventEditDialog> dialog = new EventEditDialog(event, false, {}, -1, this);
     prepareEventDialog(dialog, calendar);
     if (dialog->exec() == QDialog::Accepted && dialog) {
-        item.setPayload<KCalendarCore::Incidence::Ptr>(dialog->editedEvent());
-        mChanger->modifyIncidence(item, event, this);
+        saveEdited(dialog->editedEvent(), item, calendar, event);
     }
     delete dialog;
 }
@@ -1320,6 +1344,10 @@ void CalendarWorkspace::deleteEvent()
     }
     const Akonadi::Item item = mCalendar->item(incidence);
     if (!item.isValid()) {
+        return;
+    }
+    if (const QString refusal = refusalFor(incidence, EventRights::Action::Delete); !refusal.isEmpty()) {
+        showError(refusal);
         return;
     }
     const QString title = incidence->summary().isEmpty() ? i18nc("@item an event without a title", "(No title)") : incidence->summary();
@@ -1376,6 +1404,7 @@ void CalendarWorkspace::deleteException(const KCalendarCore::Incidence::Ptr &exc
 void CalendarWorkspace::showError(const QString &message)
 {
     mMessage->removeAction(mUndoAction);
+    mMessage->removeAction(mEditAgainAction);
     mMessage->setMessageType(KMessageWidget::Error);
     mMessage->setText(message);
     mMessage->animatedShow();
@@ -1384,6 +1413,7 @@ void CalendarWorkspace::showError(const QString &message)
 void CalendarWorkspace::showNotice(const QString &message)
 {
     mMessage->removeAction(mUndoAction);
+    mMessage->removeAction(mEditAgainAction);
     mMessage->setMessageType(KMessageWidget::Positive);
     mMessage->setText(message);
     mMessage->animatedShow();
@@ -1392,10 +1422,90 @@ void CalendarWorkspace::showNotice(const QString &message)
 void CalendarWorkspace::showUndo(const QString &message)
 {
     mMessage->removeAction(mUndoAction);
+    mMessage->removeAction(mEditAgainAction);
     mMessage->addAction(mUndoAction);
     mMessage->setMessageType(KMessageWidget::Information);
     mMessage->setText(message);
     mMessage->animatedShow();
+}
+
+QString CalendarWorkspace::refusalFor(const KCalendarCore::Incidence::Ptr &incidence, EventRights::Action action) const
+{
+    const Akonadi::Item item = mCalendar->item(incidence);
+    const Akonadi::Collection calendar = item.isValid() ? mCalendar->collection(item.parentCollection().id()) : Akonadi::Collection();
+    return EventRights::refusal(calendar, calendar.isValid() ? accountDisplayName(calendar.resource()) : QString(), action);
+}
+
+void CalendarWorkspace::saveEdited(const KCalendarCore::Event::Ptr &edited,
+                                   Akonadi::Item item,
+                                   const Akonadi::Collection &calendar,
+                                   const KCalendarCore::Incidence::Ptr &original)
+{
+    // Saved on this computer at once, and sent to the account when it is online. The values
+    // are kept until Akonadi has them, so a save that fails can be edited again (#602).
+    Unsaved unsaved{KCalendarCore::Event::Ptr(edited->clone()), item.isValid() ? item.id() : Akonadi::Item::Id(-1), calendar};
+    int changeId = -1;
+    if (item.isValid()) {
+        item.setPayload<KCalendarCore::Incidence::Ptr>(edited);
+        changeId = mChanger->modifyIncidence(item, original, this);
+    } else {
+        changeId = mChanger->createIncidence(edited, calendar, this);
+    }
+    if (changeId < 0) {
+        offerEditAgain(unsaved, i18nc("@info", "The event could not be saved."));
+        return;
+    }
+    mSaving.insert(changeId, unsaved);
+}
+
+void CalendarWorkspace::offerEditAgain(const Unsaved &unsaved, const QString &message)
+{
+    if (!unsaved.event) {
+        showError(message);
+        return;
+    }
+    mFailed = unsaved;
+    showError(message + u" "_s + i18nc("@info", "Your changes are kept: choose Edit Again to save them."));
+    mMessage->addAction(mEditAgainAction);
+}
+
+void CalendarWorkspace::editAgain()
+{
+    const Unsaved failed = std::exchange(mFailed, Unsaved());
+    mMessage->animatedHide();
+    if (!failed.event) {
+        return;
+    }
+    if (failed.item >= 0) {
+        // Changed again from the event as it is stored now.
+        const Akonadi::Item item = mCalendar->item(failed.item);
+        const KCalendarCore::Incidence::Ptr stored = item.isValid() && item.hasPayload<KCalendarCore::Incidence::Ptr>()
+            ? item.payload<KCalendarCore::Incidence::Ptr>()
+            : KCalendarCore::Incidence::Ptr();
+        if (stored) {
+            const Akonadi::Collection calendar = mCalendar->collection(item.parentCollection().id());
+            QPointer<EventEditDialog> dialog = new EventEditDialog(failed.event, false, {}, -1, this);
+            prepareEventDialog(dialog, calendar);
+            if (dialog->exec() == QDialog::Accepted && dialog) {
+                saveEdited(dialog->editedEvent(), item, calendar, stored);
+            }
+            delete dialog;
+            return;
+        }
+        // Deleted meanwhile: offered as a new event, so the values are still not lost.
+    }
+    // A new event may go to another calendar; one occurrence changed on its own stays beside its series.
+    const bool isNew = failed.item >= 0 || !failed.event->hasRecurrenceId();
+    QPointer<EventEditDialog> dialog = isNew ? new EventEditDialog(failed.event, true, writableCalendars(), failed.calendar.id(), this)
+                                             : new EventEditDialog(failed.event, false, {}, -1, this);
+    prepareEventDialog(dialog, isNew ? Akonadi::Collection() : failed.calendar);
+    if (dialog->exec() == QDialog::Accepted && dialog) {
+        const Akonadi::Collection calendar = isNew ? dialog->chosenCalendar() : failed.calendar;
+        if (calendar.isValid()) {
+            saveEdited(dialog->editedEvent(), Akonadi::Item(), calendar);
+        }
+    }
+    delete dialog;
 }
 
 void CalendarWorkspace::retimeOccurrence(QDate day, int index, const QDateTime &start, const QDateTime &end)
@@ -1521,6 +1631,7 @@ void CalendarWorkspace::subscribeToCalendar()
     delete dialog;
     // Fetched once first, so a wrong address is said at once rather than as an empty calendar.
     mMessage->removeAction(mUndoAction);
+    mMessage->removeAction(mEditAgainAction);
     mMessage->setMessageType(KMessageWidget::Information);
     mMessage->setText(i18nc("@info %1 is a web address", "Checking %1…", url.toDisplayString()));
     mMessage->animatedShow();

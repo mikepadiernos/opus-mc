@@ -7,6 +7,7 @@
 
 #include <KCalendarCore/Todo>
 
+#include <QDateTime>
 #include <QDialog>
 
 #include <optional>
@@ -17,6 +18,7 @@ class QDateEdit;
 class QLineEdit;
 class QPlainTextEdit;
 class QPushButton;
+class QTimeEdit;
 
 namespace KMail
 {
@@ -24,6 +26,8 @@ namespace KMail
  * Edits a task's title, due date, priority, tags and reminder (#343), and
  * notes (#303). The changes go
  * into a copy of the task, which the Tasks workspace saves through Akonadi.
+ * A due date can have a time (#603); without one the task is due all day.
+ * The due date and time are left as they were unless they are changed.
  */
 class TaskEditDialog : public QDialog
 {
@@ -44,7 +48,17 @@ public:
     /** Splits tags typed as "home, errands" into the words, without empty ones or repeats. */
     [[nodiscard]] static QStringList tagsFromText(const QString &text);
 
+    /** Describes a task's reminder at @p offset from its due date, or from its due time unless @p allDay. */
+    [[nodiscard]] static QString describeReminder(int offset, bool allDay);
+
 private:
+    /** Offers the reminders for an all-day or a timed due date, choosing @p selected. */
+    void fillReminders(bool allDay, int selected);
+    /** Changes the reminder chosen to match a due date that gained or lost its time. */
+    void timeToggled(bool timed);
+    /** Whether the due date and time are as the task had them. */
+    [[nodiscard]] bool dueUnchanged() const;
+
     const KCalendarCore::Todo::Ptr mTodo;
     QLineEdit *const mTitle;
     QCheckBox *const mHasDue;
@@ -54,7 +68,13 @@ private:
     QPushButton *mSave = nullptr;
     QLineEdit *mTags = nullptr;
     QComboBox *mReminder = nullptr;
+    QCheckBox *mHasTime = nullptr;
+    QTimeEdit *mTime = nullptr;
     /** The task's reminder as it was, or nothing when the dialog cannot show it. */
     std::optional<int> mOriginalReminder;
+    /** The due date and time as first shown. */
+    QDate mShownDate;
+    QTime mShownTime;
+    bool mShownTimed = false;
 };
 } // namespace KMail

@@ -4,10 +4,16 @@
 */
 
 #include "../widgets/classicmessagelist.h"
+#include "../widgets/messagelistfactory.h"
+#include "../widgets/opusmessagelist.h"
+#include "../widgets/searchfieldaction.h"
+#include "messagelisttestdata.h"
 
 #include <Akonadi/MessageStatus>
 #include <KMime/Message>
+#include <KSharedConfig>
 #include <MessageList/Pane>
+#include <MessageList/QuickSearchLine>
 
 #include <QApplication>
 #include <QItemSelectionModel>
@@ -26,7 +32,7 @@ namespace
 {
 /** One message list implementation on an empty folder model, as the contract tests use it. */
 struct Fixture {
-    QStandardItemModel folders;
+    MessageListTestData::EntityModel folders;
     QItemSelectionModel folderSelection{&folders};
     std::unique_ptr<QWidget> widget;
     std::unique_ptr<MessageListView> list;
@@ -40,13 +46,21 @@ void classic(Fixture &fixture)
     fixture.widget.reset(pane);
     fixture.list = std::make_unique<KMail::ClassicMessageList>(pane);
 }
+
+void opus(Fixture &fixture)
+{
+    auto list = std::make_unique<KMail::OpusMessageList>(&fixture.folders, KSharedConfig::openConfig(u"messagelistviewtest-opusrc"_s, KConfig::SimpleConfig));
+    // Created without a parent widget, the list's widget belongs to the caller.
+    fixture.widget.reset(list->widget());
+    fixture.list = std::move(list);
+}
 }
 
 Q_DECLARE_METATYPE(Factory)
 
 /**
  * The contract every message list implementation meets (#401). Each test runs
- * once per implementation; the Opus MC list joins as a second row.
+ * once per implementation: the Classic list and the Opus MC list.
  */
 class MessageListViewTest : public QObject
 {
@@ -57,6 +71,7 @@ private:
     {
         QTest::addColumn<Factory>("factory");
         QTest::newRow("classic") << Factory(classic);
+        QTest::newRow("opus") << Factory(opus);
     }
 
 private Q_SLOTS:
@@ -155,6 +170,56 @@ private Q_SLOTS:
         QVERIFY(list.selectedItems().isEmpty());
         QVERIFY(list.selectedItemIds().isEmpty());
     }
+
+    void emptyListSearchesNothing_data()
+    {
+        implementations();
+    }
+    void emptyListSearchesNothing()
+    {
+        QFETCH(Factory, factory);
+        Fixture fixture;
+        factory(fixture);
+        MessageListView &list = *fixture.list;
+
+        QVERIFY(list.searchTerms().isEmpty());
+        // The current row, if any, is one of the list's rows.
+        const QList<QWidget *> rows = list.searchRows();
+        QVERIFY(!rows.contains(nullptr));
+        if (QWidget *row = list.searchRow()) {
+            QVERIFY(rows.contains(row));
+        }
+        // These have nothing to show and must not fail.
+        list.setSearchPlaceholder(u"Search… <Alt+Q>"_s);
+        list.reloadStatusFilters();
+        list.reloadTags();
+        QVERIFY(list.searchTerms().isEmpty());
+    }
+
+    void factoryMakesEachKind()
+    {
+        Fixture fixture;
+        auto pane = new MessageList::Pane(false, &fixture.folders, &fixture.folderSelection);
+        fixture.widget.reset(pane);
+        QObject owner;
+
+        MessageListView *classicList = KMail::createMessageList(KMail::MessageListKind::Classic, {.pane = pane}, &owner);
+        QVERIFY(qobject_cast<KMail::ClassicMessageList *>(classicList));
+        QCOMPARE(classicList->parent(), &owner);
+        QCOMPARE(classicList->widget(), static_cast<QWidget *>(pane));
+
+        QWidget holder;
+        MessageListView *opusList = KMail::createMessageList(KMail::MessageListKind::OpusMC,
+                                                             {.entityTreeModel = &fixture.folders,
+                                                              .config = KSharedConfig::openConfig(u"messagelistviewtest-opusrc"_s, KConfig::SimpleConfig),
+                                                              .parentWidget = &holder},
+                                                             &owner);
+        QVERIFY(qobject_cast<KMail::OpusMessageList *>(opusList));
+        QCOMPARE(opusList->parent(), &owner);
+        QVERIFY(opusList->widget());
+        QCOMPARE(opusList->widget()->parentWidget(), &holder);
+        delete opusList;
+    }
 };
 
 /**
@@ -213,6 +278,61 @@ private Q_SLOTS:
         QCOMPARE(focusLeft.count(), 1);
     }
 
+    void passesSearchRowChangesOn()
+    {
+        Fixture fixture;
+        classic(fixture);
+        auto pane = static_cast<KMail::ClassicMessageList *>(fixture.list.get())->pane();
+        QSignalSpy rowChanged(fixture.list.get(), &MessageListView::searchRowChanged);
+
+        // As while a new tab opens, so the pane itself does not act on the change.
+        pane->setPreferEmptyTab(true);
+        Q_EMIT pane->currentChanged(0);
+
+        QCOMPARE(rowChanged.count(), 1);
+    }
+
+    void searchRowIsTheShownTabs()
+    {
+        Fixture fixture;
+        classic(fixture);
+        auto pane = static_cast<KMail::ClassicMessageList *>(fixture.list.get())->pane();
+        MessageListView &list = *fixture.list;
+
+        QVERIFY(pane->currentWidget());
+        auto row = pane->currentWidget()->findChild<MessageList::Core::QuickSearchLine *>();
+        QVERIFY(row);
+        QCOMPARE(list.searchRow(), row);
+        const QList<MessageList::Core::QuickSearchLine *> all = pane->findChildren<MessageList::Core::QuickSearchLine *>();
+        QCOMPARE(list.searchRows().count(), all.count());
+        for (MessageList::Core::QuickSearchLine *each : all) {
+            QVERIFY(list.searchRows().contains(each));
+        }
+    }
+
+    void searchRowOutOfItsTabStaysTheTabs()
+    {
+        Fixture fixture;
+        classic(fixture);
+        auto pane = static_cast<KMail::ClassicMessageList *>(fixture.list.get())->pane();
+        MessageListView &list = *fixture.list;
+        QWidget *row = list.searchRow();
+        QVERIFY(row);
+        QCOMPARE(row->parentWidget(), pane->currentWidget());
+        const qsizetype rowCount = list.searchRows().count();
+
+        // As when the search field shows the row in a toolbar.
+        QWidget elsewhere;
+        KMail::SearchFieldAction searchField;
+        searchField.setSearchRow(row);
+        row->setParent(&elsewhere);
+        QVERIFY(!pane->isAncestorOf(row));
+
+        QCOMPARE(list.searchRow(), row);
+        QCOMPARE(list.searchRows().count(), rowCount);
+        QVERIFY(list.searchRows().contains(row));
+    }
+
     void outlivesItsPane()
     {
         Fixture fixture;
@@ -233,6 +353,12 @@ private Q_SLOTS:
         list.selectAdjacentThread(true);
         list.selectSimilar();
         list.invertSelection();
+        QVERIFY(!list.searchRow());
+        QVERIFY(list.searchRows().isEmpty());
+        QVERIFY(list.searchTerms().isEmpty());
+        list.setSearchPlaceholder(u"Search"_s);
+        list.reloadStatusFilters();
+        list.reloadTags();
     }
 };
 

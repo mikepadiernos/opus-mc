@@ -74,8 +74,7 @@ public:
                           const QUrl &aUrl,
                           const QUrl &imageUrl,
                           const QPoint &aPoint,
-                          bool contactAlreadyExists,
-                          bool uniqueContactFound,
+                          int contactMatches,
                           const WebEngineViewer::WebHitTestResult &result);
     void showAndActivateWindow();
 public Q_SLOTS:

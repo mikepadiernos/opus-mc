@@ -8,6 +8,7 @@
 #include <Akonadi/Collection>
 #include <Akonadi/Item>
 
+#include <QList>
 #include <QObject>
 #include <QString>
 
@@ -40,7 +41,8 @@ namespace KMail
  * The interface uses its own types rather than messagelib's, so an
  * implementation need not be built on messagelib's list. Features only the
  * Classic list has, such as its tabs, themes, and aggregations, stay on the
- * Classic implementation.
+ * Classic implementation. Search, the status filters, and the filter tabs go
+ * through the search row each list provides.
  */
 class MessageListView : public QObject
 {
@@ -80,6 +82,49 @@ public:
         /** The selected messages that are not hidden in a collapsed thread. */
         Akonadi::Item::List selectedVisible;
         bool allInOneThread = false;
+    };
+
+    /** One term of the list's search, such as from:anna, larger:2M, or is:unread. */
+    struct SearchTerm {
+        enum class Kind {
+            /** Words to find anywhere in the message. */
+            Text,
+            To,
+            Cc,
+            Bcc,
+            From,
+            Subject,
+            Body,
+            Date,
+            Size,
+            Larger,
+            Smaller,
+            OlderThan,
+            NewerThan,
+            /** A tag, by name. */
+            Category,
+            HasAttachment,
+            HasInvitation,
+            IsImportant,
+            IsRead,
+            IsUnread,
+            IsIgnored,
+            IsHam,
+            IsSpam,
+            IsWatched,
+            IsReplied,
+            IsForwarded,
+            IsEncrypted,
+            IsQueued,
+            IsSent,
+            IsDeleted,
+            IsToAct,
+        };
+        Kind kind = Kind::Text;
+        /** What the term looks for, as typed; empty for the has: and is: terms. */
+        QString argument;
+
+        [[nodiscard]] bool operator==(const SearchTerm &other) const = default;
     };
 
     using QObject::QObject;
@@ -145,6 +190,24 @@ public:
     // Search
     virtual void focusSearch(const QString &selectedText = QString()) = 0;
     [[nodiscard]] virtual bool searchHasFocus() const = 0;
+    /** The terms of the current search, in the order typed, for a full search to start from. */
+    [[nodiscard]] virtual QList<SearchTerm> searchTerms() const = 0;
+    /** Sets the hint the empty search field shows. */
+    virtual void setSearchPlaceholder(const QString &text) = 0;
+    /**
+     * The search row of the shown messages, which the status filters, the
+     * search field, and the filter tabs work on, or nullptr. It may sit in a
+     * toolbar rather than in the list.
+     */
+    [[nodiscard]] virtual QWidget *searchRow() const = 0;
+    /** Every search row the list has, such as one per Classic tab, searchRow() included. */
+    [[nodiscard]] virtual QList<QWidget *> searchRows() const = 0;
+
+    // Filters
+    /** Rebuilds the list's status and tag filter choices, as after its settings change. */
+    virtual void reloadStatusFilters() = 0;
+    /** Rebuilds the tag filter choices after a tag is added. */
+    virtual void reloadTags() = 0;
 
 Q_SIGNALS:
     void messageSelected(const Akonadi::Item &item);
@@ -158,5 +221,7 @@ Q_SIGNALS:
     void currentFolderChanged();
     /** The list gave up keyboard focus, as with Escape in its search field. */
     void focusLeft();
+    /** searchRow() may be another row now, as when the Classic list shows another tab. */
+    void searchRowChanged();
 };
 }

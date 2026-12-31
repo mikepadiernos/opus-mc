@@ -22,9 +22,9 @@ namespace KMail
  *
  * Every call goes to the wrapped MessageList::Pane, and the pane's signals
  * are passed on, so the list behaves exactly as before. Features only the
- * Classic list has, such as tabs, the tag filter, themes, aggregations, and
- * the search rows, are reached through pane(). When the pane is gone, every
- * call does nothing and returns an empty result.
+ * Classic list has, such as tabs, themes, and aggregations, are reached
+ * through pane(). When the pane is gone, every call does nothing and returns
+ * an empty result.
  */
 class ClassicMessageList final : public MessageListView
 {
@@ -77,6 +77,13 @@ public:
 
     void focusSearch(const QString &selectedText = QString()) override;
     [[nodiscard]] bool searchHasFocus() const override;
+    [[nodiscard]] QList<SearchTerm> searchTerms() const override;
+    void setSearchPlaceholder(const QString &text) override;
+    [[nodiscard]] QWidget *searchRow() const override;
+    [[nodiscard]] QList<QWidget *> searchRows() const override;
+
+    void reloadStatusFilters() override;
+    void reloadTags() override;
 
 private:
     QPointer<MessageList::Pane> mPane;

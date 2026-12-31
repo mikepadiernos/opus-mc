@@ -15,10 +15,16 @@ namespace KMail::EventTiming
 KCalendarCore::Event::Ptr retimed(const KCalendarCore::Event::Ptr &event, const QDateTime &occurrenceStart, const QDateTime &start, const QDateTime &end)
 {
     KCalendarCore::Event::Ptr changed(event->clone());
-    const qint64 shift = occurrenceStart.msecsTo(start);
     const qint64 length = std::max<qint64>(start.msecsTo(end), 0);
-    // In the event's own time zone, so a series keeps its zone and only its time moves.
-    const QDateTime newStart = event->dtStart().addMSecs(shift);
+    // In the event's own time zone, by days and time of day there, so a series keeps its zone
+    // and its time across daylight-saving changes, and only its time moves.
+    const QDateTime original = event->dtStart();
+    const QTimeZone zone = original.timeRepresentation();
+    const QDateTime from = occurrenceStart.toTimeZone(zone);
+    const QDateTime to = start.toTimeZone(zone);
+    const QDateTime wall =
+        QDateTime(original.date(), original.time(), QTimeZone::UTC).addDays(from.date().daysTo(to.date())).addMSecs(from.time().msecsTo(to.time()));
+    const QDateTime newStart(wall.date(), wall.time(), zone);
     changed->setDtStart(newStart);
     changed->setDtEnd(newStart.addMSecs(length));
     return changed;

@@ -34,6 +34,12 @@ void SearchPatternWarning::showWarningPattern(const QStringList &lstError)
     animatedShow();
 }
 
+void SearchPatternWarning::showNotice(const QString &text)
+{
+    setText(text);
+    animatedShow();
+}
+
 void SearchPatternWarning::hideWarningPattern()
 {
     setText(QString());

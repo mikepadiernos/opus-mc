@@ -17,14 +17,15 @@
 #include "kmcommands.h"
 #include "kmreadermainwin.h"
 #include "kmundoredomanager.h"
+#include "searchdialog/quicksearchtofullsearch.h"
 #include "searchdialog/searchwindowdialog.h"
 #include "util.h"
 #include "widgets/accentselectionstyle.h"
 #include "widgets/addressbookphotos.h"
 #include "widgets/areashortcuts.h"
 #include "widgets/attachmentcolumn.h"
-#include "widgets/classicmessagelist.h"
 #include "widgets/columnnavigator.h"
+#include "widgets/expirefolderaction.h"
 #include "widgets/filtertabbar.h"
 #include "widgets/filtertabmemory.h"
 #include "widgets/foldercolumns.h"
@@ -32,6 +33,7 @@
 #include "widgets/maintoolbaractions.h"
 #include "widgets/messagecontacts.h"
 #include "widgets/messagecontactsselector.h"
+#include "widgets/messagelistfactory.h"
 #include "widgets/messagelistspacing.h"
 #include "widgets/messagelisttoolbar.h"
 #include "widgets/messagelisttoolbarlayout.h"
@@ -69,7 +71,6 @@
 #include <MailCommon/FolderTreeView>
 #include <MailCommon/MailKernel>
 #include <MailCommon/MailUtil>
-#include <MailCommon/SearchRuleStatus>
 #include <kconfig_version.h>
 
 #include "collectionpage/collectionmailinglistpage.h"
@@ -109,7 +110,6 @@
 
 #include <MessageComposer/MessageHelper>
 #include <MessageComposer/MessageSender>
-#include <MessageList/QuickSearchLine>
 #include <MessageList/StorageModel>
 #include <MessageList/WidgetBase>
 #include <QTreeView>
@@ -1270,8 +1270,9 @@ void KMMainWidget::createWidgets()
                                       mFolderTreeWidget->folderTreeView()->selectionModel(),
                                       this);
     // The Classic message list stands for the pane wherever the main window uses a message list (#401). It is the
-    // pane's child, so it goes with the pane.
-    mMessageList = new KMail::ClassicMessageList(mMessagePane, mMessagePane);
+    // pane's child, so it goes with the pane. The View and Settings choice of the Opus MC list will come through the
+    // same factory.
+    mMessageList = KMail::createMessageList(KMail::MessageListKind::Classic, {.pane = mMessagePane}, mMessagePane);
 
     // Connect this only once mMessagePane exists: the CollectionPane constructor restores the
     // session by setting the current index on the folder tree's selection model, which would
@@ -1329,7 +1330,7 @@ void KMMainWidget::createWidgets()
     listRowLayout->addWidget(mMessageList->widget(), 1);
     columnLayout->addWidget(listRow, 1);
     // Each tab has its own search row; the status filters follow the current one.
-    connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::bindStatusFilters);
+    connect(mMessageList, &KMail::MessageListView::searchRowChanged, this, &KMMainWidget::bindStatusFilters);
     // A new tab has its own list, which needs the spacing too.
     connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::applyMessageListSpacing);
     applyMessageListSpacing();
@@ -1605,6 +1606,7 @@ void KMMainWidget::slotCollectionStatisticsChanged(Akonadi::Collection::Id id, c
     } else if (id == mCurrentCollection.id()) {
         updateMoveAction(statistic);
         updateAllToTrashAction(statistic.count());
+        mExpireFolderAction->setEnabled(KMail::ExpireFolderAction::canExpire(mCurrentCollection, statistic.count()));
         setCurrentCollection(CommonKernel->collectionFromId(mCurrentCollection.id()));
     }
 }
@@ -1925,31 +1927,24 @@ void KMMainWidget::slotExpireFolder()
     if (!mCurrentFolderSettings) {
         return;
     }
-    if (const MailCommon::ExpireCollectionAttribute *attr = mCurrentCollection.attribute<MailCommon::ExpireCollectionAttribute>()) {
-        bool canBeExpired = true;
-        if (!attr->isAutoExpire()) {
-            canBeExpired = false;
-        } else if (attr->unreadExpireUnits() == MailCommon::ExpireCollectionAttribute::ExpireNever
-                   && attr->readExpireUnits() == MailCommon::ExpireCollectionAttribute::ExpireNever) {
-            canBeExpired = false;
-        }
+    const MailCommon::ExpireCollectionAttribute *attr = mCurrentCollection.attribute<MailCommon::ExpireCollectionAttribute>();
+    const bool canBeExpired = attr && attr->isAutoExpire()
+        && (attr->unreadExpireUnits() != MailCommon::ExpireCollectionAttribute::ExpireNever
+            || attr->readExpireUnits() != MailCommon::ExpireCollectionAttribute::ExpireNever);
+    if (!canBeExpired) {
+        const QString message = i18n("This folder does not have any expiry options set");
+        KMessageBox::information(this, message);
+        return;
+    }
 
-        if (!canBeExpired) {
-            const QString message = i18n("This folder does not have any expiry options set");
-            KMessageBox::information(this, message);
+    if (KMailSettings::self()->warnBeforeExpire()) {
+        if (const QString message = i18n("<qt>Are you sure you want to expire the folder <b>%1</b>?</qt>", mCurrentFolderSettings->name().toHtmlEscaped());
+            KMessageBox::warningContinueCancel(this, message, i18n("Expire Folder"), KGuiItem(i18nc("@action:button", "&Expire"))) != KMessageBox::Continue) {
             return;
         }
-
-        if (KMailSettings::self()->warnBeforeExpire()) {
-            if (const QString message = i18n("<qt>Are you sure you want to expire the folder <b>%1</b>?</qt>", mCurrentFolderSettings->name().toHtmlEscaped());
-                KMessageBox::warningContinueCancel(this, message, i18n("Expire Folder"), KGuiItem(i18nc("@action:button", "&Expire")))
-                != KMessageBox::Continue) {
-                return;
-            }
-        }
-
-        MailCommon::Util::expireOldMessages(mCurrentCollection, true /*immediate*/);
     }
+
+    MailCommon::Util::expireOldMessages(mCurrentCollection, true /*immediate*/);
 }
 
 //-----------------------------------------------------------------------------
@@ -3637,31 +3632,19 @@ void KMMainWidget::applySenderAvatars()
 
 void KMMainWidget::bindStatusFilters()
 {
-    if (!mMessagePane || !mStatusFilters || !mSearchField) {
+    if (!mMessageList || !mStatusFilters || !mSearchField) {
         return;
     }
     // A mail tab keeps its own filters, which are the folder's filter tab only while that mail tab shows the folder.
     if (mFilterTabMemory) {
         mFilterTabMemory->leaveFolder();
     }
-    // The current tab's row may be in a toolbar, where it is no longer the tab's child.
-    QWidget *tab = mMessagePane->currentWidget();
-    QWidget *row = KMail::SearchFieldAction::searchRowOf(tab);
-    if (!row && tab) {
-        row = tab->findChild<MessageList::Core::QuickSearchLine *>();
-    }
+    QWidget *row = mMessageList->searchRow();
     // The filters are the actions now, in the toolbars and the View menu; the rows keep the search field. The Classic
     // placement puts them back in the rows, and the row stays in its tab.
     const bool classic = classicSearch(mConfig);
-    QList<QWidget *> rows;
-    const QList<MessageList::Core::QuickSearchLine *> found = mMessagePane->findChildren<MessageList::Core::QuickSearchLine *>();
-    for (MessageList::Core::QuickSearchLine *other : found) {
-        rows.append(other);
-    }
-    if (row && !rows.contains(row)) {
-        rows.append(row);
-    }
-    for (QWidget *each : std::as_const(rows)) {
+    const QList<QWidget *> rows = mMessageList->searchRows();
+    for (QWidget *each : rows) {
         KMail::StatusFilterActions::setInlineButtonsVisible(each, classic);
         KMail::SearchFieldActions::setInlineButtonsVisible(each, classic);
     }
@@ -3671,7 +3654,7 @@ void KMMainWidget::bindStatusFilters()
     if (classic) {
         // The Classic row stays in its tab, so Show Search Toolbar shows and hides it there.
         const bool shown = !mSearchToolBar || mSearchToolBar->toolBarLayout().visible();
-        for (QWidget *each : std::as_const(rows)) {
+        for (QWidget *each : rows) {
             each->setVisible(shown);
         }
     }
@@ -4170,19 +4153,10 @@ void KMMainWidget::setupActions()
             &QAction::triggered,
             mManageShowCollectionProperties,
             &ManageShowCollectionProperties::slotShowFolderShortcutDialog);
-    // FIXME: this action is not currently enabled in the rc file, but even if
-    // it were there is inconsistency between the action name and action.
-    // "Expiration Settings" implies that this will lead to a settings dialog
-    // and it should be followed by a "…", but slotExpireFolder() performs
-    // an immediate expiry.
-    //
-    // TODO: expire action should be disabled if there is no content or if
-    // the folder can't delete messages.
-    //
-    // Leaving the action here for the moment, it and the "Expire" option in the
-    // folder popup menu should be combined or at least made consistent.  Same for
-    // slotExpireFolder() and FolderViewItem::slotShowExpiryProperties().
-    mExpireFolderAction = new QAction(i18nc("@action", "&Expiration Settings"), this);
+    // No .rc file places this action; it can be added from Configure Toolbars.
+    // The folder menu's "expire_settings" action opens the expiry settings.
+    mExpireFolderAction = new QAction(KMail::ExpireFolderAction::text(), this);
+    mExpireFolderAction->setEnabled(false);
     actionCollection()->addAction(u"expire"_s, mExpireFolderAction);
     connect(mExpireFolderAction, &QAction::triggered, this, &KMMainWidget::slotExpireFolder);
 
@@ -5336,6 +5310,7 @@ void KMMainWidget::updateFolderMenu()
 
     mExpireConfigAction->setEnabled(mCurrentFolderSettings && !mCurrentFolderSettings->isStructural() && mCurrentFolderSettings->canDeleteMessages()
                                     && folderWithContent && !MailCommon::Util::isVirtualCollection(mCurrentCollection));
+    mExpireFolderAction->setEnabled(mCurrentFolderSettings && KMail::ExpireFolderAction::canExpire(mCurrentCollection, mCurrentFolderSettings->count()));
 
     updateHtmlMenuEntry();
 
@@ -5769,152 +5744,14 @@ void KMMainWidget::slotRequestFullSearchFromQuickSearch()
     }
 
     assert(mSearchWinDlg);
-    SearchPattern patternNew;
-    const QList<MessageList::Core::SearchLineCommand::SearchLineInfo> searchinfos = mMessagePane->searchLineCommands();
-    for (const MessageList::Core::SearchLineCommand::SearchLineInfo &info : searchinfos) {
-        QByteArray searchStringVal;
-
-        switch (info.type) {
-        case MessageList::Core::SearchLineCommand::SearchLineType::Unknown:
-        case MessageList::Core::SearchLineCommand::SearchLineType::HasStateOrAttachment:
-            break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::Literal:
-            searchStringVal = "<message>"_ba;
-            patternNew.append(SearchRule::createInstance(searchStringVal, SearchRule::FuncContains, info.argument));
-            break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::To:
-            searchStringVal = "to"_ba;
-            patternNew.append(SearchRule::createInstance(searchStringVal, SearchRule::FuncContains, info.argument));
-            break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::Bcc:
-            searchStringVal = "bcc"_ba;
-            patternNew.append(SearchRule::createInstance(searchStringVal, SearchRule::FuncContains, info.argument));
-            break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::Cc:
-            searchStringVal = "cc"_ba;
-            patternNew.append(SearchRule::createInstance(searchStringVal, SearchRule::FuncContains, info.argument));
-            break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::From:
-            searchStringVal = "from"_ba;
-            patternNew.append(SearchRule::createInstance(searchStringVal, SearchRule::FuncContains, info.argument));
-            break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::Subject:
-            searchStringVal = "subject"_ba;
-            patternNew.append(SearchRule::createInstance(searchStringVal, SearchRule::FuncContains, info.argument));
-            break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::Body:
-            searchStringVal = "<body>"_ba;
-            patternNew.append(SearchRule::createInstance(searchStringVal, SearchRule::FuncContains, info.argument));
-            break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::Date:
-            break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::Size:
-            break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::HasAttachment:
-            searchStringVal = "<attachment>"_ba;
-            patternNew.append(SearchRule::createInstance(searchStringVal, SearchRule::FuncHasAttachment, info.argument));
-            break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::HasInvitation:
-            searchStringVal = "<invitation>"_ba;
-            patternNew.append(SearchRule::createInstance(searchStringVal, SearchRule::FuncHasInvitation, info.argument));
-            break;
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsImportant: {
-            Akonadi::MessageStatus status;
-            status.setImportant(true);
-            patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
-            break;
-        }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsRead: {
-            Akonadi::MessageStatus status;
-            status.setRead(true);
-            patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
-            break;
-        }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsUnRead: {
-            Akonadi::MessageStatus status;
-            status.setRead(false);
-            patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
-            break;
-        }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsIgnored: {
-            Akonadi::MessageStatus status;
-            status.setIgnored(true);
-            patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
-            break;
-        }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsHam: {
-            Akonadi::MessageStatus status;
-            status.setHam(true);
-            patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
-            break;
-        }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsDeleted: {
-            Akonadi::MessageStatus status;
-            status.setDeleted(true);
-            patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
-            break;
-        }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsSpam: {
-            Akonadi::MessageStatus status;
-            status.setSpam(true);
-            patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
-            break;
-        }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsWatched: {
-            Akonadi::MessageStatus status;
-            status.setWatched(true);
-            patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
-            break;
-        }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsReplied: {
-            Akonadi::MessageStatus status;
-            status.setReplied(true);
-            patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
-            break;
-        }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsForwarded: {
-            Akonadi::MessageStatus status;
-            status.setForwarded(true);
-            patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
-            break;
-        }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsEncrypted: {
-            Akonadi::MessageStatus status;
-            status.setEncrypted(true);
-            patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
-            break;
-        }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsQueued: {
-            Akonadi::MessageStatus status;
-            status.setQueued(true);
-            patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
-            break;
-        }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsSent: {
-            Akonadi::MessageStatus status;
-            status.setSent(true);
-            patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
-            break;
-        }
-        case MessageList::Core::SearchLineCommand::SearchLineType::IsAction: {
-            Akonadi::MessageStatus status;
-            status.setToAct(true);
-            patternNew.append(SearchRule::Ptr(new SearchRuleStatus(status)));
-            break;
-        }
-
-        case MessageList::Core::SearchLineCommand::SearchLineType::Larger:
-        case MessageList::Core::SearchLineCommand::SearchLineType::Smaller:
-        case MessageList::Core::SearchLineCommand::SearchLineType::OlderThan:
-        case MessageList::Core::SearchLineCommand::SearchLineType::NewerThan:
-        case MessageList::Core::SearchLineCommand::SearchLineType::Category:
-            // TODO implement in the future
-            break;
-        }
+    const KMail::FullSearchFromQuickSearch fullSearch = KMail::fullSearchFromQuickSearch(mMessageList->searchTerms(), QDate::currentDate());
+    if (!fullSearch.pattern.isEmpty()) {
+        qDebug() << " patternNew " << fullSearch.pattern.asString();
+        mSearchWinDlg->addRulesToSearchPattern(fullSearch.pattern);
     }
-    if (!patternNew.isEmpty()) {
-        qDebug() << " patternNew " << patternNew.asString();
-        mSearchWinDlg->addRulesToSearchPattern(patternNew);
+    // Terms the full search cannot take are named rather than dropped.
+    if (!fullSearch.leftOut.isEmpty()) {
+        mSearchWinDlg->showNotice(KMail::leftOutTermsNotice(fullSearch.leftOut));
     }
 }
 
@@ -6119,8 +5956,8 @@ void KMMainWidget::savePaneSelection()
 
 void KMMainWidget::updatePaneTagComboBox()
 {
-    if (mMessagePane) {
-        mMessagePane->updateTagComboBox();
+    if (mMessageList) {
+        mMessageList->reloadTags();
     }
 }
 
@@ -6160,7 +5997,7 @@ void KMMainWidget::slotArchiveMails()
 void KMMainWidget::updateQuickSearchLineText()
 {
     // If change shortcut
-    mMessagePane->setQuickSearchClickMessage(
+    mMessageList->setSearchPlaceholder(
         i18nc("Show shortcut for focus quick search. Don't change it", "Search… <%1>", mQuickSearchAction->shortcut().toString(QKeySequence::NativeText)));
 }
 
@@ -6198,7 +6035,7 @@ void KMMainWidget::slotChangeDisplayMessageFormat(MessageViewer::Viewer::Display
 
 void KMMainWidget::populateMessageListStatusFilterCombo()
 {
-    mMessagePane->populateStatusFilterCombo();
+    mMessageList->reloadStatusFilters();
 }
 
 void KMMainWidget::slotCollectionRemoved(const Akonadi::Collection &col)

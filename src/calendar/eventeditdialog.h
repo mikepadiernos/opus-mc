@@ -12,6 +12,7 @@
 
 #include <KCalendarCore/Event>
 
+#include <QDateTime>
 #include <QDialog>
 #include <QList>
 
@@ -57,7 +58,11 @@ public:
                     QWidget *parent = nullptr);
     ~EventEditDialog() override;
 
-    /** Returns a copy of the event with the entered values. */
+    /**
+     * Returns a copy of the event with the entered values. Times the user did
+     * not change are left as they were; changed ones keep the event's own time
+     * zone, or stay floating (#602).
+     */
     [[nodiscard]] KCalendarCore::Event::Ptr editedEvent() const;
 
     /** Starts the date pickers' weeks on @p day (#372); by default the locale's. */
@@ -132,6 +137,9 @@ private:
     std::optional<RepeatRule::Rule> mOriginalRule;
     Qt::DayOfWeek mWeekStart = Qt::Monday;
     qint64 mLengthSeconds = 0;
+    /** The start and end as first shown, to tell whether the user changed them. */
+    QDateTime mShownStart;
+    QDateTime mShownEnd;
     bool mAdjusting = false;
     /** Who the event invites as entered, keeping the answers of those already invited. */
     KCalendarCore::Attendee::List mAttendees;
