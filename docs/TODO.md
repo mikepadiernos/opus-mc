@@ -184,22 +184,25 @@ authoritative for fork issue status.
 ### Verify the main window on the message list interface
 
 - **Tracking:** [#401](https://github.com/mikepadiernos/opus-mc/issues/401),
-  slice 1.
+  slice 1 and the Classic side of slice 3.
 - **Current implementation:** `KMMainWidget` creates the Classic message list
   (`KMail::ClassicMessageList`) with the inherited pane and works through
   `KMail::MessageListView` for the list's signals, current folder and message,
   selection and its stats, message sets for move, delete, and trash,
   navigation, threads, Select Thread, Select Similar Messages, Invert
   Selection, Next and Previous Thread, and search focus. The filter commands
-  read the selected ids from it. Each call reaches the same `MessageList::Pane`
-  function as before. `messagelistviewtest` covers the interface on an empty
-  list.
+  read the selected ids from it. Search and filters go through it too: the
+  search rows the status filters, search field, and filter tabs bind to, the
+  tab change that rebinds them, the quick search placeholder, the status filter
+  and tag reloads, and the search terms for **Search Messages**. Each call
+  reaches the same `MessageList::Pane` function as before.
+  `messagelistviewtest` covers the interface on an empty list.
+  **Search Messages** now maps size, date, and `is:unread` terms and names the
+  ones it leaves out (`quicksearchtofullsearchtest`).
 - **Remaining work:** Slice 2 is the Opus MC list on
-  `MessageList::MessageModel`, implementing the same interface. The Classic
-  list's tabs, tag filter, search rows, search commands, status filter combo,
-  quick search placeholder, and per-tab row spacing, stripes, accent, and
-  sender pictures still use the pane directly; search and filters move in
-  slice 3.
+  `MessageList::MessageModel`, implementing the same interface, with its own
+  search row. The Classic list's tabs and per-tab row spacing, stripes, accent,
+  and sender pictures still use the pane directly, as Classic-only features.
 - **Verify:** Nothing should look or act differently. In a Plasma session,
   open folders with each **Enter folder** choice and confirm the preselected
   message. Use next and previous, unread, first and last, extend selection,
@@ -210,7 +213,15 @@ authoritative for fork issue status.
   message but not from the search field, Escape in the search field moves
   focus to the preview, and switching tabs updates the caption and selection.
   Change the reader window layout in Settings, which rebuilds the list, and
-  repeat a few of these.
+  repeat a few of these. For search and filters: open a second mail tab and
+  switch between them, and confirm the status filters, filter tabs, and search
+  field follow the shown tab, in the toolbars and with **Classic Search Row**.
+  Check that the empty search field shows the Set Focus to Quick Search
+  shortcut, also after changing it, that a new tag appears in the Classic tag
+  filter, and that the filters still work after changing Settings. Search for
+  `from:anna larger:1M older_than:2w is:unread category:work`, choose **Search
+  Messages**, and confirm the From, size, date, and Unread conditions, and a
+  notice naming `category:work`.
 
 ### Verify the Plasma color scheme and accent
 
