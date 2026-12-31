@@ -1972,9 +1972,11 @@ add_test(NAME messagelistselectiontest COMMAND messagelistselectiontest)
 ecm_mark_as_test(messagelistselectiontest)
 
 add_executable(aboutdatatest aboutdatatest.cpp)
+target_compile_definitions(aboutdatatest PRIVATE NOTIFYRC_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 target_link_libraries(
     aboutdatatest
     Qt::Test
+    KF6::ConfigCore
     KF6::CoreAddons
     KF6::I18n
     kmailprivate
