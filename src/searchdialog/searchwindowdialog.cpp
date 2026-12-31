@@ -909,6 +909,12 @@ void SearchWindowDialog::addRulesToSearchPattern(const SearchPattern &pattern)
     mUi.mPatternEdit->setSearchPattern(&mSearchPattern);
 }
 
+void SearchWindowDialog::showNotice(const QString &text)
+{
+    mSearchPatternWidget->setText(text);
+    mSearchPatternWidget->animatedShow();
+}
+
 void SearchWindowDialog::slotSelectMultipleFolders()
 {
     mUi.mChkMultiFolders->setChecked(true);

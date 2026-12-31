@@ -726,13 +726,18 @@ are planning estimates, not commitments:
             now takes the list's signals, folder, current message, selection,
             message sets, navigation, threads, and search focus from it, and
             the filter commands read the selection from it. The Classic list's
-            tabs, tag filter, search rows, search commands, and per-tab list
-            styling stay on the inherited pane until slice 3 and the Opus MC
-            list.
+            tabs and per-tab list styling stay on the inherited pane as
+            Classic-only features.
       - [ ] The Opus MC list: threading, sorting, date groups, selection,
             keyboard, drag and drop, and per-folder settings.
       - [ ] Search, status filters, filter tabs, and search commands on both
-            lists.
+            lists. The Classic side is done ([#401]): the main window reads
+            the search terms and search rows, sets the search placeholder, and
+            reloads the status filters and tags through the interface, so the
+            status filters, filter tabs, and search field follow either list.
+            Search Messages from a quick search now keeps size, date, and
+            `is:unread` terms and names the terms it leaves out. The Opus MC
+            side follows with that list.
       - [ ] A View and Settings choice that keeps the folder, selection, search,
             and focus; Opus MC by default, Classic in the Classic preset.
       - [ ] Large-folder performance and accessibility compared with the Classic

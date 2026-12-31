@@ -167,23 +167,14 @@ Details:
 
 ## Follow-up
 
-| Marker | What |
-| --- | --- |
-| `kmmainwidget.cpp:5822` | Full search drops some quick search terms |
-
-Proposed issues, one per item:
-
-1. **Quick search to full search** (`kmmainwidget.cpp:5822`):
-   `slotRequestFullSearchFromQuickSearch()` drops size, date, and category
-   terms without telling the user. Map them or say which terms were left out.
-   Add a test per term type. This item moves to the search work of
-   [#401](https://github.com/mikepadiernos/opus-mc/issues/401).
+None remain: every Follow-up marker is fixed.
 
 ## Fixed
 
 These Follow-up markers were fixed in
-[#605](https://github.com/mikepadiernos/opus-mc/issues/605) and
-[#611](https://github.com/mikepadiernos/opus-mc/issues/611), and their comments
+[#605](https://github.com/mikepadiernos/opus-mc/issues/605),
+[#611](https://github.com/mikepadiernos/opus-mc/issues/611), and
+[#401](https://github.com/mikepadiernos/opus-mc/issues/401), and their comments
 were removed. The line numbers are the triage's.
 
 | Marker | Fix |
@@ -201,6 +192,7 @@ were removed. The line numbers are the triage's.
 | `archivefolderdialog.cpp:124` | Server folders get a warning |
 | `configagentdelegate.cpp:215` | Icon size comes from the style |
 | `kmmainwin.cpp:402` | Plugin actions plugged back on rebuild |
+| `kmmainwidget.cpp:5822` | Full search maps or names quick search terms |
 
 Details:
 
@@ -260,6 +252,18 @@ Details:
   until restart. `pluginactionliststest` shows this with `kmmainwin.rc` in a
   bare window; `KMMainWin` itself needs the mail kernel and Akonadi, so the
   call is checked only in a live session.
+- **Quick search to full search** (`kmmainwidget.cpp:5822`), fixed in
+  [#401](https://github.com/mikepadiernos/opus-mc/issues/401): **Search
+  Messages** maps the quick search's terms with
+  `KMail::fullSearchFromQuickSearch()`. `size:`, `larger:`, and `smaller:`
+  become Size in Bytes conditions, in bytes or K, M, or G up to 2G.
+  `older_than:` and `newer_than:` become Date conditions counted back from
+  today, in days or d, w, m, or y. `date:` takes an ISO date. `is:unread` now
+  becomes the Unread status; before, its condition was empty. The full search
+  has no tag condition and cannot find encrypted messages, so `category:` and
+  `is:encrypted` are left out, as is any size, period, or date it cannot read.
+  The search window names each left-out term, as typed and with why, until the
+  next search starts. `quicksearchtofullsearchtest` covers every term type.
 
 ## Summary
 
@@ -267,8 +271,8 @@ Details:
 | --- | --- |
 | Keep | 43 |
 | Obsolete | 10 |
-| Follow-up | 1, moved to #401 |
-| Fixed | 13, in #605 and #611 |
+| Follow-up | 0 |
+| Fixed | 14, in #605, #611, and #401 |
 | Total | 67 |
 
 The total matches the issue's count of 67. The search finds 69 lines; the two

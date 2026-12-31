@@ -211,11 +211,17 @@ add_executable(
     ../widgets/classicmessagelist.h
     ../widgets/messagelistselection.cpp
     ../widgets/messagelistselection.h
+    ../widgets/messagelisttoolbarlayout.cpp
+    ../widgets/messagelisttoolbarlayout.h
+    ../widgets/searchfieldaction.cpp
+    ../widgets/searchfieldaction.h
 )
 target_link_libraries(
     messagelistviewtest
     Qt::Test
     Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
     KPim6::AkonadiCore
     KPim6::AkonadiMime
     KF6::Mime
@@ -223,6 +229,23 @@ target_link_libraries(
 )
 add_test(NAME messagelistviewtest COMMAND messagelistviewtest)
 ecm_mark_as_test(messagelistviewtest)
+
+add_executable(
+    quicksearchtofullsearchtest
+    quicksearchtofullsearchtest.cpp
+    ../searchdialog/quicksearchtofullsearch.cpp
+    ../searchdialog/quicksearchtofullsearch.h
+)
+target_link_libraries(
+    quicksearchtofullsearchtest
+    Qt::Test
+    KF6::I18n
+    KPim6::AkonadiCore
+    KPim6::AkonadiMime
+    KPim6::MailCommon
+)
+add_test(NAME quicksearchtofullsearchtest COMMAND quicksearchtofullsearchtest)
+ecm_mark_as_test(quicksearchtofullsearchtest)
 
 add_executable(
     filtertabbartest
