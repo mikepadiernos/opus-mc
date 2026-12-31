@@ -199,10 +199,10 @@ authoritative for fork issue status.
   `messagelistviewtest` covers the interface on an empty list.
   **Search Messages** now maps size, date, and `is:unread` terms and names the
   ones it leaves out (`quicksearchtofullsearchtest`).
-- **Remaining work:** Slice 2 is the Opus MC list on
-  `MessageList::MessageModel`, implementing the same interface, with its own
-  search row. The Classic list's tabs and per-tab row spacing, stripes, accent,
-  and sender pictures still use the pane directly, as Classic-only features.
+- **Remaining work:** The Opus MC list (slice 2, below) implements the same
+  interface but is not shown yet; slice 4 adds the choice. The Classic list's
+  tabs and per-tab row spacing, stripes, accent, and sender pictures still use
+  the pane directly, as Classic-only features.
 - **Verify:** Nothing should look or act differently. In a Plasma session,
   open folders with each **Enter folder** choice and confirm the preselected
   message. Use next and previous, unread, first and last, extend selection,
@@ -222,6 +222,39 @@ authoritative for fork issue status.
   `from:anna larger:1M older_than:2w is:unread category:work`, choose **Search
   Messages**, and confirm the From, size, date, and Unread conditions, and a
   notice naming `category:work`.
+
+### Verify the Opus MC message list
+
+- **Tracking:** [#401](https://github.com/mikepadiernos/opus-mc/issues/401),
+  slice 2.
+- **Current implementation:** `KMail::OpusMessageList` implements
+  `KMail::MessageListView` over messagelib's public `MessageList::MessageModel`
+  (messagelib 26.12). `KMail::OpusMessageModel` sorts it by date, threads by
+  their latest message, answers the row content from the headers, and groups
+  rows under Today, Yesterday, This Week, Last Week, This Month, and Older; a
+  closed thread's row stands for its latest message. `KMail::OpusMessageTree`
+  and `OpusMessageDelegate` draw two-line rows with a count badge that opens
+  and closes the thread, a bar on replies, and the group headers, and drag
+  Akonadi item URLs to folders. Threads, sort order, date groups, and the last
+  selected message are kept per folder in its `Folder-<id>` group.
+  `KMail::createMessageList()` makes either list; the main window makes the
+  Classic one. `messagelistviewtest` runs the contract on both lists and
+  `opusmessagelisttest` covers the Opus MC list with real messages through
+  messagelib's model.
+- **Remaining work:** The View and Settings choice (slice 4), the list's
+  search row and status filters (slice 3), commands for its per-folder
+  settings, an open thread's header row (M01 item 17; replies stay nested
+  under the first message), clickable status marks, dropping messages onto
+  the list, and large-folder and screen reader checks (slice 5).
+- **Verify:** Once the choice exists, in a Plasma session with Breeze, open a
+  folder with threads, unread, flagged, and attached mail from today back to
+  last month. Confirm each thread is one row showing its latest message and
+  "unread/total", the group headers, and that a new reply moves its thread to
+  the top. Click a badge to open and close a thread and confirm the preview
+  keeps its message. Use Up, Down, Home, End, Space, Enter, next and previous
+  unread, and Select Thread. Drag a message and a closed thread to another
+  folder, from a read-only folder too. Switch folders and back and confirm the
+  last selected message returns.
 
 ### Verify the Plasma color scheme and accent
 
