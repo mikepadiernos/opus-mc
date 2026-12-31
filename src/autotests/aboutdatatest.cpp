@@ -5,7 +5,10 @@
 
 #include "aboutdata.h"
 
+#include <KConfig>
+#include <KConfigGroup>
 #include <KLocalizedString>
+#include <QFileInfo>
 #include <QTest>
 
 using namespace Qt::Literals::StringLiterals;
@@ -39,6 +42,24 @@ private Q_SLOTS:
         // Configuration, data, and XMLGUI paths derive from the component name.
         const KMail::AboutData about;
         QCOMPARE(about.componentName(), u"kmail2"_s);
+    }
+
+    void notificationsNameOpusMC()
+    {
+        // KNotification finds the events by component name; Plasma names and
+        // groups them by the desktop entry (#612).
+        const KMail::AboutData about;
+        const QString path = QStringLiteral(NOTIFYRC_DIR) + u'/' + about.componentName() + u".notifyrc"_s;
+        QVERIFY2(QFileInfo::exists(path), qPrintable(path));
+        const KConfig config(path, KConfig::SimpleConfig);
+        const KConfigGroup global = config.group(u"Global"_s);
+        QCOMPARE(global.readEntry("DesktopEntry"), about.desktopFileName());
+        QCOMPARE(global.readEntry("IconName"), about.desktopFileName());
+        QCOMPARE(global.readEntry("Name"), u"Plasma Opus Mail Client"_s);
+        QCOMPARE(global.readEntry("Comment"), u"Plasma Opus Mail Client"_s);
+        for (const QString &key : global.keyList()) {
+            QVERIFY2(!global.readEntry(key).contains(u"kmail"_s, Qt::CaseInsensitive), qPrintable(key));
+        }
     }
 };
 

@@ -323,11 +323,23 @@ case runs once per implementation, today the Classic list over messagelib's
 real `MessageList::Pane`: an empty list has no folder, current message,
 selection, selected ids, or message sets, navigation finds nothing, and
 commands with nothing to act on, including the thread and selection commands,
-do nothing. It also checks that the Classic list passes on every signal of the
-inherited list and keeps working after that list is destroyed. The Opus MC
+do nothing. An empty list has no search terms, its current search row is among
+its rows, and setting the placeholder and reloading the filters and tags does
+nothing harmful. It also checks that the Classic list passes on every signal of
+the inherited list, tab changes included as `searchRowChanged()`, that its
+search row is the shown tab's and stays it while the search field shows it in a
+toolbar, and that it keeps working after that list is destroyed. The Opus MC
 list joins as a second row of the same cases. A list with real messages and a
 real Akonadi store is not covered yet; the main window's use of the interface
 is compiled only.
+
+`quicksearchtofullsearchtest` covers **Search Messages** from a quick search
+(#401): one term of every kind becomes the full search's condition, with sizes
+in bytes, K, M, and G, periods in days, weeks, months, and years from a fixed
+day, and the Unread status; tags, `is:encrypted`, and sizes, periods, and dates
+it cannot read are named as left out, as typed and with why; other terms keep
+their order; and the notice lists the left-out terms, escaped. The search
+window showing the notice is compiled only.
 
 `areavisibilitytest` covers the View menu entries of `kmmainwin.rc` and
 `kmail_part.rc`, Show Main Toolbar and Show Statusbar in a window built from

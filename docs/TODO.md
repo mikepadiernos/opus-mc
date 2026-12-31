@@ -184,22 +184,25 @@ authoritative for fork issue status.
 ### Verify the main window on the message list interface
 
 - **Tracking:** [#401](https://github.com/mikepadiernos/opus-mc/issues/401),
-  slice 1.
+  slice 1 and the Classic side of slice 3.
 - **Current implementation:** `KMMainWidget` creates the Classic message list
   (`KMail::ClassicMessageList`) with the inherited pane and works through
   `KMail::MessageListView` for the list's signals, current folder and message,
   selection and its stats, message sets for move, delete, and trash,
   navigation, threads, Select Thread, Select Similar Messages, Invert
   Selection, Next and Previous Thread, and search focus. The filter commands
-  read the selected ids from it. Each call reaches the same `MessageList::Pane`
-  function as before. `messagelistviewtest` covers the interface on an empty
-  list.
+  read the selected ids from it. Search and filters go through it too: the
+  search rows the status filters, search field, and filter tabs bind to, the
+  tab change that rebinds them, the quick search placeholder, the status filter
+  and tag reloads, and the search terms for **Search Messages**. Each call
+  reaches the same `MessageList::Pane` function as before.
+  `messagelistviewtest` covers the interface on an empty list.
+  **Search Messages** now maps size, date, and `is:unread` terms and names the
+  ones it leaves out (`quicksearchtofullsearchtest`).
 - **Remaining work:** Slice 2 is the Opus MC list on
-  `MessageList::MessageModel`, implementing the same interface. The Classic
-  list's tabs, tag filter, search rows, search commands, status filter combo,
-  quick search placeholder, and per-tab row spacing, stripes, accent, and
-  sender pictures still use the pane directly; search and filters move in
-  slice 3.
+  `MessageList::MessageModel`, implementing the same interface, with its own
+  search row. The Classic list's tabs and per-tab row spacing, stripes, accent,
+  and sender pictures still use the pane directly, as Classic-only features.
 - **Verify:** Nothing should look or act differently. In a Plasma session,
   open folders with each **Enter folder** choice and confirm the preselected
   message. Use next and previous, unread, first and last, extend selection,
@@ -210,7 +213,15 @@ authoritative for fork issue status.
   message but not from the search field, Escape in the search field moves
   focus to the preview, and switching tabs updates the caption and selection.
   Change the reader window layout in Settings, which rebuilds the list, and
-  repeat a few of these.
+  repeat a few of these. For search and filters: open a second mail tab and
+  switch between them, and confirm the status filters, filter tabs, and search
+  field follow the shown tab, in the toolbars and with **Classic Search Row**.
+  Check that the empty search field shows the Set Focus to Quick Search
+  shortcut, also after changing it, that a new tag appears in the Classic tag
+  filter, and that the filters still work after changing Settings. Search for
+  `from:anna larger:1M older_than:2w is:unread category:work`, choose **Search
+  Messages**, and confirm the From, size, date, and Unread conditions, and a
+  notice naming `category:work`.
 
 ### Verify the Plasma color scheme and accent
 
@@ -945,7 +956,10 @@ authoritative for fork issue status.
   `KMail::NoteAttachments`, covered by `noteattachmentstest`, and the preview
   opens attachments inside the notes folder only, covered by
   `notepreviewtest`. **Filter** (#521) applies a `KMail::NoteFilter`, covered
-  by `notefiltertest` and `notelistmodeltest`, kept in `[Notes]`.
+  by `notefiltertest` and `notelistmodeltest`, kept in `[Notes]`. Lists that
+  span folders name each note's source when there is more than one, and
+  favorites and links not created yet have text for screen readers (#613),
+  covered by `notelistmodeltest`.
 - **Verify:** In a Plasma session, choose **Notes**, add a note, type, and
   confirm the file appears in the documents folder's Notes with the text. Edit
   a note in another editor while the app runs and confirm the change appears;
@@ -973,7 +987,13 @@ authoritative for fork issue status.
   All**, then **Match Any**, and confirm the list follows; turn on **Open
   Checklist Items**, tick an item in a note, and confirm it leaves the list
   once saved; set **Changed** to **Today**, restart, and confirm the filters
-  are kept and the button says how many are on.
+  are kept and the button says how many are on. With Local Notes and a
+  Nextcloud account that has notes (#613), confirm **All Notes**,
+  **Favorites**, **Recent**, **Journal**, and a chosen tag show each note's
+  source dimmed after its title and in its tooltip, a folder's list does not,
+  and with only Local Notes no list does. With Orca, confirm a favorite is
+  read with "favorite" and a **Links to** entry not created yet with "not
+  created yet".
 
 ### Verify the Nextcloud sign-in
 
@@ -1060,7 +1080,11 @@ authoritative for fork issue status.
   `KMail::LocalFirstProxyModel` lists each one first in Calendar, Tasks,
   Contacts, and Notes, keeping the other sources in their order
   ([#456](https://github.com/mikepadiernos/opus-mc/issues/456));
-  `localfirstproxymodeltest` covers the order.
+  `localfirstproxymodeltest` covers the order. When a backend is missing or
+  the source cannot be made, Calendar, Tasks, and Contacts show
+  `LocalSources::describeFailure()` in their message bar
+  ([#612](https://github.com/mikepadiernos/opus-mc/issues/612));
+  `localsourcesfailuretest` covers the wording.
 - **Verify:** On a new profile in a Plasma session, open Calendar, Tasks, and
   Contacts and confirm one **Local Calendar** and one **Local Address Book**
   appear, add an event, a task, and a contact without choosing a calendar or
@@ -1069,7 +1093,10 @@ authoritative for fork issue status.
   Contacts, confirm it becomes Local Address Book instead of a second one.
   Add a CalDAV and a CardDAV account, and confirm Local Calendar and Local
   Address Book stay at the top of the Calendar, Tasks, and Contacts lists after
-  a restart.
+  a restart. On a system without `kdepim-runtime`, on a new profile, open
+  Calendar, Tasks, and Contacts and confirm each names the missing backend,
+  `akonadi_ical_resource` or `akonadi_contacts_resource`, and that nothing is
+  installed or started.
 
 ### Verify the Accounts window
 
@@ -1383,6 +1410,10 @@ authoritative for fork issue status.
   orders; verify transport changes, credentials, agent shutdown, repeat
   activation, Plasma global menu, and explicit replacement/import rollback.
   Uninstalling KMail is not the fix and must not be required for coexistence.
+  With KMail installed, send an Opus MC notification (for example, archive
+  a folder) and confirm Plasma shows Plasma Opus Mail Client and its icon,
+  not KMail, and that its settings in System Settings > Notifications are
+  Opus MC's ([#612](https://github.com/mikepadiernos/opus-mc/issues/612)).
 
 ### Verify full-client default-handler activation
 

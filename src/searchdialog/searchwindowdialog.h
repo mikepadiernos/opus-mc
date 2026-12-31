@@ -98,6 +98,9 @@ public:
      */
     void addRulesToSearchPattern(const MailCommon::SearchPattern &pattern);
 
+    /** Shows @p text, rich text, above the search conditions until the next search starts. */
+    void showNotice(const QString &text);
+
 protected:
     /** Reimplemented to react to Escape. */
     void keyPressEvent(QKeyEvent *) override;
@@ -148,6 +151,8 @@ private:
 
 private:
     void doSearch();
+    /** Enables or disables everything that changes the search, leaving the results usable. */
+    void setSearchEditable(bool editable);
     void replyToSelectedMessage(MessageComposer::ReplyStrategy strategy);
     QList<qint64> checkIncompleteIndex(const Akonadi::Collection::List &searchCols, bool recursive);
     Akonadi::Collection::List searchCollectionsRecursive(const Akonadi::Collection::List &cols) const;
@@ -163,6 +168,8 @@ private:
     MailCommon::SearchPattern mSearchPattern;
 
     bool mCloseRequested = false;
+    /** The shown search folder was made by another program and is read only here. */
+    bool mForeignSearchFolder = false;
     int mSortColumn = 0;
 
     KJob *mSearchJob = nullptr;

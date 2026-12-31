@@ -4,10 +4,12 @@
 */
 
 #include "../widgets/classicmessagelist.h"
+#include "../widgets/searchfieldaction.h"
 
 #include <Akonadi/MessageStatus>
 #include <KMime/Message>
 #include <MessageList/Pane>
+#include <MessageList/QuickSearchLine>
 
 #include <QApplication>
 #include <QItemSelectionModel>
@@ -155,6 +157,31 @@ private Q_SLOTS:
         QVERIFY(list.selectedItems().isEmpty());
         QVERIFY(list.selectedItemIds().isEmpty());
     }
+
+    void emptyListSearchesNothing_data()
+    {
+        implementations();
+    }
+    void emptyListSearchesNothing()
+    {
+        QFETCH(Factory, factory);
+        Fixture fixture;
+        factory(fixture);
+        MessageListView &list = *fixture.list;
+
+        QVERIFY(list.searchTerms().isEmpty());
+        // The current row, if any, is one of the list's rows.
+        const QList<QWidget *> rows = list.searchRows();
+        QVERIFY(!rows.contains(nullptr));
+        if (QWidget *row = list.searchRow()) {
+            QVERIFY(rows.contains(row));
+        }
+        // These have nothing to show and must not fail.
+        list.setSearchPlaceholder(u"Search… <Alt+Q>"_s);
+        list.reloadStatusFilters();
+        list.reloadTags();
+        QVERIFY(list.searchTerms().isEmpty());
+    }
 };
 
 /**
@@ -213,6 +240,61 @@ private Q_SLOTS:
         QCOMPARE(focusLeft.count(), 1);
     }
 
+    void passesSearchRowChangesOn()
+    {
+        Fixture fixture;
+        classic(fixture);
+        auto pane = static_cast<KMail::ClassicMessageList *>(fixture.list.get())->pane();
+        QSignalSpy rowChanged(fixture.list.get(), &MessageListView::searchRowChanged);
+
+        // As while a new tab opens, so the pane itself does not act on the change.
+        pane->setPreferEmptyTab(true);
+        Q_EMIT pane->currentChanged(0);
+
+        QCOMPARE(rowChanged.count(), 1);
+    }
+
+    void searchRowIsTheShownTabs()
+    {
+        Fixture fixture;
+        classic(fixture);
+        auto pane = static_cast<KMail::ClassicMessageList *>(fixture.list.get())->pane();
+        MessageListView &list = *fixture.list;
+
+        QVERIFY(pane->currentWidget());
+        auto row = pane->currentWidget()->findChild<MessageList::Core::QuickSearchLine *>();
+        QVERIFY(row);
+        QCOMPARE(list.searchRow(), row);
+        const QList<MessageList::Core::QuickSearchLine *> all = pane->findChildren<MessageList::Core::QuickSearchLine *>();
+        QCOMPARE(list.searchRows().count(), all.count());
+        for (MessageList::Core::QuickSearchLine *each : all) {
+            QVERIFY(list.searchRows().contains(each));
+        }
+    }
+
+    void searchRowOutOfItsTabStaysTheTabs()
+    {
+        Fixture fixture;
+        classic(fixture);
+        auto pane = static_cast<KMail::ClassicMessageList *>(fixture.list.get())->pane();
+        MessageListView &list = *fixture.list;
+        QWidget *row = list.searchRow();
+        QVERIFY(row);
+        QCOMPARE(row->parentWidget(), pane->currentWidget());
+        const qsizetype rowCount = list.searchRows().count();
+
+        // As when the search field shows the row in a toolbar.
+        QWidget elsewhere;
+        KMail::SearchFieldAction searchField;
+        searchField.setSearchRow(row);
+        row->setParent(&elsewhere);
+        QVERIFY(!pane->isAncestorOf(row));
+
+        QCOMPARE(list.searchRow(), row);
+        QCOMPARE(list.searchRows().count(), rowCount);
+        QVERIFY(list.searchRows().contains(row));
+    }
+
     void outlivesItsPane()
     {
         Fixture fixture;
@@ -233,6 +315,12 @@ private Q_SLOTS:
         list.selectAdjacentThread(true);
         list.selectSimilar();
         list.invertSelection();
+        QVERIFY(!list.searchRow());
+        QVERIFY(list.searchRows().isEmpty());
+        QVERIFY(list.searchTerms().isEmpty());
+        list.setSearchPlaceholder(u"Search"_s);
+        list.reloadStatusFilters();
+        list.reloadTags();
     }
 };
 

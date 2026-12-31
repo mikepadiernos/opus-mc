@@ -118,7 +118,9 @@ target_sources(
         configuredialog/iconnormalizationsettings.cpp
         configuredialog/configureplugins/configurepluginslistwidget.cpp
         searchdialog/kmsearchmessagemodel.cpp
+        searchdialog/quicksearchtofullsearch.cpp
         searchdialog/searchpatternwarning.cpp
+        searchdialog/searchfolderkind.cpp
         searchdialog/kmailsearchpatternedit.cpp
         searchdialog/searchwindowdialog.cpp
         searchdialog/searchdescriptionattribute.cpp
@@ -167,6 +169,7 @@ target_sources(
         editor/potentialphishingemail/potentialphishingdetaildialog.cpp
         editor/potentialphishingemail/potentialphishingdetailwidget.cpp
         dialog/archivefolderdialog.cpp
+        dialog/archivefoldernotice.cpp
         dialog/addemailtoexistingcontactdialog.cpp
         dialog/kmknotify.cpp
         dialog/spellcheckerconfigdialog.cpp
@@ -334,7 +337,9 @@ target_sources(
         configuredialog/sidebarsettingswidget.h
         configuredialog/configureplugins/configurepluginslistwidget.h
         searchdialog/kmsearchmessagemodel.h
+        searchdialog/quicksearchtofullsearch.h
         searchdialog/searchpatternwarning.h
+        searchdialog/searchfolderkind.h
         searchdialog/kmailsearchpatternedit.h
         searchdialog/searchwindowdialog.h
         searchdialog/searchdescriptionattribute.h
@@ -372,6 +377,7 @@ target_sources(
         editor/potentialphishingemail/potentialphishingdetaildialog.h
         editor/potentialphishingemail/potentialphishingdetailwidget.h
         dialog/archivefolderdialog.h
+        dialog/archivefoldernotice.h
         dialog/addemailtoexistingcontactdialog.h
         dialog/kmknotify.h
         dialog/spellcheckerconfigdialog.h

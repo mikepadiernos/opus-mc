@@ -124,7 +124,7 @@ setting is on. See `confirmBeforeSend()` in the
 
 With **Enable Undo Send** on and the send-later agent registered and enabled,
 a sent message is scheduled for the chosen delay: 10 to 50 seconds, or 5
-minutes. KMail then shows a persistent desktop notification with an **Undo
+minutes. Opus MC then shows a persistent desktop notification with an **Undo
 send** action. Choosing it removes the scheduled send, and a timer closes the
 notification. See the [undo send job](../../src/undosend/undosendcreatejob.cpp).
 The notification depends on the desktop notification service, which has not
@@ -204,6 +204,9 @@ starts or calls. Its behavior has not been verified in a live session.
   name is **Last Search**. Choosing an existing search folder updates it as a
   persistent search. See the
   [search dialog](../../src/searchdialog/searchwindowdialog.cpp).
+- A search folder made by another program opens read only: the dialog says it
+  cannot edit that search, shows its results, and turns off the rules, the
+  folders, the name, and **Search**.
 - The **Search** toolbar above the message list holds the search field, with its
   clear button and **Show or Hide search command line**; the field searches the
   current folder, or the current tab's when tabs are on, as before. Every
@@ -348,8 +351,15 @@ signature matters; see the
 The **Archive Folder** dialog writes a local archive in ZIP, TAR, TAR.BZ2, or
 TAR.GZ format. It includes a **Delete folder and subfolders after completion**
 option when the selected folder permits deletion and recursive archiving is
-enabled. Leave that option off unless deleting the source folders is intended,
-and verify the resulting archive before relying on it. See the
+enabled. With that option on, **Archive** asks you to confirm first, and
+**Cancel** is the default. For a folder on a mail server, such as IMAP, the
+dialog warns that mail which reached the server since the folder was last
+checked is not archived, so check it for new mail first. Message contents not
+stored on this computer are downloaded while archiving; if the account is
+offline, archiving stops with an error and deletes nothing. Deleting such a
+folder also deletes it on the server. Leave the option off unless deleting the
+source folders is intended, and verify the resulting archive before relying on
+it. See the
 [archive dialog implementation](../../src/dialog/archivefolderdialog.cpp).
 
 **Expire Old Messages Now** deletes or moves the current folder's old messages
@@ -631,9 +641,11 @@ removed: they are where mail, feeds, events, tasks, contacts, and notes go when
 no account is chosen. Local Calendar and Local Address Book are made the first
 time Calendar, Tasks, or Contacts opens, keep their data on this computer, and
 take over an existing local calendar file or Personal Contacts instead of making
-a second one. **Add Account** starts the mail account wizard, adds a Google or
-Nextcloud account, or adds another kind of account. The window stays open beside
-the main window and follows changes as they happen.
+a second one. If one cannot be made, the workspace says why; see
+[Missing calendar or contacts backend](#missing-calendar-or-contacts-backend).
+**Add Account** starts the mail account wizard, adds a Google or Nextcloud
+account, or adds another kind of account. The window stays open beside the main
+window and follows changes as they happen.
 
 **Add Account > Google Account…** sets up Gmail and Google's calendars,
 contacts, and tasks for one address. Enter the address, untick anything you do
@@ -1089,8 +1101,12 @@ one a sync program keeps up to date.
   **Journal** starts no note; **Today** opens or starts today's.
   Right-click a note, or press the **Menu** key, and
   choose **Add to Favorites** or **Remove from Favorites**; favorites show a
-  star. They are kept on this computer. Choosing a folder or a tag leaves the
+  star, and screen readers say "favorite". They are kept on this computer.
+  Choosing a folder or a tag leaves the
   pinned view. **Down** from **Journal** goes on to the first folder header.
+  With notes from more than one source, such as Local Notes and a Nextcloud
+  account, the pinned views and a chosen tag show each note's source, dimmed
+  after its title and in its tooltip; a folder's own list does not.
 - **Tags:** below the folders, **Tags** lists the tags written in the notes,
   such as `#idea`, nested ones such as `#project/opus` under `project`, and
   those in a `tags:` line at the top of a note, each with how many notes carry
@@ -1135,7 +1151,8 @@ one a sync program keeps up to date.
   of it, in place, under a link to it. **Linked from** below the
   note lists the notes that link to it, and **Links to** the notes it links
   to, as you type; choose one to open it. A note not created yet is in
-  italics, and choosing it offers to create it.
+  italics, screen readers say "not created yet", and choosing it offers to
+  create it.
 
 A note changed by another program while you typed is not overwritten: your
 text is kept as a conflict copy beside it, and the editor shows the other
@@ -1224,9 +1241,22 @@ CalDAV and CardDAV, such as Nextcloud. Turn the notification off or on in
 
 ## Troubleshooting
 
-This section covers launcher startup errors and the mail filter log. It comes
+This section covers launcher startup errors, the mail filter log, and a
+missing calendar or contacts backend. It comes
 from the current source. None of these steps have been run in a live KDE
 session, so treat them as source-verified only.
+
+### Missing calendar or contacts backend
+
+Local Calendar and Local Address Book use KDE's iCalendar and contacts
+backends, `akonadi_ical_resource` and `akonadi_contacts_resource`, which come
+with KDE PIM Runtime (`kdepim-runtime`). When one is not installed, Calendar
+and Tasks, or Contacts, show a message at the top of the workspace, such as
+"Local Calendar can't be created: the calendar backend
+(akonadi_ical_resource) is not installed." Opus MC does not install anything
+or start another application. Install the package, then restart Opus MC. See
+`LocalSources::describeFailure()` in
+[local sources](../../src/accounts/localsources.cpp).
 
 ### Debug logging and the mail filter log
 
