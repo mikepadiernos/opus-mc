@@ -945,7 +945,10 @@ authoritative for fork issue status.
   `KMail::NoteAttachments`, covered by `noteattachmentstest`, and the preview
   opens attachments inside the notes folder only, covered by
   `notepreviewtest`. **Filter** (#521) applies a `KMail::NoteFilter`, covered
-  by `notefiltertest` and `notelistmodeltest`, kept in `[Notes]`.
+  by `notefiltertest` and `notelistmodeltest`, kept in `[Notes]`. Lists that
+  span folders name each note's source when there is more than one, and
+  favorites and links not created yet have text for screen readers (#613),
+  covered by `notelistmodeltest`.
 - **Verify:** In a Plasma session, choose **Notes**, add a note, type, and
   confirm the file appears in the documents folder's Notes with the text. Edit
   a note in another editor while the app runs and confirm the change appears;
@@ -973,7 +976,13 @@ authoritative for fork issue status.
   All**, then **Match Any**, and confirm the list follows; turn on **Open
   Checklist Items**, tick an item in a note, and confirm it leaves the list
   once saved; set **Changed** to **Today**, restart, and confirm the filters
-  are kept and the button says how many are on.
+  are kept and the button says how many are on. With Local Notes and a
+  Nextcloud account that has notes (#613), confirm **All Notes**,
+  **Favorites**, **Recent**, **Journal**, and a chosen tag show each note's
+  source dimmed after its title and in its tooltip, a folder's list does not,
+  and with only Local Notes no list does. With Orca, confirm a favorite is
+  read with "favorite" and a **Links to** entry not created yet with "not
+  created yet".
 
 ### Verify the Nextcloud sign-in
 
