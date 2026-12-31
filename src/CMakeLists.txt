@@ -207,6 +207,7 @@ target_sources(
         widgets/foldercolumns.cpp
         widgets/messagecontacts.cpp
         widgets/messagecontactsselector.cpp
+        contacts/contactmenuactions.cpp
         features/featureregistry.cpp
         accounts/accountcolors.cpp
         accounts/accountnames.cpp

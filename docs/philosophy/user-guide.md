@@ -444,6 +444,10 @@ people, and **Enter** opens a message to the marked people, or to the chosen one
 when none is marked, from the folder's identity; a double-click writes to one
 person. **Escape**, **Left**, or **h** go back to the message. Nothing is added
 to an address book, and a link or button in the message keeps its Space.
+Right-clicking an address in a message offers **Edit contact…** when that
+person is in an address book that allows changes. In a read-only address book
+it offers **Show Contact** instead, which shows the contact without changing
+it.
 **Right** in the preview opens the message's attachments beside it, when it
 has any. **Up** and **Down** (or **j** and **k**) choose one, and the pane to
 its right previews it: pictures are shown, text and HTML appear as plain text,

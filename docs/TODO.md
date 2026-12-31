@@ -281,6 +281,9 @@ authoritative for fork issue status.
   contact kept, covered by `contactduplicatestest`, and
   `KMail::DuplicatesDialog` to choose; a vCard copy is saved under
   `contact-merges` in the app's data folder before anything changes.
+  Right-clicking an address in a message offers **Edit contact…** only when
+  the contact's address book allows changes, else **Show Contact** (#604),
+  chosen by `KMail::ContactMenuActions`, covered by `contactmenuactionstest`.
 - **Remaining work:** Run it in a Plasma session with real address books, then
   the M00 accordion presentation.
 - **Prerequisites:** A disposable profile with local vCard and, if available,
@@ -304,6 +307,11 @@ authoritative for fork issue status.
   **Find Duplicates…**: confirm they are one set, the merged contact has
   every address and number, the group lists it, the others are gone here and
   on the server, and importing the saved copy brings them back.
+  Right-click an address whose contact is in a read-only address book, in the
+  main window and in a message's own window: confirm **Edit contact…** is not
+  offered and **Show Contact** shows the contact without an editor. Then
+  right-click one in Local Address Book and confirm **Edit contact…** opens
+  the editor and saves.
 
 ### Finish feature flags
 
