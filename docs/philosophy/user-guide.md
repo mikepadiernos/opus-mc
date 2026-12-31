@@ -1047,8 +1047,12 @@ one a sync program keeps up to date.
   **Journal** starts no note; **Today** opens or starts today's.
   Right-click a note, or press the **Menu** key, and
   choose **Add to Favorites** or **Remove from Favorites**; favorites show a
-  star. They are kept on this computer. Choosing a folder or a tag leaves the
+  star, and screen readers say "favorite". They are kept on this computer.
+  Choosing a folder or a tag leaves the
   pinned view. **Down** from **Journal** goes on to the first folder header.
+  With notes from more than one source, such as Local Notes and a Nextcloud
+  account, the pinned views and a chosen tag show each note's source, dimmed
+  after its title and in its tooltip; a folder's own list does not.
 - **Tags:** below the folders, **Tags** lists the tags written in the notes,
   such as `#idea`, nested ones such as `#project/opus` under `project`, and
   those in a `tags:` line at the top of a note, each with how many notes carry
@@ -1093,7 +1097,8 @@ one a sync program keeps up to date.
   of it, in place, under a link to it. **Linked from** below the
   note lists the notes that link to it, and **Links to** the notes it links
   to, as you type; choose one to open it. A note not created yet is in
-  italics, and choosing it offers to create it.
+  italics, screen readers say "not created yet", and choosing it offers to
+  create it.
 
 A note changed by another program while you typed is not overwritten: your
 text is kept as a conflict copy beside it, and the editor shows the other

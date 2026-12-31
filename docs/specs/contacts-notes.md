@@ -522,6 +522,11 @@ events, tasks, and contacts is not.
   (`pinnedViewsListFavoritesAndRecentNotes` and
   `journalListsDailyNotesByDay` in `notelistmodeltest`; `notejournaltest`).
   **Today** opens or starts the day's note (#353).
+- Sources (#613): with notes from more than one source, **All Notes**,
+  **Favorites**, **Recent**, **Journal**, and a chosen tag show each note's
+  source by its account name, dimmed after the title and in the tooltip; a
+  folder's list does not (`namesSourcesOnlyWhenThereAreSeveral` in
+  `notelistmodeltest`).
 - Links (#329 and this issue): `KMail::NoteLinks` reads `[[Note]]`,
   `[[Note|label]]`, `[[Note#Heading]]`, and `![[embeds]]`, outside code. A link
   matches a note by its path or title, with or without `.md`, in any folder,
@@ -536,14 +541,12 @@ events, tasks, and contacts is not.
 - Keyboard and screen readers: accessible names "Note folders", "Note views",
   "Tags", "Notes", "Note text in Markdown", "Formatted note", "Notes that link
   to this note", and "Notes this note links to". The Menu key on the note list
-  opens the favorites menu for the current note.
+  opens the favorites menu for the current note. Favorites are read as
+  "favorite" and links to notes not created yet as "not created yet" (#613;
+  `favoritesSayItInText` in `notelistmodeltest`).
 - Gaps seen in the source:
   - Links, backlinks, embeds, and **Rename Tag…** span every source. A link
     opens the first note that matches in any source.
-  - **All Notes**, **Favorites**, **Recent**, **Journal**, and search results
-    do not show a note's source.
-  - Favorites and links not created yet are shown by a star and by italics,
-    with no text for screen readers in the list itself.
 - Not built: saved filters as pinned views; renaming a note, and updating links
   when one is renamed; the graph; links to messages, events, tasks, and
   contacts; and **Make Task**.
