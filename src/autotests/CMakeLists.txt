@@ -2029,6 +2029,22 @@ target_link_libraries(
 add_test(NAME configagentdelegatetest COMMAND configagentdelegatetest)
 ecm_mark_as_test(configagentdelegatetest)
 
+add_executable(pluginactionliststest pluginactionliststest.cpp)
+target_compile_definitions(
+    pluginactionliststest
+    PRIVATE
+        KMMAINWIN_RC_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../kmmainwin.rc"
+)
+target_link_libraries(
+    pluginactionliststest
+    Qt::Test
+    Qt::Widgets
+    KF6::XmlGui
+    KPim6::PimCommonAkonadi
+)
+add_test(NAME pluginactionliststest COMMAND pluginactionliststest)
+ecm_mark_as_test(pluginactionliststest)
+
 # Opt-in offline scenario checks against local test servers.
 add_subdirectory(offlinescenario)
 add_subdirectory(googleaccount)
