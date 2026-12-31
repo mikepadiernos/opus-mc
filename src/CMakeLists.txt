@@ -248,6 +248,7 @@ target_sources(
         widgets/addressbookphotos.cpp
         widgets/messagelistview.cpp
         widgets/classicmessagelist.cpp
+        widgets/opusmessagemodel.cpp
         widgets/messagelisttoolbareditor.cpp
         widgets/messagelisttoolbarlayout.cpp
         widgets/filtertabbar.cpp
@@ -423,6 +424,7 @@ target_sources(
         widgets/addressbookphotos.h
         widgets/messagelistview.h
         widgets/classicmessagelist.h
+        widgets/opusmessagemodel.h
         widgets/messagelisttoolbareditor.h
         widgets/messagelisttoolbarlayout.h
         widgets/filtertabbar.h
