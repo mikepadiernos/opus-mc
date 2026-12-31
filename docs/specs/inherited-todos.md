@@ -3,7 +3,8 @@
 Tracking: [#193](https://github.com/mikepadiernos/opus-mc/issues/193).
 
 This file sorts every `TODO`, `FIXME`, and `XXX` marker in `src/` into one of
-three decisions. Nothing in the code has been changed.
+three decisions. The triage itself changed no code. Follow-up markers fixed
+since are listed under [Fixed](#fixed).
 
 ## Method
 
@@ -30,6 +31,8 @@ three decisions. Nothing in the code has been changed.
   cleanup; the reason is given for each.
 - **Follow-up:** the comment points at a problem that affects Opus MC and is
   worth its own issue. The proposed issues are listed after the table.
+- **Fixed:** a Follow-up marker whose problem has since been fixed. Its comment
+  is gone, and it no longer counts as Follow-up.
 
 The issue offers a third route, sending items upstream to KDE PIM. The
 roadmap's [cross-cutting decisions](../ROADMAP.md#cross-cutting-decisions) say
@@ -170,16 +173,11 @@ Details:
 | `kmmainwidget.cpp:4083` | Same action is never disabled |
 | `kmmainwidget.cpp:5822` | Full search drops some quick search terms |
 | `mailserviceimpl.cpp:120` | Attachment part is always added |
-| `searchwindowdialog.cpp:350` | Foreign search folder shows no message |
 | `searchwindowdialog.cpp:540` | Asserts instead of a handled error |
 | `kmundoredomanager.cpp:160` | Status undo class is never used |
 | `kmundoredomanager.cpp:165` | Same class |
-| `archivefolderdialog.cpp:111` | Delete after archive looks harmless |
-| `archivefolderdialog.cpp:124` | Archive of online IMAP may be partial |
-| `configagentdelegate.cpp:215` | Fixed 22 px icon size |
 | `kmcomposerwin.cpp:785` | `send(0)` ignores the send setting |
 | `kmmainwin.cpp:340` | Status bar label reads rich text |
-| `kmmainwin.cpp:402` | Plugin actions not restored on rebuild |
 
 Proposed issues, one per item:
 
@@ -192,42 +190,72 @@ Proposed issues, one per item:
 2. **Quick search to full search** (`kmmainwidget.cpp:5822`):
    `slotRequestFullSearchFromQuickSearch()` drops size, date, and category
    terms without telling the user. Map them or say which terms were left out.
-   Add a test per term type.
+   Add a test per term type. This item moves to the search work of
+   [#401](https://github.com/mikepadiernos/opus-mc/issues/401).
 3. **D-Bus attachment part** (`mailserviceimpl.cpp:120`): the
    `/MailTransportService` `sendMessage` overload that takes a byte array
    always adds a base64 part with no type or file name, even when the array is
    empty. Add a test of the built message, then skip empty attachments and set
    a type.
-4. **Foreign search folders** (`searchwindowdialog.cpp:350`): opening a search
-   folder made by another client clears the pattern and only logs a warning.
-   Show a message, or show results with editing disabled.
-5. **Failed search folder creation** (`searchwindowdialog.cpp:540`): an
+4. **Failed search folder creation** (`searchwindowdialog.cpp:540`): an
    invalid result is checked only by `Q_ASSERT`, so release builds go on and
    save its id. Report the failure and stop.
-6. **Unused undo class** (`kmundoredomanager.cpp:160`, `165`):
+5. **Unused undo class** (`kmundoredomanager.cpp:160`, `165`):
    `KMUndoInfoChangeStatusItems` has empty `undo()` and `redo()` and is never
    created. Remove it, or implement status undo as a feature under
    [R21](../philosophy/inspirations.md#r21-undo-for-server-changing-moves-and-deletes).
-7. **Archive and delete safety** (`archivefolderdialog.cpp:111`, `124`): the
-   option to delete folders after archiving looks like any other checkbox.
-   Check whether an archive of an online or cached IMAP folder includes
-   messages not yet downloaded. Until it is verified, warn or confirm before
-   deleting.
-8. **Agent button icon size** (`configagentdelegate.cpp:215`): the icon size
-   and the width sum use a fixed 22 px. Use the style's metric and check it at
-   the scales in
-   [accessibility](quality.md#define-accessibility-and-localization-acceptance-criteria).
-9. **Default send method** (`kmcomposerwin.cpp:785`): `send(0)` always queues
+6. **Default send method** (`kmcomposerwin.cpp:785`): `send(0)` always queues
    the message. Follow `MessageComposerSettings::sendImmediate()`, which the
    redirect command already reads.
-10. **Status bar text** (`kmmainwin.cpp:340`): `mMessageLabel` uses Qt's
-    automatic text format, so hover text such as a link or address can be read
-    as rich text. Set plain text and check that `<user@example.com>` shows as
-    typed.
-11. **Plugin actions after a GUI rebuild** (`kmmainwin.cpp:402`):
-    `slotUpdateGui()` clears plugin actions but does not plug them back, so
-    they may vanish after **Configure Toolbars**. This was found by reading the
-    code and has not been reproduced. Reproduce it, then add a test.
+7. **Status bar text** (`kmmainwin.cpp:340`): `mMessageLabel` uses Qt's
+   automatic text format, so hover text such as a link or address can be read
+   as rich text. Set plain text and check that `<user@example.com>` shows as
+   typed.
+
+## Fixed
+
+These Follow-up markers were fixed in
+[#611](https://github.com/mikepadiernos/opus-mc/issues/611), and their comments
+were removed. The line numbers are the triage's.
+
+| Marker | Fix |
+| --- | --- |
+| `searchwindowdialog.cpp:350` | Foreign search folder shown read only |
+| `archivefolderdialog.cpp:111` | Deleting after archiving is confirmed |
+| `archivefolderdialog.cpp:124` | Server folders get a warning |
+| `configagentdelegate.cpp:215` | Icon size comes from the style |
+| `kmmainwin.cpp:402` | Plugin actions plugged back on rebuild |
+
+Details:
+
+- **Foreign search folders** (`searchwindowdialog.cpp:350`): a search folder
+  made by another program has no stored rules the dialog can read. The dialog
+  now says so, shows the folder's results, and turns off the rules, the folder
+  choice, the name, and **Search**, since saving a search there would replace
+  the other program's query. Opening another folder afterwards starts a new
+  search (`searchfolderkindtest`).
+- **Archive and delete safety** (`archivefolderdialog.cpp:111`, `124`):
+  archiving with **Delete folder and subfolders after completion** on now asks
+  first, with **Cancel** as the default. `MailCommon::BackupJob` archives the
+  messages Akonadi has already listed for each folder and fetches each one's
+  full contents: an online account downloads contents not stored on this
+  computer, and an offline one stops with an error and deletes nothing. What it
+  misses is mail that reached the server since the folder was last checked. For
+  IMAP and other server folders the dialog says so, and the question before
+  deleting says the folder goes from the server too (`archivefoldernoticetest`).
+- **Agent button icon size** (`configagentdelegate.cpp:215`): the
+  **Retrieval Options** button takes its icon size from the style's
+  `PM_ButtonIconSize`, for the icon and for the button's width, which also
+  places its click area (`configagentdelegatetest`, at 16, 22, and 48 px). It
+  has not been checked by eye at the scales in
+  [accessibility](quality.md#define-accessibility-and-localization-acceptance-criteria).
+- **Plugin actions after a GUI rebuild** (`kmmainwin.cpp:402`):
+  `slotUpdateGui()` now plugs the plugin actions back, as startup does. The
+  rebuild with `createGUI()` drops every plugged list, so plugin entries left
+  their menus and the toolbar after **Configure Toolbars** or a layout change
+  until restart. `pluginactionliststest` shows this with `kmmainwin.rc` in a
+  bare window; `KMMainWin` itself needs the mail kernel and Akonadi, so the
+  call is checked only in a live session.
 
 ## Summary
 
@@ -235,7 +263,8 @@ Proposed issues, one per item:
 | --- | --- |
 | Keep | 43 |
 | Obsolete | 10 |
-| Follow-up | 14, in 11 proposed issues |
+| Follow-up | 9, in 7 proposed issues |
+| Fixed | 5, in #611 |
 | Total | 67 |
 
 The total matches the issue's count of 67. The search finds 69 lines; the two
