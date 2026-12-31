@@ -352,6 +352,13 @@ enabled. Leave that option off unless deleting the source folders is intended,
 and verify the resulting archive before relying on it. See the
 [archive dialog implementation](../../src/dialog/archivefolderdialog.cpp).
 
+**Expire Old Messages Now** deletes or moves the current folder's old messages
+at once, as its expiry settings say, after asking you to confirm. No menu holds
+it; add it to a toolbar with **Configure Toolbars…**. It is off for an empty
+folder, a search folder, and a folder whose messages you may not delete. Set a
+folder's expiry rules with **Expire…** in its context menu. See the
+[expire action](../../src/widgets/expirefolderaction.cpp).
+
 ## Folder list and main toolbar
 
 The behavior in this section is verified in source and covered by offscreen
@@ -444,6 +451,10 @@ people, and **Enter** opens a message to the marked people, or to the chosen one
 when none is marked, from the folder's identity; a double-click writes to one
 person. **Escape**, **Left**, or **h** go back to the message. Nothing is added
 to an address book, and a link or button in the message keeps its Space.
+Right-clicking an address in a message offers **Edit contact…** when that
+person is in an address book that allows changes. In a read-only address book
+it offers **Show Contact** instead, which shows the contact without changing
+it.
 **Right** in the preview opens the message's attachments beside it, when it
 has any. **Up** and **Down** (or **j** and **k**) choose one, and the pane to
 its right previews it: pictures are shown, text and HTML appear as plain text,
@@ -770,6 +781,11 @@ it. See the
 
 ### Status bar
 
+The left side of the status bar shows the latest status message, such as the
+address of a link under the pointer. It shows the text as typed, so an address
+such as `<user@example.com>` keeps its angle brackets; a long message is cut
+short, and its tooltip shows all of it.
+
 The right side of the status bar shows these items only while they apply:
 
 - The keys typed so far of a shortcut made of several keys, such as
@@ -803,7 +819,8 @@ The right side of the status bar shows these items only while they apply:
 - **N failed**, or **N running** while background jobs run; click it to open
   Mail Operations, as **Application > Activities** does.
 
-See the [status bar items](../../src/widgets/statusindicators.cpp).
+See the [status bar items](../../src/widgets/statusindicators.cpp) and the
+[status message](../../src/widgets/statusmessagelabel.cpp).
 
 ## Calendar
 
@@ -915,6 +932,20 @@ offline; the changes are sent when the account is online again.
   they ask whether to change or delete **This Occurrence** or **All
   Occurrences**: a changed occurrence is kept on its own and the rest of the
   series stays as it was, and a deleted one leaves that date out of the series.
+  In a calendar you can only read, **Edit…** and **Delete…** are disabled, and
+  their tooltip names the calendar and its account; Enter or a double-click
+  says the same in the message above.
+- **Time zones:** the dialog shows times in this computer's time zone. An
+  event made in another zone keeps that zone when you save it: times you did
+  not change are left exactly as they were, and changed ones are saved in the
+  event's zone at the moment you entered. Times without a zone stay without
+  one, and all-day events stay on their dates wherever you are. Moving a
+  repeating event in the grid keeps its time in its own zone, also across a
+  daylight-saving change.
+- **When a save fails:** the message above says why, keeps your changes, and
+  offers **Edit Again**, which opens the dialog with them so you can save
+  again. Only the last failed save is offered, until another message
+  replaces it.
 - **Repeating:** **Repeat** makes an event happen daily, weekly on the days
   you tick, monthly on the start's day, or yearly on its date, every so many
   days, weeks, months, or years; **Repeat ends** sets it to go on, stop on a
@@ -972,21 +1003,31 @@ can be added, edited, and completed offline.
   the choice is kept. **Down** from the last view goes on to the lists' first
   header, and **Up** from it comes back. New tasks still go to the chosen list.
 - **Tasks:** the middle column groups them as **Overdue**, **Today**,
-  **Upcoming**, **No Due Date**, and **Completed**, which starts closed. A
-  task's check box completes it, or reopens it; a repeating task moves on to
-  its next due date instead. Type in the line above the tasks and press Enter
-  to add one to the chosen list, or to the first list that takes tasks. End it
+  **Upcoming**, **No Due Date**, and **Completed**, which starts closed. Just
+  after midnight the groups, the pinned views, and their counts move on to
+  the new day. A task's check box completes it, or reopens it; a repeating
+  task moves on to its next due date instead. Type in the line above the
+  tasks and press Enter to add one to the chosen list, or to the first list
+  that takes tasks. End it
   with a due date, such as `today`, `tomorrow`, `friday`, `next friday`,
   `next week`, or a date, and a priority, `!1` high, `!2` medium, or `!3` low:
   "Call Ada tomorrow !1" adds "Call Ada", due tomorrow, with high priority.
 - **Details:** the right column shows the chosen task. **Edit…** (or a
   double-click) changes its title, due date, priority, tags, reminder, and
   notes, and **Delete…** removes it after asking.
+- **Due times:** a due date can have a time: check **Time** beside the date
+  and set it. Without one the task is due all day. The list, the details, the
+  table, and the board show the time when there is one. Changing other fields
+  keeps the due date and time as they were, and a task from another app or
+  time zone keeps its zone.
 - **Tags and reminders:** **Tags** takes words separated by commas, such as
   `home, errands`; they are saved in the task, so Nextcloud Tasks and other
   apps show them too. With a due date, **Reminder** reminds you at 09:00 on
-  the day or days before; KDE's reminders show it even while the app is
-  closed or offline. Once a task has tags, the box beside the entry line lists
+  the day or days before; with a due time, at it or minutes to days before
+  it. Adding or removing the time moves the reminder to match, such as
+  **The day before at 09:00** to **1 day before**. KDE's reminders show it
+  even while the app is closed or offline. Once a task has tags, the box
+  beside the entry line lists
   them: choose one to list only the tasks with that tag, or **All Tags** for
   every task.
 - **Table:** **Table** beside the entry line shows the same tasks as a
@@ -1010,7 +1051,8 @@ can be added, edited, and completed offline.
   (Needs Action, In Progress, Completed, and Cancelled), **By Priority**, or
   **By Tag**, with a column for each tag and **No Tag** last. A task with
   several tags is in each of their columns. Each card shows its title and due
-  date, and cards are ordered by due date, then priority. Drag a card to
+  date, with the time when it has one, and cards are ordered by due date, then
+  priority. Drag a card to
   another column, or press the Menu key, or right-click it, and choose **Move
   To**, to change its status, priority, or tag: moving between tags replaces
   that tag and keeps the others, and moving to **No Tag** removes its tags.

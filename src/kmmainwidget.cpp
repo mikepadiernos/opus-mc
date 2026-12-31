@@ -25,6 +25,7 @@
 #include "widgets/attachmentcolumn.h"
 #include "widgets/classicmessagelist.h"
 #include "widgets/columnnavigator.h"
+#include "widgets/expirefolderaction.h"
 #include "widgets/filtertabbar.h"
 #include "widgets/filtertabmemory.h"
 #include "widgets/foldercolumns.h"
@@ -1605,6 +1606,7 @@ void KMMainWidget::slotCollectionStatisticsChanged(Akonadi::Collection::Id id, c
     } else if (id == mCurrentCollection.id()) {
         updateMoveAction(statistic);
         updateAllToTrashAction(statistic.count());
+        mExpireFolderAction->setEnabled(KMail::ExpireFolderAction::canExpire(mCurrentCollection, statistic.count()));
         setCurrentCollection(CommonKernel->collectionFromId(mCurrentCollection.id()));
     }
 }
@@ -1925,31 +1927,24 @@ void KMMainWidget::slotExpireFolder()
     if (!mCurrentFolderSettings) {
         return;
     }
-    if (const MailCommon::ExpireCollectionAttribute *attr = mCurrentCollection.attribute<MailCommon::ExpireCollectionAttribute>()) {
-        bool canBeExpired = true;
-        if (!attr->isAutoExpire()) {
-            canBeExpired = false;
-        } else if (attr->unreadExpireUnits() == MailCommon::ExpireCollectionAttribute::ExpireNever
-                   && attr->readExpireUnits() == MailCommon::ExpireCollectionAttribute::ExpireNever) {
-            canBeExpired = false;
-        }
+    const MailCommon::ExpireCollectionAttribute *attr = mCurrentCollection.attribute<MailCommon::ExpireCollectionAttribute>();
+    const bool canBeExpired = attr && attr->isAutoExpire()
+        && (attr->unreadExpireUnits() != MailCommon::ExpireCollectionAttribute::ExpireNever
+            || attr->readExpireUnits() != MailCommon::ExpireCollectionAttribute::ExpireNever);
+    if (!canBeExpired) {
+        const QString message = i18n("This folder does not have any expiry options set");
+        KMessageBox::information(this, message);
+        return;
+    }
 
-        if (!canBeExpired) {
-            const QString message = i18n("This folder does not have any expiry options set");
-            KMessageBox::information(this, message);
+    if (KMailSettings::self()->warnBeforeExpire()) {
+        if (const QString message = i18n("<qt>Are you sure you want to expire the folder <b>%1</b>?</qt>", mCurrentFolderSettings->name().toHtmlEscaped());
+            KMessageBox::warningContinueCancel(this, message, i18n("Expire Folder"), KGuiItem(i18nc("@action:button", "&Expire"))) != KMessageBox::Continue) {
             return;
         }
-
-        if (KMailSettings::self()->warnBeforeExpire()) {
-            if (const QString message = i18n("<qt>Are you sure you want to expire the folder <b>%1</b>?</qt>", mCurrentFolderSettings->name().toHtmlEscaped());
-                KMessageBox::warningContinueCancel(this, message, i18n("Expire Folder"), KGuiItem(i18nc("@action:button", "&Expire")))
-                != KMessageBox::Continue) {
-                return;
-            }
-        }
-
-        MailCommon::Util::expireOldMessages(mCurrentCollection, true /*immediate*/);
     }
+
+    MailCommon::Util::expireOldMessages(mCurrentCollection, true /*immediate*/);
 }
 
 //-----------------------------------------------------------------------------
@@ -4170,19 +4165,10 @@ void KMMainWidget::setupActions()
             &QAction::triggered,
             mManageShowCollectionProperties,
             &ManageShowCollectionProperties::slotShowFolderShortcutDialog);
-    // FIXME: this action is not currently enabled in the rc file, but even if
-    // it were there is inconsistency between the action name and action.
-    // "Expiration Settings" implies that this will lead to a settings dialog
-    // and it should be followed by a "…", but slotExpireFolder() performs
-    // an immediate expiry.
-    //
-    // TODO: expire action should be disabled if there is no content or if
-    // the folder can't delete messages.
-    //
-    // Leaving the action here for the moment, it and the "Expire" option in the
-    // folder popup menu should be combined or at least made consistent.  Same for
-    // slotExpireFolder() and FolderViewItem::slotShowExpiryProperties().
-    mExpireFolderAction = new QAction(i18nc("@action", "&Expiration Settings"), this);
+    // No .rc file places this action; it can be added from Configure Toolbars.
+    // The folder menu's "expire_settings" action opens the expiry settings.
+    mExpireFolderAction = new QAction(KMail::ExpireFolderAction::text(), this);
+    mExpireFolderAction->setEnabled(false);
     actionCollection()->addAction(u"expire"_s, mExpireFolderAction);
     connect(mExpireFolderAction, &QAction::triggered, this, &KMMainWidget::slotExpireFolder);
 
@@ -5336,6 +5322,7 @@ void KMMainWidget::updateFolderMenu()
 
     mExpireConfigAction->setEnabled(mCurrentFolderSettings && !mCurrentFolderSettings->isStructural() && mCurrentFolderSettings->canDeleteMessages()
                                     && folderWithContent && !MailCommon::Util::isVirtualCollection(mCurrentCollection));
+    mExpireFolderAction->setEnabled(mCurrentFolderSettings && KMail::ExpireFolderAction::canExpire(mCurrentCollection, mCurrentFolderSettings->count()));
 
     updateHtmlMenuEntry();
 

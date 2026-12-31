@@ -3,7 +3,8 @@
 Tracking: [#193](https://github.com/mikepadiernos/opus-mc/issues/193).
 
 This file sorts every `TODO`, `FIXME`, and `XXX` marker in `src/` into one of
-three decisions. Nothing in the code has been changed.
+three decisions. The triage itself changed no code. Follow-up markers fixed
+since are listed under [Fixed](#fixed).
 
 ## Method
 
@@ -30,6 +31,8 @@ three decisions. Nothing in the code has been changed.
   cleanup; the reason is given for each.
 - **Follow-up:** the comment points at a problem that affects Opus MC and is
   worth its own issue. The proposed issues are listed after the table.
+- **Fixed:** a Follow-up marker whose problem has since been fixed. Its comment
+  is gone, and it no longer counts as Follow-up.
 
 The issue offers a third route, sending items upstream to KDE PIM. The
 roadmap's [cross-cutting decisions](../ROADMAP.md#cross-cutting-decisions) say
@@ -166,68 +169,83 @@ Details:
 
 | Marker | What |
 | --- | --- |
-| `kmmainwidget.cpp:4077` | `expire` action label does not match it |
-| `kmmainwidget.cpp:4083` | Same action is never disabled |
 | `kmmainwidget.cpp:5822` | Full search drops some quick search terms |
-| `mailserviceimpl.cpp:120` | Attachment part is always added |
 | `searchwindowdialog.cpp:350` | Foreign search folder shows no message |
-| `searchwindowdialog.cpp:540` | Asserts instead of a handled error |
-| `kmundoredomanager.cpp:160` | Status undo class is never used |
-| `kmundoredomanager.cpp:165` | Same class |
 | `archivefolderdialog.cpp:111` | Delete after archive looks harmless |
 | `archivefolderdialog.cpp:124` | Archive of online IMAP may be partial |
 | `configagentdelegate.cpp:215` | Fixed 22 px icon size |
-| `kmcomposerwin.cpp:785` | `send(0)` ignores the send setting |
-| `kmmainwin.cpp:340` | Status bar label reads rich text |
 | `kmmainwin.cpp:402` | Plugin actions not restored on rebuild |
 
 Proposed issues, one per item:
 
-1. **Expire action** (`kmmainwidget.cpp:4077`, `4083`): the `expire` action is
-   labeled **Expiration Settings** but expires the folder at once, after an
-   optional warning. No `.rc` file places it, yet users can add it from
-   **Configure Toolbars**, and nothing disables it for empty or read-only
-   folders. Rename it or remove it, and verify with a test of its label and
-   enabled state.
-2. **Quick search to full search** (`kmmainwidget.cpp:5822`):
+1. **Quick search to full search** (`kmmainwidget.cpp:5822`):
    `slotRequestFullSearchFromQuickSearch()` drops size, date, and category
    terms without telling the user. Map them or say which terms were left out.
    Add a test per term type.
-3. **D-Bus attachment part** (`mailserviceimpl.cpp:120`): the
-   `/MailTransportService` `sendMessage` overload that takes a byte array
-   always adds a base64 part with no type or file name, even when the array is
-   empty. Add a test of the built message, then skip empty attachments and set
-   a type.
-4. **Foreign search folders** (`searchwindowdialog.cpp:350`): opening a search
+2. **Foreign search folders** (`searchwindowdialog.cpp:350`): opening a search
    folder made by another client clears the pattern and only logs a warning.
    Show a message, or show results with editing disabled.
-5. **Failed search folder creation** (`searchwindowdialog.cpp:540`): an
-   invalid result is checked only by `Q_ASSERT`, so release builds go on and
-   save its id. Report the failure and stop.
-6. **Unused undo class** (`kmundoredomanager.cpp:160`, `165`):
-   `KMUndoInfoChangeStatusItems` has empty `undo()` and `redo()` and is never
-   created. Remove it, or implement status undo as a feature under
-   [R21](../philosophy/inspirations.md#r21-undo-for-server-changing-moves-and-deletes).
-7. **Archive and delete safety** (`archivefolderdialog.cpp:111`, `124`): the
+3. **Archive and delete safety** (`archivefolderdialog.cpp:111`, `124`): the
    option to delete folders after archiving looks like any other checkbox.
    Check whether an archive of an online or cached IMAP folder includes
    messages not yet downloaded. Until it is verified, warn or confirm before
    deleting.
-8. **Agent button icon size** (`configagentdelegate.cpp:215`): the icon size
+4. **Agent button icon size** (`configagentdelegate.cpp:215`): the icon size
    and the width sum use a fixed 22 px. Use the style's metric and check it at
    the scales in
    [accessibility](quality.md#define-accessibility-and-localization-acceptance-criteria).
-9. **Default send method** (`kmcomposerwin.cpp:785`): `send(0)` always queues
-   the message. Follow `MessageComposerSettings::sendImmediate()`, which the
-   redirect command already reads.
-10. **Status bar text** (`kmmainwin.cpp:340`): `mMessageLabel` uses Qt's
-    automatic text format, so hover text such as a link or address can be read
-    as rich text. Set plain text and check that `<user@example.com>` shows as
-    typed.
-11. **Plugin actions after a GUI rebuild** (`kmmainwin.cpp:402`):
-    `slotUpdateGui()` clears plugin actions but does not plug them back, so
-    they may vanish after **Configure Toolbars**. This was found by reading the
-    code and has not been reproduced. Reproduce it, then add a test.
+5. **Plugin actions after a GUI rebuild** (`kmmainwin.cpp:402`):
+   `slotUpdateGui()` clears plugin actions but does not plug them back, so
+   they may vanish after **Configure Toolbars**. This was found by reading the
+   code and has not been reproduced. Reproduce it, then add a test.
+
+## Fixed
+
+These Follow-up markers were fixed in
+[#605](https://github.com/mikepadiernos/opus-mc/issues/605), and their comments
+were removed. The line numbers are the triage's.
+
+| Marker | Fix |
+| --- | --- |
+| `kmmainwidget.cpp:4077` | Renamed **Expire Old Messages Now** |
+| `kmmainwidget.cpp:4083` | Off for empty, virtual, or read-only folders |
+| `mailserviceimpl.cpp:120` | No empty part; typed attachment |
+| `kmcomposerwin.cpp:785` | `send(0)` follows the send setting |
+| `kmmainwin.cpp:340` | Status bar label shows plain text |
+| `searchwindowdialog.cpp:540` | Failed search folder is reported |
+| `kmundoredomanager.cpp:160` | Unused status undo class removed |
+| `kmundoredomanager.cpp:165` | Same class |
+
+Details:
+
+- **Expire action** (`kmmainwidget.cpp:4077`, `4083`): the `expire` action
+  keeps its confirmation and now says it expires the folder at once. It is
+  disabled unless the folder is a valid, non-virtual mail folder with messages
+  that the user may delete (`expirefolderactiontest`). No `.rc` file places
+  it, so the GUI files are unchanged.
+- **D-Bus attachment part** (`mailserviceimpl.cpp:120`): an empty byte array
+  adds no part. Otherwise the message becomes `multipart/mixed`, with the text
+  as its first part and the bytes as an `application/octet-stream` attachment.
+  Before, the part was appended under a `text/plain` message, so it was not an
+  attachment at all. The D-Bus method passes no file name, so none is set
+  (`mailservicemessagetest`).
+- **Default send method** (`kmcomposerwin.cpp:785`): the composer's D-Bus
+  `send(0)`, and any value other than 1 or 2, now sends at once or queues as
+  `MessageComposerSettings::sendImmediate()` says, as the redirect command
+  does. `send(1)` still sends now and `send(2)` still queues. In the code base
+  only `addAttachmentsAndSend(..., 1)` calls it (`composersendhowtest`).
+- **Status bar text** (`kmmainwin.cpp:340`): `mMessageLabel` now shows plain
+  text, so `<user@example.com>` shows as typed and markup is not rendered. The
+  tooltip is unchanged (`statusmessagelabeltest`).
+- **Failed search folder creation** (`searchwindowdialog.cpp:540`): when the
+  job returns an invalid folder or one without a persistent search, the dialog
+  shows an error, says the search failed, and stops. It keeps the previous
+  folder and does not save the invalid id (`searchfolderresulttest`).
+- **Unused undo class** (`kmundoredomanager.cpp:160`, `165`):
+  `KMUndoInfoChangeStatusItems` and its declaration are removed; nothing
+  created it, so no behavior changes. Undo for status changes stays a possible
+  feature under
+  [R21](../philosophy/inspirations.md#r21-undo-for-server-changing-moves-and-deletes).
 
 ## Summary
 
@@ -235,7 +253,8 @@ Proposed issues, one per item:
 | --- | --- |
 | Keep | 43 |
 | Obsolete | 10 |
-| Follow-up | 14, in 11 proposed issues |
+| Follow-up | 6, in 5 proposed issues |
+| Fixed | 8, in #605 |
 | Total | 67 |
 
 The total matches the issue's count of 67. The search finds 69 lines; the two

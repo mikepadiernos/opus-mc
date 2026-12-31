@@ -104,9 +104,8 @@ Triage and undo:
   `KMKernel`. Only `KMMoveCommand` and `KMTrashMsgCommand` push entries, one
   per source folder, so moves, moves to trash, and archiving (which uses
   `KMMoveCommand`) can be undone until the app quits. Permanent deletes,
-  copies, and status or flag changes cannot: `KMUndoInfoChangeStatusItems`
-  has empty `undo()` and `redo()` and is never created. No test covers the
-  undo manager.
+  copies, and status or flag changes cannot; an empty status undo class that
+  was never created was removed in #605. No test covers the undo manager.
 - **Undo send.** `src/undosend/` schedules a send through the send-later agent
   and shows a notification with **Undo send** (`undosendcreatejobtest`).
 - **Selection commands.** Select Thread, Select Similar Messages, and Invert
