@@ -2097,6 +2097,69 @@ target_link_libraries(
 add_test(NAME localsourcesfailuretest COMMAND localsourcesfailuretest)
 ecm_mark_as_test(localsourcesfailuretest)
 
+add_executable(
+    searchfolderkindtest
+    searchfolderkindtest.cpp
+    ../searchdialog/searchfolderkind.cpp
+    ../searchdialog/searchfolderkind.h
+    ../searchdialog/searchdescriptionattribute.cpp
+    ../searchdialog/searchdescriptionattribute.h
+)
+target_link_libraries(
+    searchfolderkindtest
+    Qt::Test
+    KPim6::AkonadiCore
+)
+add_test(NAME searchfolderkindtest COMMAND searchfolderkindtest)
+ecm_mark_as_test(searchfolderkindtest)
+
+add_executable(
+    archivefoldernoticetest
+    archivefoldernoticetest.cpp
+    ../dialog/archivefoldernotice.cpp
+    ../dialog/archivefoldernotice.h
+)
+target_link_libraries(
+    archivefoldernoticetest
+    Qt::Test
+    KF6::I18n
+)
+add_test(NAME archivefoldernoticetest COMMAND archivefoldernoticetest)
+ecm_mark_as_test(archivefoldernoticetest)
+
+add_executable(
+    configagentdelegatetest
+    configagentdelegatetest.cpp
+    ../configuredialog/configagentdelegate.cpp
+    ../configuredialog/configagentdelegate.h
+)
+target_link_libraries(
+    configagentdelegatetest
+    Qt::Test
+    Qt::Widgets
+    KF6::I18n
+    KF6::IconThemes
+    KPim6::AkonadiCore
+)
+add_test(NAME configagentdelegatetest COMMAND configagentdelegatetest)
+ecm_mark_as_test(configagentdelegatetest)
+
+add_executable(pluginactionliststest pluginactionliststest.cpp)
+target_compile_definitions(
+    pluginactionliststest
+    PRIVATE
+        KMMAINWIN_RC_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../kmmainwin.rc"
+)
+target_link_libraries(
+    pluginactionliststest
+    Qt::Test
+    Qt::Widgets
+    KF6::XmlGui
+    KPim6::PimCommonAkonadi
+)
+add_test(NAME pluginactionliststest COMMAND pluginactionliststest)
+ecm_mark_as_test(pluginactionliststest)
+
 # Opt-in offline scenario checks against local test servers.
 add_subdirectory(offlinescenario)
 add_subdirectory(googleaccount)

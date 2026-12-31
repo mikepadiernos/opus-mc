@@ -18,8 +18,10 @@
 #include <QApplication>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QStyle>
 #include <QTextDocument>
 #include <QUrl>
+#include <QWidget>
 
 using Akonadi::AgentInstance;
 using Akonadi::AgentInstanceModel;
@@ -203,16 +205,18 @@ void ConfigAgentDelegate::drawFocus(QPainter *painter, const QStyleOptionViewIte
 QStyleOptionButton ConfigAgentDelegate::buttonOption(const QStyleOptionViewItem &option) const
 {
     const QString label = i18n("Retrieval Options");
+    const QStyle *style = option.widget ? option.widget->style() : QApplication::style();
+    const int iconSize = style->pixelMetric(QStyle::PM_ButtonIconSize, nullptr, option.widget);
     QStyleOptionButton buttonOpt;
     const int height = option.rect.height() / 2;
-    const int width = 22 + option.fontMetrics.boundingRect(label).width() + 40; // icon size + label size + arrow and padding
+    const int width = iconSize + option.fontMetrics.boundingRect(label).width() + 40; // icon size + label size + arrow and padding
     buttonOpt.rect = QRect(option.rect.width() - width, 0, width, height);
     buttonOpt.state = option.state;
     buttonOpt.text = label;
     buttonOpt.palette = option.palette;
     buttonOpt.features = QStyleOptionButton::HasMenu;
     buttonOpt.icon = s_icons->checkMailIcon;
-    buttonOpt.iconSize = QSize(22, 22); // FIXME don't hardcode this icon size
+    buttonOpt.iconSize = QSize(iconSize, iconSize);
 
     return buttonOpt;
 }

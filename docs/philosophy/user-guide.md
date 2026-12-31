@@ -204,6 +204,9 @@ starts or calls. Its behavior has not been verified in a live session.
   name is **Last Search**. Choosing an existing search folder updates it as a
   persistent search. See the
   [search dialog](../../src/searchdialog/searchwindowdialog.cpp).
+- A search folder made by another program opens read only: the dialog says it
+  cannot edit that search, shows its results, and turns off the rules, the
+  folders, the name, and **Search**.
 - The **Search** toolbar above the message list holds the search field, with its
   clear button and **Show or Hide search command line**; the field searches the
   current folder, or the current tab's when tabs are on, as before. Every
@@ -348,8 +351,15 @@ signature matters; see the
 The **Archive Folder** dialog writes a local archive in ZIP, TAR, TAR.BZ2, or
 TAR.GZ format. It includes a **Delete folder and subfolders after completion**
 option when the selected folder permits deletion and recursive archiving is
-enabled. Leave that option off unless deleting the source folders is intended,
-and verify the resulting archive before relying on it. See the
+enabled. With that option on, **Archive** asks you to confirm first, and
+**Cancel** is the default. For a folder on a mail server, such as IMAP, the
+dialog warns that mail which reached the server since the folder was last
+checked is not archived, so check it for new mail first. Message contents not
+stored on this computer are downloaded while archiving; if the account is
+offline, archiving stops with an error and deletes nothing. Deleting such a
+folder also deletes it on the server. Leave the option off unless deleting the
+source folders is intended, and verify the resulting archive before relying on
+it. See the
 [archive dialog implementation](../../src/dialog/archivefolderdialog.cpp).
 
 **Expire Old Messages Now** deletes or moves the current folder's old messages

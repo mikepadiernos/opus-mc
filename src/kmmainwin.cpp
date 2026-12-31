@@ -394,7 +394,7 @@ void KMMainWin::slotUpdateGui()
     mKMMainWidget->initializeFilterActions(false);
     mKMMainWidget->updateFolderSectionActions();
     mKMMainWidget->tagActionManager()->createActions();
-    // FIXME mKMMainWidget->initializePluginActions();
+    mKMMainWidget->initializePluginActions();
 }
 
 bool KMMainWin::openFeatureChoice(QWidget *from)

@@ -19,6 +19,8 @@ public:
     ~SearchPatternWarning() override;
 
     void showWarningPattern(const QStringList &lstError);
+    /** Shows @p text as it is, without the list of search errors around it. */
+    void showNotice(const QString &text);
     void hideWarningPattern();
 
 private:

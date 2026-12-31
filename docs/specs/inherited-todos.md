@@ -170,39 +170,20 @@ Details:
 | Marker | What |
 | --- | --- |
 | `kmmainwidget.cpp:5822` | Full search drops some quick search terms |
-| `searchwindowdialog.cpp:350` | Foreign search folder shows no message |
-| `archivefolderdialog.cpp:111` | Delete after archive looks harmless |
-| `archivefolderdialog.cpp:124` | Archive of online IMAP may be partial |
-| `configagentdelegate.cpp:215` | Fixed 22 px icon size |
-| `kmmainwin.cpp:402` | Plugin actions not restored on rebuild |
 
 Proposed issues, one per item:
 
 1. **Quick search to full search** (`kmmainwidget.cpp:5822`):
    `slotRequestFullSearchFromQuickSearch()` drops size, date, and category
    terms without telling the user. Map them or say which terms were left out.
-   Add a test per term type.
-2. **Foreign search folders** (`searchwindowdialog.cpp:350`): opening a search
-   folder made by another client clears the pattern and only logs a warning.
-   Show a message, or show results with editing disabled.
-3. **Archive and delete safety** (`archivefolderdialog.cpp:111`, `124`): the
-   option to delete folders after archiving looks like any other checkbox.
-   Check whether an archive of an online or cached IMAP folder includes
-   messages not yet downloaded. Until it is verified, warn or confirm before
-   deleting.
-4. **Agent button icon size** (`configagentdelegate.cpp:215`): the icon size
-   and the width sum use a fixed 22 px. Use the style's metric and check it at
-   the scales in
-   [accessibility](quality.md#define-accessibility-and-localization-acceptance-criteria).
-5. **Plugin actions after a GUI rebuild** (`kmmainwin.cpp:402`):
-   `slotUpdateGui()` clears plugin actions but does not plug them back, so
-   they may vanish after **Configure Toolbars**. This was found by reading the
-   code and has not been reproduced. Reproduce it, then add a test.
+   Add a test per term type. This item moves to the search work of
+   [#401](https://github.com/mikepadiernos/opus-mc/issues/401).
 
 ## Fixed
 
 These Follow-up markers were fixed in
-[#605](https://github.com/mikepadiernos/opus-mc/issues/605), and their comments
+[#605](https://github.com/mikepadiernos/opus-mc/issues/605) and
+[#611](https://github.com/mikepadiernos/opus-mc/issues/611), and their comments
 were removed. The line numbers are the triage's.
 
 | Marker | Fix |
@@ -215,6 +196,11 @@ were removed. The line numbers are the triage's.
 | `searchwindowdialog.cpp:540` | Failed search folder is reported |
 | `kmundoredomanager.cpp:160` | Unused status undo class removed |
 | `kmundoredomanager.cpp:165` | Same class |
+| `searchwindowdialog.cpp:350` | Foreign search folder shown read only |
+| `archivefolderdialog.cpp:111` | Deleting after archiving is confirmed |
+| `archivefolderdialog.cpp:124` | Server folders get a warning |
+| `configagentdelegate.cpp:215` | Icon size comes from the style |
+| `kmmainwin.cpp:402` | Plugin actions plugged back on rebuild |
 
 Details:
 
@@ -246,6 +232,34 @@ Details:
   created it, so no behavior changes. Undo for status changes stays a possible
   feature under
   [R21](../philosophy/inspirations.md#r21-undo-for-server-changing-moves-and-deletes).
+- **Foreign search folders** (`searchwindowdialog.cpp:350`): a search folder
+  made by another program has no stored rules the dialog can read. The dialog
+  now says so, shows the folder's results, and turns off the rules, the folder
+  choice, the name, and **Search**, since saving a search there would replace
+  the other program's query. Opening another folder afterwards starts a new
+  search (`searchfolderkindtest`).
+- **Archive and delete safety** (`archivefolderdialog.cpp:111`, `124`):
+  archiving with **Delete folder and subfolders after completion** on now asks
+  first, with **Cancel** as the default. `MailCommon::BackupJob` archives the
+  messages Akonadi has already listed for each folder and fetches each one's
+  full contents: an online account downloads contents not stored on this
+  computer, and an offline one stops with an error and deletes nothing. What it
+  misses is mail that reached the server since the folder was last checked. For
+  IMAP and other server folders the dialog says so, and the question before
+  deleting says the folder goes from the server too (`archivefoldernoticetest`).
+- **Agent button icon size** (`configagentdelegate.cpp:215`): the
+  **Retrieval Options** button takes its icon size from the style's
+  `PM_ButtonIconSize`, for the icon and for the button's width, which also
+  places its click area (`configagentdelegatetest`, at 16, 22, and 48 px). It
+  has not been checked by eye at the scales in
+  [accessibility](quality.md#define-accessibility-and-localization-acceptance-criteria).
+- **Plugin actions after a GUI rebuild** (`kmmainwin.cpp:402`):
+  `slotUpdateGui()` now plugs the plugin actions back, as startup does. The
+  rebuild with `createGUI()` drops every plugged list, so plugin entries left
+  their menus and the toolbar after **Configure Toolbars** or a layout change
+  until restart. `pluginactionliststest` shows this with `kmmainwin.rc` in a
+  bare window; `KMMainWin` itself needs the mail kernel and Akonadi, so the
+  call is checked only in a live session.
 
 ## Summary
 
@@ -253,8 +267,8 @@ Details:
 | --- | --- |
 | Keep | 43 |
 | Obsolete | 10 |
-| Follow-up | 6, in 5 proposed issues |
-| Fixed | 8, in #605 |
+| Follow-up | 1, moved to #401 |
+| Fixed | 13, in #605 and #611 |
 | Total | 67 |
 
 The total matches the issue's count of 67. The search finds 69 lines; the two
