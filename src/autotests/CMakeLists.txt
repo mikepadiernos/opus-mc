@@ -231,6 +231,23 @@ add_test(NAME messagelistviewtest COMMAND messagelistviewtest)
 ecm_mark_as_test(messagelistviewtest)
 
 add_executable(
+    quicksearchtofullsearchtest
+    quicksearchtofullsearchtest.cpp
+    ../searchdialog/quicksearchtofullsearch.cpp
+    ../searchdialog/quicksearchtofullsearch.h
+)
+target_link_libraries(
+    quicksearchtofullsearchtest
+    Qt::Test
+    KF6::I18n
+    KPim6::AkonadiCore
+    KPim6::AkonadiMime
+    KPim6::MailCommon
+)
+add_test(NAME quicksearchtofullsearchtest COMMAND quicksearchtofullsearchtest)
+ecm_mark_as_test(quicksearchtofullsearchtest)
+
+add_executable(
     filtertabbartest
     filtertabbartest.cpp
     ../accounts/accountcolors.cpp
