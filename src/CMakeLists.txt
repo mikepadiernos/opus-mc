@@ -119,6 +119,7 @@ target_sources(
         configuredialog/configureplugins/configurepluginslistwidget.cpp
         searchdialog/kmsearchmessagemodel.cpp
         searchdialog/searchpatternwarning.cpp
+        searchdialog/searchfolderkind.cpp
         searchdialog/kmailsearchpatternedit.cpp
         searchdialog/searchwindowdialog.cpp
         searchdialog/searchdescriptionattribute.cpp
@@ -330,6 +331,7 @@ target_sources(
         configuredialog/configureplugins/configurepluginslistwidget.h
         searchdialog/kmsearchmessagemodel.h
         searchdialog/searchpatternwarning.h
+        searchdialog/searchfolderkind.h
         searchdialog/kmailsearchpatternedit.h
         searchdialog/searchwindowdialog.h
         searchdialog/searchdescriptionattribute.h

@@ -1982,6 +1982,22 @@ target_link_libraries(
 add_test(NAME aboutdatatest COMMAND aboutdatatest)
 ecm_mark_as_test(aboutdatatest)
 
+add_executable(
+    searchfolderkindtest
+    searchfolderkindtest.cpp
+    ../searchdialog/searchfolderkind.cpp
+    ../searchdialog/searchfolderkind.h
+    ../searchdialog/searchdescriptionattribute.cpp
+    ../searchdialog/searchdescriptionattribute.h
+)
+target_link_libraries(
+    searchfolderkindtest
+    Qt::Test
+    KPim6::AkonadiCore
+)
+add_test(NAME searchfolderkindtest COMMAND searchfolderkindtest)
+ecm_mark_as_test(searchfolderkindtest)
+
 # Opt-in offline scenario checks against local test servers.
 add_subdirectory(offlinescenario)
 add_subdirectory(googleaccount)

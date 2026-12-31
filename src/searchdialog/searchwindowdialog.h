@@ -148,6 +148,8 @@ private:
 
 private:
     void doSearch();
+    /** Enables or disables everything that changes the search, leaving the results usable. */
+    void setSearchEditable(bool editable);
     void replyToSelectedMessage(MessageComposer::ReplyStrategy strategy);
     QList<qint64> checkIncompleteIndex(const Akonadi::Collection::List &searchCols, bool recursive);
     Akonadi::Collection::List searchCollectionsRecursive(const Akonadi::Collection::List &cols) const;
@@ -163,6 +165,8 @@ private:
     MailCommon::SearchPattern mSearchPattern;
 
     bool mCloseRequested = false;
+    /** The shown search folder was made by another program and is read only here. */
+    bool mForeignSearchFolder = false;
     int mSortColumn = 0;
 
     KJob *mSearchJob = nullptr;
