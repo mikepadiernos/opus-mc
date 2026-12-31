@@ -45,7 +45,112 @@ private:
         return found;
     }
 
+    /** Puts the note of @p row in folder @p id of the resource @p resource, as the Akonadi model would. */
+    static QStandardItem *in(QStandardItem *row, Akonadi::Collection::Id id, const QString &resource)
+    {
+        Akonadi::Collection folder(id);
+        folder.setResource(resource);
+        row->setData(QVariant::fromValue(folder), Akonadi::EntityTreeModel::ParentCollectionRole);
+        return row;
+    }
+
+    static QStringList sources(const QAbstractItemModel &model)
+    {
+        QStringList found;
+        for (int row = 0; row < model.rowCount(); ++row) {
+            found.append(model.index(row, 0).data(NoteListModel::SourceRole).toString());
+        }
+        return found;
+    }
+
 private Q_SLOTS:
+    void namesSourcesOnlyWhenThereAreSeveral()
+    {
+        QStandardItemModel source;
+        source.appendRow(in(note(u"Plan.md"_s, "# Plan\nLocal", 10), 2, u"akonadi_opusmc_markdown_notes_resource_0"_s));
+        source.appendRow(in(note(u"Ideas.md"_s, "# Ideas\nLocal too", 20), 3, u"akonadi_opusmc_markdown_notes_resource_0"_s));
+
+        NoteListModel model;
+        model.setSourceModel(&source);
+        QAbstractItemModelTester tester(&model, QAbstractItemModelTester::FailureReportingMode::QtTest);
+        model.setSourceName([](const Akonadi::Collection &folder) {
+            if (folder.resource() == u"akonadi_opusmc_markdown_notes_resource_0"_s) {
+                return u"Local Notes"_s;
+            }
+            return folder.resource() == u"akonadi_opusmc_nextcloud_notes_resource_0"_s ? u"Work Cloud"_s : QString();
+        });
+
+        // A folder, the default, never names sources.
+        QVERIFY(!model.sourcesShown());
+        QCOMPARE(model.sourceOf(model.index(0, 0)), u"Local Notes"_s);
+
+        // One source: nothing to tell apart.
+        model.setShowSources(true);
+        QVERIFY(!model.sourcesShown());
+        QCOMPARE(sources(model), (QStringList{QString(), QString()}));
+        QVERIFY(!model.index(0, 0).data(Qt::ToolTipRole).toString().contains(u"Local Notes"_s));
+        QCOMPARE(model.index(0, 0).data(Qt::AccessibleTextRole).toString(), u"Ideas"_s);
+
+        // A second source's note names every note's source.
+        source.appendRow(in(note(u"Trip.md"_s, "# Trip\nIn the cloud", 30), 9, u"akonadi_opusmc_nextcloud_notes_resource_0"_s));
+        QVERIFY(model.sourcesShown());
+        QCOMPARE(titles(model), (QStringList{u"Trip"_s, u"Ideas"_s, u"Plan"_s}));
+        QCOMPARE(sources(model), (QStringList{u"Work Cloud"_s, u"Local Notes"_s, u"Local Notes"_s}));
+        QVERIFY(model.index(0, 0).data(Qt::ToolTipRole).toString().endsWith(u"\nIn Work Cloud"_s));
+        QCOMPARE(model.index(0, 0).data(Qt::AccessibleTextRole).toString(), u"Trip, in Work Cloud"_s);
+        // The title stays the title.
+        QCOMPARE(model.index(0, 0).data().toString(), u"Trip"_s);
+
+        // Only lists that span folders name them.
+        model.setShowSources(false);
+        QVERIFY(!model.sourcesShown());
+        QCOMPARE(sources(model), (QStringList{QString(), QString(), QString()}));
+        QCOMPARE(model.index(0, 0).data(Qt::AccessibleTextRole).toString(), u"Trip"_s);
+
+        // Without a name, the resource's identifier.
+        model.setShowSources(true);
+        model.setSourceName({});
+        QCOMPARE(sources(model).constFirst(), u"akonadi_opusmc_nextcloud_notes_resource_0"_s);
+
+        // When the last note of the second source goes, so do the names.
+        source.removeRow(2);
+        QVERIFY(!model.sourcesShown());
+        QCOMPARE(sources(model), (QStringList{QString(), QString()}));
+
+        // A list of notes from another model counts its own sources.
+        QStandardItemModel mixed;
+        mixed.appendRow(in(note(u"A.md"_s, "# A", 10), 2, u"one"_s));
+        mixed.appendRow(in(note(u"B.md"_s, "# B", 20), 9, u"two"_s));
+        model.setSourceModel(&mixed);
+        QVERIFY(model.sourcesShown());
+        model.setSourceModel(&source);
+        QVERIFY(!model.sourcesShown());
+    }
+
+    void favoritesSayItInText()
+    {
+        QStandardItemModel source;
+        source.appendRow(note(u"Plain.md"_s, "# Plain\nText", 10));
+        source.appendRow(note(u"Starred.md"_s, "# Starred\nKept", 20));
+        const auto starred = source.item(1)->data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>().id();
+
+        NoteListModel model;
+        model.setSourceModel(&source);
+        QAbstractItemModelTester tester(&model, QAbstractItemModelTester::FailureReportingMode::QtTest);
+        model.setFavorites({starred});
+        QCOMPARE(titles(model), (QStringList{u"Starred"_s, u"Plain"_s}));
+        // Not only a star.
+        QCOMPARE(model.index(0, 0).data(Qt::AccessibleTextRole).toString(), u"Starred, favorite"_s);
+        QCOMPARE(model.index(0, 0).data(Qt::AccessibleDescriptionRole).toString(), u"Favorite"_s);
+        QVERIFY(model.index(0, 0).data(Qt::ToolTipRole).toString().endsWith(u"\nFavorite"_s));
+        QCOMPARE(model.index(1, 0).data(Qt::AccessibleTextRole).toString(), u"Plain"_s);
+        QVERIFY(!model.index(1, 0).data(Qt::AccessibleDescriptionRole).isValid());
+        QVERIFY(!model.index(1, 0).data(Qt::ToolTipRole).toString().contains(u"Favorite"_s));
+
+        model.setFavorites({});
+        QCOMPARE(model.index(0, 0).data(Qt::AccessibleTextRole).toString(), u"Starred"_s);
+        QVERIFY(!model.index(0, 0).data(Qt::AccessibleDescriptionRole).isValid());
+    }
     void pinnedViewsListFavoritesAndRecentNotes()
     {
         QStandardItemModel source;
