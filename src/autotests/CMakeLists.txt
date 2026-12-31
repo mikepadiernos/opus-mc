@@ -1587,6 +1587,20 @@ if(OPUS_MC_WITH_CALENDAR)
     ecm_mark_as_test(eventtimingtest)
 
     add_executable(
+        eventrightstest
+        eventrightstest.cpp
+        ../calendar/eventrights.h
+    )
+    target_link_libraries(
+        eventrightstest
+        Qt::Test
+        KF6::I18n
+        KPim6::AkonadiCore
+    )
+    add_test(NAME eventrightstest COMMAND eventrightstest)
+    ecm_mark_as_test(eventrightstest)
+
+    add_executable(
         meetinglinkstest
         meetinglinkstest.cpp
         ../calendar/meetinglinks.cpp

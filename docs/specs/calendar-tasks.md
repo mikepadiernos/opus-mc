@@ -301,16 +301,21 @@ Tracking: [#23](https://github.com/mikepadiernos/opus-mc/issues/23).
 - **Display:** every view and the details convert times to the system time
   zone (`inSystemZone` in `src/calendar/eventeditdialog.cpp`, and
   `src/calendar/agendamodel.cpp`). Nothing shows an event's own zone.
-- **Saving:** the dialog's date fields use the system zone, and
-  `EventEditDialog::editedEvent()` always writes start and end from them. An
-  event made in another zone is therefore saved in the system zone after any
-  dialog edit, even when its times did not change. Moving or resizing in the
-  grid keeps the event's own zone (`EventTiming::retimed`).
+- **Saving:** the dialog's date fields use the system zone.
+  `EventEditDialog::editedEvent()` leaves times the user did not change as
+  they were, and saves changed ones in the event's own zone; floating times
+  stay floating, and all-day events are shown and kept as dates (#602). An
+  all-day event made timed takes the system zone. The dialog cannot show the
+  event's zone or choose another. Moving or resizing in the grid keeps the
+  event's own zone and its time there across daylight-saving changes
+  (`EventTiming::retimed`).
 - **All-day events** are saved as dates, with the last day as the end
   (`allDayEventsKeepTheirLastDay`). New events start at the next whole hour
   today or 09:00 another day (`newEventsStartAtTheNextHour`).
-- **Tests:** no calendar test sets another time zone or crosses a
-  daylight-saving change.
+- **Tests:** `eventeditdialogtest` and `eventtimingtest` set another system
+  zone with `TZ` and use named zones: unchanged and changed times keep the
+  zone, floating times stay floating, all-day events keep their dates, and
+  moves cross a daylight-saving change.
 - **Reminders:** events take offsets before the start; all-day events take
   09:00 on the day or days before; several are allowed; ones the dialog cannot
   show are kept. Tasks take 09:00 on the due date or days before (#343).
@@ -323,11 +328,13 @@ Tracking: [#23](https://github.com/mikepadiernos/opus-mc/issues/23).
 - **Permissions:** **New Event…** offers only calendars that can take items
   (`writableCalendars`), and the dialog refuses to save when there are none.
   Grid moves and invitation answers need change rights. **Edit…** and
-  **Delete…** are enabled for any chosen event (`showDetails`), so an edit in
-  a read-only calendar fails only when saved.
-- **Failures:** a failed save shows the error in the message bar, but the
-  dialog has already closed and its values are lost. The empty agenda cannot
-  tell a stopped Akonadi from one still loading.
+  **Delete…** are disabled for events in calendars without change or delete
+  rights, with a tooltip naming the calendar and account, and Enter or a
+  double-click says the same (`KMail::EventRights`, `eventrightstest`).
+- **Failures:** a failed save from the dialog shows the error in the message
+  bar with **Edit Again**, which reopens the dialog with the values entered;
+  only the last failed save is offered. Untested with a failing changer. The
+  empty agenda cannot tell a stopped Akonadi from one still loading.
 - **Validation:** an end before the start, or a repeat ending before the
   start, disables **Save** (`endBeforeStartIsRefused`).
 

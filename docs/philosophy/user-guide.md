@@ -915,6 +915,20 @@ offline; the changes are sent when the account is online again.
   they ask whether to change or delete **This Occurrence** or **All
   Occurrences**: a changed occurrence is kept on its own and the rest of the
   series stays as it was, and a deleted one leaves that date out of the series.
+  In a calendar you can only read, **Edit…** and **Delete…** are disabled, and
+  their tooltip names the calendar and its account; Enter or a double-click
+  says the same in the message above.
+- **Time zones:** the dialog shows times in this computer's time zone. An
+  event made in another zone keeps that zone when you save it: times you did
+  not change are left exactly as they were, and changed ones are saved in the
+  event's zone at the moment you entered. Times without a zone stay without
+  one, and all-day events stay on their dates wherever you are. Moving a
+  repeating event in the grid keeps its time in its own zone, also across a
+  daylight-saving change.
+- **When a save fails:** the message above says why, keeps your changes, and
+  offers **Edit Again**, which opens the dialog with them so you can save
+  again. Only the last failed save is offered, until another message
+  replaces it.
 - **Repeating:** **Repeat** makes an event happen daily, weekly on the days
   you tick, monthly on the start's day, or yearly on its date, every so many
   days, weeks, months, or years; **Repeat ends** sets it to go on, stop on a

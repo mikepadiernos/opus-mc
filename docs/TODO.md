@@ -726,7 +726,12 @@ authoritative for fork issue status.
   Moving, resizing, and adding events in the grid (#523) are covered by
   `dayviewtest`, with the new times from `KMail::EventTiming` covered by
   `eventtimingtest`; **Undo** uses the change history of Akonadi's
-  `IncidenceChanger`.
+  `IncidenceChanger`. Dialog edits and grid moves keep an event's own time
+  zone, floating times, and all-day dates (#602); `eventeditdialogtest` and
+  `eventtimingtest` cover them under another system zone and across a
+  daylight-saving change. **Edit…** and **Delete…** follow the calendar's
+  rights through `KMail::EventRights`, covered by `eventrightstest`, and a
+  failed dialog save offers **Edit Again** with its values.
   **Join** (#357) finds meeting links with `KMail::MeetingLinks`, covered by
   `meetinglinkstest`.
   `KMail::SourceLabelModel` marks read-only calendars and task lists and
@@ -789,7 +794,16 @@ authoritative for fork issue status.
   an event whose place is a Nextcloud Talk link and confirm
   **Join** opens the call; an event with an ordinary web link shows no **Join**.
   Subscribe to a read-only calendar on the server and confirm it reads
-  "(read-only)" and its tooltip names the account.
+  "(read-only)" and its tooltip names the account. Choose one of its events
+  and confirm **Edit…** and **Delete…** are disabled with a tooltip naming
+  the calendar, and Enter in **Day** says why in the message above. With
+  the system zone set to Europe/Berlin, import an event made in
+  America/New_York, change only its title, and confirm the server copy keeps
+  its `TZID` and time; move it a week past a daylight-saving change in the
+  dialog and confirm it keeps the zone. Open an event's dialog, run
+  `akonadictl stop`, save a change, and confirm the message offers **Edit
+  Again**; run `akonadictl start`, choose it, and confirm the dialog shows
+  the values entered and saving them works.
   For a daily event in the DAV calendar, edit one occurrence with **This
   Occurrence**, move it an hour, and confirm only that day moves, here and on
   the server; delete another day's with **This Occurrence** and confirm only
