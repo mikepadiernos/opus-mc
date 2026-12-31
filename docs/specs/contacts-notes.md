@@ -150,12 +150,19 @@ is not built.
   and the same in `src/kmreadermainwin.cpp`) first looks it up with
   `Akonadi::ContactSearchJob`: exact match, at most one result, in the local
   copy. The menu offers **New Message To…**, **Reply To…**, and **Forward
-  To…**; then **Edit contact…** when a contact matched, or **Add to Address
-  Book** and **Add to Existing Contact** when none did; then **Show HTML
-  Format** and the copy action. With at most one result, the branch that
-  offers **Open in Address Book** is never reached in either window.
-- These inherited items write to address books. **Edit contact…** opens KDE's
-  contact editor without checking the address book's rights. **Add to Address
+  To…**; then **Edit contact…** or **Show Contact** when a contact matched, or
+  **Add to Address Book** and **Add to Existing Contact** when none did; then
+  **Show HTML Format** and the copy action. With at most one result, the
+  branch that offers **Open in Address Book** is never reached in either
+  window. `KMail::ContactMenuActions` (`src/contacts/contactmenuactions.cpp`)
+  makes the choice, covered by `contactmenuactionstest`.
+- **Edit contact…** is offered only when the contact's address book allows
+  changing contacts (#604): `KMReaderWin::setContactItem` reads its rights
+  with `Akonadi::CollectionFetchJob`. Otherwise, and until the rights are
+  read, the same item is **Show Contact**, which opens KDE's read-only
+  contact viewer. A message's own window waits for the rights before showing
+  the menu; in the main window the item changes when they arrive.
+- The other inherited items write to address books. **Add to Address
   Book** uses `Akonadi::AddEmailAddressJob`, which asks for an address book
   only when more than one takes contacts. The **Show HTML Format** choices are
   saved in the contact through `Akonadi::AddEmailDisplayJob`. **Open in
@@ -522,6 +529,11 @@ events, tasks, and contacts is not.
   (`pinnedViewsListFavoritesAndRecentNotes` and
   `journalListsDailyNotesByDay` in `notelistmodeltest`; `notejournaltest`).
   **Today** opens or starts the day's note (#353).
+- Sources (#613): with notes from more than one source, **All Notes**,
+  **Favorites**, **Recent**, **Journal**, and a chosen tag show each note's
+  source by its account name, dimmed after the title and in the tooltip; a
+  folder's list does not (`namesSourcesOnlyWhenThereAreSeveral` in
+  `notelistmodeltest`).
 - Links (#329 and this issue): `KMail::NoteLinks` reads `[[Note]]`,
   `[[Note|label]]`, `[[Note#Heading]]`, and `![[embeds]]`, outside code. A link
   matches a note by its path or title, with or without `.md`, in any folder,
@@ -536,14 +548,12 @@ events, tasks, and contacts is not.
 - Keyboard and screen readers: accessible names "Note folders", "Note views",
   "Tags", "Notes", "Note text in Markdown", "Formatted note", "Notes that link
   to this note", and "Notes this note links to". The Menu key on the note list
-  opens the favorites menu for the current note.
+  opens the favorites menu for the current note. Favorites are read as
+  "favorite" and links to notes not created yet as "not created yet" (#613;
+  `favoritesSayItInText` in `notelistmodeltest`).
 - Gaps seen in the source:
   - Links, backlinks, embeds, and **Rename Tag…** span every source. A link
     opens the first note that matches in any source.
-  - **All Notes**, **Favorites**, **Recent**, **Journal**, and search results
-    do not show a note's source.
-  - Favorites and links not created yet are shown by a star and by italics,
-    with no text for screen readers in the list itself.
 - Not built: saved filters as pinned views; renaming a note, and updating links
   when one is renamed; the graph; links to messages, events, tasks, and
   contacts; and **Make Task**.

@@ -247,7 +247,9 @@ the repository as currently cloned.
     kept but cannot be edited. Invitations go out only through a CalDAV server
     such as Nextcloud; a calendar only on this computer cannot send them.
     People are invited by typing their addresses, without completion from the
-    address book.
+    address book. The dialog shows and takes times in this computer's time
+    zone and keeps an event's own zone, but cannot show that zone or choose
+    another. **Edit Again** offers only the last save that failed.
   - **Tasks:** the table sorts, filters by tag, and edits cells in place, but
     does not group rows.
   - **News:** full article text is for Local Feeds only, at most 10 new

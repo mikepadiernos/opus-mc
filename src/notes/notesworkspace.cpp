@@ -4,6 +4,7 @@
 */
 
 #include "notesworkspace.h"
+#include "accounts/accountnames.h"
 #include "accounts/localfirstproxymodel.h"
 #include "features/featureregistry.h"
 #include "noteattachments.h"
@@ -40,6 +41,7 @@
 #include <KStandardGuiItem>
 
 #include <QActionGroup>
+#include <QApplication>
 #include <QButtonGroup>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -60,11 +62,13 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QMimeData>
+#include <QPainter>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSet>
 #include <QSignalBlocker>
 #include <QSplitter>
+#include <QStyledItemDelegate>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QToolButton>
@@ -95,6 +99,53 @@ QDBusMessage notesCall(const QString &identifier, const QString &method)
                                           u"/MarkdownNotes"_s,
                                           u"org.kde.opusmc.MarkdownNotes"_s,
                                           method);
+}
+
+/** Paints a note's source at the row's trailing edge, dimmed, after its title (#613). */
+class NoteSourceDelegate : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        const QString source = index.data(NoteListModel::SourceRole).toString();
+        if (source.isEmpty()) {
+            QStyledItemDelegate::paint(painter, option, index);
+            return;
+        }
+        QStyleOptionViewItem opt = option;
+        initStyleOption(&opt, index);
+        const QWidget *widget = opt.widget;
+        QStyle *style = widget ? widget->style() : QApplication::style();
+        const QRect textRect = style->subElementRect(QStyle::SE_ItemViewItemText, &opt, widget);
+        const int gap = 2 * opt.fontMetrics.averageCharWidth();
+        const int sourceWidth = std::min(opt.fontMetrics.horizontalAdvance(source) + gap, textRect.width() / 2);
+        // The title gives way to the source.
+        opt.text = opt.fontMetrics.elidedText(opt.text, opt.textElideMode, textRect.width() - sourceWidth);
+        style->drawControl(QStyle::CE_ItemViewItem, &opt, painter, widget);
+
+        QRect sourceRect = textRect;
+        if (opt.direction == Qt::RightToLeft) {
+            sourceRect.setRight(sourceRect.left() + sourceWidth - gap / 2);
+        } else {
+            sourceRect.setLeft(sourceRect.right() - sourceWidth + gap / 2);
+        }
+        painter->save();
+        const bool selected = opt.state & QStyle::State_Selected;
+        QColor color = opt.palette.color(selected ? QPalette::HighlightedText : QPalette::Text);
+        color.setAlphaF(0.6);
+        painter->setPen(color);
+        painter->setFont(opt.font);
+        painter->drawText(sourceRect, Qt::AlignVCenter | Qt::AlignTrailing, opt.fontMetrics.elidedText(source, Qt::ElideRight, sourceRect.width()));
+        painter->restore();
+    }
+};
+
+/** The name of the account a note folder belongs to, such as Local Notes. */
+QString sourceName(const Akonadi::Collection &folder)
+{
+    return folder.resource().isEmpty() ? QString() : AccountNames::name(folder.resource());
 }
 }
 
@@ -157,6 +208,11 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     selection->setFilterBehavior(KSelectionProxyModel::ChildrenOfExactSelection);
     mNotes = new NoteListModel(this);
     mNotes->setSourceModel(selection);
+    // Lists that span folders name each note's source (#613).
+    mNotes->setSourceName(sourceName);
+    connect(Akonadi::AgentManager::self(), &Akonadi::AgentManager::instanceNameChanged, this, [this]() {
+        mNotes->setSourceName(sourceName);
+    });
     mFolderNotes = selection;
     connect(mFolderView->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this](const QItemSelection &selected) {
         if (!selected.isEmpty()) {
@@ -237,6 +293,7 @@ NotesWorkspace::NotesWorkspace(QWidget *parent)
     mNoteView->setAccessibleName(i18nc("@info:whatsthis", "Notes"));
     mNoteView->setModel(mNotes);
     mNoteView->setUniformItemSizes(true);
+    mNoteView->setItemDelegate(new NoteSourceDelegate(mNoteView));
     connect(mNoteView->selectionModel(), &QItemSelectionModel::currentChanged, this, &NotesWorkspace::showNote);
     // Add to or Remove from Favorites (#568), also from the Menu key.
     mNoteView->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -973,6 +1030,9 @@ void NotesWorkspace::updateOutgoingLinks()
                 entry->setFont(font);
                 entry->setIcon(QIcon::fromTheme(u"document-new-symbolic"_s));
                 entry->setToolTip(i18nc("@info:tooltip", "There is no such note yet; choose it to create it."));
+                // Italics are not read aloud (#613).
+                entry->setData(Qt::AccessibleTextRole, i18nc("@info:whatsthis %1 is a link to a note that does not exist", "%1, not created yet", text));
+                entry->setData(Qt::AccessibleDescriptionRole, entry->toolTip());
             } else {
                 entry->setToolTip(item.remoteId());
             }
@@ -1299,6 +1359,7 @@ void NotesWorkspace::showTag(const QString &tag)
     if (mNotes->sourceModel() != mAllNotes) {
         mNotes->setSourceModel(mAllNotes);
     }
+    mNotes->setShowSources(true);
     mNotes->setTag(tag);
 }
 
@@ -1314,6 +1375,7 @@ void NotesWorkspace::showPinned(int view)
     if (mNotes->sourceModel() != mAllNotes) {
         mNotes->setSourceModel(mAllNotes);
     }
+    mNotes->setShowSources(true);
     mNotes->setTag(QString());
     NoteListModel::Pinned pinned = NoteListModel::Pinned::None;
     if (view == notesPinnedFavorites) {
@@ -1365,6 +1427,8 @@ void NotesWorkspace::showFolderNotes()
     if (mNotes->sourceModel() != mFolderNotes) {
         mNotes->setSourceModel(mFolderNotes);
     }
+    // One folder is in one source.
+    mNotes->setShowSources(false);
     mNotes->setTag(QString());
 }
 

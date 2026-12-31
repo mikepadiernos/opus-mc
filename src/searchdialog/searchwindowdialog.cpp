@@ -19,6 +19,8 @@
 #include "kmmainwidget.h"
 #include "kmsearchmessagemodel.h"
 #include "searchdescriptionattribute.h"
+#include "searchfolderkind.h"
+#include "searchfolderresult.h"
 #include "searchpatternwarning.h"
 #include <KActionCollection>
 #include <MailCommon/FolderRequester>
@@ -316,61 +318,101 @@ void SearchWindowDialog::activateFolder(const Akonadi::Collection &collection)
     mUi.mChkbxSpecificFolders->setChecked(true);
     mSearchPattern.clear();
     bool currentFolderIsSearchFolder = false;
+    bool foreignSearchFolder = false;
 
-    if (!collection.hasAttribute<Akonadi::PersistentSearchAttribute>()) {
+    switch (SearchFolderKind::of(collection)) {
+    case SearchFolderKind::Kind::NotSearchFolder:
         // it's not a search folder, make a new search
         mSearchPattern.append(SearchRule::createInstance("Subject"));
         mUi.mCbxFolders->setCollection(collection);
-    } else {
-        // it's a search folder
-        if (collection.hasAttribute<Akonadi::SearchDescriptionAttribute>()) {
-            currentFolderIsSearchFolder = true; // FIXME is there a better way to tell?
+        break;
+    case SearchFolderKind::Kind::Editable: {
+        currentFolderIsSearchFolder = true; // FIXME is there a better way to tell?
 
-            const auto searchDescription = collection.attribute<Akonadi::SearchDescriptionAttribute>();
-            mSearchPattern.deserialize(searchDescription->description());
+        const auto searchDescription = collection.attribute<Akonadi::SearchDescriptionAttribute>();
+        mSearchPattern.deserialize(searchDescription->description());
 
-            if (const QList<Akonadi::Collection::Id> lst = searchDescription->listCollection(); !lst.isEmpty()) {
-                mUi.mChkMultiFolders->setChecked(true);
-                mCollectionId.clear();
-                for (Akonadi::Collection::Id col : lst) {
-                    mCollectionId.append(Akonadi::Collection(col));
-                }
-            } else {
-                if (const Akonadi::Collection col = searchDescription->baseCollection(); col.isValid()) {
-                    mUi.mChkbxSpecificFolders->setChecked(true);
-                    mUi.mCbxFolders->setCollection(col);
-                    mUi.mChkSubFolders->setChecked(searchDescription->recursive());
-                } else {
-                    mUi.mChkbxAllFolders->setChecked(true);
-                    mUi.mChkSubFolders->setChecked(searchDescription->recursive());
-                }
+        if (const QList<Akonadi::Collection::Id> lst = searchDescription->listCollection(); !lst.isEmpty()) {
+            mUi.mChkMultiFolders->setChecked(true);
+            mCollectionId.clear();
+            for (Akonadi::Collection::Id col : lst) {
+                mCollectionId.append(Akonadi::Collection(col));
             }
         } else {
-            // it's a search folder, but not one of ours, warn the user that we can't edit it
-            // FIXME show results, but disable edit GUI
-            qCWarning(KMAIL_LOG) << "This search was not created with KMail. It cannot be edited within it.";
-            mSearchPattern.clear();
+            if (const Akonadi::Collection col = searchDescription->baseCollection(); col.isValid()) {
+                mUi.mChkbxSpecificFolders->setChecked(true);
+                mUi.mCbxFolders->setCollection(col);
+                mUi.mChkSubFolders->setChecked(searchDescription->recursive());
+            } else {
+                mUi.mChkbxAllFolders->setChecked(true);
+                mUi.mChkSubFolders->setChecked(searchDescription->recursive());
+            }
         }
+        break;
+    }
+    case SearchFolderKind::Kind::Foreign:
+        // Its rules are not stored where this dialog can read them, and saving a
+        // search here would replace the other program's query.
+        foreignSearchFolder = true;
+        break;
+    }
+
+    const bool wasForeignSearchFolder = mForeignSearchFolder;
+    if (foreignSearchFolder && mSearchJob) {
+        // A running search would save its result over the folder shown next.
+        slotStop();
+    }
+    mForeignSearchFolder = foreignSearchFolder;
+    setSearchEditable(!foreignSearchFolder);
+    if (foreignSearchFolder) {
+        mSearchPatternWidget->showNotice(
+            i18n("This search folder was made by another program, so its search cannot be edited here. "
+                 "Its results are shown below."));
+    } else if (wasForeignSearchFolder) {
+        mSearchPatternWidget->hideWarningPattern();
     }
 
     mUi.mPatternEdit->setSearchPattern(&mSearchPattern);
-    if (currentFolderIsSearchFolder) {
+    if (currentFolderIsSearchFolder || foreignSearchFolder) {
         mFolder = collection;
         mUi.mSearchFolderEdt->setText(collection.name());
         createSearchModel();
-    } else if (mUi.mSearchFolderEdt->text().isEmpty()) {
-        mUi.mSearchFolderEdt->setText(i18n("Last Search"));
-        // find last search and reuse it if possible
-        mFolder = CommonKernel->collectionFromId(KMailSettings::lastSearchCollectionId());
-        // when the last folder got renamed, create a new one
-        if (mFolder.isValid() && mFolder.name() != mUi.mSearchFolderEdt->text()) {
+    } else {
+        if (wasForeignSearchFolder) {
+            // Start a new search instead of changing the other program's folder.
             mFolder = Akonadi::Collection();
+            mUi.mSearchFolderEdt->clear();
+        }
+        if (mUi.mSearchFolderEdt->text().isEmpty()) {
+            mUi.mSearchFolderEdt->setText(i18n("Last Search"));
+            // find last search and reuse it if possible
+            mFolder = CommonKernel->collectionFromId(KMailSettings::lastSearchCollectionId());
+            // when the last folder got renamed, create a new one
+            if (mFolder.isValid() && mFolder.name() != mUi.mSearchFolderEdt->text()) {
+                mFolder = Akonadi::Collection();
+            }
         }
     }
 }
 
+void SearchWindowDialog::setSearchEditable(bool editable)
+{
+    mUi.mChkbxAllFolders->setEnabled(editable);
+    mUi.mChkbxSpecificFolders->setEnabled(editable);
+    mUi.mCbxFolders->setEnabled(editable);
+    mUi.mChkSubFolders->setEnabled(editable);
+    mUi.mChkMultiFolders->setEnabled(editable);
+    mUi.selectMultipleFolders->setEnabled(editable);
+    mUi.mPatternEdit->setEnabled(editable);
+    mUi.mSearchFolderEdt->setEnabled(editable);
+    mSearchButton->setEnabled(editable);
+}
+
 void SearchWindowDialog::slotSearch()
 {
+    if (mForeignSearchFolder) {
+        return;
+    }
     if (mFolder.isValid()) {
         doSearch();
         return;
@@ -532,14 +574,21 @@ void SearchWindowDialog::searchDone(KJob *job)
         mUi.mSearchFolderEdt->setEnabled(true);
         mUi.mStatusLbl->setText(i18n("Search failed."));
     } else {
+        Akonadi::Collection folder;
         if (const auto searchJob = qobject_cast<Akonadi::SearchCreateJob *>(job)) {
-            mFolder = searchJob->createdCollection();
+            folder = searchJob->createdCollection();
         } else if (const auto modifyJob = qobject_cast<Akonadi::CollectionModifyJob *>(job)) {
-            mFolder = modifyJob->collection();
+            folder = modifyJob->collection();
         }
-        /// TODO: cope better with cases where this fails
-        Q_ASSERT(mFolder.isValid());
-        Q_ASSERT(mFolder.hasAttribute<Akonadi::PersistentSearchAttribute>());
+        if (!KMail::SearchFolderResult::isUsable(folder)) {
+            qCWarning(KMAIL_LOG) << "The search folder job returned no usable folder:" << folder.id();
+            KMessageBox::error(this, i18n("Cannot save the search folder."));
+            enableGUI();
+            mUi.mSearchFolderEdt->setEnabled(true);
+            mUi.mStatusLbl->setText(i18n("Search failed."));
+            return;
+        }
+        mFolder = folder;
 
         KMailSettings::setLastSearchCollectionId(mFolder.id());
         KMailSettings::self()->save();
@@ -858,6 +907,12 @@ void SearchWindowDialog::addRulesToSearchPattern(const SearchPattern &pattern)
 
     mSearchPattern = p;
     mUi.mPatternEdit->setSearchPattern(&mSearchPattern);
+}
+
+void SearchWindowDialog::showNotice(const QString &text)
+{
+    mSearchPatternWidget->setText(text);
+    mSearchPatternWidget->animatedShow();
 }
 
 void SearchWindowDialog::slotSelectMultipleFolders()

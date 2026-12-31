@@ -7,10 +7,13 @@
 
 #include <Akonadi/Collection>
 #include <Akonadi/ETMCalendar>
+#include <Akonadi/Item>
 #include <KCalendarCore/Attendee>
+#include <KCalendarCore/Event>
 #include <KCalendarCore/Person>
 
 #include <QDate>
+#include <QHash>
 #include <QSet>
 #include <QUrl>
 #include <QWidget>
@@ -43,6 +46,10 @@ class FolderAccordion;
 class DayView;
 class EventEditDialog;
 class YearView;
+namespace EventRights
+{
+enum class Action;
+}
 
 /**
  * The Calendar area of the main window (roadmap M02, #299, #309, #318), from
@@ -132,6 +139,27 @@ private:
     void newEventOn(QDate day);
     void editEvent();
     void deleteEvent();
+    /** Why the calendar of @p incidence does not take @p action, or empty when it does (#602). */
+    [[nodiscard]] QString refusalFor(const KCalendarCore::Incidence::Ptr &incidence, EventRights::Action action) const;
+    /** An event saved from the dialog, kept until Akonadi has it (#602). */
+    struct Unsaved {
+        KCalendarCore::Event::Ptr event;
+        /** The stored event it changes, or -1 when it was added. */
+        Akonadi::Item::Id item = -1;
+        Akonadi::Collection calendar;
+    };
+    /**
+     * Saves @p edited from the dialog: as a change to @p item, stored as
+     * @p original, or added to @p calendar when @p item is not valid.
+     */
+    void saveEdited(const KCalendarCore::Event::Ptr &edited,
+                    Akonadi::Item item,
+                    const Akonadi::Collection &calendar,
+                    const KCalendarCore::Incidence::Ptr &original = KCalendarCore::Incidence::Ptr());
+    /** Shows @p message for a save that failed, with Edit Again when its values are kept (#602). */
+    void offerEditAgain(const Unsaved &unsaved, const QString &message);
+    /** Opens the dialog again with the values of the save that failed last. */
+    void editAgain();
     void showError(const QString &message);
     void showNotice(const QString &message);
     /** Shows @p message with Undo for the last change (#523). */
@@ -245,6 +273,11 @@ private:
     };
     Import mImport;
     QAction *mUndoAction = nullptr;
+    /** The dialog's saves Akonadi has not finished, by change. */
+    QHash<int, Unsaved> mSaving;
+    /** The save that failed last, offered by Edit Again. */
+    Unsaved mFailed;
+    QAction *mEditAgainAction = nullptr;
     /** Opens today in Day; shown in the views of several days. */
     QToolButton *mTodayButton = nullptr;
     CalendarSubscription *mSubscription = nullptr;

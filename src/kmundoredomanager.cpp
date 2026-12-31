@@ -140,34 +140,4 @@ KMUndoBase::KMUndoBase(KMUndoRedoManager *manager, QUndoCommand *parent)
 {
 }
 
-KMUndoInfoChangeStatusItems::KMUndoInfoChangeStatusItems(KMUndoRedoManager *manager, QUndoCommand *parent)
-    : KMUndoBase(manager, parent)
-{
-}
-
-Akonadi::Item::List KMUndoInfoChangeStatusItems::items() const
-{
-    return mItems;
-}
-
-void KMUndoInfoChangeStatusItems::setItems(const Akonadi::Item::List &newItems)
-{
-    mItems = newItems;
-}
-
-void KMUndoInfoChangeStatusItems::undo()
-{
-    // TODO
-}
-
-void KMUndoInfoChangeStatusItems::redo()
-{
-    // TODO
-}
-
-QString KMUndoInfoChangeStatusItems::actionText() const
-{
-    return i18n("Change Messages Status");
-}
-
 #include "moc_kmundoredomanager.cpp"

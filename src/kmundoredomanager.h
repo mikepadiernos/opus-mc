@@ -41,22 +41,6 @@ protected:
     KMUndoRedoManager *const mManager;
 };
 
-class KMUndoInfoChangeStatusItems : public KMUndoBase
-{
-public:
-    explicit KMUndoInfoChangeStatusItems(KMUndoRedoManager *manager, QUndoCommand *parent = nullptr);
-
-    [[nodiscard]] Akonadi::Item::List items() const;
-    void setItems(const Akonadi::Item::List &newItems);
-
-    void undo() override;
-    void redo() override;
-    [[nodiscard]] QString actionText() const;
-
-private:
-    Akonadi::Item::List mItems;
-};
-
 class KMUndoInfoMoveItems : public KMUndoBase
 {
 public:

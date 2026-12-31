@@ -5,6 +5,7 @@
 
 #include "../calendar/eventtiming.h"
 #include "../calendar/recurrenceedit.h"
+#include "systemzone.h"
 
 #include <QTest>
 #include <QTimeZone>
@@ -70,6 +71,50 @@ private Q_SLOTS:
         QCOMPARE(one->dtStart(), at(wednesday, 11));
         QCOMPARE(one->recurrenceId(), at(wednesday, 9));
         QVERIFY(!one->recurs());
+    }
+
+    void movesKeepTheEventsZoneAcrossDaylightSaving()
+    {
+        const QTimeZone newYork("America/New_York");
+        if (!newYork.isValid()) {
+            QSKIP("No time-zone data for America/New_York");
+        }
+        // The grid shows another zone; New York's clocks go forward on 8 March 2026.
+        const SystemZone berlin("Europe/Berlin");
+        KCalendarCore::Event::Ptr event(new KCalendarCore::Event);
+        event->setDtStart(QDateTime(QDate(2026, 3, 6), QTime(9, 0), newYork));
+        event->setDtEnd(QDateTime(QDate(2026, 3, 6), QTime(10, 0), newYork));
+        // To Monday 14:00 in Berlin, which is 09:00 in New York after the change.
+        const QDateTime monday = at(QDate(2026, 3, 9), 14);
+        const auto moved = EventTiming::retimed(event, event->dtStart(), monday, monday.addSecs(3600));
+        QCOMPARE(moved->dtStart(), monday);
+        QCOMPARE(moved->dtStart().timeZone().id(), newYork.id());
+        QCOMPARE(moved->dtStart().time(), QTime(9, 0));
+        QCOMPARE(moved->dtEnd().time(), QTime(10, 0));
+
+        // A daily 09:00 series moved by an occurrence across the change stays at 09:00 there.
+        KCalendarCore::Event::Ptr series(new KCalendarCore::Event);
+        series->setDtStart(QDateTime(QDate(2026, 3, 2), QTime(9, 0), newYork));
+        series->setDtEnd(QDateTime(QDate(2026, 3, 2), QTime(9, 30), newYork));
+        series->recurrence()->setDaily(1);
+        const QDateTime friday(QDate(2026, 3, 6), QTime(9, 0), newYork);
+        const auto all = EventTiming::retimed(series, friday, monday, monday.addSecs(1800));
+        QCOMPARE(all->dtStart(), QDateTime(QDate(2026, 3, 5), QTime(9, 0), newYork));
+        QCOMPARE(all->dtStart().timeZone().id(), newYork.id());
+        QCOMPARE(all->dtEnd(), QDateTime(QDate(2026, 3, 5), QTime(9, 30), newYork));
+    }
+
+    void movesKeepFloatingTimesFloating()
+    {
+        const SystemZone tokyo("Asia/Tokyo");
+        const QDate day(2026, 12, 23);
+        KCalendarCore::Event::Ptr event(new KCalendarCore::Event);
+        event->setDtStart(QDateTime(day, QTime(9, 0)));
+        event->setDtEnd(QDateTime(day, QTime(10, 0)));
+        const auto moved = EventTiming::retimed(event, event->dtStart(), at(day, 11), at(day, 12));
+        QCOMPARE(moved->dtStart().timeSpec(), Qt::LocalTime);
+        QCOMPARE(moved->dtStart().time(), QTime(11, 0));
+        QCOMPARE(moved->dtEnd().time(), QTime(12, 0));
     }
 };
 

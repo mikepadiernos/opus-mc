@@ -422,7 +422,7 @@ Record checks that could not run.
 
 #### Candidate slices
 
-These were found by reading the code. None has been started.
+These were found by reading the code. Only the unused undo class is done.
 
 - **Tag setting in two windows:** `KMMainWidget` and `KMReaderMainWin` both
   have `slotSelectMoreMessageTagList()` and `toggleMessageSetTag()` with the
@@ -432,8 +432,8 @@ These were found by reading the code. None has been started.
   maps each quick search term to a search rule inside a 6,000-line widget.
   Move the mapping into a function and test each term type, including the
   types it now drops. Fixing the dropped types is a separate issue.
-- **Unused undo class:** `KMUndoInfoChangeStatusItems` is never created.
-  Removing it changes no behavior. Check by search and a full build.
+- **Unused undo class:** `KMUndoInfoChangeStatusItems` was never created.
+  Done: [#605](https://github.com/mikepadiernos/opus-mc/issues/605) removed it.
 - **Delayed action state:** `startUpdateMessageActionsTimer()` refreshes
   message actions after 500 ms, and an inherited comment warns they can be
   stale until then. Take this on only if a stale action can be reproduced.

@@ -20,7 +20,9 @@ constexpr int stepMinutes = 15;
 /**
  * Returns a copy of @p event moved as its occurrence starting at
  * @p occurrenceStart moves to @p start, lasting until @p end. A repeating
- * event's whole series moves by the same amount, keeping its own time zone.
+ * event's whole series moves by the same days and time of day in its own
+ * time zone, so it keeps that zone and its time there across daylight-saving
+ * changes (#602).
  */
 [[nodiscard]] KCalendarCore::Event::Ptr
 retimed(const KCalendarCore::Event::Ptr &event, const QDateTime &occurrenceStart, const QDateTime &start, const QDateTime &end);

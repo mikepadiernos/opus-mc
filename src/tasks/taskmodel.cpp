@@ -57,14 +57,23 @@ TaskModel::TaskModel(const KCalendarCore::Calendar::Ptr &calendar, QObject *pare
     : QStandardItemModel(parent)
     , mCalendar(calendar)
     , mToday(QDate::currentDate())
+    , mMidnightTimer(new QTimer(this))
 {
     mRebuildTimer.setSingleShot(true);
     mRebuildTimer.setInterval(0);
     connect(&mRebuildTimer, &QTimer::timeout, this, &TaskModel::rebuild);
+    // Today and Overdue, and the pinned views' counts, move on with the day.
+    mMidnightTimer->setObjectName(u"taskMidnightTimer"_s);
+    mMidnightTimer->setSingleShot(true);
+    connect(mMidnightTimer, &QTimer::timeout, this, [this]() {
+        rebuild();
+        scheduleMidnight();
+    });
     if (mCalendar) {
         mCalendar->registerObserver(this);
     }
     rebuild();
+    scheduleMidnight();
 }
 
 TaskModel::~TaskModel()
@@ -78,7 +87,18 @@ void TaskModel::setToday(QDate today)
 {
     mToday = today;
     mFixedToday = true;
+    mMidnightTimer->stop();
     rebuild();
+}
+
+void TaskModel::scheduleMidnight()
+{
+    if (mFixedToday) {
+        return;
+    }
+    const QDateTime now = QDateTime::currentDateTime();
+    const QDateTime midnight(now.date().addDays(1), QTime(0, 0, 1));
+    mMidnightTimer->start(static_cast<int>(std::max<qint64>(1000, now.msecsTo(midnight))));
 }
 
 TaskModel::Group TaskModel::groupOf(const KCalendarCore::Todo::Ptr &todo, QDate today)
@@ -213,6 +233,13 @@ void TaskModel::rebuild()
     mRebuildTimer.stop();
     if (!mFixedToday) {
         mToday = QDate::currentDate();
+    }
+    if (mToday != mBuiltToday) {
+        const bool first = !mBuiltToday.isValid();
+        mBuiltToday = mToday;
+        if (!first) {
+            Q_EMIT todayChanged(mToday);
+        }
     }
     clear();
     setColumnCount(ColumnCount);

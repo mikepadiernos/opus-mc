@@ -16,6 +16,8 @@
 #include <QIcon>
 #include <QLocale>
 
+#include <utility>
+
 using namespace Qt::Literals::StringLiterals;
 
 namespace KMail
@@ -43,6 +45,91 @@ NoteListModel::NoteListModel(QObject *parent)
 
 NoteListModel::~NoteListModel() = default;
 
+void NoteListModel::setSourceModel(QAbstractItemModel *source)
+{
+    for (const QMetaObject::Connection &connection : std::as_const(mSourceConnections)) {
+        disconnect(connection);
+    }
+    mSourceConnections.clear();
+    QSortFilterProxyModel::setSourceModel(source);
+    if (source) {
+        // Notes that come and go can add or remove the last note of a source.
+        const auto recount = [this]() {
+            updateSources();
+        };
+        mSourceConnections = {
+            connect(source, &QAbstractItemModel::rowsInserted, this, recount),
+            connect(source, &QAbstractItemModel::rowsRemoved, this, recount),
+            connect(source, &QAbstractItemModel::rowsMoved, this, recount),
+            connect(source, &QAbstractItemModel::modelReset, this, recount),
+            connect(source, &QAbstractItemModel::layoutChanged, this, recount),
+        };
+    }
+    updateSources();
+}
+
+void NoteListModel::setSourceName(const SourceName &name)
+{
+    mSourceName = name;
+    updateSources(true);
+}
+
+void NoteListModel::setShowSources(bool show)
+{
+    if (mShowSources == show) {
+        return;
+    }
+    mShowSources = show;
+    updateSources();
+}
+
+bool NoteListModel::sourcesShown() const
+{
+    return mSourcesShown;
+}
+
+Akonadi::Collection NoteListModel::folderOf(const QModelIndex &sourceIndex)
+{
+    // The model's own copy of the folder knows its resource; the item's may not.
+    const auto folder = sourceIndex.data(Akonadi::EntityTreeModel::ParentCollectionRole).value<Akonadi::Collection>();
+    return folder.isValid() ? folder : noteAt(sourceIndex).parentCollection();
+}
+
+QString NoteListModel::sourceNameOf(const Akonadi::Collection &folder) const
+{
+    const QString name = mSourceName ? mSourceName(folder) : QString();
+    return name.isEmpty() ? folder.resource() : name;
+}
+
+QString NoteListModel::sourceOf(const QModelIndex &index) const
+{
+    return index.isValid() ? sourceNameOf(folderOf(mapToSource(index))) : QString();
+}
+
+void NoteListModel::updateSources(bool renamed)
+{
+    bool shown = false;
+    if (mShowSources && sourceModel()) {
+        QSet<QString> sources;
+        for (int row = 0, rows = sourceModel()->rowCount(); row < rows && sources.size() < 2; ++row) {
+            const QModelIndex index = sourceModel()->index(row, 0);
+            if (!noteAt(index).isValid()) {
+                continue;
+            }
+            const Akonadi::Collection folder = folderOf(index);
+            sources.insert(folder.resource().isEmpty() ? sourceNameOf(folder) : folder.resource());
+        }
+        shown = sources.size() > 1;
+    }
+    if (shown == mSourcesShown && !(shown && renamed)) {
+        return;
+    }
+    mSourcesShown = shown;
+    if (rowCount() > 0) {
+        Q_EMIT dataChanged(index(0, 0), index(rowCount() - 1, 0), {SourceRole, Qt::ToolTipRole, Qt::AccessibleTextRole});
+    }
+}
+
 void NoteListModel::setPinned(Pinned pinned)
 {
     if (mPinned == pinned) {
@@ -68,7 +155,7 @@ void NoteListModel::setFavorites(const QSet<qint64> &favorites)
     invalidateFilter();
     // The stars change too.
     if (rowCount() > 0) {
-        Q_EMIT dataChanged(index(0, 0), index(rowCount() - 1, 0), {Qt::DecorationRole, Qt::ToolTipRole});
+        Q_EMIT dataChanged(index(0, 0), index(rowCount() - 1, 0), {Qt::DecorationRole, Qt::ToolTipRole, Qt::AccessibleTextRole, Qt::AccessibleDescriptionRole});
     }
 }
 
@@ -165,30 +252,54 @@ void NoteListModel::keepVisible(qint64 id)
 
 QVariant NoteListModel::data(const QModelIndex &index, int role) const
 {
-    // Favorites show a star (#568).
+    const bool noteRole = role == Qt::DecorationRole || role == Qt::DisplayRole || role == Qt::ToolTipRole || role == Qt::AccessibleTextRole
+        || role == Qt::AccessibleDescriptionRole || role == SourceRole;
+    const Akonadi::Item item = noteRole ? noteAt(mapToSource(index)) : Akonadi::Item();
+    if (!item.isValid()) {
+        return role == SourceRole ? QVariant() : QSortFilterProxyModel::data(index, role);
+    }
+    // Favorites show a star (#568), and say so to screen readers (#613).
+    const bool favorite = mFavorites.contains(item.id());
     if (role == Qt::DecorationRole) {
-        const Akonadi::Item item = noteAt(mapToSource(index));
-        if (item.isValid() && mFavorites.contains(item.id())) {
-            return QIcon::fromTheme(u"starred-symbolic"_s);
-        }
+        return favorite ? QVariant::fromValue(QIcon::fromTheme(u"starred-symbolic"_s)) : QSortFilterProxyModel::data(index, role);
     }
-    if (role == Qt::DisplayRole || role == Qt::ToolTipRole) {
-        const Akonadi::Item item = noteAt(mapToSource(index));
-        if (item.isValid()) {
-            const QString title = OpusMC::Notes::titleOf(contentOf(item), item.remoteId());
-            if (role == Qt::DisplayRole) {
-                return title.isEmpty() ? i18nc("@item a note without a title", "(No title)") : title;
-            }
-            if (item.modificationTime().isValid()) {
-                return i18nc("@info:tooltip %1 is a note title, %2 a date and time",
-                             "%1\nChanged %2",
-                             title,
-                             QLocale().toString(item.modificationTime().toLocalTime(), QLocale::ShortFormat));
-            }
-            return title;
-        }
+    if (role == Qt::AccessibleDescriptionRole) {
+        return favorite ? QVariant(i18nc("@info:whatsthis a note marked as a favorite", "Favorite")) : QSortFilterProxyModel::data(index, role);
     }
-    return QSortFilterProxyModel::data(index, role);
+    // Lists that span sources name each note's source (#613).
+    const QString source = mSourcesShown ? sourceOf(index) : QString();
+    if (role == SourceRole) {
+        return source.isEmpty() ? QVariant() : QVariant(source);
+    }
+    const QString title = OpusMC::Notes::titleOf(contentOf(item), item.remoteId());
+    if (role == Qt::DisplayRole) {
+        return title.isEmpty() ? i18nc("@item a note without a title", "(No title)") : title;
+    }
+    if (role == Qt::AccessibleTextRole) {
+        QString text = title.isEmpty() ? i18nc("@item a note without a title", "(No title)") : title;
+        if (favorite) {
+            text = i18nc("@info:whatsthis %1 is a note title", "%1, favorite", text);
+        }
+        if (!source.isEmpty()) {
+            text = i18nc("@info:whatsthis %1 is a note, %2 where it is kept, such as Local Notes or a Nextcloud account", "%1, in %2", text, source);
+        }
+        return text;
+    }
+    // The tooltip.
+    QString tip = title;
+    if (item.modificationTime().isValid()) {
+        tip = i18nc("@info:tooltip %1 is a note title, %2 a date and time",
+                    "%1\nChanged %2",
+                    title,
+                    QLocale().toString(item.modificationTime().toLocalTime(), QLocale::ShortFormat));
+    }
+    if (!source.isEmpty()) {
+        tip += u"\n"_s + i18nc("@info:tooltip %1 is where a note is kept, such as Local Notes or a Nextcloud account", "In %1", source);
+    }
+    if (favorite) {
+        tip += u"\n"_s + i18nc("@info:tooltip a note marked as a favorite", "Favorite");
+    }
+    return tip;
 }
 
 bool NoteListModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const

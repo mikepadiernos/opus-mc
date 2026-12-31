@@ -15,6 +15,7 @@
 
 #include "kmreadermainwin.h"
 #include "config-kmail.h"
+#include "contacts/contactmenuactions.h"
 #include "historyclosedreader/historyclosedreadermanager.h"
 #include "job/composenewmessagejob.h"
 #include "kmmainwidget.h"
@@ -648,7 +649,7 @@ void KMReaderMainWin::slotMessagePopup(const Akonadi::Item &aMsg, const WebEngin
         job->setProperty("webhitresult", QVariant::fromValue(result));
         connect(job, &Akonadi::ContactSearchJob::result, this, &KMReaderMainWin::slotContactSearchJobForMessagePopupDone);
     } else {
-        showMessagePopup(mMsg, aUrl, imageUrl, aPoint, false, false, result);
+        showMessagePopup(mMsg, aUrl, imageUrl, aPoint, 0, result);
     }
 }
 
@@ -661,15 +662,8 @@ void KMReaderMainWin::slotContactSearchJobForMessagePopupDone(KJob *job)
     // Only the items which have an addressee payload are returned by contacts(),
     // so items() can contain more elements than contacts().
     const KContacts::Addressee::List contacts = searchJob->contacts();
-    const bool contactAlreadyExists = !contacts.isEmpty();
-
     const Akonadi::Item::List listContact = searchJob->items();
-    const bool uniqueContactFound = (contacts.count() == 1 && listContact.count() == 1);
-    if (uniqueContactFound) {
-        mReaderWin->setContactItem(listContact.constFirst(), contacts.constFirst());
-    } else {
-        mReaderWin->clearContactItem();
-    }
+    const int contactMatches = contacts.isEmpty() ? 0 : static_cast<int>(qMax(contacts.count(), listContact.count()));
 
     const auto msg = job->property("msg").value<Akonadi::Item>();
     const QPoint aPoint = job->property("point").toPoint();
@@ -677,15 +671,22 @@ void KMReaderMainWin::slotContactSearchJobForMessagePopupDone(KJob *job)
     const QUrl url = job->property("url").toUrl();
     const auto result = job->property("webhitresult").value<WebEngineViewer::WebHitTestResult>();
 
-    showMessagePopup(msg, url, imageUrl, aPoint, contactAlreadyExists, uniqueContactFound, result);
+    if (contactMatches == 1) {
+        // Offer Edit contact… or Show Contact by the address book's rights (#604).
+        mReaderWin->setContactItem(listContact.constFirst(), contacts.constFirst(), [this, msg, url, imageUrl, aPoint, result]() {
+            showMessagePopup(msg, url, imageUrl, aPoint, 1, result);
+        });
+        return;
+    }
+    mReaderWin->clearContactItem();
+    showMessagePopup(msg, url, imageUrl, aPoint, contactMatches, result);
 }
 
 void KMReaderMainWin::showMessagePopup(const Akonadi::Item &msg,
                                        const QUrl &url,
                                        const QUrl &imageUrl,
                                        const QPoint &aPoint,
-                                       bool contactAlreadyExists,
-                                       bool uniqueContactFound,
+                                       int contactMatches,
                                        const WebEngineViewer::WebHitTestResult &result)
 {
     QMenu *menu = nullptr;
@@ -704,15 +705,25 @@ void KMReaderMainWin::showMessagePopup(const Akonadi::Item &msg,
                 menu->addSeparator();
             }
 
-            if (contactAlreadyExists) {
-                if (uniqueContactFound) {
+            using KMail::ContactMenuActions::Action;
+            const auto contactActions = KMail::ContactMenuActions::addressActions(contactMatches, mReaderWin->contactRights());
+            for (const Action contactAction : contactActions) {
+                switch (contactAction) {
+                case Action::AddToAddressBook:
+                    menu->addAction(mReaderWin->addAddrBookAction());
+                    break;
+                case Action::AddToExistingContact:
+                    menu->addAction(mReaderWin->addToExistingContactAction());
+                    break;
+                case Action::EditContact:
+                case Action::ShowContact:
+                    // Labelled by the rights; it opens the viewer or the editor.
                     menu->addAction(mReaderWin->editContactAction());
-                } else {
+                    break;
+                case Action::OpenInAddressBook:
                     menu->addAction(mReaderWin->openAddrBookAction());
+                    break;
                 }
-            } else {
-                menu->addAction(mReaderWin->addAddrBookAction());
-                menu->addAction(mReaderWin->addToExistingContactAction());
             }
             menu->addSeparator();
             menu->addMenu(mReaderWin->viewHtmlOption());

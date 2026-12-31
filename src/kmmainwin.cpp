@@ -48,6 +48,7 @@
 #include "widgets/pendingkeys.h"
 #include "widgets/sidebarpresentation.h"
 #include "widgets/statusindicators.h"
+#include "widgets/statusmessagelabel.h"
 #include "widgets/stylechain.h"
 #include <Akonadi/AgentManager>
 #include <Akonadi/AgentType>
@@ -338,17 +339,7 @@ void KMMainWin::displayStatusMessage(const QString &aText)
         return;
     }
     const int statusWidth = statusBar()->width() - mProgressBar->littleProgress()->width() - fontMetrics().maxWidth();
-
-    const QString text = fontMetrics().elidedText(u' ' + aText, Qt::ElideRight, statusWidth);
-
-    // ### FIXME: We should disable richtext/HTML (to avoid possible denial of service attacks),
-    // but this code would double the size of the status bar if the user hovers
-    // over an <foo@bar.com>-style email address :-(
-    //  text.replace("&", "&amp;");
-    //  text.replace("<", "&lt;");
-    //  text.replace(">", "&gt;");
-    mMessageLabel->setText(text);
-    mMessageLabel->setToolTip(aText);
+    KMail::StatusMessageLabel::showMessage(mMessageLabel, aText, statusWidth);
 }
 
 void KMMainWin::slotToggleMenubar(bool dontShowWarning)
@@ -403,7 +394,7 @@ void KMMainWin::slotUpdateGui()
     mKMMainWidget->initializeFilterActions(false);
     mKMMainWidget->updateFolderSectionActions();
     mKMMainWidget->tagActionManager()->createActions();
-    // FIXME mKMMainWidget->initializePluginActions();
+    mKMMainWidget->initializePluginActions();
 }
 
 bool KMMainWin::openFeatureChoice(QWidget *from)
@@ -769,7 +760,7 @@ void KMMainWin::applyDefaultMainToolBarPlacement()
 void KMMainWin::setupStatusBar()
 {
     /* Create a progress dialog and hide it. */
-    mMessageLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    KMail::StatusMessageLabel::setUp(mMessageLabel);
     statusBar()->addWidget(mMessageLabel);
 
     QTimer::singleShot(2s, PimCommon::BroadcastStatus::instance(), &PimCommon::BroadcastStatus::reset);

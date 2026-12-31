@@ -205,24 +205,91 @@ ecm_mark_as_test(statusfilteractionstest)
 add_executable(
     messagelistviewtest
     messagelistviewtest.cpp
+    messagelisttestdata.h
     ../widgets/messagelistview.cpp
     ../widgets/messagelistview.h
     ../widgets/classicmessagelist.cpp
     ../widgets/classicmessagelist.h
+    ../widgets/opusmessagelist.cpp
+    ../widgets/opusmessagelist.h
+    ../widgets/opusmessagelistsettings.cpp
+    ../widgets/opusmessagelistsettings.h
+    ../widgets/opusmessagemodel.cpp
+    ../widgets/opusmessagemodel.h
+    ../widgets/opusmessagetree.cpp
+    ../widgets/opusmessagetree.h
+    ../widgets/messagelistfactory.cpp
+    ../widgets/messagelistfactory.h
     ../widgets/messagelistselection.cpp
     ../widgets/messagelistselection.h
+    ../widgets/messagelisttoolbarlayout.cpp
+    ../widgets/messagelisttoolbarlayout.h
+    ../widgets/searchfieldaction.cpp
+    ../widgets/searchfieldaction.h
 )
 target_link_libraries(
     messagelistviewtest
     Qt::Test
     Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
     KPim6::AkonadiCore
     KPim6::AkonadiMime
     KF6::Mime
     KPim6::MessageList
+    KPim6::MailCommon
 )
 add_test(NAME messagelistviewtest COMMAND messagelistviewtest)
 ecm_mark_as_test(messagelistviewtest)
+
+add_executable(
+    opusmessagelisttest
+    opusmessagelisttest.cpp
+    messagelisttestdata.h
+    ../widgets/messagelistview.cpp
+    ../widgets/messagelistview.h
+    ../widgets/opusmessagelist.cpp
+    ../widgets/opusmessagelist.h
+    ../widgets/opusmessagelistsettings.cpp
+    ../widgets/opusmessagelistsettings.h
+    ../widgets/opusmessagemodel.cpp
+    ../widgets/opusmessagemodel.h
+    ../widgets/opusmessagetree.cpp
+    ../widgets/opusmessagetree.h
+    ../widgets/messagelistselection.cpp
+    ../widgets/messagelistselection.h
+)
+target_link_libraries(
+    opusmessagelisttest
+    Qt::Test
+    Qt::Widgets
+    KF6::ConfigCore
+    KF6::I18n
+    KPim6::AkonadiCore
+    KPim6::AkonadiMime
+    KF6::Mime
+    KPim6::MessageList
+    KPim6::MailCommon
+)
+add_test(NAME opusmessagelisttest COMMAND opusmessagelisttest)
+ecm_mark_as_test(opusmessagelisttest)
+
+add_executable(
+    quicksearchtofullsearchtest
+    quicksearchtofullsearchtest.cpp
+    ../searchdialog/quicksearchtofullsearch.cpp
+    ../searchdialog/quicksearchtofullsearch.h
+)
+target_link_libraries(
+    quicksearchtofullsearchtest
+    Qt::Test
+    KF6::I18n
+    KPim6::AkonadiCore
+    KPim6::AkonadiMime
+    KPim6::MailCommon
+)
+add_test(NAME quicksearchtofullsearchtest COMMAND quicksearchtofullsearchtest)
+ecm_mark_as_test(quicksearchtofullsearchtest)
 
 add_executable(
     filtertabbartest
@@ -660,6 +727,58 @@ add_test(NAME folderrolestest COMMAND folderrolestest)
 ecm_mark_as_test(folderrolestest)
 
 add_executable(
+    expirefolderactiontest
+    expirefolderactiontest.cpp
+    ../widgets/expirefolderaction.cpp
+    ../widgets/expirefolderaction.h
+)
+target_link_libraries(
+    expirefolderactiontest
+    Qt::Test
+    KF6::I18n
+    KPim6::AkonadiCore
+)
+add_test(NAME expirefolderactiontest COMMAND expirefolderactiontest)
+ecm_mark_as_test(expirefolderactiontest)
+
+add_executable(
+    mailservicemessagetest
+    mailservicemessagetest.cpp
+    ../mailservicemessage.cpp
+    ../mailservicemessage.h
+)
+target_link_libraries(
+    mailservicemessagetest
+    Qt::Test
+    KF6::Mime
+)
+add_test(NAME mailservicemessagetest COMMAND mailservicemessagetest)
+ecm_mark_as_test(mailservicemessagetest)
+
+add_executable(
+    composersendhowtest
+    composersendhowtest.cpp
+    ../editor/composersendhow.h
+)
+target_link_libraries(composersendhowtest Qt::Test)
+add_test(NAME composersendhowtest COMMAND composersendhowtest)
+ecm_mark_as_test(composersendhowtest)
+
+add_executable(
+    searchfolderresulttest
+    searchfolderresulttest.cpp
+    ../searchdialog/searchfolderresult.cpp
+    ../searchdialog/searchfolderresult.h
+)
+target_link_libraries(
+    searchfolderresulttest
+    Qt::Test
+    KPim6::AkonadiCore
+)
+add_test(NAME searchfolderresulttest COMMAND searchfolderresulttest)
+ecm_mark_as_test(searchfolderresulttest)
+
+add_executable(
     temporaryattachmentcleanuptest
     temporaryattachmentcleanuptest.cpp
     ../temporaryattachmentcleanup.cpp
@@ -868,6 +987,20 @@ add_test(NAME messagecontactstest COMMAND messagecontactstest)
 ecm_mark_as_test(messagecontactstest)
 
 add_executable(
+    contactmenuactionstest
+    contactmenuactionstest.cpp
+    ../contacts/contactmenuactions.cpp
+    ../contacts/contactmenuactions.h
+)
+target_link_libraries(
+    contactmenuactionstest
+    Qt::Test
+    KPim6::AkonadiCore
+)
+add_test(NAME contactmenuactionstest COMMAND contactmenuactionstest)
+ecm_mark_as_test(contactmenuactionstest)
+
+add_executable(
     statusindicatorstest
     statusindicatorstest.cpp
     ../widgets/statusindicators.cpp
@@ -881,6 +1014,20 @@ target_link_libraries(
 )
 add_test(NAME statusindicatorstest COMMAND statusindicatorstest)
 ecm_mark_as_test(statusindicatorstest)
+
+add_executable(
+    statusmessagelabeltest
+    statusmessagelabeltest.cpp
+    ../widgets/statusmessagelabel.cpp
+    ../widgets/statusmessagelabel.h
+)
+target_link_libraries(
+    statusmessagelabeltest
+    Qt::Test
+    Qt::Widgets
+)
+add_test(NAME statusmessagelabeltest COMMAND statusmessagelabeltest)
+ecm_mark_as_test(statusmessagelabeltest)
 
 add_executable(
     accountsynctest
@@ -1587,6 +1734,20 @@ if(OPUS_MC_WITH_CALENDAR)
     ecm_mark_as_test(eventtimingtest)
 
     add_executable(
+        eventrightstest
+        eventrightstest.cpp
+        ../calendar/eventrights.h
+    )
+    target_link_libraries(
+        eventrightstest
+        Qt::Test
+        KF6::I18n
+        KPim6::AkonadiCore
+    )
+    add_test(NAME eventrightstest COMMAND eventrightstest)
+    ecm_mark_as_test(eventrightstest)
+
+    add_executable(
         meetinglinkstest
         meetinglinkstest.cpp
         ../calendar/meetinglinks.cpp
@@ -1972,15 +2133,99 @@ add_test(NAME messagelistselectiontest COMMAND messagelistselectiontest)
 ecm_mark_as_test(messagelistselectiontest)
 
 add_executable(aboutdatatest aboutdatatest.cpp)
+target_compile_definitions(aboutdatatest PRIVATE NOTIFYRC_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 target_link_libraries(
     aboutdatatest
     Qt::Test
+    KF6::ConfigCore
     KF6::CoreAddons
     KF6::I18n
     kmailprivate
 )
 add_test(NAME aboutdatatest COMMAND aboutdatatest)
 ecm_mark_as_test(aboutdatatest)
+
+# The message a workspace shows when its local source can't be made (#612).
+add_executable(
+    localsourcesfailuretest
+    localsourcesfailuretest.cpp
+    ../accounts/localsources.cpp
+    ../accounts/localsources.h
+)
+target_include_directories(localsourcesfailuretest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_link_libraries(
+    localsourcesfailuretest
+    Qt::Test
+    Qt::DBus
+    KF6::ConfigCore
+    KF6::I18n
+    KPim6::AkonadiCore
+)
+add_test(NAME localsourcesfailuretest COMMAND localsourcesfailuretest)
+ecm_mark_as_test(localsourcesfailuretest)
+
+add_executable(
+    searchfolderkindtest
+    searchfolderkindtest.cpp
+    ../searchdialog/searchfolderkind.cpp
+    ../searchdialog/searchfolderkind.h
+    ../searchdialog/searchdescriptionattribute.cpp
+    ../searchdialog/searchdescriptionattribute.h
+)
+target_link_libraries(
+    searchfolderkindtest
+    Qt::Test
+    KPim6::AkonadiCore
+)
+add_test(NAME searchfolderkindtest COMMAND searchfolderkindtest)
+ecm_mark_as_test(searchfolderkindtest)
+
+add_executable(
+    archivefoldernoticetest
+    archivefoldernoticetest.cpp
+    ../dialog/archivefoldernotice.cpp
+    ../dialog/archivefoldernotice.h
+)
+target_link_libraries(
+    archivefoldernoticetest
+    Qt::Test
+    KF6::I18n
+)
+add_test(NAME archivefoldernoticetest COMMAND archivefoldernoticetest)
+ecm_mark_as_test(archivefoldernoticetest)
+
+add_executable(
+    configagentdelegatetest
+    configagentdelegatetest.cpp
+    ../configuredialog/configagentdelegate.cpp
+    ../configuredialog/configagentdelegate.h
+)
+target_link_libraries(
+    configagentdelegatetest
+    Qt::Test
+    Qt::Widgets
+    KF6::I18n
+    KF6::IconThemes
+    KPim6::AkonadiCore
+)
+add_test(NAME configagentdelegatetest COMMAND configagentdelegatetest)
+ecm_mark_as_test(configagentdelegatetest)
+
+add_executable(pluginactionliststest pluginactionliststest.cpp)
+target_compile_definitions(
+    pluginactionliststest
+    PRIVATE
+        KMMAINWIN_RC_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../kmmainwin.rc"
+)
+target_link_libraries(
+    pluginactionliststest
+    Qt::Test
+    Qt::Widgets
+    KF6::XmlGui
+    KPim6::PimCommonAkonadi
+)
+add_test(NAME pluginactionliststest COMMAND pluginactionliststest)
+ecm_mark_as_test(pluginactionliststest)
 
 # Opt-in offline scenario checks against local test servers.
 add_subdirectory(offlinescenario)

@@ -153,7 +153,7 @@ These inherited names remain. The scope column says where each one is visible.
 | `kmail2rc` and other files | `src/kmkernel.cpp` | Profile |
 | `/KMail`, `org.kde.kmail.kmail` | `src/kmkernel.h` | Opus service |
 | `org.kde.kmail.mailcomposer` | `kmcomposerwin.h` | Opus service |
-| `kmail2.notifyrc` | `src/data/` | Plasma |
+| `kmail2.notifyrc` file name | `src/data/` | Payload |
 | Translation domain `kmail` | `src/main.cpp` | Payload catalog |
 | AppStream ID `org.kde.kmail2` | `src/kmmainwidget.cpp` | Read only |
 | Inherited agent type IDs | `agents/` | Named instance |
@@ -163,12 +163,19 @@ These inherited names remain. The scope column says where each one is visible.
 - **Configuration files:** `kmail2rc`, `kmailsearchindexingrc`, and
   `kpimbalooblacklist` keep KMail's names. The launcher points
   `XDG_CONFIG_HOME` at the profile, so these are separate files.
-- **Notifications:** `kmail2.notifyrc` sets `DesktopEntry=org.kde.kmail` and
-  `IconName=kmail`. The folder archive sends events under `kmail2`, and the
-  notification settings dialog lists `kmail2`. Plasma may attribute these
-  notifications to KMail; this is not checked. The installed
-  desktop entry lists the senders in `X-PlasmaWorkspaces-Notifications`
-  (#592, PR #593).
+- **Notifications:** the file keeps the name `kmail2.notifyrc`, because
+  KNotification finds an application's events by its component name,
+  `kmail2`. It is installed in the payload's `share/knotifications6`, which
+  the launcher puts first in `XDG_DATA_DIRS`, so the app reads its own copy
+  even when KMail's is installed. Its `[Global]` group names Opus MC (#612):
+  `DesktopEntry=io.github.mikepadiernos.opus-mc`, the same name as the
+  `KAboutData` desktop file name, the Opus MC icon, and the name Plasma Opus
+  Mail Client, which **Settings > Configure Notifications…** shows. Plasma
+  names and groups a notification by its desktop entry, so it should show
+  Opus MC's name and icon; this is not checked in a live session.
+  `aboutdatatest` checks the group against the application data. The
+  installed desktop entry lists the senders in
+  `X-PlasmaWorkspaces-Notifications` (#592, PR #593).
 - **AppStream:** `KMMainWidget` reads release notes through
   `KAboutData::fromAppStreamId("org.kde.kmail2")`. Opus MC installs no
   metadata of its own, so with KMail installed this would find KMail's
@@ -222,8 +229,8 @@ These inherited names remain. The scope column says where each one is visible.
 - **Inherited identifiers:** an inherited name may stay only when it is scoped
   by the profile or the instance, or private to the Opus service. Names visible
   across the desktop change first:
-  1. Give `kmail2.notifyrc` Opus MC's desktop entry and icon, and keep the
-     sender list in step.
+  1. `kmail2.notifyrc` names Opus MC's desktop entry and icon (#612). Keep
+     the sender list in step.
   2. Ship Opus MC AppStream metadata and read release notes from it.
   3. Remove `kmail-refresh-settings` from the payload, or give it an Opus
      component name.
@@ -473,8 +480,11 @@ group of `kmail2rc`. See
 - **Backend report:** only Notes and News call `setBackendAvailable()`,
   following Akonadi type changes. Calendar, Tasks, and Contacts are always
   reported available. When their resource type is missing,
-  `LocalSources::ensure()` emits `failed()`, but no workspace connects to that
-  signal, so the user is not told.
+  `LocalSources::ensure()` emits `failed()` with a message from
+  `LocalSources::describeFailure()` that names the source and the missing
+  backend, such as `akonadi_ical_resource`. Calendar, Tasks, and Contacts
+  show it in the workspace's message bar (#612). Other errors while making
+  the source are shown the same way. Nothing is installed or started.
 - **Other backends:** calendar subscriptions create one
   `akonadi_ical_resource` each. Accounts use `akonadi_davgroupware_resource`
   and `akonadi_google_resource` from kdepim-runtime, and the Opus-built
@@ -532,6 +542,8 @@ Offscreen checks that exist:
 - `featureworkspacestacktest`, `featuresettingswidgettest`, and
   `featureselectortest`.
 - `akonadi-sqlite-localsourcestest`.
+- `localsourcesfailuretest`: the message for a missing backend and for other
+  errors, for each kind of local source.
 
 New tests:
 
@@ -584,8 +596,9 @@ lifecycle ownership, the Plasma-session foundation, and clean installation.
 - **Global menu:** `tests/global-menu-smoke.sh` checks registration, layout
   export, and an action under a disposable headless KWin and Xwayland. It is
   run by hand.
-- **Notifications:** the payload installs `kmail2.notifyrc` and the agents'
-  files. No notification has been checked in a live session.
+- **Notifications:** the payload installs `kmail2.notifyrc`, which names
+  Opus MC's desktop entry and icon (#612), and the agents' files. No
+  notification has been checked in a live session.
 - **Optional adapters:** KDE Online Accounts linking after opt-in (#455,
   PR #589). Activities and companion handoffs stay under #39.
 - **Excluded in desktop mode:** EWS and InTune, Graph, custom agents, the

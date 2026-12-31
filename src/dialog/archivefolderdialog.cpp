@@ -6,17 +6,25 @@
 */
 
 #include "archivefolderdialog.h"
+#include "archivefoldernotice.h"
 
 #include <MailCommon/BackupJob>
 #include <MailCommon/FolderRequester>
 #include <MailCommon/FolderSettings>
+#include <MailCommon/MailKernel>
 #include <MessageViewer/MessageViewerUtil>
+#include <PimCommon/PimUtil>
 
+#include <Akonadi/AgentInstance>
+#include <Akonadi/AgentManager>
+#include <Akonadi/AgentType>
 #include <Akonadi/Collection>
 
 #include <KLocalizedString>
 #include <KMessageBox>
+#include <KMessageWidget>
 #include <KSeparator>
+#include <KStandardGuiItem>
 #include <KUrlRequester>
 #include <QComboBox>
 
@@ -108,7 +116,6 @@ ArchiveFolderDialog::ArchiveFolderDialog(QWidget *parent)
     mainLayout->addWidget(mUrlRequester, row, 1);
     row++;
 
-    // TODO: Make this appear more dangerous!
     mDeleteCheckBox = new QCheckBox(i18nc("@option:check", "&Delete folder and subfolders after completion"), mainWidget);
     mainLayout->addWidget(mDeleteCheckBox, row, 0, 1, 2, Qt::AlignLeft);
     row++;
@@ -121,7 +128,13 @@ ArchiveFolderDialog::ArchiveFolderDialog(QWidget *parent)
 
     // TODO: what's this, tooltips
 
-    // TODO: Warn that user should do mail check for online IMAP and possibly cached IMAP as well
+    mServerWarning = new KMessageWidget(mainWidget);
+    mServerWarning->setMessageType(KMessageWidget::Warning);
+    mServerWarning->setWordWrap(true);
+    mServerWarning->setCloseButtonVisible(false);
+    mServerWarning->setVisible(false);
+    mainLayout->addWidget(mServerWarning, row, 0, 1, 2);
+    row++;
 
     mainLayout->addWidget(new KSeparator(this), row, 0, 1, 2);
     row++;
@@ -140,6 +153,23 @@ static bool canRemoveFolder(const Akonadi::Collection &col)
         && !folder->isSystemFolder();
 }
 
+static ArchiveFolderNotice::Source sourceOf(const Akonadi::Collection &folder)
+{
+    ArchiveFolderNotice::Source source;
+    if (!folder.isValid()) {
+        return source;
+    }
+    // A collection passed in by id alone does not name its resource yet.
+    const Akonadi::Collection collection = folder.resource().isEmpty() ? CommonKernel->collectionFromId(folder.id()) : folder;
+    if (collection.resource().isEmpty()) {
+        return source;
+    }
+    const Akonadi::AgentInstance agent = Akonadi::AgentManager::self()->instance(collection.resource());
+    source.onServer = PimCommon::Util::isImapResource(collection.resource()) || agent.type().capabilities().contains("NeedsNetwork"_L1);
+    source.online = agent.isOnline();
+    return source;
+}
+
 void ArchiveFolderDialog::slotRecursiveCheckboxClicked()
 {
     slotFolderChanged(mFolderRequester->collection());
@@ -149,6 +179,7 @@ void ArchiveFolderDialog::slotFolderChanged(const Akonadi::Collection &folder)
 {
     mDeleteCheckBox->setEnabled(allowToDeleteFolders(folder));
     updateOkButtonState(folder);
+    updateServerWarning(folder);
 }
 
 bool ArchiveFolderDialog::allowToDeleteFolders(const Akonadi::Collection &folder) const
@@ -163,6 +194,7 @@ void ArchiveFolderDialog::setFolder(const Akonadi::Collection &defaultCollection
     mUrlRequester->setUrl(QUrl::fromLocalFile(standardArchivePath(defaultCollection.name())));
     mDeleteCheckBox->setEnabled(allowToDeleteFolders(defaultCollection));
     updateOkButtonState(defaultCollection);
+    updateServerWarning(defaultCollection);
 }
 
 void ArchiveFolderDialog::updateOkButtonState(const Akonadi::Collection &folder)
@@ -182,11 +214,26 @@ void ArchiveFolderDialog::slotAccepted()
         return;
     }
 
+    const bool deleteFolders = mDeleteCheckBox->isEnabled() && mDeleteCheckBox->isChecked();
+    if (deleteFolders) {
+        const Akonadi::Collection folder = mFolderRequester->collection();
+        const auto answer = KMessageBox::warningContinueCancel(this,
+                                                               ArchiveFolderNotice::deleteQuestion(folder.name(), sourceOf(folder)),
+                                                               i18nc("@title:window", "Delete After Archiving"),
+                                                               KGuiItem(i18nc("@action:button", "Archive and Delete"), u"edit-delete"_s),
+                                                               KStandardGuiItem::cancel(),
+                                                               QString(),
+                                                               KMessageBox::Notify | KMessageBox::Dangerous);
+        if (answer != KMessageBox::Continue) {
+            return;
+        }
+    }
+
     auto backupJob = new MailCommon::BackupJob(mParentWidget);
     backupJob->setRootFolder(mFolderRequester->collection());
     backupJob->setSaveLocation(mUrlRequester->url());
     backupJob->setArchiveType(static_cast<BackupJob::ArchiveType>(mFormatComboBox->currentIndex()));
-    backupJob->setDeleteFoldersAfterCompletion(mDeleteCheckBox->isEnabled() && mDeleteCheckBox->isChecked());
+    backupJob->setDeleteFoldersAfterCompletion(deleteFolders);
     backupJob->setRecursive(mRecursiveCheckBox->isChecked());
     backupJob->start();
     accept();
@@ -210,6 +257,13 @@ void ArchiveFolderDialog::slotFixFileExtension()
     // Now, we've got a filename without an extension, simply append the correct one
     fileName += extensions[mFormatComboBox->currentIndex()];
     mUrlRequester->setUrl(QUrl::fromLocalFile(fileName));
+}
+
+void ArchiveFolderDialog::updateServerWarning(const Akonadi::Collection &folder)
+{
+    const QString text = ArchiveFolderNotice::warning(sourceOf(folder));
+    mServerWarning->setText(text);
+    mServerWarning->setVisible(!text.isEmpty());
 }
 
 void ArchiveFolderDialog::slotUrlChanged(const QString &)

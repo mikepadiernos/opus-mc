@@ -95,6 +95,26 @@ bool LocalSources::isLocalSource(const QString &identifier)
     return !identifier.isEmpty() && (identifier == LocalSources::identifier(Kind::Calendar) || identifier == LocalSources::identifier(Kind::AddressBook));
 }
 
+QString LocalSources::describeFailure(Kind kind, bool backendInstalled, const QString &error)
+{
+    const bool calendar = kind == Kind::Calendar;
+    if (!backendInstalled) {
+        return calendar ? i18nc("@info %1 is an Akonadi resource type",
+                                "Local Calendar can't be created: the calendar backend (%1) is not installed. It is part of KDE PIM Runtime "
+                                "(kdepim-runtime).",
+                                resourceType(kind))
+                        : i18nc("@info %1 is an Akonadi resource type",
+                                "Local Address Book can't be created: the contacts backend (%1) is not installed. It is part of KDE PIM Runtime "
+                                "(kdepim-runtime).",
+                                resourceType(kind));
+    }
+    if (error.isEmpty()) {
+        return calendar ? i18nc("@info", "Local Calendar can't be set up.") : i18nc("@info", "Local Address Book can't be set up.");
+    }
+    return calendar ? i18nc("@info %1 is the error message", "Local Calendar can't be set up: %1", error)
+                    : i18nc("@info %1 is the error message", "Local Address Book can't be set up: %1", error);
+}
+
 void LocalSources::remember(Kind kind, const Akonadi::AgentInstance &instance)
 {
     KConfigGroup group = KSharedConfig::openConfig()->group(groupName);
@@ -130,7 +150,7 @@ void LocalSources::ensure(Kind kind)
         }
     }
     if (!manager->type(resourceType(kind)).isValid()) {
-        Q_EMIT failed(kind, i18nc("@info", "The service for local calendars and address books is not installed."));
+        Q_EMIT failed(kind, describeFailure(kind, false));
         return;
     }
     mPending.insert(static_cast<int>(kind));
@@ -138,7 +158,7 @@ void LocalSources::ensure(Kind kind)
     connect(create, &KJob::result, this, [this, create, kind]() {
         if (create->error()) {
             mPending.remove(static_cast<int>(kind));
-            Q_EMIT failed(kind, create->errorString());
+            Q_EMIT failed(kind, describeFailure(kind, true, create->errorString()));
             return;
         }
         Akonadi::AgentInstance instance = create->instance();
@@ -167,7 +187,7 @@ void LocalSources::configure(Kind kind, const QString &identifier, int attempt)
                 return;
             }
             mPending.remove(static_cast<int>(kind));
-            Q_EMIT failed(kind, call->error().message());
+            Q_EMIT failed(kind, describeFailure(kind, true, call->error().message()));
             return;
         }
         // Calls arrive in order; save comes after the path.
@@ -177,7 +197,7 @@ void LocalSources::configure(Kind kind, const QString &identifier, int attempt)
             saveCall->deleteLater();
             mPending.remove(static_cast<int>(kind));
             if (saveCall->isError()) {
-                Q_EMIT failed(kind, saveCall->error().message());
+                Q_EMIT failed(kind, describeFailure(kind, true, saveCall->error().message()));
                 return;
             }
             Akonadi::AgentInstance instance = Akonadi::AgentManager::self()->instance(identifier);

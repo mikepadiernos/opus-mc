@@ -184,22 +184,25 @@ authoritative for fork issue status.
 ### Verify the main window on the message list interface
 
 - **Tracking:** [#401](https://github.com/mikepadiernos/opus-mc/issues/401),
-  slice 1.
+  slice 1 and the Classic side of slice 3.
 - **Current implementation:** `KMMainWidget` creates the Classic message list
   (`KMail::ClassicMessageList`) with the inherited pane and works through
   `KMail::MessageListView` for the list's signals, current folder and message,
   selection and its stats, message sets for move, delete, and trash,
   navigation, threads, Select Thread, Select Similar Messages, Invert
   Selection, Next and Previous Thread, and search focus. The filter commands
-  read the selected ids from it. Each call reaches the same `MessageList::Pane`
-  function as before. `messagelistviewtest` covers the interface on an empty
-  list.
-- **Remaining work:** Slice 2 is the Opus MC list on
-  `MessageList::MessageModel`, implementing the same interface. The Classic
-  list's tabs, tag filter, search rows, search commands, status filter combo,
-  quick search placeholder, and per-tab row spacing, stripes, accent, and
-  sender pictures still use the pane directly; search and filters move in
-  slice 3.
+  read the selected ids from it. Search and filters go through it too: the
+  search rows the status filters, search field, and filter tabs bind to, the
+  tab change that rebinds them, the quick search placeholder, the status filter
+  and tag reloads, and the search terms for **Search Messages**. Each call
+  reaches the same `MessageList::Pane` function as before.
+  `messagelistviewtest` covers the interface on an empty list.
+  **Search Messages** now maps size, date, and `is:unread` terms and names the
+  ones it leaves out (`quicksearchtofullsearchtest`).
+- **Remaining work:** The Opus MC list (slice 2, below) implements the same
+  interface but is not shown yet; slice 4 adds the choice. The Classic list's
+  tabs and per-tab row spacing, stripes, accent, and sender pictures still use
+  the pane directly, as Classic-only features.
 - **Verify:** Nothing should look or act differently. In a Plasma session,
   open folders with each **Enter folder** choice and confirm the preselected
   message. Use next and previous, unread, first and last, extend selection,
@@ -210,7 +213,48 @@ authoritative for fork issue status.
   message but not from the search field, Escape in the search field moves
   focus to the preview, and switching tabs updates the caption and selection.
   Change the reader window layout in Settings, which rebuilds the list, and
-  repeat a few of these.
+  repeat a few of these. For search and filters: open a second mail tab and
+  switch between them, and confirm the status filters, filter tabs, and search
+  field follow the shown tab, in the toolbars and with **Classic Search Row**.
+  Check that the empty search field shows the Set Focus to Quick Search
+  shortcut, also after changing it, that a new tag appears in the Classic tag
+  filter, and that the filters still work after changing Settings. Search for
+  `from:anna larger:1M older_than:2w is:unread category:work`, choose **Search
+  Messages**, and confirm the From, size, date, and Unread conditions, and a
+  notice naming `category:work`.
+
+### Verify the Opus MC message list
+
+- **Tracking:** [#401](https://github.com/mikepadiernos/opus-mc/issues/401),
+  slice 2.
+- **Current implementation:** `KMail::OpusMessageList` implements
+  `KMail::MessageListView` over messagelib's public `MessageList::MessageModel`
+  (messagelib 26.12). `KMail::OpusMessageModel` sorts it by date, threads by
+  their latest message, answers the row content from the headers, and groups
+  rows under Today, Yesterday, This Week, Last Week, This Month, and Older; a
+  closed thread's row stands for its latest message. `KMail::OpusMessageTree`
+  and `OpusMessageDelegate` draw two-line rows with a count badge that opens
+  and closes the thread, a bar on replies, and the group headers, and drag
+  Akonadi item URLs to folders. Threads, sort order, date groups, and the last
+  selected message are kept per folder in its `Folder-<id>` group.
+  `KMail::createMessageList()` makes either list; the main window makes the
+  Classic one. `messagelistviewtest` runs the contract on both lists and
+  `opusmessagelisttest` covers the Opus MC list with real messages through
+  messagelib's model.
+- **Remaining work:** The View and Settings choice (slice 4), the list's
+  search row and status filters (slice 3), commands for its per-folder
+  settings, an open thread's header row (M01 item 17; replies stay nested
+  under the first message), clickable status marks, dropping messages onto
+  the list, and large-folder and screen reader checks (slice 5).
+- **Verify:** Once the choice exists, in a Plasma session with Breeze, open a
+  folder with threads, unread, flagged, and attached mail from today back to
+  last month. Confirm each thread is one row showing its latest message and
+  "unread/total", the group headers, and that a new reply moves its thread to
+  the top. Click a badge to open and close a thread and confirm the preview
+  keeps its message. Use Up, Down, Home, End, Space, Enter, next and previous
+  unread, and Select Thread. Drag a message and a closed thread to another
+  folder, from a read-only folder too. Switch folders and back and confirm the
+  last selected message returns.
 
 ### Verify the Plasma color scheme and accent
 
@@ -281,6 +325,9 @@ authoritative for fork issue status.
   contact kept, covered by `contactduplicatestest`, and
   `KMail::DuplicatesDialog` to choose; a vCard copy is saved under
   `contact-merges` in the app's data folder before anything changes.
+  Right-clicking an address in a message offers **Edit contact…** only when
+  the contact's address book allows changes, else **Show Contact** (#604),
+  chosen by `KMail::ContactMenuActions`, covered by `contactmenuactionstest`.
 - **Remaining work:** Run it in a Plasma session with real address books, then
   the M00 accordion presentation.
 - **Prerequisites:** A disposable profile with local vCard and, if available,
@@ -304,6 +351,11 @@ authoritative for fork issue status.
   **Find Duplicates…**: confirm they are one set, the merged contact has
   every address and number, the group lists it, the others are gone here and
   on the server, and importing the saved copy brings them back.
+  Right-click an address whose contact is in a read-only address book, in the
+  main window and in a message's own window: confirm **Edit contact…** is not
+  offered and **Show Contact** shows the contact without an editor. Then
+  right-click one in Local Address Book and confirm **Edit contact…** opens
+  the editor and saves.
 
 ### Finish feature flags
 
@@ -726,7 +778,12 @@ authoritative for fork issue status.
   Moving, resizing, and adding events in the grid (#523) are covered by
   `dayviewtest`, with the new times from `KMail::EventTiming` covered by
   `eventtimingtest`; **Undo** uses the change history of Akonadi's
-  `IncidenceChanger`.
+  `IncidenceChanger`. Dialog edits and grid moves keep an event's own time
+  zone, floating times, and all-day dates (#602); `eventeditdialogtest` and
+  `eventtimingtest` cover them under another system zone and across a
+  daylight-saving change. **Edit…** and **Delete…** follow the calendar's
+  rights through `KMail::EventRights`, covered by `eventrightstest`, and a
+  failed dialog save offers **Edit Again** with its values.
   **Join** (#357) finds meeting links with `KMail::MeetingLinks`, covered by
   `meetinglinkstest`.
   `KMail::SourceLabelModel` marks read-only calendars and task lists and
@@ -789,7 +846,16 @@ authoritative for fork issue status.
   an event whose place is a Nextcloud Talk link and confirm
   **Join** opens the call; an event with an ordinary web link shows no **Join**.
   Subscribe to a read-only calendar on the server and confirm it reads
-  "(read-only)" and its tooltip names the account.
+  "(read-only)" and its tooltip names the account. Choose one of its events
+  and confirm **Edit…** and **Delete…** are disabled with a tooltip naming
+  the calendar, and Enter in **Day** says why in the message above. With
+  the system zone set to Europe/Berlin, import an event made in
+  America/New_York, change only its title, and confirm the server copy keeps
+  its `TZID` and time; move it a week past a daylight-saving change in the
+  dialog and confirm it keeps the zone. Open an event's dialog, run
+  `akonadictl stop`, save a change, and confirm the message offers **Edit
+  Again**; run `akonadictl start`, choose it, and confirm the dialog shows
+  the values entered and saving them works.
   For a daily event in the DAV calendar, edit one occurrence with **This
   Occurrence**, move it an hour, and confirm only that day moves, here and on
   the server; delete another day's with **This Occurrence** and confirm only
@@ -840,7 +906,10 @@ authoritative for fork issue status.
   saves every change with Akonadi's `IncidenceChanger`. `KMail::TaskModel`
   groups the tasks; `taskmodeltest` covers grouping, ordering, completion
   requests, changes, and the edit dialog, including tags and reminders (#343),
-  which `KMail::EventReminders` sets from the due date. The entry line reads
+  which `KMail::EventReminders` sets from the due date, and due times kept
+  through an edit, added, or removed (#603). `TaskModel` builds the list
+  again just after midnight, and the table's pinned filter follows the new
+  day; `taskmodeltest` covers the rollover. The entry line reads
   a trailing due date and priority (#351) with `KMail::TaskQuickEntry`,
   covered by `taskquickentrytest`. The tag box beside the entry line lists
   only the tasks with the chosen tag (#459); `taskmodeltest` covers the tags
@@ -882,6 +951,12 @@ authoritative for fork issue status.
   Menu key and **Move To**, and confirm its tags are `home` and `errands`.
   Restart and confirm **Board** and **By Tag** are kept. Confirm a task in a
   read-only list cannot be dragged.
+  Give a task a due time with **Edit…** and **Time**, change its title, and
+  confirm the server keeps the time; uncheck **Time** and confirm the task is
+  due all day. Edit a task with a due time made in Nextcloud Tasks in another
+  time zone and confirm the time and zone are unchanged there. Leave Tasks
+  open over midnight with **Today** chosen and confirm the groups, the
+  table, and the counts move to the new day.
 
 ### Verify the Markdown notes resource
 
@@ -914,7 +989,10 @@ authoritative for fork issue status.
   `KMail::NoteAttachments`, covered by `noteattachmentstest`, and the preview
   opens attachments inside the notes folder only, covered by
   `notepreviewtest`. **Filter** (#521) applies a `KMail::NoteFilter`, covered
-  by `notefiltertest` and `notelistmodeltest`, kept in `[Notes]`.
+  by `notefiltertest` and `notelistmodeltest`, kept in `[Notes]`. Lists that
+  span folders name each note's source when there is more than one, and
+  favorites and links not created yet have text for screen readers (#613),
+  covered by `notelistmodeltest`.
 - **Verify:** In a Plasma session, choose **Notes**, add a note, type, and
   confirm the file appears in the documents folder's Notes with the text. Edit
   a note in another editor while the app runs and confirm the change appears;
@@ -942,7 +1020,13 @@ authoritative for fork issue status.
   All**, then **Match Any**, and confirm the list follows; turn on **Open
   Checklist Items**, tick an item in a note, and confirm it leaves the list
   once saved; set **Changed** to **Today**, restart, and confirm the filters
-  are kept and the button says how many are on.
+  are kept and the button says how many are on. With Local Notes and a
+  Nextcloud account that has notes (#613), confirm **All Notes**,
+  **Favorites**, **Recent**, **Journal**, and a chosen tag show each note's
+  source dimmed after its title and in its tooltip, a folder's list does not,
+  and with only Local Notes no list does. With Orca, confirm a favorite is
+  read with "favorite" and a **Links to** entry not created yet with "not
+  created yet".
 
 ### Verify the Nextcloud sign-in
 
@@ -1029,7 +1113,11 @@ authoritative for fork issue status.
   `KMail::LocalFirstProxyModel` lists each one first in Calendar, Tasks,
   Contacts, and Notes, keeping the other sources in their order
   ([#456](https://github.com/mikepadiernos/opus-mc/issues/456));
-  `localfirstproxymodeltest` covers the order.
+  `localfirstproxymodeltest` covers the order. When a backend is missing or
+  the source cannot be made, Calendar, Tasks, and Contacts show
+  `LocalSources::describeFailure()` in their message bar
+  ([#612](https://github.com/mikepadiernos/opus-mc/issues/612));
+  `localsourcesfailuretest` covers the wording.
 - **Verify:** On a new profile in a Plasma session, open Calendar, Tasks, and
   Contacts and confirm one **Local Calendar** and one **Local Address Book**
   appear, add an event, a task, and a contact without choosing a calendar or
@@ -1038,7 +1126,10 @@ authoritative for fork issue status.
   Contacts, confirm it becomes Local Address Book instead of a second one.
   Add a CalDAV and a CardDAV account, and confirm Local Calendar and Local
   Address Book stay at the top of the Calendar, Tasks, and Contacts lists after
-  a restart.
+  a restart. On a system without `kdepim-runtime`, on a new profile, open
+  Calendar, Tasks, and Contacts and confirm each names the missing backend,
+  `akonadi_ical_resource` or `akonadi_contacts_resource`, and that nothing is
+  installed or started.
 
 ### Verify the Accounts window
 
@@ -1352,6 +1443,10 @@ authoritative for fork issue status.
   orders; verify transport changes, credentials, agent shutdown, repeat
   activation, Plasma global menu, and explicit replacement/import rollback.
   Uninstalling KMail is not the fix and must not be required for coexistence.
+  With KMail installed, send an Opus MC notification (for example, archive
+  a folder) and confirm Plasma shows Plasma Opus Mail Client and its icon,
+  not KMail, and that its settings in System Settings > Notifications are
+  Opus MC's ([#612](https://github.com/mikepadiernos/opus-mc/issues/612)).
 
 ### Verify full-client default-handler activation
 
