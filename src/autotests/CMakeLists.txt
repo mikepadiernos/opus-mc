@@ -2012,6 +2012,23 @@ target_link_libraries(
 add_test(NAME archivefoldernoticetest COMMAND archivefoldernoticetest)
 ecm_mark_as_test(archivefoldernoticetest)
 
+add_executable(
+    configagentdelegatetest
+    configagentdelegatetest.cpp
+    ../configuredialog/configagentdelegate.cpp
+    ../configuredialog/configagentdelegate.h
+)
+target_link_libraries(
+    configagentdelegatetest
+    Qt::Test
+    Qt::Widgets
+    KF6::I18n
+    KF6::IconThemes
+    KPim6::AkonadiCore
+)
+add_test(NAME configagentdelegatetest COMMAND configagentdelegatetest)
+ecm_mark_as_test(configagentdelegatetest)
+
 # Opt-in offline scenario checks against local test servers.
 add_subdirectory(offlinescenario)
 add_subdirectory(googleaccount)
