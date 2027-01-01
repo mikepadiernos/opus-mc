@@ -96,6 +96,8 @@ FilterTabBar::FilterTabBar(StatusFilterActions *filters, QWidget *parent)
     setPlacement(mPlacement);
     connect(this, &QTabBar::currentChanged, this, &FilterTabBar::applyTab);
     connect(this, &QTabBar::tabMoved, this, [this](int from, int to) {
+        // A press that became a drag moving the tab is not a click on it.
+        mPressedChosenTab = -1;
         if (mBusy) {
             return;
         }
@@ -619,13 +621,21 @@ void FilterTabBar::changeAppearance(Placement placement, bool showLabels)
 void FilterTabBar::mousePressEvent(QMouseEvent *event)
 {
     // A left click on the tab already chosen changes no current tab, so currentChanged() does not apply it; it is still
-    // the user's choice, as when All is clicked to clear the filters. A click on another tab is applied by
+    // the user's choice, as when All is clicked to clear the filters. It is applied once the click completes, on the
+    // release, unless the press became a drag that moved the tab. A click on another tab is applied by
     // currentChanged(), and other buttons, such as the right one for the tab's menu, apply nothing.
     const int index = event->button() == Qt::LeftButton ? tabAt(event->position().toPoint()) : -1;
-    const bool chosen = index >= 0 && index == currentIndex();
+    mPressedChosenTab = index >= 0 && index == currentIndex() ? index : -1;
     QTabBar::mousePressEvent(event);
-    if (chosen && index == currentIndex()) {
-        applyTab(index);
+}
+
+void FilterTabBar::mouseReleaseEvent(QMouseEvent *event)
+{
+    const int pressed = mPressedChosenTab;
+    mPressedChosenTab = -1;
+    QTabBar::mouseReleaseEvent(event);
+    if (event->button() == Qt::LeftButton && pressed >= 0 && pressed == currentIndex() && tabAt(event->position().toPoint()) == pressed) {
+        applyTab(pressed);
     }
 }
 

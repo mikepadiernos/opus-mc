@@ -156,6 +156,7 @@ Q_SIGNALS:
 protected:
     void contextMenuEvent(QContextMenuEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
+    void mouseReleaseEvent(QMouseEvent *event) override;
     void paintEvent(QPaintEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
     [[nodiscard]] QSize tabSizeHint(int index) const override;
@@ -180,5 +181,7 @@ private:
     bool mBusy = false;
     /** While restoreTab() chooses a tab, which is not the user's choice. */
     bool mRestoring = false;
+    /** The chosen tab a left button press is on, applied again if the click completes on it; -1 otherwise. */
+    int mPressedChosenTab = -1;
 };
 } // namespace KMail
