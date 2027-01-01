@@ -55,7 +55,7 @@ MessageListState MessageListState::capture(const MessageListView &list, const QW
     return state;
 }
 
-MessageListState MessageListState::stillPending(const MessageListState &pending, const MessageListState &live, bool searchTouched)
+MessageListState MessageListState::stillPending(const MessageListState &pending, const MessageListState &live, const Changes &changes)
 {
     MessageListState state = pending;
     state.folder = live.folder;
@@ -64,10 +64,14 @@ MessageListState MessageListState::stillPending(const MessageListState &pending,
         state.selected = live.selected;
         state.current = live.current;
     }
-    if (searchTouched) {
+    if (changes.search) {
         state.search = live.search;
         state.searchOptions = live.searchOptions;
+    }
+    if (changes.statusFilters) {
         state.statusFilters = live.statusFilters;
+    }
+    if (changes.lock) {
         state.searchLocked = live.searchLocked;
     }
     return state;

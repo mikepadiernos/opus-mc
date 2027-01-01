@@ -113,6 +113,7 @@
 
 #include <MessageComposer/MessageHelper>
 #include <MessageComposer/MessageSender>
+#include <MessageList/QuickSearchLine>
 #include <MessageList/StorageModel>
 #include <MessageList/WidgetBase>
 #include <QTreeView>
@@ -1011,7 +1012,8 @@ void KMMainWidget::readConfig()
         if (layoutChanged) {
             // A message list chosen in the same Apply keeps what a switch keeps (#401).
             std::optional<KMail::MessageListState> carried;
-            if (mMessageList && savedMessageListKind() != mMessageListKind) {
+            // Also while the last switch's state is still being put back, which the old list's going would drop.
+            if (mMessageList && (savedMessageListKind() != mMessageListKind || mCarriedListState)) {
                 carried = captureMessageListState();
                 mMessageList->saveCurrentSelection();
                 releaseSearchRow();
@@ -1387,8 +1389,8 @@ KMail::MessageListState KMMainWidget::captureMessageListState() const
         state.searchLocked = mSearchFieldActions->lockSearch()->isChecked();
     }
     // Switching again before the last switch's state is back: that state, with whatever the user did meanwhile.
-    if (mCarriedListState && mCarriedSearchTouched && mCarriedListState->folder == state.folder) {
-        state = KMail::MessageListState::stillPending(*mCarriedListState, state, *mCarriedSearchTouched);
+    if (mCarriedListState && mCarriedChanges && mCarriedListState->folder == state.folder) {
+        state = KMail::MessageListState::stillPending(*mCarriedListState, state, *mCarriedChanges);
     }
     return state;
 }
@@ -1428,36 +1430,45 @@ void KMMainWidget::restoreMessageListState(const KMail::MessageListState &state)
     // Unread, is there to select, and the Opus MC list then keeps it shown while it is current.
     const Akonadi::Collection shown = mMessageList->currentFolder();
     auto restorer = new KMail::MessageListSelectionRestorer(mMessageList, state.selected, state.current, std::chrono::seconds(30), this);
-    // Anything done to the search or filters meanwhile, clearing included, is the user's choice and wins.
-    auto touched = std::make_shared<bool>(false);
-    const auto touch = [touched]() {
-        *touched = true;
-    };
+    // What the user does to the search, the filters, or the lock meanwhile, clearing included, wins for that part.
+    // Rebinding the row, as when a toolbar is shown or hidden, is not a change.
+    auto changes = std::make_shared<KMail::MessageListState::Changes>();
     if (QLineEdit *field = KMail::searchFieldOf(mMessageList->searchRow())) {
-        connect(field, &QLineEdit::textChanged, restorer, touch);
+        connect(field, &QLineEdit::textChanged, restorer, [changes]() {
+            changes->search = true;
+        });
+    }
+    if (auto quickSearch = qobject_cast<MessageList::Core::QuickSearchLine *>(mMessageList->searchRow())) {
+        connect(quickSearch, &MessageList::Core::QuickSearchLine::searchOptionChanged, restorer, [changes]() {
+            changes->search = true;
+        });
     }
     if (mStatusFilters) {
-        connect(mStatusFilters, &KMail::StatusFilterActions::changed, restorer, touch);
+        connect(mStatusFilters, &KMail::StatusFilterActions::checkedChanged, restorer, [changes]() {
+            changes->statusFilters = true;
+        });
     }
     if (mSearchFieldActions) {
-        connect(mSearchFieldActions->lockSearch(), &QAction::toggled, restorer, touch);
+        connect(mSearchFieldActions, &KMail::SearchFieldActions::lockSearchChanged, restorer, [changes]() {
+            changes->lock = true;
+        });
     }
     // Until it is back, a switch or a new layout carries this state over rather than the list's, still loading.
     mCarriedListState = state;
     mCarriedListState->folder = shown;
-    mCarriedSearchTouched = touched;
+    mCarriedChanges = changes;
     connect(restorer,
             &KMail::MessageListSelectionRestorer::finished,
             this,
-            [this, state, shown, touched, list = QPointer<KMail::MessageListView>(mMessageList)]() {
+            [this, state, shown, changes, list = QPointer<KMail::MessageListView>(mMessageList)]() {
                 // Done, or given up, as when the list goes in another switch, which has already read it.
-                if (mCarriedSearchTouched == touched) {
+                if (mCarriedChanges == changes) {
                     mCarriedListState.reset();
-                    mCarriedSearchTouched.reset();
+                    mCarriedChanges.reset();
                 }
                 // Nor does the search follow into another folder shown meanwhile.
-                if (list && list == mMessageList && !*touched && mMessageList->currentFolder() == shown) {
-                    restoreMessageListSearch(state);
+                if (list && list == mMessageList && mMessageList->currentFolder() == shown) {
+                    restoreMessageListSearch(state, *changes);
                 }
             });
     state.restoreFocus(*mMessageList);
@@ -1465,13 +1476,16 @@ void KMMainWidget::restoreMessageListState(const KMail::MessageListState &state)
     updateFolderMenu();
 }
 
-void KMMainWidget::restoreMessageListSearch(const KMail::MessageListState &state)
+void KMMainWidget::restoreMessageListSearch(const KMail::MessageListState &state, const KMail::MessageListState::Changes &changes)
 {
-    if (state.searchLocked && mSearchFieldActions && mSearchFieldActions->lockSearch()->isEnabled() && !mSearchFieldActions->lockSearch()->isChecked()) {
+    if (!changes.lock && state.searchLocked && mSearchFieldActions && mSearchFieldActions->lockSearch()->isEnabled()
+        && !mSearchFieldActions->lockSearch()->isChecked()) {
         mSearchFieldActions->lockSearch()->trigger();
     }
-    state.restoreSearch(*mMessageList);
-    if (mStatusFilters) {
+    if (!changes.search) {
+        state.restoreSearch(*mMessageList);
+    }
+    if (!changes.statusFilters && mStatusFilters) {
         mStatusFilters->setCheckedNames(state.statusFilters);
     }
     if (mFilterTabMemory && mCurrentCollection.isValid() && mMessageList->currentFolder() == mCurrentCollection) {

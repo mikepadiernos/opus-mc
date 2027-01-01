@@ -354,8 +354,8 @@ private:
      * the focus (#401).
      */
     KMAIL_NO_EXPORT void restoreMessageListState(const KMail::MessageListState &state);
-    /** Puts @p state's search, "Search in" choice, status filters, and Lock Search into the list. */
-    KMAIL_NO_EXPORT void restoreMessageListSearch(const KMail::MessageListState &state);
+    /** Puts @p state's search with its "Search in" choice, status filters, and Lock Search into the list, each unless in @p changes. */
+    KMAIL_NO_EXPORT void restoreMessageListSearch(const KMail::MessageListState &state, const KMail::MessageListState::Changes &changes);
     KMAIL_NO_EXPORT void layoutSplitters();
     /** Creates the Search and Status filters toolbars in the message-list column, from their saved layouts (#237). */
     KMAIL_NO_EXPORT void createMessageListToolBars();
@@ -760,8 +760,8 @@ private:
      * messages. Switching again meanwhile carries this over rather than the half-loaded list's.
      */
     std::optional<KMail::MessageListState> mCarriedListState;
-    /** Set when the search or filters change while mCarriedListState waits; also tells its restore apart. */
-    std::shared_ptr<bool> mCarriedSearchTouched;
+    /** What the user changed while mCarriedListState waits; also tells its restore apart. */
+    std::shared_ptr<KMail::MessageListState::Changes> mCarriedChanges;
     KMail::MessageListKind mMessageListKind = KMail::MessageListKind::Classic;
     /** View > Message List, kept across switches and layout changes, and its two choices. */
     KActionMenu *mMessageListMenu = nullptr;
