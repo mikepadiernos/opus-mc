@@ -9,6 +9,7 @@
 #include "../widgets/opusmessagelistsettings.h"
 #include "../widgets/opusmessagemodel.h"
 #include "../widgets/opusmessagetree.h"
+#include "../widgets/searchfieldactions.h"
 #include "messagelisttestdata.h"
 
 #include <Akonadi/MessageStatus>
@@ -999,6 +1000,32 @@ private Q_SLOTS:
         // Once another message is current, it goes.
         QVERIFY(list.selectFirst(Messages::Any, false));
         QTRY_COMPARE(shownIds(list.model()), (Ids{3, 2}));
+    }
+
+    void forgetsTheKeptMessageWithAnotherFolder()
+    {
+        Mailbox mailbox;
+        QWidget window;
+        KMail::OpusMessageList list(&mailbox.entities, mailbox.config, &window);
+        mailbox.show(list, mailbox.inbox);
+        QTRY_COMPARE(list.model()->rowCount(), 3);
+        QVERIFY(list.selectItems({4}, 4, true));
+        QCOMPARE(list.model()->keptVisible(), 4);
+
+        // A locked Unread filter, with the read message current.
+        QTest::keyClick(list.searchField(), Qt::Key_Q, Qt::AltModifier | Qt::ShiftModifier);
+        QVERIFY(KMail::SearchFieldActions::isSearchLocked(list.searchRow()));
+        QAbstractButton *unread = statusButton(list, Akonadi::MessageStatus::statusUnread());
+        QVERIFY(unread);
+        unread->click();
+        QCOMPARE(shownIds(list.model()), (Ids{3, 2, 4}));
+
+        // In the folder shown next, as a search folder holding it, it is filtered like any other message.
+        mailbox.show(list, mailbox.inbox);
+        QCOMPARE(list.model()->keptVisible(), -1);
+        QVERIFY(unread->isChecked());
+        QTRY_COMPARE(shownIds(list.model()), (Ids{3, 2}));
+        QVERIFY(!list.currentItem().isValid());
     }
 
     void leavesOutMessagesBeforeThreading()
