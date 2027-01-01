@@ -419,12 +419,23 @@ private Q_SLOTS:
         QCOMPARE(applied.count(), 2);
         QCOMPARE(applied.constLast().constFirst().toInt(), 1);
 
+        // A click on the chosen tab is the user's choice too, and a click on another tab is applied once.
+        tabs.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&tabs));
+        QTest::mouseClick(&tabs, Qt::LeftButton, {}, tabs.tabRect(1).center());
+        QCOMPARE(tabs.currentIndex(), 1);
+        QCOMPARE(applied.count(), 3);
+        QTest::mouseClick(&tabs, Qt::LeftButton, {}, tabs.tabRect(0).center());
+        QCOMPARE(tabs.currentIndex(), 0);
+        QCOMPARE(applied.count(), 4);
+        QCOMPARE(applied.constLast().constFirst().toInt(), 0);
+
         // Following the filters, and a folder's remembered tab, are not.
         filters.setCheckedNames({});
         QCOMPARE(tabs.currentIndex(), 0);
         tabs.restoreTab(1);
         QCOMPARE(tabs.currentIndex(), 1);
-        QCOMPARE(applied.count(), 2);
+        QCOMPARE(applied.count(), 4);
     }
 
     void saysWhenATabCannotFilter()
