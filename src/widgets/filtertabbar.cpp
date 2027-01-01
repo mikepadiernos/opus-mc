@@ -99,7 +99,11 @@ FilterTabBar::FilterTabBar(StatusFilterActions *filters, QWidget *parent)
         // Moving tabs, as when the chosen one is dragged, emits currentChanged() for its new place right after
         // tabMoved(): the same tab, in another place, which changes no filter.
         if (mMoving) {
-            Q_EMIT activeTabChanged(index);
+            // Not while All is moved back first: the tabs are not in their final order yet, and the move reports the
+            // chosen tab once they are.
+            if (!mBusy) {
+                Q_EMIT activeTabChanged(index);
+            }
             return;
         }
         applyTab(index);
@@ -125,6 +129,8 @@ FilterTabBar::FilterTabBar(StatusFilterActions *filters, QWidget *parent)
             moveTab(all, 0);
             mBusy = false;
             mTabs.move(all, 0);
+            // The chosen tab's place once All is first again; Qt does not report it when it ends where it began.
+            Q_EMIT activeTabChanged(currentIndex());
         }
         Q_EMIT settingsChanged();
     });
