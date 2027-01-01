@@ -351,7 +351,7 @@ private:
      * the focus (#401).
      */
     KMAIL_NO_EXPORT void restoreMessageListState(const KMail::MessageListState &state);
-    /** Puts @p state's search, "Search in" choice, status filters, and Lock Search into the list, unless changed since. */
+    /** Puts @p state's search, "Search in" choice, status filters, and Lock Search into the list. */
     KMAIL_NO_EXPORT void restoreMessageListSearch(const KMail::MessageListState &state);
     KMAIL_NO_EXPORT void layoutSplitters();
     /** Creates the Search and Status filters toolbars in the message-list column, from their saved layouts (#237). */

@@ -224,6 +224,7 @@
 using namespace std::chrono_literals;
 #include <algorithm>
 #include <chrono>
+#include <memory>
 #include <optional>
 
 using namespace KMime;
@@ -1421,12 +1422,31 @@ void KMMainWidget::restoreMessageListState(const KMail::MessageListState &state)
     }
     // The selection before the search and filters: a current message they no longer match, such as one read under
     // Unread, is there to select, and the Opus MC list then keeps it shown while it is current.
+    const Akonadi::Collection shown = mMessageList->currentFolder();
     auto restorer = new KMail::MessageListSelectionRestorer(mMessageList, state.selected, state.current, std::chrono::seconds(30), this);
-    connect(restorer, &KMail::MessageListSelectionRestorer::finished, this, [this, state, list = QPointer<KMail::MessageListView>(mMessageList)]() {
-        if (list && list == mMessageList) {
-            restoreMessageListSearch(state);
-        }
-    });
+    // Anything done to the search or filters meanwhile, clearing included, is the user's choice and wins.
+    auto touched = std::make_shared<bool>(false);
+    const auto touch = [touched]() {
+        *touched = true;
+    };
+    if (QLineEdit *field = KMail::searchFieldOf(mMessageList->searchRow())) {
+        connect(field, &QLineEdit::textChanged, restorer, touch);
+    }
+    if (mStatusFilters) {
+        connect(mStatusFilters, &KMail::StatusFilterActions::changed, restorer, touch);
+    }
+    if (mSearchFieldActions) {
+        connect(mSearchFieldActions->lockSearch(), &QAction::toggled, restorer, touch);
+    }
+    connect(restorer,
+            &KMail::MessageListSelectionRestorer::finished,
+            this,
+            [this, state, shown, touched, list = QPointer<KMail::MessageListView>(mMessageList)]() {
+                // Nor does the search follow into another folder shown meanwhile.
+                if (list && list == mMessageList && !*touched && mMessageList->currentFolder() == shown) {
+                    restoreMessageListSearch(state);
+                }
+            });
     state.restoreFocus(*mMessageList);
     updateMessageActions();
     updateFolderMenu();
@@ -1434,11 +1454,6 @@ void KMMainWidget::restoreMessageListState(const KMail::MessageListState &state)
 
 void KMMainWidget::restoreMessageListSearch(const KMail::MessageListState &state)
 {
-    // Whatever was typed or chosen while the messages loaded wins.
-    const QLineEdit *field = KMail::searchFieldOf(mMessageList->searchRow());
-    if ((field && !field->text().isEmpty()) || (mStatusFilters && !mStatusFilters->checkedNames().isEmpty())) {
-        return;
-    }
     if (state.searchLocked && mSearchFieldActions && mSearchFieldActions->lockSearch()->isEnabled() && !mSearchFieldActions->lockSearch()->isChecked()) {
         mSearchFieldActions->lockSearch()->trigger();
     }
