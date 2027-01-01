@@ -220,19 +220,27 @@ add_executable(
     ../widgets/opusmessagetree.h
     ../widgets/messagelistfactory.cpp
     ../widgets/messagelistfactory.h
+    ../widgets/messagelistsearch.cpp
+    ../widgets/messagelistsearch.h
+    ../widgets/messageliststate.cpp
+    ../widgets/messageliststate.h
     ../widgets/messagelistselection.cpp
     ../widgets/messagelistselection.h
     ../widgets/messagelisttoolbarlayout.cpp
     ../widgets/messagelisttoolbarlayout.h
     ../widgets/searchfieldaction.cpp
     ../widgets/searchfieldaction.h
+    ../widgets/searchfieldactions.cpp
+    ../widgets/searchfieldactions.h
 )
 target_link_libraries(
     messagelistviewtest
     Qt::Test
     Qt::Widgets
     KF6::ConfigCore
+    KF6::CoreAddons
     KF6::I18n
+    KF6::XmlGui
     KPim6::AkonadiCore
     KPim6::AkonadiMime
     KF6::Mime
@@ -256,15 +264,23 @@ add_executable(
     ../widgets/opusmessagemodel.h
     ../widgets/opusmessagetree.cpp
     ../widgets/opusmessagetree.h
+    ../widgets/messagelistsearch.cpp
+    ../widgets/messagelistsearch.h
+    ../widgets/messageliststate.cpp
+    ../widgets/messageliststate.h
     ../widgets/messagelistselection.cpp
     ../widgets/messagelistselection.h
+    ../widgets/searchfieldactions.cpp
+    ../widgets/searchfieldactions.h
 )
 target_link_libraries(
     opusmessagelisttest
     Qt::Test
     Qt::Widgets
     KF6::ConfigCore
+    KF6::CoreAddons
     KF6::I18n
+    KF6::XmlGui
     KPim6::AkonadiCore
     KPim6::AkonadiMime
     KF6::Mime
