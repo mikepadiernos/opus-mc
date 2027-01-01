@@ -82,6 +82,33 @@ private Q_SLOTS:
         QVERIFY(!lock->isChecked());
     }
 
+    void reportsLockChangesFromEveryWay()
+    {
+        QuickSearchLine row;
+        row.show();
+        SearchFieldActions actions(nullptr);
+        QSignalSpy lockChanged(&actions, &SearchFieldActions::lockSearchChanged);
+        // Following a row is no change.
+        actions.setSearchRow(&row);
+        actions.setSearchRow(&row);
+        QVERIFY(lockChanged.isEmpty());
+
+        // Lock Search.
+        actions.lockSearch()->trigger();
+        QCOMPARE(lockChanged.count(), 1);
+        QCOMPARE(lockChanged.last().first().toBool(), true);
+        // The field's own shortcut, which Lock Search only mirrors.
+        auto field = row.findChild<QLineEdit *>(u"quicksearch"_s);
+        field->setEnabled(true);
+        QTest::keyClick(field, Qt::Key_Q, Qt::ShiftModifier | Qt::AltModifier);
+        QCOMPARE(lockChanged.count(), 2);
+        QCOMPARE(lockChanged.last().first().toBool(), false);
+        // The field's own button.
+        fieldButtons(row).constFirst()->trigger();
+        QCOMPARE(lockChanged.count(), 3);
+        QCOMPARE(lockChanged.last().first().toBool(), true);
+    }
+
     void savedFiltersShowTheFieldsMenu()
     {
         QuickSearchLine row;

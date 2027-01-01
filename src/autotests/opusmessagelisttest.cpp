@@ -957,6 +957,10 @@ private Q_SLOTS:
         QCOMPARE(list.currentItem().id(), 4);
         QCOMPARE(sorted(list.selectedItemIds(false)), (Ids{3, 4}));
         QCOMPARE(selected.last().first().value<Akonadi::Item>().id(), 4);
+        // Another current message in the same selection, which changes no selection, is announced too.
+        QVERIFY(list.selectItems({3, 4}, 3, true));
+        QCOMPARE(list.currentItem().id(), 3);
+        QCOMPARE(selected.last().first().value<Akonadi::Item>().id(), 3);
 
         // Those there, once the folder is in; the first is current when the current one is missing.
         QVERIFY(list.selectItems({3, 99}, 99, false));
@@ -1129,7 +1133,7 @@ private Q_SLOTS:
         live.folder = Akonadi::Collection(42);
         live.focus = State::Focus::Search;
 
-        State carried = State::stillPending(pending, live, false);
+        State carried = State::stillPending(pending, live, {});
         QCOMPARE(carried.selected, pending.selected);
         QCOMPARE(carried.current, 2);
         QCOMPARE(carried.search, u"lunch"_s);
@@ -1138,10 +1142,22 @@ private Q_SLOTS:
         QVERIFY(carried.searchLocked);
         QCOMPARE(carried.focus, State::Focus::Search);
 
-        // The search or filters changed meanwhile, even cleared: the user's choice.
-        carried = State::stillPending(pending, live, true);
+        // What was changed meanwhile, even cleared, is the user's choice, part by part.
+        carried = State::stillPending(pending, live, {.search = true});
         QVERIFY(carried.search.isEmpty());
         QCOMPARE(carried.searchOptions, 0);
+        QCOMPARE(carried.statusFilters, pending.statusFilters);
+        QVERIFY(carried.searchLocked);
+        carried = State::stillPending(pending, live, {.statusFilters = true});
+        QCOMPARE(carried.search, u"lunch"_s);
+        QVERIFY(carried.statusFilters.isEmpty());
+        QVERIFY(carried.searchLocked);
+        carried = State::stillPending(pending, live, {.lock = true});
+        QCOMPARE(carried.search, u"lunch"_s);
+        QCOMPARE(carried.statusFilters, pending.statusFilters);
+        QVERIFY(!carried.searchLocked);
+        carried = State::stillPending(pending, live, {.search = true, .statusFilters = true, .lock = true});
+        QVERIFY(carried.search.isEmpty());
         QVERIFY(carried.statusFilters.isEmpty());
         QVERIFY(!carried.searchLocked);
         QCOMPARE(carried.selected, pending.selected);
@@ -1149,7 +1165,7 @@ private Q_SLOTS:
         // A selection made meanwhile wins too.
         live.selected = {4};
         live.current = 4;
-        carried = State::stillPending(pending, live, false);
+        carried = State::stillPending(pending, live, {});
         QCOMPARE(carried.selected, Ids{4});
         QCOMPARE(carried.current, 4);
         QCOMPARE(carried.search, u"lunch"_s);
