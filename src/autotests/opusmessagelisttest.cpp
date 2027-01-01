@@ -967,13 +967,26 @@ private Q_SLOTS:
         QCOMPARE(list.currentItem().id(), 3);
         QCOMPARE(list.selectedItemIds(false), Ids{3});
 
-        // A current message that was not selected stays unselected, so commands leave it alone.
-        QVERIFY(list.selectItems({4}, 3, true));
-        QCOMPARE(list.currentItem().id(), 3);
-        // Announced all the same, so the preview shows it.
+        // A current message that was not selected stays unselected, so commands leave it alone. It is another
+        // message than the one announced last, so its announcement is a fresh one.
+        selected.clear();
+        QVERIFY(list.selectItems({3}, 4, true));
+        QCOMPARE(list.currentItem().id(), 4);
+        QCOMPARE(selected.count(), 1);
+        QCOMPARE(selected.last().first().value<Akonadi::Item>().id(), 4);
+        QCOMPARE(list.selectedItemIds(false), Ids{3});
+        QCOMPARE(list.selectedItemIds(true), Ids{3});
+        // The same restore again still announces it once, so a cleared or new preview shows it.
+        selected.clear();
+        QVERIFY(list.selectItems({3}, 4, true));
+        QCOMPARE(selected.count(), 1);
+        QCOMPARE(selected.last().first().value<Akonadi::Item>().id(), 4);
+        // And so does a repeated restore of a selected current message.
+        QVERIFY(list.selectItems({3}, 3, true));
+        selected.clear();
+        QVERIFY(list.selectItems({3}, 3, true));
+        QCOMPARE(selected.count(), 1);
         QCOMPARE(selected.last().first().value<Akonadi::Item>().id(), 3);
-        QCOMPARE(list.selectedItemIds(false), Ids{4});
-        QCOMPARE(list.selectedItemIds(true), Ids{4});
 
         // The first message and the reply of a closed thread, whose row shows the reply: the thread opens first, and
         // both stay selected.

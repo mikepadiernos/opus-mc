@@ -400,6 +400,33 @@ private Q_SLOTS:
         QCOMPARE(filters.checkedNames(), QStringList{u"messagelist_status_unread"_s});
     }
 
+    void tellsTheUsersChoiceApart()
+    {
+        QuickSearchLine row;
+        row.show();
+        StatusFilterActions filters(nullptr);
+        filters.setSearchRow(&row);
+        FilterTabBar tabs(&filters);
+        tabs.setSearchRow(&row);
+        tabs.setOn(true);
+        QSignalSpy applied(&tabs, &FilterTabBar::tabApplied);
+
+        // The user's choice, even of the tab already chosen, as All with nothing to change.
+        tabs.chooseTab(0);
+        QCOMPARE(applied.count(), 1);
+        QCOMPARE(applied.constLast().constFirst().toInt(), 0);
+        tabs.chooseNextTab();
+        QCOMPARE(applied.count(), 2);
+        QCOMPARE(applied.constLast().constFirst().toInt(), 1);
+
+        // Following the filters, and a folder's remembered tab, are not.
+        filters.setCheckedNames({});
+        QCOMPARE(tabs.currentIndex(), 0);
+        tabs.restoreTab(1);
+        QCOMPARE(tabs.currentIndex(), 1);
+        QCOMPARE(applied.count(), 2);
+    }
+
     void saysWhenATabCannotFilter()
     {
         QuickSearchLine row;
