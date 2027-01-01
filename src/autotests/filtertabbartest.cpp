@@ -13,9 +13,11 @@
 #include <MessageList/QuickSearchLine>
 
 #include <QAction>
+#include <QApplication>
 #include <QImage>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMouseEvent>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -398,6 +400,90 @@ private Q_SLOTS:
         QCOMPARE(tabs.currentIndex(), 1);
         tabs.chooseTab(1);
         QCOMPARE(filters.checkedNames(), QStringList{u"messagelist_status_unread"_s});
+    }
+
+    void tellsTheUsersChoiceApart()
+    {
+        QuickSearchLine row;
+        row.show();
+        StatusFilterActions filters(nullptr);
+        filters.setSearchRow(&row);
+        FilterTabBar tabs(&filters);
+        tabs.setSearchRow(&row);
+        tabs.setOn(true);
+        QSignalSpy applied(&tabs, &FilterTabBar::tabApplied);
+
+        // The user's choice, even of the tab already chosen, as All with nothing to change.
+        tabs.chooseTab(0);
+        QCOMPARE(applied.count(), 1);
+        QCOMPARE(applied.constLast().constFirst().toInt(), 0);
+        tabs.chooseNextTab();
+        QCOMPARE(applied.count(), 2);
+        QCOMPARE(applied.constLast().constFirst().toInt(), 1);
+
+        // A click on the chosen tab is the user's choice too, and a click on another tab is applied once.
+        tabs.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&tabs));
+        QTest::mouseClick(&tabs, Qt::LeftButton, {}, tabs.tabRect(1).center());
+        QCOMPARE(tabs.currentIndex(), 1);
+        QCOMPARE(applied.count(), 3);
+        QTest::mouseClick(&tabs, Qt::LeftButton, {}, tabs.tabRect(0).center());
+        QCOMPARE(tabs.currentIndex(), 0);
+        QCOMPARE(applied.count(), 4);
+        QCOMPARE(applied.constLast().constFirst().toInt(), 0);
+        // A right click on the chosen tab, as for its menu, applies nothing, so a search typed under All stays for
+        // Save Current Filter as Tab.
+        auto field = row.findChild<QLineEdit *>(u"quicksearch"_s);
+        QVERIFY(field);
+        field->setText(u"invoice"_s);
+        filters.setCheckedNames({u"messagelist_status_unread"_s});
+        QTest::mousePress(&tabs, Qt::RightButton, {}, tabs.tabRect(0).center());
+        QTest::mouseRelease(&tabs, Qt::RightButton, {}, tabs.tabRect(0).center());
+        QCOMPARE(applied.count(), 4);
+        QCOMPARE(field->text(), u"invoice"_s);
+        QCOMPARE(filters.checkedNames(), QStringList{u"messagelist_status_unread"_s});
+        // Dragging the chosen tab to move it is no click on it: its search stays.
+        QTest::mouseClick(&tabs, Qt::LeftButton, {}, tabs.tabRect(1).center());
+        QCOMPARE(tabs.currentIndex(), 1);
+        const int beforeDrag = applied.count();
+        field->setText(u"invoice"_s);
+        const QPoint from = tabs.tabRect(1).center();
+        const QPoint to = tabs.tabRect(3).center();
+        QTest::mousePress(&tabs, Qt::LeftButton, {}, from);
+        QMouseEvent move(QEvent::MouseMove, QPointF(to), tabs.mapToGlobal(QPointF(to)), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(&tabs, &move);
+        QTest::mouseRelease(&tabs, Qt::LeftButton, {}, to);
+        // The move is done once the event loop runs again.
+        QCoreApplication::processEvents();
+        QCOMPARE(applied.count(), beforeDrag);
+        QCOMPARE(field->text(), u"invoice"_s);
+        // The moved tab is still the chosen one, and choosing it again applies it.
+        QCOMPARE(tabs.tabToolTip(tabs.currentIndex()), tabs.tabs().at(tabs.currentIndex()).name);
+        field->clear();
+        filters.setCheckedNames({});
+
+        // Dragging the chosen tab before All moves All back first; the chosen tab last reported is the one chosen, with
+        // the tabs in their final order.
+        QSignalSpy active(&tabs, &FilterTabBar::activeTabChanged);
+        tabs.restoreTab(1);
+        QCoreApplication::processEvents();
+        const QString chosenName = tabs.tabs().at(tabs.currentIndex()).name;
+        active.clear();
+        tabs.moveTab(tabs.currentIndex(), 0);
+        QCoreApplication::processEvents();
+        QCOMPARE(tabs.tabToolTip(0), tabs.tabs().constFirst().name);
+        QCOMPARE(tabs.tabs().constFirst().name, u"All"_s);
+        QCOMPARE(tabs.tabs().at(tabs.currentIndex()).name, chosenName);
+        QVERIFY(!active.isEmpty());
+        QCOMPARE(tabs.tabs().at(active.constLast().constFirst().toInt()).name, chosenName);
+        QCOMPARE(applied.count(), beforeDrag);
+
+        // Following the filters, and a folder's remembered tab, are not.
+        filters.setCheckedNames({});
+        QCOMPARE(tabs.currentIndex(), 0);
+        tabs.restoreTab(1);
+        QCOMPARE(tabs.currentIndex(), 1);
+        QCOMPARE(applied.count(), beforeDrag);
     }
 
     void saysWhenATabCannotFilter()

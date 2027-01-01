@@ -565,9 +565,11 @@ offers it too, with the same name:
 - **View > Use Fixed Font** (**X**) and **View > Disable Emoticons** are saved
   settings, also in **Appearance > General > Message Window** as **Use fixed
   font** and **Disable emoticons**.
-- **View > Message List** keeps the tab commands. Sorting, aggregation, and
-  theme are in the message list's column header menu, and aggregation and
-  theme in **Appearance > Message List** as **Aggregation** and **Theme**.
+- **View > Message List** chooses the **Opus MC** or the **Classic** message
+  list, also **Appearance > Message List > Message list**; with the Classic
+  list it also keeps the tab commands. Sorting, aggregation, and theme are in
+  the Classic list's column header menu, and aggregation and theme in
+  **Appearance > Message List** as **Aggregation** and **Theme**.
 
 See [#408](https://github.com/mikepadiernos/opus-mc/issues/408).
 
@@ -745,6 +747,30 @@ or changes size. Text fields, editable text such as the composer, buttons, focus
 outlines, menus, and tooltips keep their borders. It works with any widget style
 and stays applied when the Plasma style changes. See the
 [line style](../../src/widgets/linevisibilitystyle.cpp).
+
+Mail has two message lists, shown one at a time. **View > Message List**
+chooses **Classic**, the inherited list with its tabs, themes, and
+aggregations, which is the default in this release, or **Opus MC**, with one
+row for each thread showing its latest message and how many it holds, under
+Today, Yesterday, This Week, Last Week, This Month, and Older. **Appearance >
+Message List > Message list** is the same setting. Switching keeps the
+folder, the selected messages and the current one, the search text, the
+status filters, **Lock Search**, and whether the list or its search field had
+the focus; composer windows, and any unsaved edits in them, are not touched.
+Switching to Classic opens its tabs again, with only the current one showing a
+folder. The Opus MC list has the same search field, Search and Status Filters
+toolbars, filter tabs, and **Classic Search Row**. It filters by the subject,
+sender, and recipients it already has and by status, and clears the search
+for another folder unless **Lock Search** is on. The current message stays
+shown while it is current, also when the search or filters change, and snoozed
+messages stay hidden until they wake, as in the Classic list. It cannot search
+message bodies, filter by tag, or use **Saved Filters** yet; the status bar
+says so when you try a saved filter. **Row spacing**, **Selected rows**, **Striped
+rows**, and sender pictures apply to the Classic list; the Opus MC list draws
+its own rows. Opus MC becomes the default only once it matches the Classic
+list's commands, speed in large folders, and accessibility. See the
+[Opus MC message list](../../src/widgets/opusmessagelist.cpp) and
+[what a switch keeps](../../src/widgets/messageliststate.cpp).
 
 **Appearance > Message List > Row spacing** sets the space added to each
 message in the list: **Classic** as in KMail, **Default** with 2 pixels more,

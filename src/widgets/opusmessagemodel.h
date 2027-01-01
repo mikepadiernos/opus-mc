@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "messagelistsearch.h"
+
 #include <Akonadi/Item>
 
 #include <QDateTime>
@@ -30,6 +32,12 @@ namespace KMail
  * Rows are grouped by date. Group headers are not rows: a top-level row says
  * whether it starts a group, and the list draws the header above it, so
  * selection and navigation never stop at a header.
+ *
+ * A search filter (setSearchFilter()) hides the messages it does not match;
+ * a thread keeps the messages above a match, so it stays a thread. The
+ * message setKeptVisible() names stays whatever the filter, as the current
+ * message does while filtered, so a message read under the Unread filter does
+ * not vanish while it is shown; it goes once another message is kept.
  */
 class OpusMessageModel : public QSortFilterProxyModel
 {
@@ -114,6 +122,13 @@ public:
     /** Shows the messages @p ids as about to be removed, or no longer. */
     void setAboutToBeRemoved(const QList<Akonadi::Item::Id> &ids, bool removed);
 
+    /** Shows only the messages @p filter matches, with the messages above them in their threads, and the kept one. */
+    void setSearchFilter(const MessageSearchFilter &filter);
+    [[nodiscard]] MessageSearchFilter searchFilter() const;
+    /** Keeps the message @p id shown whatever the filter, -1 for none; the one kept before goes if the filter hides it. */
+    void setKeptVisible(Akonadi::Item::Id id);
+    [[nodiscard]] Akonadi::Item::Id keptVisible() const;
+
     [[nodiscard]] Akonadi::Item ownItem(const QModelIndex &index) const;
     [[nodiscard]] Akonadi::Item shownItem(const QModelIndex &index) const;
     /** The row whose own message is @p id, or an invalid index. */
@@ -146,6 +161,7 @@ public:
 
 protected:
     [[nodiscard]] bool lessThan(const QModelIndex &sourceLeft, const QModelIndex &sourceRight) const override;
+    [[nodiscard]] bool filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const override;
 
 private:
     [[nodiscard]] qint64 sortKey(const QModelIndex &sourceIndex) const;
@@ -161,6 +177,9 @@ private:
     QList<QMetaObject::Connection> mSourceConnections;
     QSet<Akonadi::Item::Id> mOpenThreads;
     QSet<Akonadi::Item::Id> mAboutToBeRemoved;
+    MessageSearchFilter mSearchFilter;
+    Akonadi::Item::Id mKeptVisible = -1;
+    QTimer mRefilterTimer;
     QTimer mResortTimer;
     QDate mToday;
     bool mDateGroups = true;

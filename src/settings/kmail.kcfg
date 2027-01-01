@@ -173,6 +173,15 @@
       <label>Hide the HTML tab for plain-text messages</label>
       <default>true</default>
     </entry>
+    <entry name="MessageListKind" type="Enum">
+      <label>Which message list Mail shows: the Opus MC list, or the Classic list inherited from the original mail client</label>
+      <whatsthis>Classic stays the default until the Opus MC list matches the Classic list's commands, large-folder performance, and accessibility. The Classic preset chooses Classic.</whatsthis>
+      <choices>
+        <choice name="OpusMC"/>
+        <choice name="Classic"/>
+      </choices>
+      <default>Classic</default>
+    </entry>
     <entry name="MessageListSpacing" type="Enum">
       <label>Space added to each row of the message list</label>
       <choices>

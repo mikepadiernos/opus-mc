@@ -5,6 +5,7 @@
 
 #include "../widgets/classicmessagelist.h"
 #include "../widgets/messagelistfactory.h"
+#include "../widgets/messageliststate.h"
 #include "../widgets/opusmessagelist.h"
 #include "../widgets/searchfieldaction.h"
 #include "messagelisttestdata.h"
@@ -17,6 +18,7 @@
 
 #include <QApplication>
 #include <QItemSelectionModel>
+#include <QLineEdit>
 #include <QSignalSpy>
 #include <QStandardItemModel>
 #include <QStandardPaths>
@@ -169,6 +171,12 @@ private Q_SLOTS:
         list.invertSelection();
         QVERIFY(list.selectedItems().isEmpty());
         QVERIFY(list.selectedItemIds().isEmpty());
+        // Nothing to select yet, as while a folder loads.
+        QVERIFY(!list.selectItems({1, 2}, 1, true));
+        QVERIFY(!list.selectItems({1, 2}, 1, false));
+        QVERIFY(!list.selectItems({1, 2}, -1, false));
+        QVERIFY(!list.selectItems({}, -1, false));
+        QVERIFY(list.selectedItemIds().isEmpty());
     }
 
     void emptyListSearchesNothing_data()
@@ -194,6 +202,70 @@ private Q_SLOTS:
         list.reloadStatusFilters();
         list.reloadTags();
         QVERIFY(list.searchTerms().isEmpty());
+    }
+
+    void searchRowHasMessagelibsField_data()
+    {
+        implementations();
+    }
+    void searchRowHasMessagelibsField()
+    {
+        QFETCH(Factory, factory);
+        Fixture fixture;
+        factory(fixture);
+        MessageListView &list = *fixture.list;
+
+        // The toolbars, the status filters, and the filter tabs find the field and buttons by messagelib's names.
+        QWidget *row = list.searchRow();
+        QVERIFY(qobject_cast<MessageList::Core::QuickSearchLine *>(row));
+        QLineEdit *field = KMail::searchFieldOf(row);
+        QVERIFY(field);
+        QVERIFY(row->isAncestorOf(field));
+        QVERIFY(row->findChild<QWidget *>(u"mSearchStatusButtons"_s));
+        QVERIFY(!list.searchHasFocus());
+    }
+
+    void restoresAnUnselectedCurrentMessage_data()
+    {
+        implementations();
+    }
+
+    // A populated folder: restoring a current message that was not selected announces it, reads it without
+    // selecting it, and announces it again when the same restore repeats, so a cleared preview shows it.
+    void restoresAnUnselectedCurrentMessage()
+    {
+        QFETCH(Factory, factory);
+        Fixture fixture;
+        const Akonadi::Collection inbox = MessageListTestData::folder(42);
+        QStandardItem *inboxRow = MessageListTestData::appendFolder(&fixture.folders, inbox);
+        const QList<MessageListTestData::Message> messages = MessageListTestData::standardMessages();
+        for (const MessageListTestData::Message &message : messages) {
+            MessageListTestData::appendItem(inboxRow, MessageListTestData::item(message, inbox.id()));
+        }
+        factory(fixture);
+        MessageListView &list = *fixture.list;
+        fixture.widget->show();
+        const QModelIndexList found =
+            fixture.folders.match(fixture.folders.index(0, 0), Akonadi::EntityTreeModel::CollectionIdRole, inbox.id(), 1, Qt::MatchExactly);
+        QVERIFY(!found.isEmpty());
+        fixture.folderSelection.setCurrentIndex(found.constFirst(), QItemSelectionModel::ClearAndSelect);
+        list.setCurrentFolder(inbox, found.constFirst(), MessageListView::PreSelection::None);
+
+        QSignalSpy selected(&list, &MessageListView::messageSelected);
+        QTRY_VERIFY(list.selectItems({3}, 4, true));
+        QCOMPARE(list.currentItem().id(), 4);
+        QVERIFY(list.currentMessage());
+        QCOMPARE(list.currentMessage()->subject()->asUnicodeString(), u"Report"_s);
+        // Reading the current message does not select it.
+        QCOMPARE(list.selectedItemIds(false), QList<Akonadi::Item::Id>{3});
+        QVERIFY(!selected.isEmpty());
+        QCOMPARE(selected.last().first().value<Akonadi::Item>().id(), 4);
+
+        selected.clear();
+        QVERIFY(list.selectItems({3}, 4, true));
+        QVERIFY(!selected.isEmpty());
+        QCOMPARE(selected.last().first().value<Akonadi::Item>().id(), 4);
+        QCOMPARE(list.selectedItemIds(false), QList<Akonadi::Item::Id>{3});
     }
 
     void factoryMakesEachKind()
@@ -353,6 +425,7 @@ private Q_SLOTS:
         list.selectAdjacentThread(true);
         list.selectSimilar();
         list.invertSelection();
+        QVERIFY(!list.selectItems({42}, 42, false));
         QVERIFY(!list.searchRow());
         QVERIFY(list.searchRows().isEmpty());
         QVERIFY(list.searchTerms().isEmpty());

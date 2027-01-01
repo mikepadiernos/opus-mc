@@ -69,7 +69,7 @@ QString FilterTabMemory::restoreFolder(qint64 folder, const QString &folderReaso
                 index = 0;
             }
         }
-        mTabs->chooseTab(index);
+        mTabs->restoreTab(index);
     }
     mFolder = folder;
     return message;

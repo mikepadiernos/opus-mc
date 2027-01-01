@@ -253,6 +253,8 @@ target_sources(
         widgets/opusmessagetree.cpp
         widgets/opusmessagelist.cpp
         widgets/messagelistfactory.cpp
+        widgets/messagelistsearch.cpp
+        widgets/messageliststate.cpp
         widgets/messagelisttoolbareditor.cpp
         widgets/messagelisttoolbarlayout.cpp
         widgets/filtertabbar.cpp
@@ -433,6 +435,8 @@ target_sources(
         widgets/opusmessagetree.h
         widgets/opusmessagelist.h
         widgets/messagelistfactory.h
+        widgets/messagelistsearch.h
+        widgets/messageliststate.h
         widgets/messagelisttoolbareditor.h
         widgets/messagelisttoolbarlayout.h
         widgets/filtertabbar.h

@@ -4,9 +4,11 @@
 */
 
 #include "classicmessagelist.h"
+#include "messagelistsearch.h"
 #include "messagelistselection.h"
 #include "searchfieldaction.h"
 
+#include <Akonadi/EntityTreeModel>
 #include <Akonadi/MessageStatus>
 #include <KMime/Message>
 #include <MessageList/Pane>
@@ -14,6 +16,8 @@
 #include <MessageList/View>
 #include <MessageList/WidgetBase>
 
+#include <QItemSelectionModel>
+#include <QSet>
 #include <QTreeView>
 
 using namespace KMail;
@@ -64,80 +68,6 @@ Core::PreSelectionMode toCore(MessageListView::PreSelection preSelection)
 
 // messagelib's "no set" is -1, the same as noMessageSet.
 static_assert(MessageListView::noMessageSet == -1);
-
-using SearchLineType = MessageList::Core::SearchLineCommand::SearchLineType;
-using SearchTermKind = MessageListView::SearchTerm::Kind;
-
-/** The kind of a messagelib search term, or nothing for its parser's states, which are not terms. */
-std::optional<SearchTermKind> toSearchTermKind(SearchLineType type)
-{
-    switch (type) {
-    case SearchLineType::Unknown:
-    case SearchLineType::HasStateOrAttachment:
-        return std::nullopt;
-    case SearchLineType::Literal:
-        return SearchTermKind::Text;
-    case SearchLineType::To:
-        return SearchTermKind::To;
-    case SearchLineType::Bcc:
-        return SearchTermKind::Bcc;
-    case SearchLineType::Cc:
-        return SearchTermKind::Cc;
-    case SearchLineType::From:
-        return SearchTermKind::From;
-    case SearchLineType::Subject:
-        return SearchTermKind::Subject;
-    case SearchLineType::Body:
-        return SearchTermKind::Body;
-    case SearchLineType::Date:
-        return SearchTermKind::Date;
-    case SearchLineType::Size:
-        return SearchTermKind::Size;
-    case SearchLineType::HasAttachment:
-        return SearchTermKind::HasAttachment;
-    case SearchLineType::HasInvitation:
-        return SearchTermKind::HasInvitation;
-    case SearchLineType::IsImportant:
-        return SearchTermKind::IsImportant;
-    case SearchLineType::IsRead:
-        return SearchTermKind::IsRead;
-    case SearchLineType::IsUnRead:
-        return SearchTermKind::IsUnread;
-    case SearchLineType::IsIgnored:
-        return SearchTermKind::IsIgnored;
-    case SearchLineType::IsHam:
-        return SearchTermKind::IsHam;
-    case SearchLineType::IsSpam:
-        return SearchTermKind::IsSpam;
-    case SearchLineType::IsWatched:
-        return SearchTermKind::IsWatched;
-    case SearchLineType::IsReplied:
-        return SearchTermKind::IsReplied;
-    case SearchLineType::IsForwarded:
-        return SearchTermKind::IsForwarded;
-    case SearchLineType::IsEncrypted:
-        return SearchTermKind::IsEncrypted;
-    case SearchLineType::IsQueued:
-        return SearchTermKind::IsQueued;
-    case SearchLineType::IsSent:
-        return SearchTermKind::IsSent;
-    case SearchLineType::IsDeleted:
-        return SearchTermKind::IsDeleted;
-    case SearchLineType::IsAction:
-        return SearchTermKind::IsToAct;
-    case SearchLineType::Category:
-        return SearchTermKind::Category;
-    case SearchLineType::Larger:
-        return SearchTermKind::Larger;
-    case SearchLineType::Smaller:
-        return SearchTermKind::Smaller;
-    case SearchLineType::OlderThan:
-        return SearchTermKind::OlderThan;
-    case SearchLineType::NewerThan:
-        return SearchTermKind::NewerThan;
-    }
-    return std::nullopt;
-}
 
 /** Returns the message list view of the folder shown in @p pane, or nullptr. */
 QTreeView *messageListView(QTabWidget *pane)
@@ -225,14 +155,37 @@ void ClassicMessageList::saveCurrentSelection()
     }
 }
 
+bool ClassicMessageList::currentIsSelected() const
+{
+    const QTreeView *view = messageListView(mPane);
+    return view && view->selectionModel() && view->selectionModel()->isSelected(view->currentIndex());
+}
+
 Akonadi::Item ClassicMessageList::currentItem() const
 {
-    return mPane ? mPane->currentItem() : Akonadi::Item();
+    // messagelib's Pane::currentItem() selects an unselected current message, which would add it to what Delete and
+    // Move act on; such a message is read from its row instead.
+    if (!mPane) {
+        return {};
+    }
+    if (currentIsSelected()) {
+        return mPane->currentItem();
+    }
+    const QTreeView *view = messageListView(mPane);
+    return view ? view->currentIndex().siblingAtColumn(0).data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>() : Akonadi::Item();
 }
 
 std::shared_ptr<KMime::Message> ClassicMessageList::currentMessage() const
 {
-    return mPane ? mPane->currentMessage() : nullptr;
+    if (!mPane) {
+        return nullptr;
+    }
+    // As currentItem(): read, not selected.
+    if (currentIsSelected()) {
+        return mPane->currentMessage();
+    }
+    const Akonadi::Item item = currentItem();
+    return item.hasPayload<std::shared_ptr<KMime::Message>>() ? item.payload<std::shared_ptr<KMime::Message>>() : nullptr;
 }
 
 Akonadi::Item::List ClassicMessageList::selectedItems(bool includeCollapsedChildren) const
@@ -284,6 +237,77 @@ void ClassicMessageList::selectSimilar()
         const QModelIndex current = view->currentIndex().siblingAtColumn(0);
         KMail::MessageListSelection::select(view, KMail::MessageListSelection::similarMessages(current, messageSubject), current);
     }
+}
+
+bool ClassicMessageList::selectItems(const QList<Akonadi::Item::Id> &ids, Akonadi::Item::Id current, bool requireAll)
+{
+    QTreeView *view = messageListView(mPane);
+    QItemSelectionModel *selection = view ? view->selectionModel() : nullptr;
+    if (!selection || !view->model()) {
+        return false;
+    }
+    // Every message has a row of its own, also inside a closed thread; group headers answer no id.
+    const QSet<Akonadi::Item::Id> wanted(ids.cbegin(), ids.cend());
+    QSet<Akonadi::Item::Id> foundIds;
+    QItemSelection rows;
+    QModelIndex firstRow;
+    QModelIndex currentRow;
+    const QAbstractItemModel *model = view->model();
+    QModelIndexList pending{QModelIndex()};
+    while (!pending.isEmpty()) {
+        const QModelIndex parent = pending.takeLast();
+        for (int row = 0, count = model->rowCount(parent); row < count; ++row) {
+            const QModelIndex index = model->index(row, 0, parent);
+            if (const QVariant id = index.data(KMail::MessageListSelection::itemIdRole); id.isValid()) {
+                if (id.toLongLong() == current) {
+                    currentRow = index;
+                }
+                if (wanted.contains(id.toLongLong())) {
+                    foundIds.insert(id.toLongLong());
+                    rows.select(index, index);
+                    if (!firstRow.isValid()) {
+                        firstRow = index;
+                    }
+                }
+            }
+            if (model->hasChildren(index)) {
+                pending.append(index);
+            }
+        }
+    }
+    if (requireAll && (foundIds.size() != wanted.size() || (current >= 0 && !currentRow.isValid()))) {
+        return false;
+    }
+    if (!currentRow.isValid()) {
+        if (!firstRow.isValid()) {
+            return false;
+        }
+        currentRow = firstRow;
+    }
+    // Exactly the requested messages, with the current row selected only if it was: an unselected current message
+    // must not join a later Delete or Move. Every requested message's thread opens, so none is selected out of sight.
+    const QModelIndexList selectedRows = rows.indexes();
+    for (const QModelIndex &row : selectedRows) {
+        for (QModelIndex parent = row.parent(); parent.isValid(); parent = parent.parent()) {
+            view->expand(parent);
+        }
+    }
+    // messagelib announces the current message only when the selection changes with it selected; any other current
+    // message, unselected or within the same selection, is announced here, so the preview shows it.
+    bool announced = false;
+    const QMetaObject::Connection watch = connect(mPane, &MessageList::Pane::messageSelected, this, [&announced]() {
+        announced = true;
+    });
+    selection->setCurrentIndex(currentRow, QItemSelectionModel::NoUpdate);
+    selection->select(rows, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    disconnect(watch);
+    view->scrollTo(currentRow, QAbstractItemView::PositionAtCenter);
+    if (!announced) {
+        if (const auto item = currentRow.data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>(); item.isValid()) {
+            Q_EMIT messageSelected(item);
+        }
+    }
+    return true;
 }
 
 bool ClassicMessageList::isThreaded() const
@@ -413,17 +437,10 @@ bool ClassicMessageList::searchHasFocus() const
 
 QList<MessageListView::SearchTerm> ClassicMessageList::searchTerms() const
 {
-    QList<SearchTerm> terms;
     if (!mPane) {
-        return terms;
+        return {};
     }
-    const QList<MessageList::Core::SearchLineCommand::SearchLineInfo> infos = mPane->searchLineCommands();
-    for (const MessageList::Core::SearchLineCommand::SearchLineInfo &info : infos) {
-        if (const std::optional<SearchTermKind> kind = toSearchTermKind(info.type)) {
-            terms.append(SearchTerm{*kind, info.argument});
-        }
-    }
-    return terms;
+    return searchTermsFromCommands(mPane->searchLineCommands());
 }
 
 void ClassicMessageList::setSearchPlaceholder(const QString &text)
