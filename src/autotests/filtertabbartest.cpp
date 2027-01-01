@@ -429,6 +429,19 @@ private Q_SLOTS:
         QCOMPARE(tabs.currentIndex(), 0);
         QCOMPARE(applied.count(), 4);
         QCOMPARE(applied.constLast().constFirst().toInt(), 0);
+        // A right click on the chosen tab, as for its menu, applies nothing, so a search typed under All stays for
+        // Save Current Filter as Tab.
+        auto field = row.findChild<QLineEdit *>(u"quicksearch"_s);
+        QVERIFY(field);
+        field->setText(u"invoice"_s);
+        filters.setCheckedNames({u"messagelist_status_unread"_s});
+        QTest::mousePress(&tabs, Qt::RightButton, {}, tabs.tabRect(0).center());
+        QTest::mouseRelease(&tabs, Qt::RightButton, {}, tabs.tabRect(0).center());
+        QCOMPARE(applied.count(), 4);
+        QCOMPARE(field->text(), u"invoice"_s);
+        QCOMPARE(filters.checkedNames(), QStringList{u"messagelist_status_unread"_s});
+        field->clear();
+        filters.setCheckedNames({});
 
         // Following the filters, and a folder's remembered tab, are not.
         filters.setCheckedNames({});
