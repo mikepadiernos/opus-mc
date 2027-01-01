@@ -19,6 +19,8 @@
 #include "kmundoredomanager.h"
 #include "searchdialog/quicksearchtofullsearch.h"
 #include "searchdialog/searchwindowdialog.h"
+#include "snooze/snoozefilterproxymodel.h"
+#include "snooze/snoozeutil.h"
 #include "util.h"
 #include "widgets/accentselectionstyle.h"
 #include "widgets/addressbookphotos.h"
@@ -175,12 +177,14 @@
 #include <KXMLGUIFactory>
 
 #include <QAbstractItemView>
+#include <QAbstractProxyModel>
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
 #include <QByteArray>
 #include <QHBoxLayout>
 #include <QKeyCombination>
+#include <QLineEdit>
 #include <QList>
 #include <QMenu>
 #include <QProcess>
@@ -220,6 +224,7 @@
 using namespace std::chrono_literals;
 #include <algorithm>
 #include <chrono>
+#include <optional>
 
 using namespace KMime;
 using namespace Akonadi;
@@ -1003,16 +1008,27 @@ void KMMainWidget::readConfig()
             || (oldFavoriteFolderView != mEnableFavoriteFolderView);
 
         if (layoutChanged) {
+            // A message list chosen in the same Apply keeps what a switch keeps (#401).
+            std::optional<KMail::MessageListState> carried;
+            if (mMessageList && savedMessageListKind() != mMessageListKind) {
+                carried = captureMessageListState();
+                mMessageList->saveCurrentSelection();
+                releaseSearchRow();
+            }
             // The plugin interfaces keep pointers to actions owned by the widgets recreated below
             // (the reader window provides "toggle_mimeparttree" for instance). Unplug them from the
             // GUI while they are still valid, then rebuild them around the new widgets.
             clearPluginActions();
             deleteWidgets();
-            createWidgets();
+            createWidgets(!carried);
             KMailPluginInterface::self()->setParentWidget(this);
             KMailPluginInterface::self()->createPluginInterface();
             restoreCollectionFolderViewConfig();
-            slotShowSelectedFolderInPane();
+            if (carried) {
+                restoreMessageListState(*carried);
+            } else {
+                slotShowSelectedFolderInPane();
+            }
             Q_EMIT recreateGui();
         } else if (oldFolderQuickSearch != mEnableFolderQuickSearch) {
             if (mEnableFolderQuickSearch) {
@@ -1193,8 +1209,18 @@ void KMMainWidget::createMessageList(bool restoreSession)
     } else {
         // No pane: it would load every folder the folder list selects a second time.
         mMessagePane = nullptr;
+        // As the Classic list's storage (CollectionPane::createStorageModel()): snoozed messages stay hidden until
+        // they wake, except in the Snoozed folder, and leave their threads before threading.
         mMessageList = KMail::createMessageList(KMail::MessageListKind::OpusMC,
-                                                {.entityTreeModel = KMKernel::self()->entityTreeModel(), .config = mConfig, .parentWidget = this},
+                                                {.entityTreeModel = KMKernel::self()->entityTreeModel(),
+                                                 .config = mConfig,
+                                                 .parentWidget = this,
+                                                 .itemFilter = new SnoozeFilterProxyModel,
+                                                 .itemFilterForFolder =
+                                                     [](QAbstractProxyModel *filter, const Akonadi::Collection &folder) {
+                                                         static_cast<SnoozeFilterProxyModel *>(filter)->setShowSnoozed(folder.resource()
+                                                                                                                       == KMail::SnoozeUtil::agentIdentifier());
+                                                     }},
                                                 this);
     }
 }
@@ -1320,28 +1346,9 @@ void KMMainWidget::setMessageListKind(KMail::MessageListKind kind)
 
     // What the new list carries over: the folder, the selection, the search and filters, and the focus. Composer
     // windows, with any unsaved edits, are not touched.
-    KMail::MessageListState state = KMail::MessageListState::capture(*mMessageList, QApplication::focusWidget());
-    if (mStatusFilters) {
-        state.statusFilters = mStatusFilters->checkedNames();
-    }
-    if (mSearchFieldActions) {
-        state.searchLocked = mSearchFieldActions->lockSearch()->isChecked();
-    }
+    const KMail::MessageListState state = captureMessageListState();
     mMessageList->saveCurrentSelection();
-
-    // The old list's search row goes back to its list before the list goes.
-    if (mStatusFilters) {
-        mStatusFilters->setSearchRow(nullptr);
-    }
-    if (mSearchFieldActions) {
-        mSearchFieldActions->setSearchRow(nullptr);
-    }
-    if (mSearchField) {
-        mSearchField->setSearchRow(nullptr);
-    }
-    if (mFilterTabs) {
-        mFilterTabs->setSearchRow(nullptr);
-    }
+    releaseSearchRow();
     KMail::MessageListView *oldList = mMessageList;
     CollectionPane *oldPane = mMessagePane;
     disconnect(oldList, nullptr, this, nullptr);
@@ -1366,7 +1373,43 @@ void KMMainWidget::setMessageListKind(KMail::MessageListKind kind)
     bindStatusFilters();
     placeMessageListToolBars();
     updateQuickSearchLineText();
+    restoreMessageListState(state);
+}
 
+KMail::MessageListState KMMainWidget::captureMessageListState() const
+{
+    KMail::MessageListState state = KMail::MessageListState::capture(*mMessageList, QApplication::focusWidget());
+    if (mStatusFilters) {
+        state.statusFilters = mStatusFilters->checkedNames();
+    }
+    if (mSearchFieldActions) {
+        state.searchLocked = mSearchFieldActions->lockSearch()->isChecked();
+    }
+    return state;
+}
+
+void KMMainWidget::releaseSearchRow()
+{
+    // First, so the filter tabs following the emptied filters to All do not become the folder's remembered tab.
+    if (mFilterTabMemory) {
+        mFilterTabMemory->leaveFolder();
+    }
+    if (mStatusFilters) {
+        mStatusFilters->setSearchRow(nullptr);
+    }
+    if (mSearchFieldActions) {
+        mSearchFieldActions->setSearchRow(nullptr);
+    }
+    if (mSearchField) {
+        mSearchField->setSearchRow(nullptr);
+    }
+    if (mFilterTabs) {
+        mFilterTabs->setSearchRow(nullptr);
+    }
+}
+
+void KMMainWidget::restoreMessageListState(const KMail::MessageListState &state)
+{
     if (mCurrentCollection.isValid()) {
         if (const QModelIndex idx = Akonadi::EntityTreeModel::modelIndexForCollection(KMKernel::self()->entityTreeModel(), mCurrentCollection); idx.isValid()) {
             if (mFilterTabMemory) {
@@ -1376,7 +1419,26 @@ void KMMainWidget::setMessageListKind(KMail::MessageListKind kind)
             mMessageList->setCurrentFolder(mCurrentCollection, idx, MessageListView::PreSelection::None);
         }
     }
-    // The search after the folder, which clears an unlocked search.
+    // The selection before the search and filters: a current message they no longer match, such as one read under
+    // Unread, is there to select, and the Opus MC list then keeps it shown while it is current.
+    auto restorer = new KMail::MessageListSelectionRestorer(mMessageList, state.selected, state.current, std::chrono::seconds(30), this);
+    connect(restorer, &KMail::MessageListSelectionRestorer::finished, this, [this, state, list = QPointer<KMail::MessageListView>(mMessageList)]() {
+        if (list && list == mMessageList) {
+            restoreMessageListSearch(state);
+        }
+    });
+    state.restoreFocus(*mMessageList);
+    updateMessageActions();
+    updateFolderMenu();
+}
+
+void KMMainWidget::restoreMessageListSearch(const KMail::MessageListState &state)
+{
+    // Whatever was typed or chosen while the messages loaded wins.
+    const QLineEdit *field = KMail::searchFieldOf(mMessageList->searchRow());
+    if ((field && !field->text().isEmpty()) || (mStatusFilters && !mStatusFilters->checkedNames().isEmpty())) {
+        return;
+    }
     if (state.searchLocked && mSearchFieldActions && mSearchFieldActions->lockSearch()->isEnabled() && !mSearchFieldActions->lockSearch()->isChecked()) {
         mSearchFieldActions->lockSearch()->trigger();
     }
@@ -1384,14 +1446,9 @@ void KMMainWidget::setMessageListKind(KMail::MessageListKind kind)
     if (mStatusFilters) {
         mStatusFilters->setCheckedNames(state.statusFilters);
     }
-    if (mFilterTabMemory && mCurrentCollection.isValid()) {
+    if (mFilterTabMemory && mCurrentCollection.isValid() && mMessageList->currentFolder() == mCurrentCollection) {
         mFilterTabMemory->followFolder(mCurrentCollection.id());
     }
-    // The selection once the new list has loaded the folder's messages.
-    new KMail::MessageListSelectionRestorer(mMessageList, state.selected, state.current, std::chrono::seconds(30), this);
-    state.restoreFocus(*mMessageList);
-    updateMessageActions();
-    updateFolderMenu();
 }
 
 Collection KMMainWidget::currentCollection() const
@@ -1430,7 +1487,7 @@ void KMMainWidget::deleteWidgets()
 }
 
 //-----------------------------------------------------------------------------
-void KMMainWidget::createWidgets()
+void KMMainWidget::createWidgets(bool restoreListSession)
 {
     // Note that all widgets we create in this function have the parent 'this'.
     // They will be properly reparented in layoutSplitters()
@@ -1506,7 +1563,7 @@ void KMMainWidget::createWidgets()
     }
     // The message list the settings choose (#401): the Classic list, the inherited pane behind the interface, or the
     // Opus MC list. Either stands for the list wherever the main window uses one.
-    createMessageList();
+    createMessageList(restoreListSession);
 
     // Connect this only once mMessagePane exists: the CollectionPane constructor restores the
     // session by setting the current index on the folder tree's selection model, which would
@@ -2358,7 +2415,10 @@ void KMMainWidget::moveMessageSelected(MessageListView::MessageSet ref, const Ak
     mMessageList->markAboutToBeRemoved(ref, true);
     // And stuff them into a KMMoveCommand :)
     auto command = new KMMoveCommand(dest, selectMsg, ref);
-    connect(command, &KMMoveCommand::moveDone, this, &KMMainWidget::slotMoveMessagesCompleted);
+    // The set belongs to this list; a switch may replace it before the command is done.
+    connect(command, &KMMoveCommand::moveDone, this, [this, origin = QPointer<KMail::MessageListView>(mMessageList)](KMMoveCommand *done) {
+        slotMoveMessagesCompleted(done, origin);
+    });
     command->start();
 
     if (dest.isValid()) {
@@ -2368,11 +2428,14 @@ void KMMainWidget::moveMessageSelected(MessageListView::MessageSet ref, const Ak
     }
 }
 
-void KMMainWidget::slotMoveMessagesCompleted(KMMoveCommand *command)
+void KMMainWidget::slotMoveMessagesCompleted(KMMoveCommand *command, const QPointer<KMail::MessageListView> &origin)
 {
     Q_ASSERT(command);
-    mMessageList->markAboutToBeRemoved(command->refSet(), false);
-    mMessageList->deleteMessageSet(command->refSet());
+    // A list replaced since took its sets with it; another list's sets may have the same numbers.
+    if (origin) {
+        origin->markAboutToBeRemoved(command->refSet(), false);
+        origin->deleteMessageSet(command->refSet());
+    }
     // Bleah :D
     const bool moveWasReallyADelete = !command->destFolder().isValid();
 
@@ -2550,7 +2613,9 @@ void KMMainWidget::trashMessageSelected(MessageListView::MessageSet ref)
     // And stuff them into a KMTrashMsgCommand :)
     auto command = new KMTrashMsgCommand(mCurrentCollection, select, ref);
 
-    connect(command, &KMTrashMsgCommand::moveDone, this, &KMMainWidget::slotTrashMessagesCompleted);
+    connect(command, &KMTrashMsgCommand::moveDone, this, [this, origin = QPointer<KMail::MessageListView>(mMessageList)](KMTrashMsgCommand *done) {
+        slotTrashMessagesCompleted(done, origin);
+    });
     command->start();
     switch (command->operation()) {
     case KMTrashMsgCommand::MoveToTrash:
@@ -2566,15 +2631,18 @@ void KMMainWidget::trashMessageSelected(MessageListView::MessageSet ref)
     }
 }
 
-void KMMainWidget::slotTrashMessagesCompleted(KMTrashMsgCommand *command)
+void KMMainWidget::slotTrashMessagesCompleted(KMTrashMsgCommand *command, const QPointer<KMail::MessageListView> &origin)
 {
     if (!command) {
         Q_ASSERT(command);
         qCWarning(KMAIL_LOG) << "Command is nullptr. It's bug";
         return;
     }
-    mMessageList->markAboutToBeRemoved(command->refSet(), false);
-    mMessageList->deleteMessageSet(command->refSet());
+    // As in slotMoveMessagesCompleted(): only the list that made the set lets it go.
+    if (origin) {
+        origin->markAboutToBeRemoved(command->refSet(), false);
+        origin->deleteMessageSet(command->refSet());
+    }
     if (command->result() == KMCommand::OK) {
         switch (command->operation()) {
         case KMTrashMsgCommand::MoveToTrash:

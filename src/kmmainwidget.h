@@ -18,6 +18,7 @@
 
 #include "messageactions.h"
 #include "widgets/messagelistfactory.h"
+#include "widgets/messageliststate.h"
 #include "widgets/messagelistview.h"
 #include <Akonadi/StandardMailActionManager>
 #include <KXMLGUIClient>
@@ -320,7 +321,8 @@ private:
     KMAIL_NO_EXPORT void startUpdateMessageActionsTimer();
     KMAIL_NO_EXPORT void slotSelectMoreMessageTagList();
     KMAIL_NO_EXPORT void setupActions();
-    KMAIL_NO_EXPORT void createWidgets();
+    /** Creates the window's widgets; @p restoreListSession as for createMessageList(). */
+    KMAIL_NO_EXPORT void createWidgets(bool restoreListSession = true);
     KMAIL_NO_EXPORT void deleteWidgets();
     /**
      * Creates the message list the settings choose, with the Classic list's
@@ -335,6 +337,22 @@ private:
     KMAIL_NO_EXPORT void setupMessageListChoice();
     /** Fills View > Message List: the two lists, then the Classic list's tab commands while it is shown. */
     KMAIL_NO_EXPORT void fillMessageListMenu();
+    /** What a switch of message lists carries over: the list's state, with the status filters and Lock Search. */
+    [[nodiscard]] KMAIL_NO_EXPORT KMail::MessageListState captureMessageListState() const;
+    /**
+     * Lets the toolbars, status filters, and filter tabs go of the list's
+     * search row before the list goes, without the folder's filter tab
+     * following the emptied filters.
+     */
+    KMAIL_NO_EXPORT void releaseSearchRow();
+    /**
+     * Shows @p state's folder in the new list without pre-selection, selects
+     * its messages once they load, then puts the search and filters back, and
+     * the focus (#401).
+     */
+    KMAIL_NO_EXPORT void restoreMessageListState(const KMail::MessageListState &state);
+    /** Puts @p state's search, "Search in" choice, status filters, and Lock Search into the list, unless changed since. */
+    KMAIL_NO_EXPORT void restoreMessageListSearch(const KMail::MessageListState &state);
     KMAIL_NO_EXPORT void layoutSplitters();
     /** Creates the Search and Status filters toolbars in the message-list column, from their saved layouts (#237). */
     KMAIL_NO_EXPORT void createMessageListToolBars();
@@ -573,14 +591,17 @@ private Q_SLOTS:
 
     KMAIL_NO_EXPORT void slotMoveMessageToTrash();
     /**
-     * Called when a "move to trash" operation is completed
+     * Called when a "move to trash" operation is completed. @p origin is the
+     * message list that made the command's message set; a switch between the
+     * lists may have replaced it since (#401).
      */
-    KMAIL_NO_EXPORT void slotTrashMessagesCompleted(KMTrashMsgCommand *command);
+    KMAIL_NO_EXPORT void slotTrashMessagesCompleted(KMTrashMsgCommand *command, const QPointer<KMail::MessageListView> &origin);
 
     /**
-     * Called when a "move" operation is completed
+     * Called when a "move" operation is completed, with the list that made its
+     * message set, as for slotTrashMessagesCompleted().
      */
-    KMAIL_NO_EXPORT void slotMoveMessagesCompleted(KMMoveCommand *command);
+    KMAIL_NO_EXPORT void slotMoveMessagesCompleted(KMMoveCommand *command, const QPointer<KMail::MessageListView> &origin);
 
     /**
      * Called when a "copy" operation is completed
