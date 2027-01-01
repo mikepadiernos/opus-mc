@@ -87,6 +87,11 @@ OpusMessageList::OpusMessageList(QAbstractItemModel *entityTreeModel, KSharedCon
     }
 
     connect(mTree->selectionModel(), &QItemSelectionModel::selectionChanged, this, &OpusMessageList::viewSelectionChanged);
+    // The current message stays shown whatever the filter, selected or not; moving onto a row already selected
+    // changes no selection, so the current row is followed on its own.
+    connect(mTree->selectionModel(), &QItemSelectionModel::currentChanged, this, [this](const QModelIndex &current) {
+        mModel->setKeptVisible(current.isValid() ? mModel->shownItem(current).id() : Akonadi::Item::Id(-1));
+    });
     connect(mTree.data(), &QAbstractItemView::activated, this, [this](const QModelIndex &index) {
         const Akonadi::Item item = mModel->shownItem(index);
         if (item.isValid()) {
