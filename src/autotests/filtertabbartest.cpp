@@ -458,9 +458,25 @@ private Q_SLOTS:
         QCOMPARE(applied.count(), beforeDrag);
         QCOMPARE(field->text(), u"invoice"_s);
         // The moved tab is still the chosen one, and choosing it again applies it.
-        QCOMPARE(tabs.tabText(tabs.currentIndex()), tabs.tabs().at(tabs.currentIndex()).name);
+        QCOMPARE(tabs.tabToolTip(tabs.currentIndex()), tabs.tabs().at(tabs.currentIndex()).name);
         field->clear();
         filters.setCheckedNames({});
+
+        // Dragging the chosen tab before All moves All back first; the chosen tab last reported is the one chosen, with
+        // the tabs in their final order.
+        QSignalSpy active(&tabs, &FilterTabBar::activeTabChanged);
+        tabs.restoreTab(1);
+        QCoreApplication::processEvents();
+        const QString chosenName = tabs.tabs().at(tabs.currentIndex()).name;
+        active.clear();
+        tabs.moveTab(tabs.currentIndex(), 0);
+        QCoreApplication::processEvents();
+        QCOMPARE(tabs.tabToolTip(0), tabs.tabs().constFirst().name);
+        QCOMPARE(tabs.tabs().constFirst().name, u"All"_s);
+        QCOMPARE(tabs.tabs().at(tabs.currentIndex()).name, chosenName);
+        QVERIFY(!active.isEmpty());
+        QCOMPARE(tabs.tabs().at(active.constLast().constFirst().toInt()).name, chosenName);
+        QCOMPARE(applied.count(), beforeDrag);
 
         // Following the filters, and a folder's remembered tab, are not.
         filters.setCheckedNames({});
