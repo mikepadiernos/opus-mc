@@ -957,17 +957,36 @@ private Q_SLOTS:
         QCOMPARE(list.currentItem().id(), 4);
         QCOMPARE(sorted(list.selectedItemIds(false)), (Ids{3, 4}));
         QCOMPARE(selected.last().first().value<Akonadi::Item>().id(), 4);
+        // Another current message in the same selection, which changes no selection, is announced too.
+        QVERIFY(list.selectItems({3, 4}, 3, true));
+        QCOMPARE(list.currentItem().id(), 3);
+        QCOMPARE(selected.last().first().value<Akonadi::Item>().id(), 3);
 
         // Those there, once the folder is in; the first is current when the current one is missing.
         QVERIFY(list.selectItems({3, 99}, 99, false));
         QCOMPARE(list.currentItem().id(), 3);
         QCOMPARE(list.selectedItemIds(false), Ids{3});
 
-        // A current message that was not selected stays unselected, so commands leave it alone.
-        QVERIFY(list.selectItems({4}, 3, true));
-        QCOMPARE(list.currentItem().id(), 3);
-        QCOMPARE(list.selectedItemIds(false), Ids{4});
-        QCOMPARE(list.selectedItemIds(true), Ids{4});
+        // A current message that was not selected stays unselected, so commands leave it alone. It is another
+        // message than the one announced last, so its announcement is a fresh one.
+        selected.clear();
+        QVERIFY(list.selectItems({3}, 4, true));
+        QCOMPARE(list.currentItem().id(), 4);
+        QCOMPARE(selected.count(), 1);
+        QCOMPARE(selected.last().first().value<Akonadi::Item>().id(), 4);
+        QCOMPARE(list.selectedItemIds(false), Ids{3});
+        QCOMPARE(list.selectedItemIds(true), Ids{3});
+        // The same restore again still announces it once, so a cleared or new preview shows it.
+        selected.clear();
+        QVERIFY(list.selectItems({3}, 4, true));
+        QCOMPARE(selected.count(), 1);
+        QCOMPARE(selected.last().first().value<Akonadi::Item>().id(), 4);
+        // And so does a repeated restore of a selected current message.
+        QVERIFY(list.selectItems({3}, 3, true));
+        selected.clear();
+        QVERIFY(list.selectItems({3}, 3, true));
+        QCOMPARE(selected.count(), 1);
+        QCOMPARE(selected.last().first().value<Akonadi::Item>().id(), 3);
 
         // The first message and the reply of a closed thread, whose row shows the reply: the thread opens first, and
         // both stay selected.
@@ -1108,6 +1127,61 @@ private Q_SLOTS:
         mailbox.show(second, mailbox.inbox);
         state.restoreSearch(second);
         QCOMPARE(second.searchTerms(), (QList<Term>{{Kind::Subject, u"lunch"_s}}));
+    }
+
+    void carriesAPendingStateOver()
+    {
+        using State = KMail::MessageListState;
+        State pending;
+        pending.folder = Akonadi::Collection(42);
+        pending.selected = {2, 3};
+        pending.current = 2;
+        pending.search = u"lunch"_s;
+        pending.searchOptions = int(SearchButtons::SearchAgainstSubject);
+        pending.statusFilters = {u"messagelist_status_unread"_s};
+        pending.searchLocked = true;
+        pending.focus = State::Focus::List;
+        // The list switched to, still loading: nothing selected or searched yet.
+        State live;
+        live.folder = Akonadi::Collection(42);
+        live.focus = State::Focus::Search;
+
+        State carried = State::stillPending(pending, live, {});
+        QCOMPARE(carried.selected, pending.selected);
+        QCOMPARE(carried.current, 2);
+        QCOMPARE(carried.search, u"lunch"_s);
+        QCOMPARE(carried.searchOptions, pending.searchOptions);
+        QCOMPARE(carried.statusFilters, pending.statusFilters);
+        QVERIFY(carried.searchLocked);
+        QCOMPARE(carried.focus, State::Focus::Search);
+
+        // What was changed meanwhile, even cleared, is the user's choice, part by part.
+        carried = State::stillPending(pending, live, {.search = true});
+        QVERIFY(carried.search.isEmpty());
+        QCOMPARE(carried.searchOptions, 0);
+        QCOMPARE(carried.statusFilters, pending.statusFilters);
+        QVERIFY(carried.searchLocked);
+        carried = State::stillPending(pending, live, {.statusFilters = true});
+        QCOMPARE(carried.search, u"lunch"_s);
+        QVERIFY(carried.statusFilters.isEmpty());
+        QVERIFY(carried.searchLocked);
+        carried = State::stillPending(pending, live, {.lock = true});
+        QCOMPARE(carried.search, u"lunch"_s);
+        QCOMPARE(carried.statusFilters, pending.statusFilters);
+        QVERIFY(!carried.searchLocked);
+        carried = State::stillPending(pending, live, {.search = true, .statusFilters = true, .lock = true});
+        QVERIFY(carried.search.isEmpty());
+        QVERIFY(carried.statusFilters.isEmpty());
+        QVERIFY(!carried.searchLocked);
+        QCOMPARE(carried.selected, pending.selected);
+
+        // A selection made meanwhile wins too.
+        live.selected = {4};
+        live.current = 4;
+        carried = State::stillPending(pending, live, {});
+        QCOMPARE(carried.selected, Ids{4});
+        QCOMPARE(carried.current, 4);
+        QCOMPARE(carried.search, u"lunch"_s);
     }
 
     void restoringWaitsForEveryMessage()

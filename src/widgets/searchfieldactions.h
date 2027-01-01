@@ -52,6 +52,14 @@ public:
     /** Whether the search field inside @p searchRow is locked, so it is kept when another folder is shown. */
     [[nodiscard]] static bool isSearchLocked(QWidget *searchRow);
 
+Q_SIGNALS:
+    /**
+     * The field was locked or unlocked: through Lock Search, the field's own
+     * button, or Alt+Shift+Q in the field; not emitted for following another
+     * row.
+     */
+    void lockSearchChanged(bool locked);
+
 private:
     void updateFromField();
     void fillSavedFilters();

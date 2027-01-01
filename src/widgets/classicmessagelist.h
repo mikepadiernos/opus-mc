@@ -87,6 +87,9 @@ public:
     void reloadTags() override;
 
 private:
+    /** Whether the shown tab's current row is selected. */
+    [[nodiscard]] bool currentIsSelected() const;
+
     QPointer<MessageList::Pane> mPane;
 };
 }

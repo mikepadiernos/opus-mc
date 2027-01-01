@@ -69,6 +69,8 @@ public:
 Q_SIGNALS:
     /** The checked filters or the row followed changed. */
     void changed();
+    /** The row's filters were checked or unchecked, by the user or a command; not emitted for following another row. */
+    void checkedChanged();
 
 private:
     void updateFromButtons();

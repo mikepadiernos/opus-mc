@@ -545,9 +545,26 @@ bool OpusMessageList::selectItems(const QList<Akonadi::Item::Id> &ids, Akonadi::
     mPendingPreSelection.reset();
     // Exactly the requested messages, with the current row selected only if it was: an unselected current message
     // must not join a later Delete or Move.
+    // The current message is announced by every call, whether or not the selection changed, selected or not, and
+    // even when it was announced before, so a cleared or recreated preview shows it; an unselected one does not join
+    // the selection.
+    bool announced = false;
+    const QMetaObject::Connection watch = connect(this, &OpusMessageList::messageSelected, this, [&announced]() {
+        announced = true;
+    });
     selection->setCurrentIndex(currentRow, QItemSelectionModel::NoUpdate);
     selection->select(rows, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    if (selection->isSelected(currentRow)) {
+        announceCurrent();
+    }
+    disconnect(watch);
     mTree->scrollTo(currentRow, QAbstractItemView::PositionAtCenter);
+    if (!announced) {
+        if (const Akonadi::Item shown = mModel->shownItem(currentRow); shown.isValid()) {
+            mAnnouncedItem = shown.id();
+            Q_EMIT messageSelected(shown);
+        }
+    }
     return true;
 }
 

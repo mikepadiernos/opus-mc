@@ -55,6 +55,28 @@ MessageListState MessageListState::capture(const MessageListView &list, const QW
     return state;
 }
 
+MessageListState MessageListState::stillPending(const MessageListState &pending, const MessageListState &live, const Changes &changes)
+{
+    MessageListState state = pending;
+    state.folder = live.folder;
+    state.focus = live.focus;
+    if (!live.selected.isEmpty()) {
+        state.selected = live.selected;
+        state.current = live.current;
+    }
+    if (changes.search) {
+        state.search = live.search;
+        state.searchOptions = live.searchOptions;
+    }
+    if (changes.statusFilters) {
+        state.statusFilters = live.statusFilters;
+    }
+    if (changes.lock) {
+        state.searchLocked = live.searchLocked;
+    }
+    return state;
+}
+
 void MessageListState::restoreSearch(const MessageListView &list) const
 {
     QWidget *row = list.searchRow();

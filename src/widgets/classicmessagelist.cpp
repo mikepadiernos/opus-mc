@@ -8,6 +8,7 @@
 #include "messagelistselection.h"
 #include "searchfieldaction.h"
 
+#include <Akonadi/EntityTreeModel>
 #include <Akonadi/MessageStatus>
 #include <KMime/Message>
 #include <MessageList/Pane>
@@ -154,14 +155,37 @@ void ClassicMessageList::saveCurrentSelection()
     }
 }
 
+bool ClassicMessageList::currentIsSelected() const
+{
+    const QTreeView *view = messageListView(mPane);
+    return view && view->selectionModel() && view->selectionModel()->isSelected(view->currentIndex());
+}
+
 Akonadi::Item ClassicMessageList::currentItem() const
 {
-    return mPane ? mPane->currentItem() : Akonadi::Item();
+    // messagelib's Pane::currentItem() selects an unselected current message, which would add it to what Delete and
+    // Move act on; such a message is read from its row instead.
+    if (!mPane) {
+        return {};
+    }
+    if (currentIsSelected()) {
+        return mPane->currentItem();
+    }
+    const QTreeView *view = messageListView(mPane);
+    return view ? view->currentIndex().siblingAtColumn(0).data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>() : Akonadi::Item();
 }
 
 std::shared_ptr<KMime::Message> ClassicMessageList::currentMessage() const
 {
-    return mPane ? mPane->currentMessage() : nullptr;
+    if (!mPane) {
+        return nullptr;
+    }
+    // As currentItem(): read, not selected.
+    if (currentIsSelected()) {
+        return mPane->currentMessage();
+    }
+    const Akonadi::Item item = currentItem();
+    return item.hasPayload<std::shared_ptr<KMime::Message>>() ? item.payload<std::shared_ptr<KMime::Message>>() : nullptr;
 }
 
 Akonadi::Item::List ClassicMessageList::selectedItems(bool includeCollapsedChildren) const
@@ -268,9 +292,21 @@ bool ClassicMessageList::selectItems(const QList<Akonadi::Item::Id> &ids, Akonad
             view->expand(parent);
         }
     }
+    // messagelib announces the current message only when the selection changes with it selected; any other current
+    // message, unselected or within the same selection, is announced here, so the preview shows it.
+    bool announced = false;
+    const QMetaObject::Connection watch = connect(mPane, &MessageList::Pane::messageSelected, this, [&announced]() {
+        announced = true;
+    });
     selection->setCurrentIndex(currentRow, QItemSelectionModel::NoUpdate);
     selection->select(rows, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    disconnect(watch);
     view->scrollTo(currentRow, QAbstractItemView::PositionAtCenter);
+    if (!announced) {
+        if (const auto item = currentRow.data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>(); item.isValid()) {
+            Q_EMIT messageSelected(item);
+        }
+    }
     return true;
 }
 

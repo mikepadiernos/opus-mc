@@ -19,11 +19,13 @@
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMouseEvent>
 #include <QPaintEvent>
 #include <QPainter>
 #include <QSet>
 #include <QStyle>
 #include <QStyleHints>
+#include <QTimer>
 #if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
 #include <QAccessibilityHints>
 #endif
@@ -93,8 +95,29 @@ FilterTabBar::FilterTabBar(StatusFilterActions *filters, QWidget *parent)
     setMovable(true);
     setTabs(defaultTabs());
     setPlacement(mPlacement);
-    connect(this, &QTabBar::currentChanged, this, &FilterTabBar::applyTab);
+    connect(this, &QTabBar::currentChanged, this, [this](int index) {
+        // Moving tabs, as when the chosen one is dragged, emits currentChanged() for its new place right after
+        // tabMoved(): the same tab, in another place, which changes no filter.
+        if (mMoving) {
+            // Not while All is moved back first: the tabs are not in their final order yet, and the move reports the
+            // chosen tab once they are.
+            if (!mBusy) {
+                Q_EMIT activeTabChanged(index);
+            }
+            return;
+        }
+        applyTab(index);
+    });
     connect(this, &QTabBar::tabMoved, this, [this](int from, int to) {
+        // A press that became a drag moving the tab is not a click on it.
+        mPressedChosenTab = -1;
+        // The currentChanged() that follows a move, in the same call, is no choice; cleared once the move is done.
+        if (!mMoving) {
+            mMoving = true;
+            QTimer::singleShot(0, this, [this]() {
+                mMoving = false;
+            });
+        }
         if (mBusy) {
             return;
         }
@@ -106,6 +129,8 @@ FilterTabBar::FilterTabBar(StatusFilterActions *filters, QWidget *parent)
             moveTab(all, 0);
             mBusy = false;
             mTabs.move(all, 0);
+            // The chosen tab's place once All is first again; Qt does not report it when it ends where it began.
+            Q_EMIT activeTabChanged(currentIndex());
         }
         Q_EMIT settingsChanged();
     });
@@ -249,6 +274,13 @@ int FilterTabBar::indexOfTab(const QString &name) const
         }
     }
     return -1;
+}
+
+void FilterTabBar::restoreTab(int index)
+{
+    mRestoring = true;
+    chooseTab(index);
+    mRestoring = false;
 }
 
 void FilterTabBar::chooseTab(int index)
@@ -482,6 +514,9 @@ void FilterTabBar::applyTab(int index)
     }
     mBusy = false;
     Q_EMIT activeTabChanged(index);
+    if (!mRestoring) {
+        Q_EMIT tabApplied(index);
+    }
 }
 
 void FilterTabBar::followFilters()
@@ -603,6 +638,27 @@ void FilterTabBar::changeAppearance(Placement placement, bool showLabels)
     setPlacement(placement);
     setShowLabels(showLabels);
     Q_EMIT settingsChanged();
+}
+
+void FilterTabBar::mousePressEvent(QMouseEvent *event)
+{
+    // A left click on the tab already chosen changes no current tab, so currentChanged() does not apply it; it is still
+    // the user's choice, as when All is clicked to clear the filters. It is applied once the click completes, on the
+    // release, unless the press became a drag that moved the tab. A click on another tab is applied by
+    // currentChanged(), and other buttons, such as the right one for the tab's menu, apply nothing.
+    const int index = event->button() == Qt::LeftButton ? tabAt(event->position().toPoint()) : -1;
+    mPressedChosenTab = index >= 0 && index == currentIndex() ? index : -1;
+    QTabBar::mousePressEvent(event);
+}
+
+void FilterTabBar::mouseReleaseEvent(QMouseEvent *event)
+{
+    const int pressed = mPressedChosenTab;
+    mPressedChosenTab = -1;
+    QTabBar::mouseReleaseEvent(event);
+    if (event->button() == Qt::LeftButton && pressed >= 0 && pressed == currentIndex() && tabAt(event->position().toPoint()) == pressed) {
+        applyTab(pressed);
+    }
 }
 
 void FilterTabBar::contextMenuEvent(QContextMenuEvent *event)
