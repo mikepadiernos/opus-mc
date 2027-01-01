@@ -13,9 +13,11 @@
 #include <MessageList/QuickSearchLine>
 
 #include <QAction>
+#include <QApplication>
 #include <QImage>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMouseEvent>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -440,6 +442,19 @@ private Q_SLOTS:
         QCOMPARE(applied.count(), 4);
         QCOMPARE(field->text(), u"invoice"_s);
         QCOMPARE(filters.checkedNames(), QStringList{u"messagelist_status_unread"_s});
+        // Dragging the chosen tab to move it is no click on it: its search stays.
+        QTest::mouseClick(&tabs, Qt::LeftButton, {}, tabs.tabRect(1).center());
+        QCOMPARE(tabs.currentIndex(), 1);
+        const int beforeDrag = applied.count();
+        field->setText(u"invoice"_s);
+        const QPoint from = tabs.tabRect(1).center();
+        const QPoint to = tabs.tabRect(3).center();
+        QTest::mousePress(&tabs, Qt::LeftButton, {}, from);
+        QMouseEvent move(QEvent::MouseMove, QPointF(to), tabs.mapToGlobal(QPointF(to)), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(&tabs, &move);
+        QTest::mouseRelease(&tabs, Qt::LeftButton, {}, to);
+        QCOMPARE(applied.count(), beforeDrag);
+        QCOMPARE(field->text(), u"invoice"_s);
         field->clear();
         filters.setCheckedNames({});
 
