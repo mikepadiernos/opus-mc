@@ -19,6 +19,7 @@
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMouseEvent>
 #include <QPaintEvent>
 #include <QPainter>
 #include <QSet>
@@ -94,13 +95,6 @@ FilterTabBar::FilterTabBar(StatusFilterActions *filters, QWidget *parent)
     setTabs(defaultTabs());
     setPlacement(mPlacement);
     connect(this, &QTabBar::currentChanged, this, &FilterTabBar::applyTab);
-    // A click on the tab already chosen changes no current tab, so currentChanged() does not apply it; it is still the
-    // user's choice, as when All is clicked to clear the filters. A click on another tab is applied by currentChanged().
-    connect(this, &QTabBar::tabBarClicked, this, [this](int index) {
-        if (index >= 0 && index == currentIndex()) {
-            applyTab(index);
-        }
-    });
     connect(this, &QTabBar::tabMoved, this, [this](int from, int to) {
         if (mBusy) {
             return;
@@ -620,6 +614,19 @@ void FilterTabBar::changeAppearance(Placement placement, bool showLabels)
     setPlacement(placement);
     setShowLabels(showLabels);
     Q_EMIT settingsChanged();
+}
+
+void FilterTabBar::mousePressEvent(QMouseEvent *event)
+{
+    // A left click on the tab already chosen changes no current tab, so currentChanged() does not apply it; it is still
+    // the user's choice, as when All is clicked to clear the filters. A click on another tab is applied by
+    // currentChanged(), and other buttons, such as the right one for the tab's menu, apply nothing.
+    const int index = event->button() == Qt::LeftButton ? tabAt(event->position().toPoint()) : -1;
+    const bool chosen = index >= 0 && index == currentIndex();
+    QTabBar::mousePressEvent(event);
+    if (chosen && index == currentIndex()) {
+        applyTab(index);
+    }
 }
 
 void FilterTabBar::contextMenuEvent(QContextMenuEvent *event)
