@@ -828,6 +828,8 @@ private Q_SLOTS:
         QStandardItem *lunch = source.item(1);
         auto item = lunch->data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
         item.setFlag(Akonadi::MessageFlags::Seen);
+        // QStandardItem ignores a value equal to the old one, and items compare by id.
+        lunch->setData(QVariant(), Akonadi::EntityTreeModel::ItemRole);
         lunch->setData(QVariant::fromValue(item), Akonadi::EntityTreeModel::ItemRole);
         QCOMPARE(model.rowCount(), 2);
 
