@@ -28,6 +28,9 @@
 #include <QPointer>
 #include <QTimer>
 
+#include <memory>
+#include <optional>
+
 #include <KAboutData>
 namespace MailTransport
 {
@@ -752,6 +755,13 @@ private:
      * has: its tabs, its XML GUI client, and its list views' styling.
      */
     QPointer<KMail::MessageListView> mMessageList;
+    /**
+     * A switch's state still being put back (#401): the selection, then the search, wait for the new list's
+     * messages. Switching again meanwhile carries this over rather than the half-loaded list's.
+     */
+    std::optional<KMail::MessageListState> mCarriedListState;
+    /** Set when the search or filters change while mCarriedListState waits; also tells its restore apart. */
+    std::shared_ptr<bool> mCarriedSearchTouched;
     KMail::MessageListKind mMessageListKind = KMail::MessageListKind::Classic;
     /** View > Message List, kept across switches and layout changes, and its two choices. */
     KActionMenu *mMessageListMenu = nullptr;

@@ -48,6 +48,16 @@ struct MessageListState {
     /** Reads @p list's state; @p focusWidget is the widget with the keyboard focus, if any. */
     [[nodiscard]] static MessageListState capture(const MessageListView &list, const QWidget *focusWidget);
 
+    /**
+     * What to carry over while @p pending, from an earlier switch, is still
+     * being put back into the list @p live was read from, as when switching
+     * again before its messages load: @p pending's selection, unless one was
+     * made meanwhile, and its search, status filters, and Lock Search, unless
+     * @p searchTouched says they were changed meanwhile, clearing included;
+     * the focus is where it is now.
+     */
+    [[nodiscard]] static MessageListState stillPending(const MessageListState &pending, const MessageListState &live, bool searchTouched);
+
     /** Puts the "Search in" choice, then the search text, into @p list's search row, which filters the list as typing does. */
     void restoreSearch(const MessageListView &list) const;
     /** Gives the focus back to @p list or its search field, if either had it. */

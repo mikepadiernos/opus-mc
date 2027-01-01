@@ -1386,6 +1386,10 @@ KMail::MessageListState KMMainWidget::captureMessageListState() const
     if (mSearchFieldActions) {
         state.searchLocked = mSearchFieldActions->lockSearch()->isChecked();
     }
+    // Switching again before the last switch's state is back: that state, with whatever the user did meanwhile.
+    if (mCarriedListState && mCarriedSearchTouched && mCarriedListState->folder == state.folder) {
+        state = KMail::MessageListState::stillPending(*mCarriedListState, state, *mCarriedSearchTouched);
+    }
     return state;
 }
 
@@ -1438,10 +1442,19 @@ void KMMainWidget::restoreMessageListState(const KMail::MessageListState &state)
     if (mSearchFieldActions) {
         connect(mSearchFieldActions->lockSearch(), &QAction::toggled, restorer, touch);
     }
+    // Until it is back, a switch or a new layout carries this state over rather than the list's, still loading.
+    mCarriedListState = state;
+    mCarriedListState->folder = shown;
+    mCarriedSearchTouched = touched;
     connect(restorer,
             &KMail::MessageListSelectionRestorer::finished,
             this,
             [this, state, shown, touched, list = QPointer<KMail::MessageListView>(mMessageList)]() {
+                // Done, or given up, as when the list goes in another switch, which has already read it.
+                if (mCarriedSearchTouched == touched) {
+                    mCarriedListState.reset();
+                    mCarriedSearchTouched.reset();
+                }
                 // Nor does the search follow into another folder shown meanwhile.
                 if (list && list == mMessageList && !*touched && mMessageList->currentFolder() == shown) {
                     restoreMessageListSearch(state);
