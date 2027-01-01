@@ -61,7 +61,19 @@ OpusMessageModel::OpusMessageModel(QObject *parent)
     : QSortFilterProxyModel(parent)
 {
     setDynamicSortFilter(true);
+    // A thread with a matching reply keeps the messages above it.
+    setRecursiveFilteringEnabled(true);
+    // dataChanged() only re-filters a row when the filter role changed; flags change in the item.
+    setFilterRole(Akonadi::EntityTreeModel::ItemRole);
     sort(0, Qt::DescendingOrder);
+
+    // The message kept shown until now goes once another is current, if it no longer matches.
+    mRefilterTimer.setSingleShot(true);
+    mRefilterTimer.setInterval(0);
+    connect(&mRefilterTimer, &QTimer::timeout, this, [this]() {
+        beginFilterChange();
+        endFilterChange(QSortFilterProxyModel::Direction::Rows);
+    });
 
     // A reply arriving or leaving can move its thread: threads sort by their latest message.
     mResortTimer.setSingleShot(true);
@@ -228,6 +240,53 @@ void OpusMessageModel::setAboutToBeRemoved(const QList<Akonadi::Item::Id> &ids, 
             Q_EMIT dataChanged(row, row);
         }
     }
+}
+
+void OpusMessageModel::setSearchFilter(const MessageSearchFilter &filter)
+{
+    if (mSearchFilter == filter) {
+        return;
+    }
+    beginFilterChange();
+    mSearchFilter = filter;
+    endFilterChange(QSortFilterProxyModel::Direction::Rows);
+}
+
+MessageSearchFilter OpusMessageModel::searchFilter() const
+{
+    return mSearchFilter;
+}
+
+void OpusMessageModel::setKeptVisible(Akonadi::Item::Id id)
+{
+    if (mKeptVisible == id) {
+        return;
+    }
+    const Akonadi::Item::Id previous = std::exchange(mKeptVisible, id);
+    if (mSearchFilter.isEmpty() || previous < 0) {
+        return;
+    }
+    // Rows are filtered once; the one kept until now is filtered again only if the filter would hide it.
+    if (const QModelIndex row = indexOf(previous); row.isValid() && !mSearchFilter.matches(ownItem(row))) {
+        mRefilterTimer.start();
+    }
+}
+
+Akonadi::Item::Id OpusMessageModel::keptVisible() const
+{
+    return mKeptVisible;
+}
+
+bool OpusMessageModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const
+{
+    if (mSearchFilter.isEmpty()) {
+        return true;
+    }
+    const Akonadi::Item item = sourceModel()->index(sourceRow, 0, sourceParent).data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
+    if (mKeptVisible >= 0 && item.id() == mKeptVisible) {
+        return true;
+    }
+    return mSearchFilter.matches(item);
 }
 
 Akonadi::Item OpusMessageModel::ownItem(const QModelIndex &index) const

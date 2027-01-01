@@ -106,6 +106,28 @@ private Q_SLOTS:
         QCOMPARE(filters.checkedNames(), QStringList{u"messagelist_status_spam"_s});
     }
 
+    void reportsEditsButNotRebinding()
+    {
+        QuickSearchLine row;
+        row.show();
+        StatusFilterActions filters(nullptr);
+        QSignalSpy edited(&filters, &StatusFilterActions::checkedChanged);
+        QSignalSpy changed(&filters, &StatusFilterActions::changed);
+
+        // Following a row, also the same one again as when a toolbar is shown, is no edit.
+        filters.setSearchRow(&row);
+        filters.setSearchRow(&row);
+        QVERIFY(!changed.isEmpty());
+        QVERIFY(edited.isEmpty());
+
+        // Checking and clearing filters, from an action or the row, is.
+        action(filters, "messagelist_status_unread")->trigger();
+        QVERIFY(!edited.isEmpty());
+        edited.clear();
+        row.resetFilter();
+        QVERIFY(!edited.isEmpty());
+    }
+
     void inlineButtonsStayHidden()
     {
         QuickSearchLine row;

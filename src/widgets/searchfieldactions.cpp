@@ -89,6 +89,7 @@ SearchFieldActions::SearchFieldActions(KActionCollection *collection, QObject *p
             mFieldLock->trigger();
         }
         updateFromField();
+        Q_EMIT lockSearchChanged(mLockSearch->isChecked());
     });
 
     mSavedFilters->setObjectName(u"messagelist_saved_filters"_s);
@@ -134,7 +135,14 @@ void SearchFieldActions::setSearchRow(QWidget *searchRow)
     mFieldSavedFilters = fieldButton(field, savedFiltersProperty);
     if (mFieldLock) {
         // messagelib changes the lock's icon and tooltip whenever it locks or unlocks.
-        mConnections.append(connect(mFieldLock, &QAction::changed, this, &SearchFieldActions::updateFromField));
+        mConnections.append(connect(mFieldLock, &QAction::changed, this, [this]() {
+            // The field's button or shortcut; Lock Search mirrors it without a signal of its own.
+            const bool before = mLockSearch->isChecked();
+            updateFromField();
+            if (mLockSearch->isChecked() != before) {
+                Q_EMIT lockSearchChanged(mLockSearch->isChecked());
+            }
+        }));
     }
     if (field) {
         mConnections.append(connect(field, &QObject::destroyed, this, [this]() {
@@ -190,6 +198,11 @@ void SearchFieldActions::setInlineButtonsVisible(QWidget *searchRow, bool visibl
         field->removeAction(lock);
         field->removeAction(saved);
     }
+}
+
+bool SearchFieldActions::isSearchLocked(QWidget *searchRow)
+{
+    return isLocked(fieldButton(searchField(searchRow), lockProperty));
 }
 } // namespace KMail
 

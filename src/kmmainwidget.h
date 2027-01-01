@@ -17,6 +17,8 @@
 #include <MailCommon/FolderTreeWidget>
 
 #include "messageactions.h"
+#include "widgets/messagelistfactory.h"
+#include "widgets/messageliststate.h"
 #include "widgets/messagelistview.h"
 #include <Akonadi/StandardMailActionManager>
 #include <KXMLGUIClient>
@@ -25,6 +27,9 @@
 #include <QHash>
 #include <QPointer>
 #include <QTimer>
+
+#include <memory>
+#include <optional>
 
 #include <KAboutData>
 namespace MailTransport
@@ -139,7 +144,15 @@ public:
     [[nodiscard]] KMReaderWin *messageView() const;
     /** The message list the window shows (#401). */
     [[nodiscard]] KMail::MessageListView *messageList() const;
-    /** Access to the header list pane, for what only the Classic message list has. */
+    /** Which message list the window shows (#401). */
+    [[nodiscard]] KMail::MessageListKind messageListKind() const;
+    /**
+     * Shows the @p kind message list and saves the choice, keeping the folder,
+     * the selected messages, the search and status filters, and the focus
+     * (#401). View > Message List and Settings both come here.
+     */
+    void setMessageListKind(KMail::MessageListKind kind);
+    /** Access to the header list pane, for what only the Classic message list has; null while the Opus MC list is shown. */
     CollectionPane *messageListPane() const;
 
     [[nodiscard]] Akonadi::Collection currentCollection() const;
@@ -311,8 +324,38 @@ private:
     KMAIL_NO_EXPORT void startUpdateMessageActionsTimer();
     KMAIL_NO_EXPORT void slotSelectMoreMessageTagList();
     KMAIL_NO_EXPORT void setupActions();
-    KMAIL_NO_EXPORT void createWidgets();
+    /** Creates the window's widgets; @p restoreListSession as for createMessageList(). */
+    KMAIL_NO_EXPORT void createWidgets(bool restoreListSession = true);
     KMAIL_NO_EXPORT void deleteWidgets();
+    /**
+     * Creates the message list the settings choose, with the Classic list's
+     * pane when it is that one, without placing its widget (#401). When
+     * switching, @p restoreSession is false: restoring the pane's tabs would
+     * select their folders in the folder list.
+     */
+    KMAIL_NO_EXPORT void createMessageList(bool restoreSession = true);
+    /** Connects the message list's signals, and sets up what only the Classic list's pane has. */
+    KMAIL_NO_EXPORT void connectMessageList();
+    /** Creates View > Message List and its Opus MC and Classic choices, once. */
+    KMAIL_NO_EXPORT void setupMessageListChoice();
+    /** Fills View > Message List: the two lists, then the Classic list's tab commands while it is shown. */
+    KMAIL_NO_EXPORT void fillMessageListMenu();
+    /** What a switch of message lists carries over: the list's state, with the status filters and Lock Search. */
+    [[nodiscard]] KMAIL_NO_EXPORT KMail::MessageListState captureMessageListState() const;
+    /**
+     * Lets the toolbars, status filters, and filter tabs go of the list's
+     * search row before the list goes, without the folder's filter tab
+     * following the emptied filters.
+     */
+    KMAIL_NO_EXPORT void releaseSearchRow();
+    /**
+     * Shows @p state's folder in the new list without pre-selection, selects
+     * its messages once they load, then puts the search and filters back, and
+     * the focus (#401).
+     */
+    KMAIL_NO_EXPORT void restoreMessageListState(const KMail::MessageListState &state);
+    /** Puts @p state's search with its "Search in" choice, status filters, and Lock Search into the list, each unless in @p changes. */
+    KMAIL_NO_EXPORT void restoreMessageListSearch(const KMail::MessageListState &state, const KMail::MessageListState::Changes &changes);
     KMAIL_NO_EXPORT void layoutSplitters();
     /** Creates the Search and Status filters toolbars in the message-list column, from their saved layouts (#237). */
     KMAIL_NO_EXPORT void createMessageListToolBars();
@@ -551,14 +594,17 @@ private Q_SLOTS:
 
     KMAIL_NO_EXPORT void slotMoveMessageToTrash();
     /**
-     * Called when a "move to trash" operation is completed
+     * Called when a "move to trash" operation is completed. @p origin is the
+     * message list that made the command's message set; a switch between the
+     * lists may have replaced it since (#401).
      */
-    KMAIL_NO_EXPORT void slotTrashMessagesCompleted(KMTrashMsgCommand *command);
+    KMAIL_NO_EXPORT void slotTrashMessagesCompleted(KMTrashMsgCommand *command, const QPointer<KMail::MessageListView> &origin);
 
     /**
-     * Called when a "move" operation is completed
+     * Called when a "move" operation is completed, with the list that made its
+     * message set, as for slotTrashMessagesCompleted().
      */
-    KMAIL_NO_EXPORT void slotMoveMessagesCompleted(KMMoveCommand *command);
+    KMAIL_NO_EXPORT void slotMoveMessagesCompleted(KMMoveCommand *command, const QPointer<KMail::MessageListView> &origin);
 
     /**
      * Called when a "copy" operation is completed
@@ -704,10 +750,25 @@ private:
     Akonadi::StandardMailActionManager *mAkonadiStandardActionManager = nullptr;
     CollectionPane *mMessagePane = nullptr;
     /**
-     * The message list behind its interface (#401): today the Classic list, wrapping mMessagePane and owned by it.
-     * mMessagePane stays for what only the Classic list has: its tabs, its XML GUI client, and its list views' styling.
+     * The message list behind its interface (#401): the Classic list, wrapping mMessagePane and owned by it, or the
+     * Opus MC list, owned by this widget, while mMessagePane is null. mMessagePane stays for what only the Classic list
+     * has: its tabs, its XML GUI client, and its list views' styling.
      */
-    KMail::MessageListView *mMessageList = nullptr;
+    QPointer<KMail::MessageListView> mMessageList;
+    /**
+     * A switch's state still being put back (#401): the selection, then the search, wait for the new list's
+     * messages. Switching again meanwhile carries this over rather than the half-loaded list's.
+     */
+    std::optional<KMail::MessageListState> mCarriedListState;
+    /** What the user changed while mCarriedListState waits; also tells its restore apart. */
+    std::shared_ptr<KMail::MessageListState::Changes> mCarriedChanges;
+    KMail::MessageListKind mMessageListKind = KMail::MessageListKind::Classic;
+    /** View > Message List, kept across switches and layout changes, and its two choices. */
+    KActionMenu *mMessageListMenu = nullptr;
+    /** The Classic list's pane's own View > Message List, out of the menus, whose tab commands mMessageListMenu shows. */
+    QPointer<KActionMenu> mPaneMessageListMenu;
+    KToggleAction *mOpusMessageListAction = nullptr;
+    KToggleAction *mClassicMessageListAction = nullptr;
     /** The message list with the toolbars above and below it (#237). */
     QPointer<QWidget> mMessageListColumn;
     QPointer<KMail::MessageListToolBar> mStatusFiltersToolBar;

@@ -92,6 +92,11 @@ public:
     [[nodiscard]] int indexOfTab(const QString &name) const;
     /** Chooses the tab at @p index and applies its filter, also when it is already chosen. */
     void chooseTab(int index);
+    /**
+     * Chooses the tab @p index for a folder, as its remembered tab does,
+     * without counting it as the user's choice: tabApplied() is not emitted.
+     */
+    void restoreTab(int index);
     /** Chooses the next tab, or the first after the last. */
     void chooseNextTab();
     /** Chooses the previous tab, or the last before the first. */
@@ -139,11 +144,19 @@ Q_SIGNALS:
     void settingsChanged();
     /** The chosen tab changed, by choosing it or by following the filters. */
     void activeTabChanged(int index);
+    /**
+     * The user chose the tab @p index, by clicking it, from the keyboard, or
+     * with a shortcut, even the tab already chosen; not by following the
+     * filters or by a folder's remembered tab.
+     */
+    void tabApplied(int index);
     /** The tab named @p from is now named @p to. */
     void tabRenamed(const QString &from, const QString &to);
 
 protected:
     void contextMenuEvent(QContextMenuEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
+    void mouseReleaseEvent(QMouseEvent *event) override;
     void paintEvent(QPaintEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
     [[nodiscard]] QSize tabSizeHint(int index) const override;
@@ -166,5 +179,11 @@ private:
     std::optional<bool> mHighContrastOverride;
     /** Set while the bar changes the current tab or applies one, so neither reacts to the other. */
     bool mBusy = false;
+    /** While restoreTab() chooses a tab, which is not the user's choice. */
+    bool mRestoring = false;
+    /** The chosen tab a left button press is on, applied again if the click completes on it; -1 otherwise. */
+    int mPressedChosenTab = -1;
+    /** While tabs move, so the current index that follows a tab is not taken as a choice. */
+    bool mMoving = false;
 };
 } // namespace KMail

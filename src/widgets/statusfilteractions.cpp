@@ -151,7 +151,10 @@ void StatusFilterActions::setSearchRow(QWidget *searchRow)
     const auto buttons = searchRow ? searchRow->findChild<QWidget *>(buttonsName) : nullptr;
     mGroup = buttons ? buttons->findChild<QButtonGroup *>(groupName, Qt::FindDirectChildrenOnly) : nullptr;
     if (mGroup) {
-        mConnections.append(connect(mGroup, &QButtonGroup::idToggled, this, &StatusFilterActions::updateFromButtons));
+        mConnections.append(connect(mGroup, &QButtonGroup::idToggled, this, [this]() {
+            updateFromButtons();
+            Q_EMIT checkedChanged();
+        }));
         mConnections.append(connect(mGroup, &QObject::destroyed, this, [this]() {
             setSearchRow(nullptr);
         }));

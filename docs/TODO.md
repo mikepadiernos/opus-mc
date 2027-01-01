@@ -199,10 +199,9 @@ authoritative for fork issue status.
   `messagelistviewtest` covers the interface on an empty list.
   **Search Messages** now maps size, date, and `is:unread` terms and names the
   ones it leaves out (`quicksearchtofullsearchtest`).
-- **Remaining work:** The Opus MC list (slice 2, below) implements the same
-  interface but is not shown yet; slice 4 adds the choice. The Classic list's
-  tabs and per-tab row spacing, stripes, accent, and sender pictures still use
-  the pane directly, as Classic-only features.
+- **Remaining work:** The Classic list's tabs and per-tab row spacing,
+  stripes, accent, and sender pictures still use the pane directly, as
+  Classic-only features, and are skipped while the Opus MC list is shown.
 - **Verify:** Nothing should look or act differently. In a Plasma session,
   open folders with each **Enter folder** choice and confirm the preselected
   message. Use next and previous, unread, first and last, extend selection,
@@ -237,24 +236,74 @@ authoritative for fork issue status.
   and closes the thread, a bar on replies, and the group headers, and drag
   Akonadi item URLs to folders. Threads, sort order, date groups, and the last
   selected message are kept per folder in its `Folder-<id>` group.
-  `KMail::createMessageList()` makes either list; the main window makes the
-  Classic one. `messagelistviewtest` runs the contract on both lists and
-  `opusmessagelisttest` covers the Opus MC list with real messages through
-  messagelib's model.
-- **Remaining work:** The View and Settings choice (slice 4), the list's
-  search row and status filters (slice 3), commands for its per-folder
-  settings, an open thread's header row (M01 item 17; replies stay nested
-  under the first message), clickable status marks, dropping messages onto
-  the list, and large-folder and screen reader checks (slice 5).
-- **Verify:** Once the choice exists, in a Plasma session with Breeze, open a
-  folder with threads, unread, flagged, and attached mail from today back to
-  last month. Confirm each thread is one row showing its latest message and
-  "unread/total", the group headers, and that a new reply moves its thread to
+  `KMail::createMessageList()` makes either list, and **View > Message List**
+  chooses which (below). The list shows messagelib's own search row above its
+  rows and filters them by its search terms and status buttons
+  (`KMail::MessageSearchFilter`). `messagelistviewtest` runs the contract on
+  both lists and `opusmessagelisttest` covers the Opus MC list with real
+  messages through messagelib's model, and its search and status filters.
+- **Remaining work:** Commands for its per-folder settings, an open thread's
+  header row (M01 item 17; replies stay nested under the first message),
+  clickable status marks, dropping messages onto the list, full-text
+  (`body:`) search, a tag filter, saved filters, and large-folder and screen
+  reader checks (slice 5).
+- **Verify:** With **View > Message List > Opus MC**, in a Plasma session
+  with Breeze, open a folder with threads, unread, flagged, and attached mail
+  from today back to last month. Confirm each thread is one row showing its
+  latest message and "unread/total", the group headers, and that a new
+  reply moves its thread to
   the top. Click a badge to open and close a thread and confirm the preview
   keeps its message. Use Up, Down, Home, End, Space, Enter, next and previous
   unread, and Select Thread. Drag a message and a closed thread to another
   folder, from a read-only folder too. Switch folders and back and confirm the
-  last selected message returns.
+  last selected message returns. Type a word from a subject, then a sender's
+  name, then `from:`, `subject:`, and `is:unread`; click **Unread** and
+  **Important** in the Status Filters toolbar and a filter tab; confirm the
+  rows narrow, that a thread stays for a matching reply, that reading a
+  message under **Unread** keeps it until you move on, and that another folder
+  clears the search unless **Lock Search** is on. Press Escape in the field
+  and confirm the focus moves to the preview.
+
+### Verify switching between the message lists
+
+- **Tracking:** [#401](https://github.com/mikepadiernos/opus-mc/issues/401),
+  slice 4.
+- **Current implementation:** **View > Message List > Opus MC** and
+  **Classic**, and **Appearance > Message List > Message list**, set
+  `MessageListKind` (Classic by default). `KMMainWidget::setMessageListKind()`
+  replaces the list in place through `KMail::createMessageList()`: it reads
+  the old list's folder, selection, search text, focus
+  (`KMail::MessageListState`), status filters, and Lock Search, rebinds the
+  toolbars, filter tabs, and Akonadi's actions to the new list, shows the same
+  folder without pre-selection, selects the same messages once they all load
+  (`KMail::MessageListSelectionRestorer`, or those there once rows stop
+  arriving), then puts the search, its "Search in" choice, and the filters
+  back, so a current message read under Unread is still there. Pending moves
+  and deletes release their message sets in the list that made them. The same
+  carry-over applies when Settings changes the list and the layout together.
+  The Opus MC list hides snoozed messages before threading, as the Classic
+  list does.
+  View > Message List stays one menu whichever list is shown; with Classic it
+  also lists the pane's tab commands. `opusmessagelisttest` covers capturing
+  and restoring the state between two lists and the restorer giving way to
+  another selection.
+- **Remaining work:** Other Classic tabs open empty after switching to
+  Classic. The Classic preset does not exist yet; when built, it chooses
+  Classic. Opus MC becomes the default only after slice 5. Kontact's mail
+  part is compiled only.
+- **Verify:** In a Plasma session, select two messages in a folder with a
+  search and the **Unread** filter on, with the focus in the list, and switch
+  to **Opus MC** from the View menu. Confirm the same folder, the same
+  messages selected and previewed, the search text and **Unread**, and that
+  the arrow keys move in the new list. Switch back with the search field
+  focused and confirm the focus returns to it. Lock the search and switch
+  again. Switch from **Settings > Configure KMail… > Appearance > Message
+  List** with **Apply** and confirm the View menu follows, and that changing
+  the View menu while Settings is open is not undone by **OK**. With a
+  composer open with unsaved text, switch and confirm the composer is
+  untouched. With the Search toolbar hidden, with **Classic Search Row**, and
+  with the filter tabs on, switch and confirm each still works. Restart and
+  confirm the choice is kept.
 
 ### Verify the Plasma color scheme and accent
 

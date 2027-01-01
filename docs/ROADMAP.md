@@ -739,28 +739,47 @@ are planning estimates, not commitments:
             Today, Yesterday, This Week, Last Week, This Month, and Older.
             Threads, sort order, date groups, and the last selected message
             are kept per folder in its `Folder-<id>` group.
-            `KMail::createMessageList()` makes either list; the main window
-            still makes the Classic one, so users cannot reach it yet.
-            Slice 4 needs: the View and Settings choice through the
-            factory, moving the folder, selection, and focus across, the
-            Opus MC list's own search row (slice 3), commands for its
-            per-folder settings, and the Classic-only pane calls (tabs,
-            row spacing, stripes, accent, sender pictures) skipped for it.
+            `KMail::createMessageList()` makes either list, and the View
+            and Settings choice (below) uses it. Still to come: commands for
+            its per-folder settings.
             Slice 5 needs: large-folder timing (thread counts and sorting
             walk each thread), screen reader checks of the rows' accessible
             names, and right-to-left rows.
-      - [ ] Search, status filters, filter tabs, and search commands on both
-            lists. The Classic side is done ([#401]): the main window reads
-            the search terms and search rows, sets the search placeholder, and
-            reloads the status filters and tags through the interface, so the
-            status filters, filter tabs, and search field follow either list.
-            Search Messages from a quick search now keeps size, date, and
-            `is:unread` terms and names the terms it leaves out. The Opus MC
-            side follows with that list.
-      - [ ] A View and Settings choice that keeps the folder, selection, search,
-            and focus; Opus MC by default, Classic in the Classic preset.
+      - [x] Search, status filters, filter tabs, and search commands on both
+            lists ([#401]): the main window reads the search terms and search
+            rows, sets the search placeholder, and reloads the status filters
+            and tags through the interface, so the status filters, filter
+            tabs, and search field follow either list. Search Messages from a
+            quick search keeps size, date, and `is:unread` terms and names
+            the terms it leaves out. The Opus MC list shows messagelib's own
+            search row, so the toolbars, filter tabs, and Lock Search work on
+            it unchanged, and filters its rows by the search terms and status
+            filters from the headers and flags it has, keeping a thread's
+            messages above a match and the current message while it is
+            shown. It has no full-text (`body:`) search, tag filter, or saved
+            filters yet, and says so for saved filters.
+      - [x] A View and Settings choice that keeps the folder, selection, search,
+            and focus ([#401]): **View > Message List > Opus MC** or
+            **Classic**, and **Appearance > Message List > Message list**,
+            one setting (`MessageListKind`). Switching replaces the list in
+            place through `KMail::createMessageList()` and carries over the
+            folder, the selected and current messages, the search text,
+            status filters, Lock Search, and focus
+            (`KMail::MessageListState`); composer windows are untouched.
+            With the Opus MC list the Classic-only pane calls (tabs, row
+            spacing, stripes, accent, sender pictures) are skipped. **Classic
+            stays the default in this release**, and the Classic preset, when
+            it is built, chooses Classic. Making Opus MC the default waits
+            for slice 5's comparison.
       - [ ] Large-folder performance and accessibility compared with the Classic
-            list before it is the default in a release.
+            list before it is the default in a release: folder load, sorting,
+            filtering, and selection restore timed in a folder of tens of
+            thousands of messages; screen reader names and keyboard use of
+            rows and the search row; right-to-left rows; and every Classic
+            command offered or named as missing (full-text search, tag
+            filter, saved filters, clickable status marks, dropping onto the
+            list, an open thread's header row). Only then does
+            `MessageListKind` default to Opus MC.
   16. [ ] **Scannable message rows and quick actions** (P2, M;
           [R24](philosophy/inspirations.md#r24-scannable-message-rows-and-quick-actions)):
       - [ ] Multi-line rows with sender, subject, date, state, and indicators;
