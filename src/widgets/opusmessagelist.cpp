@@ -186,7 +186,7 @@ void OpusMessageList::applySearch()
     const auto buttons = mSearchRow ? mSearchRow->findChild<QWidget *>(statusButtonsName) : nullptr;
     if (const auto group = buttons ? buttons->findChild<QButtonGroup *>(statusGroupName, Qt::FindDirectChildrenOnly) : nullptr) {
         const QList<QAbstractButton *> all = group->buttons();
-        for (const QAbstractButton *button : all) {
+        for (QAbstractButton *button : all) {
             if (button->isChecked()) {
                 Akonadi::MessageStatus status;
                 status.fromQInt32(static_cast<qint32>(group->id(button)));
