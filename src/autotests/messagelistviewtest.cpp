@@ -172,9 +172,10 @@ private Q_SLOTS:
         QVERIFY(list.selectedItems().isEmpty());
         QVERIFY(list.selectedItemIds().isEmpty());
         // Nothing to select yet, as while a folder loads.
-        QVERIFY(!list.selectItems({1, 2}, 1));
-        QVERIFY(!list.selectItems({1, 2}, -1));
-        QVERIFY(!list.selectItems({}, -1));
+        QVERIFY(!list.selectItems({1, 2}, 1, true));
+        QVERIFY(!list.selectItems({1, 2}, 1, false));
+        QVERIFY(!list.selectItems({1, 2}, -1, false));
+        QVERIFY(!list.selectItems({}, -1, false));
         QVERIFY(list.selectedItemIds().isEmpty());
     }
 
@@ -381,7 +382,7 @@ private Q_SLOTS:
         list.selectAdjacentThread(true);
         list.selectSimilar();
         list.invertSelection();
-        QVERIFY(!list.selectItems({42}, 42));
+        QVERIFY(!list.selectItems({42}, 42, false));
         QVERIFY(!list.searchRow());
         QVERIFY(list.searchRows().isEmpty());
         QVERIFY(list.searchTerms().isEmpty());

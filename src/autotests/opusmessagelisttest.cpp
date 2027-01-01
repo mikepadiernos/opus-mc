@@ -14,15 +14,18 @@
 #include <Akonadi/MessageStatus>
 #include <KConfigGroup>
 #include <KSharedConfig>
+#include <MessageList/QuickSearchLine>
 #include <MessageList/SearchMessageByButtons>
 
 #include <QAbstractButton>
+#include <QAbstractProxyModel>
 #include <QApplication>
 #include <QButtonGroup>
 #include <QItemSelectionModel>
 #include <QLineEdit>
 #include <QMimeData>
 #include <QSignalSpy>
+#include <QSortFilterProxyModel>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
@@ -124,6 +127,34 @@ QAbstractButton *statusButton(const KMail::OpusMessageList &list, const Akonadi:
     const auto group = buttons ? buttons->findChild<QButtonGroup *>(u"mButtonGroup"_s, Qt::FindDirectChildrenOnly) : nullptr;
     return group ? group->button(status.toQInt32()) : nullptr;
 }
+
+/** Leaves out some messages unless told to show them, as the snooze filter does outside the Snoozed folder. */
+class HideMessages : public QSortFilterProxyModel
+{
+public:
+    explicit HideMessages(const Ids &hidden)
+        : mHidden(hidden)
+    {
+    }
+
+    void setShown(bool shown)
+    {
+        beginFilterChange();
+        mShown = shown;
+        endFilterChange(QSortFilterProxyModel::Direction::Rows);
+    }
+
+protected:
+    [[nodiscard]] bool filterAcceptsRow(int row, const QModelIndex &parent) const override
+    {
+        const auto item = sourceModel()->index(row, 0, parent).data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
+        return mShown || !mHidden.contains(item.id());
+    }
+
+private:
+    Ids mHidden;
+    bool mShown = false;
+};
 }
 
 /**
@@ -747,7 +778,7 @@ private Q_SLOTS:
         QVERIFY(!list.searchRow());
         QVERIFY(!list.searchField());
         QVERIFY(list.searchTerms().isEmpty());
-        QVERIFY(!list.selectItems({5}, 5));
+        QVERIFY(!list.selectItems({5}, 5, false));
     }
 
     void readsTheSearchLine()
@@ -816,6 +847,18 @@ private Q_SLOTS:
         OpusMessageModel model;
         model.setSourceModel(&source);
         const KMail::MessageSearchFilter unread({{Kind::IsUnread, {}}}, {});
+        QStandardItem *lunch = source.item(1);
+        const auto setRead = [lunch](bool read) {
+            auto item = lunch->data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
+            if (read) {
+                item.setFlag(Akonadi::MessageFlags::Seen);
+            } else {
+                item.clearFlag(Akonadi::MessageFlags::Seen);
+            }
+            // QStandardItem ignores a value equal to the old one, and items compare by id.
+            lunch->setData(QVariant(), Akonadi::EntityTreeModel::ItemRole);
+            lunch->setData(QVariant::fromValue(item), Akonadi::EntityTreeModel::ItemRole);
+        };
 
         // The read thread stays for its unread reply.
         model.setSearchFilter(unread);
@@ -823,21 +866,23 @@ private Q_SLOTS:
         QCOMPARE(model.rowCount(), 2);
         QCOMPARE(model.rowCount(model.index(0, 0)), 1);
 
-        // Read while shown, it stays.
-        model.setKeptVisible(20);
-        QStandardItem *lunch = source.item(1);
-        auto item = lunch->data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
-        item.setFlag(Akonadi::MessageFlags::Seen);
-        // QStandardItem ignores a value equal to the old one, and items compare by id.
-        lunch->setData(QVariant(), Akonadi::EntityTreeModel::ItemRole);
-        lunch->setData(QVariant::fromValue(item), Akonadi::EntityTreeModel::ItemRole);
+        // A change to a message's flags filters it again.
+        setRead(true);
+        QCOMPARE(model.rowCount(), 1);
+        setRead(false);
         QCOMPARE(model.rowCount(), 2);
 
-        // A new filter shows it only if it matches.
-        model.setSearchFilter({});
+        // Read while kept, it stays, also under a new filter.
+        model.setKeptVisible(20);
+        setRead(true);
         QCOMPARE(model.rowCount(), 2);
+        model.setSearchFilter({});
         model.setSearchFilter(unread);
-        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.rowCount(), 2);
+
+        // Once another message is kept, it goes.
+        model.setKeptVisible(11);
+        QTRY_COMPARE(model.rowCount(), 1);
     }
 
     void searchesItsRow()
@@ -901,19 +946,60 @@ private Q_SLOTS:
         QSignalSpy selected(&list, &MessageListView::messageSelected);
 
         // Not in the folder: nothing changes.
-        QVERIFY(!list.selectItems({99}, 99));
+        QVERIFY(!list.selectItems({99}, 99, true));
+        QVERIFY(!list.selectItems({99}, 99, false));
+        // All or nothing, while a folder loads.
+        QVERIFY(!list.selectItems({3, 99}, 3, true));
         QVERIFY(list.selectedItemIds().isEmpty());
 
-        QVERIFY(list.selectItems({3, 4}, 4));
+        QVERIFY(list.selectItems({3, 4}, 4, true));
         QCOMPARE(list.currentItem().id(), 4);
         QCOMPARE(sorted(list.selectedItemIds(false)), (Ids{3, 4}));
         QCOMPARE(selected.last().first().value<Akonadi::Item>().id(), 4);
 
-        // The first message of a closed thread, whose row shows the reply: the thread opens.
-        QVERIFY(list.selectItems({1}, -1));
-        QCOMPARE(list.currentItem().id(), 1);
-        QVERIFY(list.tree()->isExpanded(list.model()->index(1, 0)));
-        QCOMPARE(list.selectedItemIds(false), Ids{1});
+        // Those there, once the folder is in; the first is current when the current one is missing.
+        QVERIFY(list.selectItems({3, 99}, 99, false));
+        QCOMPARE(list.currentItem().id(), 3);
+        QCOMPARE(list.selectedItemIds(false), Ids{3});
+
+        // A current message that was not selected stays unselected, so commands leave it alone.
+        QVERIFY(list.selectItems({4}, 3, true));
+        QCOMPARE(list.currentItem().id(), 3);
+        QCOMPARE(list.selectedItemIds(false), Ids{4});
+        QCOMPARE(list.selectedItemIds(true), Ids{4});
+
+        // The first message and the reply of a closed thread, whose row shows the reply: the thread opens first, and
+        // both stay selected.
+        const QModelIndex thread = list.model()->index(1, 0);
+        QVERIFY(!list.tree()->isExpanded(thread));
+        QVERIFY(list.selectItems({1, 2}, 2, true));
+        QVERIFY(list.tree()->isExpanded(thread));
+        QCOMPARE(list.currentItem().id(), 2);
+        QVERIFY(list.tree()->currentIndex().parent().isValid());
+        QCOMPARE(sorted(list.selectedItemIds(false)), (Ids{1, 2}));
+    }
+
+    void leavesOutMessagesBeforeThreading()
+    {
+        Mailbox mailbox;
+        QWidget window;
+        KMail::OpusMessageList list(&mailbox.entities, mailbox.config, &window);
+        QList<Akonadi::Collection::Id> prepared;
+        const Akonadi::Collection::Id other = mailbox.other.id();
+        list.setItemFilter(new HideMessages({2, 5}), [&prepared, other](QAbstractProxyModel *filter, const Akonadi::Collection &folder) {
+            prepared.append(folder.id());
+            static_cast<HideMessages *>(filter)->setShown(folder.id() == other);
+        });
+
+        // The reply is left out before threading, so the first message is a thread of its own.
+        mailbox.show(list, mailbox.inbox);
+        QTRY_COMPARE(shownIds(list.model()), (Ids{3, 4, 1}));
+        QCOMPARE(list.model()->rowCount(list.model()->index(2, 0)), 0);
+
+        // Prepared for each folder, as the snooze filter shows snoozed messages in the Snoozed folder.
+        mailbox.show(list, mailbox.other);
+        QTRY_COMPARE(shownIds(list.model()), Ids{5});
+        QCOMPARE(prepared, (QList<Akonadi::Collection::Id>{42, 43}));
     }
 
     void carriesItsStateOver()
@@ -951,6 +1037,65 @@ private Q_SLOTS:
         QCOMPARE(sorted(second.selectedItemIds(false)), (Ids{2, 3}));
         QTRY_COMPARE(shownIds(second.model()), (Ids{3, 2}));
         QCOMPARE(KMail::MessageListState::capture(second, second.tree()).search, state.search);
+    }
+
+    void carriesTheSearchInChoice()
+    {
+        Mailbox mailbox;
+        QWidget window;
+        KMail::OpusMessageList first(&mailbox.entities, mailbox.config, &window);
+        mailbox.show(first, mailbox.inbox);
+        auto firstRow = qobject_cast<MessageList::Core::QuickSearchLine *>(first.searchRow());
+        QVERIFY(firstRow);
+        firstRow->setSearchOptions(SearchButtons::SearchOptions(SearchButtons::SearchAgainstSubject));
+        first.searchField()->setText(u"lunch"_s);
+        QCOMPARE(first.searchTerms(), (QList<Term>{{Kind::Subject, u"lunch"_s}}));
+
+        const KMail::MessageListState state = KMail::MessageListState::capture(first, nullptr);
+        QCOMPARE(state.searchOptions, int(SearchButtons::SearchAgainstSubject));
+
+        // The choice before the text, so the other list reads the word the same way.
+        KMail::OpusMessageList second(&mailbox.entities, mailbox.config, &window);
+        mailbox.show(second, mailbox.inbox);
+        state.restoreSearch(second);
+        QCOMPARE(second.searchTerms(), (QList<Term>{{Kind::Subject, u"lunch"_s}}));
+    }
+
+    void restoringWaitsForEveryMessage()
+    {
+        Mailbox mailbox;
+        QWidget window;
+        KMail::OpusMessageList list(&mailbox.entities, mailbox.config, &window);
+        mailbox.show(list, mailbox.inbox);
+
+        // One message never comes: once the rows stop arriving, those there are selected.
+        auto restorer = new KMail::MessageListSelectionRestorer(&list, {3, 99}, 3, std::chrono::seconds(10));
+        QSignalSpy finished(restorer, &KMail::MessageListSelectionRestorer::finished);
+        QTRY_COMPARE(list.model()->rowCount(), 3);
+        QTest::qWait(100);
+        // Not yet: it waits for the missing one while the folder may still be loading.
+        QVERIFY(finished.isEmpty());
+        QVERIFY(list.selectedItemIds().isEmpty());
+        QTRY_COMPARE(finished.count(), 1);
+        QVERIFY(finished.first().first().toBool());
+        QCOMPARE(list.selectedItemIds(false), Ids{3});
+    }
+
+    void restoringStopsWithAnotherFolder()
+    {
+        Mailbox mailbox;
+        QWidget window;
+        KMail::OpusMessageList list(&mailbox.entities, mailbox.config, &window);
+        mailbox.show(list, mailbox.inbox);
+        QTRY_COMPARE(list.model()->rowCount(), 3);
+
+        // The Opus MC list does not announce a folder it is asked to show; the restorer notices on the next rows.
+        auto restorer = new KMail::MessageListSelectionRestorer(&list, {3, 99}, 99, std::chrono::seconds(10));
+        QSignalSpy finished(restorer, &KMail::MessageListSelectionRestorer::finished);
+        mailbox.show(list, mailbox.other);
+        QTRY_COMPARE(finished.count(), 1);
+        QVERIFY(!finished.first().first().toBool());
+        QVERIFY(list.selectedItemIds().isEmpty());
     }
 
     void restoringGivesWayToAnotherSelection()
