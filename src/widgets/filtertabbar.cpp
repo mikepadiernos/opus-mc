@@ -251,6 +251,13 @@ int FilterTabBar::indexOfTab(const QString &name) const
     return -1;
 }
 
+void FilterTabBar::restoreTab(int index)
+{
+    mRestoring = true;
+    chooseTab(index);
+    mRestoring = false;
+}
+
 void FilterTabBar::chooseTab(int index)
 {
     if (index < 0 || index >= mTabs.size()) {
@@ -482,6 +489,9 @@ void FilterTabBar::applyTab(int index)
     }
     mBusy = false;
     Q_EMIT activeTabChanged(index);
+    if (!mRestoring) {
+        Q_EMIT tabApplied(index);
+    }
 }
 
 void FilterTabBar::followFilters()

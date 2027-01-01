@@ -92,6 +92,11 @@ public:
     [[nodiscard]] int indexOfTab(const QString &name) const;
     /** Chooses the tab at @p index and applies its filter, also when it is already chosen. */
     void chooseTab(int index);
+    /**
+     * Chooses the tab @p index for a folder, as its remembered tab does,
+     * without counting it as the user's choice: tabApplied() is not emitted.
+     */
+    void restoreTab(int index);
     /** Chooses the next tab, or the first after the last. */
     void chooseNextTab();
     /** Chooses the previous tab, or the last before the first. */
@@ -139,6 +144,12 @@ Q_SIGNALS:
     void settingsChanged();
     /** The chosen tab changed, by choosing it or by following the filters. */
     void activeTabChanged(int index);
+    /**
+     * The user chose the tab @p index, by clicking it, from the keyboard, or
+     * with a shortcut, even the tab already chosen; not by following the
+     * filters or by a folder's remembered tab.
+     */
+    void tabApplied(int index);
     /** The tab named @p from is now named @p to. */
     void tabRenamed(const QString &from, const QString &to);
 
@@ -166,5 +177,7 @@ private:
     std::optional<bool> mHighContrastOverride;
     /** Set while the bar changes the current tab or applies one, so neither reacts to the other. */
     bool mBusy = false;
+    /** While restoreTab() chooses a tab, which is not the user's choice. */
+    bool mRestoring = false;
 };
 } // namespace KMail
