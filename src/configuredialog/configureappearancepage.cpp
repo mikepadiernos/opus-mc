@@ -863,6 +863,20 @@ AppearancePageHeadersTab::AppearancePageHeadersTab(QWidget *parent)
 {
     auto formLayout = new QFormLayout(this);
 
+    // The message list (#401): the setting View > Message List also chooses, in the order of KMail::MessageListKind.
+    mMessageListKind = new QComboBox(this);
+    mMessageListKind->setObjectName(u"messageListKind"_s);
+    mMessageListKind->addItem(i18nc("@item:inlistbox message list", "Opus MC"));
+    mMessageListKind->addItem(i18nc("@item:inlistbox message list", "Classic"));
+    mMessageListKind->setItemData(0, i18nc("@info:tooltip", "One row for each thread, showing its latest message, under date groups"), Qt::ToolTipRole);
+    mMessageListKind->setItemData(1, i18nc("@info:tooltip", "The inherited message list, with its tabs, themes, and aggregations"), Qt::ToolTipRole);
+    mMessageListKind->setToolTip(i18nc("@info:tooltip", "Which message list to show; the folder, selection, search, and focus stay when you switch"));
+    formLayout->addRow(i18nc("@label:listbox", "Message list:"), mMessageListKind);
+    connect(mMessageListKind, &QComboBox::activated, this, [this]() {
+        mMessageListKindChanged = true;
+        slotEmitChanged();
+    });
+
     mDisplayMessageToolTips = new QCheckBox(MessageList::MessageListSettings::self()->messageToolTipEnabledItem()->label(), this);
     formLayout->addRow(QString(), mDisplayMessageToolTips);
 
@@ -1084,6 +1098,8 @@ void AppearancePageHeadersTab::loadSearchFilters()
 void AppearancePageHeadersTab::doResetToDefaultsOther()
 {
     mSearchFilters->restoreDefaults();
+    mMessageListKind->setCurrentIndex(KMailSettings::self()->messageListKindItem()->getDefault().toInt());
+    mMessageListKindChanged = true;
     mSelectedRows->setCurrentIndex(KMailSettings::self()->messageListSelectionItem()->getDefault().toInt());
     mStripedRows->setChecked(KMailSettings::self()->messageListStripesItem()->getDefault().toBool());
     mShowSenderAvatars->setChecked(KMailSettings::self()->showSenderAvatarsItem()->getDefault().toBool());
@@ -1101,6 +1117,9 @@ void AppearancePageHeadersTab::loadSenderAvatars()
 void AppearancePageHeadersTab::doLoadOther()
 {
     loadSearchFilters();
+    // View > Message List changes it too, so show the current choice.
+    mMessageListKind->setCurrentIndex(KMailSettings::self()->messageListKind());
+    mMessageListKindChanged = false;
     // "General Options":
     loadWidget(mDisplayMessageToolTips, MessageList::MessageListSettings::self()->messageToolTipEnabledItem());
     mRowSpacing->setCurrentIndex(KMailSettings::self()->messageListSpacing());
@@ -1121,6 +1140,8 @@ void AppearancePageHeadersTab::doLoadOther()
 void AppearancePageHeadersTab::doLoadFromGlobalSettings()
 {
     loadSearchFilters();
+    mMessageListKind->setCurrentIndex(KMailSettings::self()->messageListKind());
+    mMessageListKindChanged = false;
     loadWidget(mDisplayMessageToolTips, MessageList::MessageListSettings::self()->messageToolTipEnabledItem());
     mRowSpacing->setCurrentIndex(KMailSettings::self()->messageListSpacing());
     mSelectedRows->setCurrentIndex(KMailSettings::self()->messageListSelection());
@@ -1157,6 +1178,11 @@ void AppearancePageHeadersTab::setDateDisplay(int num, const QString &format)
 void AppearancePageHeadersTab::save()
 {
     saveCheckBox(mDisplayMessageToolTips, MessageList::MessageListSettings::self()->messageToolTipEnabledItem());
+    // The main window switches lists when Settings reports the change.
+    if (mMessageListKindChanged) {
+        KMailSettings::self()->setMessageListKind(mMessageListKind->currentIndex());
+        mMessageListKindChanged = false;
+    }
     KMailSettings::self()->setMessageListSpacing(mRowSpacing->currentIndex());
     KMailSettings::self()->setMessageListSelection(mSelectedRows->currentIndex());
     KMailSettings::self()->setMessageListStripes(mStripedRows->isChecked());

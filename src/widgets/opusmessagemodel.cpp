@@ -61,6 +61,8 @@ OpusMessageModel::OpusMessageModel(QObject *parent)
     : QSortFilterProxyModel(parent)
 {
     setDynamicSortFilter(true);
+    // A thread with a matching reply keeps the messages above it.
+    setRecursiveFilteringEnabled(true);
     sort(0, Qt::DescendingOrder);
 
     // A reply arriving or leaving can move its thread: threads sort by their latest message.
@@ -228,6 +230,40 @@ void OpusMessageModel::setAboutToBeRemoved(const QList<Akonadi::Item::Id> &ids, 
             Q_EMIT dataChanged(row, row);
         }
     }
+}
+
+void OpusMessageModel::setSearchFilter(const MessageSearchFilter &filter)
+{
+    if (mSearchFilter == filter) {
+        return;
+    }
+    beginFilterChange();
+    mSearchFilter = filter;
+    // A new filter shows the current message only if it matches; the list keeps it again once it is shown.
+    mKeptVisible = -1;
+    endFilterChange(QSortFilterProxyModel::Direction::Rows);
+}
+
+MessageSearchFilter OpusMessageModel::searchFilter() const
+{
+    return mSearchFilter;
+}
+
+void OpusMessageModel::setKeptVisible(Akonadi::Item::Id id)
+{
+    mKeptVisible = id;
+}
+
+bool OpusMessageModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const
+{
+    if (mSearchFilter.isEmpty()) {
+        return true;
+    }
+    const Akonadi::Item item = sourceModel()->index(sourceRow, 0, sourceParent).data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>();
+    if (mKeptVisible >= 0 && item.id() == mKeptVisible) {
+        return true;
+    }
+    return mSearchFilter.matches(item);
 }
 
 Akonadi::Item OpusMessageModel::ownItem(const QModelIndex &index) const

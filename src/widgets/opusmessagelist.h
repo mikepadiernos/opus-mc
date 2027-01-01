@@ -16,10 +16,15 @@
 #include <QTimer>
 
 class QAbstractItemModel;
+class QLineEdit;
 
 namespace MessageList
 {
 class MessageModel;
+namespace Core
+{
+class QuickSearchLine;
+}
 }
 
 namespace KMail
@@ -38,15 +43,20 @@ class OpusMessageTree;
  * rows sort by date and sit under date groups. How each folder is shown is
  * kept per folder (OpusMessageListFolderSettings).
  *
+ * Above the rows is messagelib's own search row (MessageList::Core::
+ * QuickSearchLine), as on each Classic tab, so the Search and Status filters
+ * toolbars, the filter tabs, and Lock Search work on it unchanged. The list
+ * filters its rows by the row's search and status filters
+ * (MessageSearchFilter), from the headers it already has, and clears them
+ * when another folder is shown unless the search is locked.
+ *
  * Where the interface asks for something this list does not have yet, it
  * does the closest thing:
- * - Search and filters (slice 3): there is no search row, so searchRow() is
- *   nullptr, searchTerms() is empty, focusSearch() focuses the list, the
- *   placeholder is kept for the row to come, and the filter reloads do
- *   nothing.
+ * - Search: no full-text search, so body: finds nothing more than the other
+ *   words do; saved filters cannot be saved or applied (messagelib keeps them
+ *   in a type it does not export), which the status bar says; no tag filter.
  * - currentFolderChanged() and searchRowChanged(): the list has no tabs, so
  *   the folder and the search row change only when the main window asks.
- * - focusLeft(): only the search field gives up focus, so it is not emitted.
  * - messageStatusChangeRequest(): rows have no clickable status marks yet.
  * - selectedItems(false) and the item roles of a closed thread's row give the
  *   message the row shows, its latest, where the Classic list gives the
@@ -61,14 +71,19 @@ class OpusMessageList final : public MessageListView
 public:
     /**
      * Shows folders of @p entityTreeModel, keeping per-folder settings in
-     * @p config (the app's configuration when null). The list's widget is
-     * created as a child of @p parentWidget; without one the caller owns it.
+     * @p config (the app's configuration when null). The list's widget, the
+     * search row above the rows, is created as a child of @p parentWidget;
+     * without one the caller owns it.
      */
     OpusMessageList(QAbstractItemModel *entityTreeModel, KSharedConfig::Ptr config, QWidget *parentWidget = nullptr, QObject *parent = nullptr);
     ~OpusMessageList() override;
 
     [[nodiscard]] OpusMessageModel *model() const;
     [[nodiscard]] OpusMessageTree *tree() const;
+    /** The search field of the list's search row. */
+    [[nodiscard]] QLineEdit *searchField() const;
+    /** Filters the rows by the search row now, rather than once typing pauses. */
+    void applySearch();
 
     /** How the current folder is shown. */
     [[nodiscard]] OpusMessageListFolderSettings folderSettings() const;
@@ -93,6 +108,7 @@ public:
     void selectAll() override;
     void invertSelection() override;
     void selectSimilar() override;
+    bool selectItems(const QList<Akonadi::Item::Id> &ids, Akonadi::Item::Id current) override;
     [[nodiscard]] bool isThreaded() const override;
 
     [[nodiscard]] MessageSet selectionAsMessageSet(bool includeCollapsedChildren = true) const override;
@@ -133,6 +149,8 @@ private:
     /** Announces the current row's message with messageSelected() when it is selected and has changed. */
     void announceCurrent();
     void modelWasReset();
+    /** Clears the search row for a newly shown folder unless the search is locked, as the Classic list does. */
+    void resetSearchForFolder();
 
     /** The next row after (or before) @p from that @p messages allows, or an invalid index. */
     [[nodiscard]] QModelIndex step(const QModelIndex &from, Messages messages, bool forward, bool loop) const;
@@ -149,7 +167,10 @@ private:
     QItemSelectionModel *mFolderSelection = nullptr;
     MessageList::MessageModel *mMessages = nullptr;
     OpusMessageModel *mModel = nullptr;
+    QPointer<QWidget> mBox;
+    QPointer<MessageList::Core::QuickSearchLine> mSearchRow;
     QPointer<OpusMessageTree> mTree;
+    QTimer mSearchTimer;
 
     Akonadi::Collection mFolder;
     QPersistentModelIndex mFolderIndex;
@@ -163,6 +184,5 @@ private:
 
     mutable QHash<MessageSet, Akonadi::Item::List> mMessageSets;
     mutable MessageSet mNextMessageSet = 1;
-    QString mSearchPlaceholder;
 };
 }

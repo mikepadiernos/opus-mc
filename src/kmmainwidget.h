@@ -17,6 +17,7 @@
 #include <MailCommon/FolderTreeWidget>
 
 #include "messageactions.h"
+#include "widgets/messagelistfactory.h"
 #include "widgets/messagelistview.h"
 #include <Akonadi/StandardMailActionManager>
 #include <KXMLGUIClient>
@@ -139,7 +140,15 @@ public:
     [[nodiscard]] KMReaderWin *messageView() const;
     /** The message list the window shows (#401). */
     [[nodiscard]] KMail::MessageListView *messageList() const;
-    /** Access to the header list pane, for what only the Classic message list has. */
+    /** Which message list the window shows (#401). */
+    [[nodiscard]] KMail::MessageListKind messageListKind() const;
+    /**
+     * Shows the @p kind message list and saves the choice, keeping the folder,
+     * the selected messages, the search and status filters, and the focus
+     * (#401). View > Message List and Settings both come here.
+     */
+    void setMessageListKind(KMail::MessageListKind kind);
+    /** Access to the header list pane, for what only the Classic message list has; null while the Opus MC list is shown. */
     CollectionPane *messageListPane() const;
 
     [[nodiscard]] Akonadi::Collection currentCollection() const;
@@ -313,6 +322,19 @@ private:
     KMAIL_NO_EXPORT void setupActions();
     KMAIL_NO_EXPORT void createWidgets();
     KMAIL_NO_EXPORT void deleteWidgets();
+    /**
+     * Creates the message list the settings choose, with the Classic list's
+     * pane when it is that one, without placing its widget (#401). When
+     * switching, @p restoreSession is false: restoring the pane's tabs would
+     * select their folders in the folder list.
+     */
+    KMAIL_NO_EXPORT void createMessageList(bool restoreSession = true);
+    /** Connects the message list's signals, and sets up what only the Classic list's pane has. */
+    KMAIL_NO_EXPORT void connectMessageList();
+    /** Creates View > Message List and its Opus MC and Classic choices, once. */
+    KMAIL_NO_EXPORT void setupMessageListChoice();
+    /** Fills View > Message List: the two lists, then the Classic list's tab commands while it is shown. */
+    KMAIL_NO_EXPORT void fillMessageListMenu();
     KMAIL_NO_EXPORT void layoutSplitters();
     /** Creates the Search and Status filters toolbars in the message-list column, from their saved layouts (#237). */
     KMAIL_NO_EXPORT void createMessageListToolBars();
@@ -704,10 +726,18 @@ private:
     Akonadi::StandardMailActionManager *mAkonadiStandardActionManager = nullptr;
     CollectionPane *mMessagePane = nullptr;
     /**
-     * The message list behind its interface (#401): today the Classic list, wrapping mMessagePane and owned by it.
-     * mMessagePane stays for what only the Classic list has: its tabs, its XML GUI client, and its list views' styling.
+     * The message list behind its interface (#401): the Classic list, wrapping mMessagePane and owned by it, or the
+     * Opus MC list, owned by this widget, while mMessagePane is null. mMessagePane stays for what only the Classic list
+     * has: its tabs, its XML GUI client, and its list views' styling.
      */
-    KMail::MessageListView *mMessageList = nullptr;
+    QPointer<KMail::MessageListView> mMessageList;
+    KMail::MessageListKind mMessageListKind = KMail::MessageListKind::Classic;
+    /** View > Message List, kept across switches and layout changes, and its two choices. */
+    KActionMenu *mMessageListMenu = nullptr;
+    /** The Classic list's pane's own View > Message List, out of the menus, whose tab commands mMessageListMenu shows. */
+    QPointer<KActionMenu> mPaneMessageListMenu;
+    KToggleAction *mOpusMessageListAction = nullptr;
+    KToggleAction *mClassicMessageListAction = nullptr;
     /** The message list with the toolbars above and below it (#237). */
     QPointer<QWidget> mMessageListColumn;
     QPointer<KMail::MessageListToolBar> mStatusFiltersToolBar;

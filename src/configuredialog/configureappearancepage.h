@@ -155,6 +155,10 @@ private: // methods
 
 private: // data
     QCheckBox *mDisplayMessageToolTips = nullptr;
+    /** The Opus MC or the Classic message list (#401), as View > Message List chooses it. */
+    QComboBox *mMessageListKind = nullptr;
+    /** Saved only when changed here, so saving never undoes a View menu change made while the page was open. */
+    bool mMessageListKindChanged = false;
     QComboBox *mRowSpacing = nullptr;
     QComboBox *mSelectedRows = nullptr;
     QCheckBox *mStripedRows = nullptr;

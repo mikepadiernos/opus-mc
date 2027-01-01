@@ -4,6 +4,7 @@
 */
 
 #include "classicmessagelist.h"
+#include "messagelistsearch.h"
 #include "messagelistselection.h"
 #include "searchfieldaction.h"
 
@@ -14,6 +15,8 @@
 #include <MessageList/View>
 #include <MessageList/WidgetBase>
 
+#include <QItemSelectionModel>
+#include <QSet>
 #include <QTreeView>
 
 using namespace KMail;
@@ -64,80 +67,6 @@ Core::PreSelectionMode toCore(MessageListView::PreSelection preSelection)
 
 // messagelib's "no set" is -1, the same as noMessageSet.
 static_assert(MessageListView::noMessageSet == -1);
-
-using SearchLineType = MessageList::Core::SearchLineCommand::SearchLineType;
-using SearchTermKind = MessageListView::SearchTerm::Kind;
-
-/** The kind of a messagelib search term, or nothing for its parser's states, which are not terms. */
-std::optional<SearchTermKind> toSearchTermKind(SearchLineType type)
-{
-    switch (type) {
-    case SearchLineType::Unknown:
-    case SearchLineType::HasStateOrAttachment:
-        return std::nullopt;
-    case SearchLineType::Literal:
-        return SearchTermKind::Text;
-    case SearchLineType::To:
-        return SearchTermKind::To;
-    case SearchLineType::Bcc:
-        return SearchTermKind::Bcc;
-    case SearchLineType::Cc:
-        return SearchTermKind::Cc;
-    case SearchLineType::From:
-        return SearchTermKind::From;
-    case SearchLineType::Subject:
-        return SearchTermKind::Subject;
-    case SearchLineType::Body:
-        return SearchTermKind::Body;
-    case SearchLineType::Date:
-        return SearchTermKind::Date;
-    case SearchLineType::Size:
-        return SearchTermKind::Size;
-    case SearchLineType::HasAttachment:
-        return SearchTermKind::HasAttachment;
-    case SearchLineType::HasInvitation:
-        return SearchTermKind::HasInvitation;
-    case SearchLineType::IsImportant:
-        return SearchTermKind::IsImportant;
-    case SearchLineType::IsRead:
-        return SearchTermKind::IsRead;
-    case SearchLineType::IsUnRead:
-        return SearchTermKind::IsUnread;
-    case SearchLineType::IsIgnored:
-        return SearchTermKind::IsIgnored;
-    case SearchLineType::IsHam:
-        return SearchTermKind::IsHam;
-    case SearchLineType::IsSpam:
-        return SearchTermKind::IsSpam;
-    case SearchLineType::IsWatched:
-        return SearchTermKind::IsWatched;
-    case SearchLineType::IsReplied:
-        return SearchTermKind::IsReplied;
-    case SearchLineType::IsForwarded:
-        return SearchTermKind::IsForwarded;
-    case SearchLineType::IsEncrypted:
-        return SearchTermKind::IsEncrypted;
-    case SearchLineType::IsQueued:
-        return SearchTermKind::IsQueued;
-    case SearchLineType::IsSent:
-        return SearchTermKind::IsSent;
-    case SearchLineType::IsDeleted:
-        return SearchTermKind::IsDeleted;
-    case SearchLineType::IsAction:
-        return SearchTermKind::IsToAct;
-    case SearchLineType::Category:
-        return SearchTermKind::Category;
-    case SearchLineType::Larger:
-        return SearchTermKind::Larger;
-    case SearchLineType::Smaller:
-        return SearchTermKind::Smaller;
-    case SearchLineType::OlderThan:
-        return SearchTermKind::OlderThan;
-    case SearchLineType::NewerThan:
-        return SearchTermKind::NewerThan;
-    }
-    return std::nullopt;
-}
 
 /** Returns the message list view of the folder shown in @p pane, or nullptr. */
 QTreeView *messageListView(QTabWidget *pane)
@@ -286,6 +215,56 @@ void ClassicMessageList::selectSimilar()
     }
 }
 
+bool ClassicMessageList::selectItems(const QList<Akonadi::Item::Id> &ids, Akonadi::Item::Id current)
+{
+    QTreeView *view = messageListView(mPane);
+    QItemSelectionModel *selection = view ? view->selectionModel() : nullptr;
+    if (!selection || !view->model()) {
+        return false;
+    }
+    // Every message has a row of its own, also inside a closed thread; group headers answer no id.
+    const QSet<Akonadi::Item::Id> wanted(ids.cbegin(), ids.cend());
+    QModelIndexList rows;
+    QModelIndex currentRow;
+    const QAbstractItemModel *model = view->model();
+    QModelIndexList pending{QModelIndex()};
+    while (!pending.isEmpty()) {
+        const QModelIndex parent = pending.takeLast();
+        for (int row = 0, count = model->rowCount(parent); row < count; ++row) {
+            const QModelIndex index = model->index(row, 0, parent);
+            if (const QVariant id = index.data(KMail::MessageListSelection::itemIdRole); id.isValid()) {
+                if (id.toLongLong() == current) {
+                    currentRow = index;
+                }
+                if (wanted.contains(id.toLongLong())) {
+                    rows.append(index);
+                }
+            }
+            if (model->hasChildren(index)) {
+                pending.append(index);
+            }
+        }
+    }
+    if (current >= 0 && !currentRow.isValid()) {
+        return false;
+    }
+    if (!currentRow.isValid()) {
+        if (rows.isEmpty()) {
+            return false;
+        }
+        currentRow = rows.constFirst();
+    }
+    // The current row first, as a click makes it, so the preview follows; scrolling opens its thread.
+    selection->setCurrentIndex(currentRow, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    for (const QModelIndex &row : std::as_const(rows)) {
+        if (row != currentRow) {
+            selection->select(row, QItemSelectionModel::Select | QItemSelectionModel::Rows);
+        }
+    }
+    view->scrollTo(currentRow, QAbstractItemView::PositionAtCenter);
+    return true;
+}
+
 bool ClassicMessageList::isThreaded() const
 {
     return mPane && mPane->isThreaded();
@@ -413,17 +392,10 @@ bool ClassicMessageList::searchHasFocus() const
 
 QList<MessageListView::SearchTerm> ClassicMessageList::searchTerms() const
 {
-    QList<SearchTerm> terms;
     if (!mPane) {
-        return terms;
+        return {};
     }
-    const QList<MessageList::Core::SearchLineCommand::SearchLineInfo> infos = mPane->searchLineCommands();
-    for (const MessageList::Core::SearchLineCommand::SearchLineInfo &info : infos) {
-        if (const std::optional<SearchTermKind> kind = toSearchTermKind(info.type)) {
-            terms.append(SearchTerm{*kind, info.argument});
-        }
-    }
-    return terms;
+    return searchTermsFromCommands(mPane->searchLineCommands());
 }
 
 void ClassicMessageList::setSearchPlaceholder(const QString &text)

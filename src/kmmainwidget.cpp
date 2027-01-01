@@ -35,6 +35,7 @@
 #include "widgets/messagecontactsselector.h"
 #include "widgets/messagelistfactory.h"
 #include "widgets/messagelistspacing.h"
+#include "widgets/messageliststate.h"
 #include "widgets/messagelisttoolbar.h"
 #include "widgets/messagelisttoolbarlayout.h"
 #include "widgets/navigationlettersdialog.h"
@@ -175,6 +176,7 @@
 
 #include <QAbstractItemView>
 #include <QAction>
+#include <QActionGroup>
 #include <QApplication>
 #include <QByteArray>
 #include <QHBoxLayout>
@@ -973,6 +975,16 @@ void KMMainWidget::refreshFavoriteFoldersViewProperties()
 }
 
 //-----------------------------------------------------------------------------
+namespace
+{
+/** The message list Settings and View > Message List chose (#401); Classic until the Opus MC list passes slice 5. */
+KMail::MessageListKind savedMessageListKind()
+{
+    return KMailSettings::self()->messageListKind() == KMailSettings::EnumMessageListKind::OpusMC ? KMail::MessageListKind::OpusMC
+                                                                                                  : KMail::MessageListKind::Classic;
+}
+}
+
 void KMMainWidget::readConfig()
 {
     const bool oldLongFolderList = mLongFolderList;
@@ -1008,6 +1020,10 @@ void KMMainWidget::readConfig()
             } else {
                 mFolderTreeWidget->filterFolderLineEdit()->hide();
             }
+        }
+        // The message list chosen in Settings (#401); a new layout above has already made it.
+        if (!layoutChanged && savedMessageListKind() != mMessageListKind) {
+            setMessageListKind(savedMessageListKind());
         }
     }
 
@@ -1159,6 +1175,225 @@ CollectionPane *KMMainWidget::messageListPane() const
     return mMessagePane;
 }
 
+KMail::MessageListKind KMMainWidget::messageListKind() const
+{
+    return mMessageListKind;
+}
+
+void KMMainWidget::createMessageList(bool restoreSession)
+{
+    mMessageListKind = savedMessageListKind();
+    if (mMessageListKind == KMail::MessageListKind::Classic) {
+        mMessagePane = new CollectionPane(restoreSession && !KMailSettings::self()->startSpecificFolderAtStartup(),
+                                          KMKernel::self()->entityTreeModel(),
+                                          mFolderTreeWidget->folderTreeView()->selectionModel(),
+                                          this);
+        // The pane's child, so it goes with the pane.
+        mMessageList = KMail::createMessageList(KMail::MessageListKind::Classic, {.pane = mMessagePane}, mMessagePane);
+    } else {
+        // No pane: it would load every folder the folder list selects a second time.
+        mMessagePane = nullptr;
+        mMessageList = KMail::createMessageList(KMail::MessageListKind::OpusMC,
+                                                {.entityTreeModel = KMKernel::self()->entityTreeModel(), .config = mConfig, .parentWidget = this},
+                                                this);
+    }
+}
+
+void KMMainWidget::connectMessageList()
+{
+    connect(mMessageList, &KMail::MessageListView::messageSelected, this, &KMMainWidget::slotMessageSelected);
+    connect(mMessageList, &KMail::MessageListView::selectionChanged, this, &KMMainWidget::startUpdateMessageActionsTimer);
+    connect(mMessageList, &KMail::MessageListView::messageCollapsed, this, &KMMainWidget::startUpdateMessageActionsTimer);
+    connect(mMessageList, &KMail::MessageListView::messageExpanded, this, &KMMainWidget::startUpdateMessageActionsTimer);
+    connect(mMessageList, &KMail::MessageListView::currentFolderChanged, this, &KMMainWidget::refreshMessageListSelection);
+    connect(mMessageList, &KMail::MessageListView::messageActivated, this, &KMMainWidget::slotMessageActivated);
+    connect(mMessageList, &KMail::MessageListView::messageStatusChangeRequest, this, &KMMainWidget::slotMessageStatusChangeRequest);
+    connect(mMessageList, &KMail::MessageListView::statusMessage, this, &KMMainWidget::showMessageActivities);
+    connect(mMessageList, &KMail::MessageListView::focusLeft, this, &KMMainWidget::slotSetFocusToViewer);
+    // Each Classic tab has its own search row; the status filters follow the current one.
+    connect(mMessageList, &KMail::MessageListView::searchRowChanged, this, &KMMainWidget::bindStatusFilters);
+
+    // What only the Classic list's pane has: its tab commands, and the styling of each tab's list (#401). The Opus MC
+    // list draws its own rows.
+    if (mMessagePane) {
+        mMessagePane->setXmlGuiClient(mGUIClient);
+        // The pane's own View > Message List, whose entries fillMessageListMenu() shows.
+        QAction *paneMenu = mGUIClient->actionCollection()->action(u"view_message_list"_s);
+        mPaneMessageListMenu = paneMenu != mMessageListMenu ? qobject_cast<KActionMenu *>(paneMenu) : nullptr;
+        // messagelib adds Show Quick Search Bar each time; Show Search Toolbar replaces it, with its Ctrl+H.
+        if (QAction *quickSearch = mGUIClient->actionCollection()->action(u"show_quick_search"_s)) {
+            mGUIClient->actionCollection()->removeAction(quickSearch);
+        }
+        // A new tab has its own list, which needs the spacing too.
+        connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::applyMessageListSpacing);
+        // A new tab's list gets the striped rows setting too; messagelib turns stripes on for each new list.
+        connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::applyMessageListStripes);
+        // A new tab's list gets the sender pictures too.
+        connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::applySenderAvatars);
+        // A new tab's list gets the accent selection too.
+        connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::markMessageLists);
+    } else {
+        mPaneMessageListMenu = nullptr;
+    }
+    fillMessageListMenu();
+    applyMessageListSpacing();
+    applyMessageListStripes();
+    applySenderAvatars();
+    markMessageLists();
+}
+
+void KMMainWidget::setupMessageListChoice()
+{
+    if (mMessageListMenu) {
+        return;
+    }
+    // View > Message List: the one place in the menus for the choice, also in Settings > Appearance > Message List
+    // (#401, #408). It stays across switches, so the menu bar keeps it without rebuilding the GUI.
+    mMessageListMenu = new KActionMenu(QIcon(), i18nc("@title:menu", "Message List"), this);
+    // messagelib adds an entry for each new Classic tab to its own menu; this one copies them as it opens.
+    connect(mMessageListMenu->menu(), &QMenu::aboutToShow, this, &KMMainWidget::fillMessageListMenu);
+    auto group = new QActionGroup(this);
+    group->setExclusive(true);
+    const auto addChoice = [this, group](KMail::MessageListKind kind, const QString &name, const QString &text, const QString &toolTip) {
+        auto choice = new KToggleAction(text, this);
+        choice->setToolTip(toolTip);
+        choice->setActionGroup(group);
+        actionCollection()->addAction(name, choice);
+        connect(choice, &QAction::triggered, this, [this, kind]() {
+            setMessageListKind(kind);
+        });
+        return choice;
+    };
+    mOpusMessageListAction = addChoice(KMail::MessageListKind::OpusMC,
+                                       u"view_message_list_opus"_s,
+                                       i18nc("@option:radio View > Message List", "Opus MC"),
+                                       i18nc("@info:tooltip", "Show the Opus MC message list, with one row for each thread and date groups"));
+    mClassicMessageListAction = addChoice(KMail::MessageListKind::Classic,
+                                          u"view_message_list_classic"_s,
+                                          i18nc("@option:radio View > Message List", "Classic"),
+                                          i18nc("@info:tooltip", "Show the Classic message list, with its tabs, themes, and aggregations"));
+}
+
+void KMMainWidget::fillMessageListMenu()
+{
+    setupMessageListChoice();
+    KActionCollection *collection = mGUIClient->actionCollection();
+    QMenu *menu = mMessageListMenu->menu();
+    menu->clear();
+    menu->addAction(mOpusMessageListAction);
+    menu->addAction(mClassicMessageListAction);
+    if (mMessagePane && mPaneMessageListMenu) {
+        menu->addSeparator();
+        // Sorting, Aggregation, and Theme are in the list's header menu and in Settings > Appearance > Message List;
+        // View keeps the tab commands (#408).
+        const QList<QAction *> entries = mPaneMessageListMenu->menu()->actions();
+        for (QAction *entry : entries) {
+            if (!entry->menu()) {
+                menu->addAction(entry);
+            }
+        }
+    }
+    // The pane adds its own menu under this name each time it gets the GUI client; this one takes the name back, so
+    // the menu bar keeps one View > Message List whichever list is shown.
+    if (collection->action(u"view_message_list"_s) != mMessageListMenu) {
+        collection->addAction(u"view_message_list"_s, mMessageListMenu);
+    }
+    const QSignalBlocker opusBlocker(mOpusMessageListAction);
+    const QSignalBlocker classicBlocker(mClassicMessageListAction);
+    mOpusMessageListAction->setChecked(mMessageListKind == KMail::MessageListKind::OpusMC);
+    mClassicMessageListAction->setChecked(mMessageListKind == KMail::MessageListKind::Classic);
+}
+
+void KMMainWidget::setMessageListKind(KMail::MessageListKind kind)
+{
+    if (KMailSettings::self()->messageListKind() != static_cast<int>(kind)) {
+        KMailSettings::self()->setMessageListKind(static_cast<int>(kind));
+        KMailSettings::self()->save();
+    }
+    auto listRow = mMessageListColumn ? mMessageListColumn->findChild<QWidget *>(u"messageListRow"_s) : nullptr;
+    auto rowLayout = listRow ? qobject_cast<QBoxLayout *>(listRow->layout()) : nullptr;
+    QWidget *oldWidget = mMessageList ? mMessageList->widget() : nullptr;
+    if (kind == mMessageListKind || !rowLayout || !oldWidget) {
+        fillMessageListMenu();
+        return;
+    }
+
+    // What the new list carries over: the folder, the selection, the search and filters, and the focus. Composer
+    // windows, with any unsaved edits, are not touched.
+    KMail::MessageListState state = KMail::MessageListState::capture(*mMessageList, QApplication::focusWidget());
+    if (mStatusFilters) {
+        state.statusFilters = mStatusFilters->checkedNames();
+    }
+    if (mSearchFieldActions) {
+        state.searchLocked = mSearchFieldActions->lockSearch()->isChecked();
+    }
+    mMessageList->saveCurrentSelection();
+
+    // The old list's search row goes back to its list before the list goes.
+    if (mStatusFilters) {
+        mStatusFilters->setSearchRow(nullptr);
+    }
+    if (mSearchFieldActions) {
+        mSearchFieldActions->setSearchRow(nullptr);
+    }
+    if (mSearchField) {
+        mSearchField->setSearchRow(nullptr);
+    }
+    if (mFilterTabs) {
+        mFilterTabs->setSearchRow(nullptr);
+    }
+    KMail::MessageListView *oldList = mMessageList;
+    CollectionPane *oldPane = mMessagePane;
+    disconnect(oldList, nullptr, this, nullptr);
+    if (oldPane) {
+        disconnect(oldPane, nullptr, this, nullptr);
+    }
+
+    createMessageList(false);
+    delete rowLayout->replaceWidget(oldWidget, mMessageList->widget());
+    mMessageList->widget()->show();
+    if (mAkonadiStandardActionManager) {
+        mAkonadiStandardActionManager->setItemSelectionModel(mMessageList->itemSelectionModel());
+    }
+    // The Classic list goes with its pane; the Opus MC list before its widget.
+    if (oldPane) {
+        delete oldPane;
+    } else {
+        delete oldList;
+        delete oldWidget;
+    }
+    connectMessageList();
+    bindStatusFilters();
+    placeMessageListToolBars();
+    updateQuickSearchLineText();
+
+    if (mCurrentCollection.isValid()) {
+        if (const QModelIndex idx = Akonadi::EntityTreeModel::modelIndexForCollection(KMKernel::self()->entityTreeModel(), mCurrentCollection); idx.isValid()) {
+            if (mFilterTabMemory) {
+                mFilterTabMemory->leaveFolder();
+            }
+            // No pre-selection: the selection comes over from the other list.
+            mMessageList->setCurrentFolder(mCurrentCollection, idx, MessageListView::PreSelection::None);
+        }
+    }
+    // The search after the folder, which clears an unlocked search.
+    if (state.searchLocked && mSearchFieldActions && mSearchFieldActions->lockSearch()->isEnabled() && !mSearchFieldActions->lockSearch()->isChecked()) {
+        mSearchFieldActions->lockSearch()->trigger();
+    }
+    state.restoreSearch(*mMessageList);
+    if (mStatusFilters) {
+        mStatusFilters->setCheckedNames(state.statusFilters);
+    }
+    if (mFilterTabMemory && mCurrentCollection.isValid()) {
+        mFilterTabMemory->followFolder(mCurrentCollection.id());
+    }
+    // The selection once the new list has loaded the folder's messages.
+    new KMail::MessageListSelectionRestorer(mMessageList, state.selected, state.current, std::chrono::seconds(30), this);
+    state.restoreFocus(*mMessageList);
+    updateMessageActions();
+    updateFolderMenu();
+}
+
 Collection KMMainWidget::currentCollection() const
 {
     return mCurrentCollection;
@@ -1173,6 +1408,10 @@ void KMMainWidget::deleteWidgets()
     //  so not autocleaned up.
     delete mAkonadiStandardActionManager;
     mAkonadiStandardActionManager = nullptr;
+    // The Classic list goes with its pane below; the Opus MC list is this widget's, and goes before its widget.
+    if (!mMessagePane) {
+        delete mMessageList.data();
+    }
     auto splitter = mSplitter1;
     mMsgView = nullptr;
     mFolderViewSplitter = nullptr;
@@ -1265,14 +1504,9 @@ void KMMainWidget::createWidgets()
             MessageList::MessageListSettings::self()->save();
         }
     }
-    mMessagePane = new CollectionPane(!KMailSettings::self()->startSpecificFolderAtStartup(),
-                                      KMKernel::self()->entityTreeModel(),
-                                      mFolderTreeWidget->folderTreeView()->selectionModel(),
-                                      this);
-    // The Classic message list stands for the pane wherever the main window uses a message list (#401). It is the
-    // pane's child, so it goes with the pane. The View and Settings choice of the Opus MC list will come through the
-    // same factory.
-    mMessageList = KMail::createMessageList(KMail::MessageListKind::Classic, {.pane = mMessagePane}, mMessagePane);
+    // The message list the settings choose (#401): the Classic list, the inherited pane behind the interface, or the
+    // Opus MC list. Either stands for the list wherever the main window uses one.
+    createMessageList();
 
     // Connect this only once mMessagePane exists: the CollectionPane constructor restores the
     // session by setting the current index on the folder tree's selection model, which would
@@ -1284,33 +1518,6 @@ void KMMainWidget::createWidgets()
             &KMMainWidget::slotFolderChanged);
 
     connect(KMKernel::self()->entityTreeModel(), &Akonadi::EntityTreeModel::collectionFetched, this, &KMMainWidget::slotCollectionFetched);
-
-    mMessagePane->setXmlGuiClient(mGUIClient);
-    // messagelib adds Show Quick Search Bar each time; Show Search Toolbar replaces it, with its Ctrl+H.
-    if (QAction *quickSearch = mGUIClient->actionCollection()->action(u"show_quick_search"_s)) {
-        mGUIClient->actionCollection()->removeAction(quickSearch);
-    }
-    // View > Message List repeats the Sorting, Aggregation, and Theme submenus of the message list's header menu, and
-    // Settings > Appearance > Message List has Aggregation and Theme too; View keeps the tab commands (#408).
-    if (auto messageListMenu = qobject_cast<KActionMenu *>(mGUIClient->actionCollection()->action(u"view_message_list"_s))) {
-        const QList<QAction *> entries = messageListMenu->menu()->actions();
-        for (QAction *entry : entries) {
-            if (entry->menu()) {
-                messageListMenu->removeAction(entry);
-            }
-        }
-    }
-    connect(mMessageList, &KMail::MessageListView::messageSelected, this, &KMMainWidget::slotMessageSelected);
-    connect(mMessageList, &KMail::MessageListView::selectionChanged, this, &KMMainWidget::startUpdateMessageActionsTimer);
-    connect(mMessageList, &KMail::MessageListView::messageCollapsed, this, &KMMainWidget::startUpdateMessageActionsTimer);
-    connect(mMessageList, &KMail::MessageListView::messageExpanded, this, &KMMainWidget::startUpdateMessageActionsTimer);
-    connect(mMessageList, &KMail::MessageListView::currentFolderChanged, this, &KMMainWidget::refreshMessageListSelection);
-    connect(mMessageList, &KMail::MessageListView::messageActivated, this, &KMMainWidget::slotMessageActivated);
-    connect(mMessageList, &KMail::MessageListView::messageStatusChangeRequest, this, &KMMainWidget::slotMessageStatusChangeRequest);
-
-    connect(mMessageList, &KMail::MessageListView::statusMessage, this, &KMMainWidget::showMessageActivities);
-
-    connect(mMessageList, &KMail::MessageListView::focusLeft, this, &KMMainWidget::slotSetFocusToViewer);
 
     // The message list sits in a column with the toolbars that go above or below it (#237).
     mMessageListColumn = new QWidget(this);
@@ -1329,20 +1536,7 @@ void KMMainWidget::createWidgets()
     listRowLayout->addWidget(mFolderColumns);
     listRowLayout->addWidget(mMessageList->widget(), 1);
     columnLayout->addWidget(listRow, 1);
-    // Each tab has its own search row; the status filters follow the current one.
-    connect(mMessageList, &KMail::MessageListView::searchRowChanged, this, &KMMainWidget::bindStatusFilters);
-    // A new tab has its own list, which needs the spacing too.
-    connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::applyMessageListSpacing);
-    applyMessageListSpacing();
-    // A new tab's list gets the striped rows setting too; messagelib turns stripes on for each new list.
-    connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::applyMessageListStripes);
-    applyMessageListStripes();
-    // A new tab's list gets the sender pictures too.
-    connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::applySenderAvatars);
-    applySenderAvatars();
-    // A new tab's list gets the accent selection too.
-    connect(mMessagePane, &QTabWidget::currentChanged, this, &KMMainWidget::markMessageLists);
-    markMessageLists();
+    connectMessageList();
     if (mStatusFilters) {
         createMessageListToolBars();
         bindStatusFilters();
@@ -1613,7 +1807,10 @@ void KMMainWidget::slotCollectionStatisticsChanged(Akonadi::Collection::Id id, c
 
 void KMMainWidget::slotCreateNewTab(bool preferNewTab)
 {
-    mMessagePane->setPreferEmptyTab(preferNewTab);
+    // Only the Classic list has tabs (#401).
+    if (mMessagePane) {
+        mMessagePane->setPreferEmptyTab(preferNewTab);
+    }
 }
 
 void KMMainWidget::slotCollectionChanged(const Akonadi::Collection &collection, const QSet<QByteArray> &set)
@@ -1625,7 +1822,8 @@ void KMMainWidget::slotCollectionChanged(const Akonadi::Collection &collection, 
             setCurrentCollection(collection);
         }
     } else if (set.contains("ENTITYDISPLAY") || set.contains("NAME")) {
-        if (const QModelIndex idx = Akonadi::EntityTreeModel::modelIndexForCollection(KMKernel::self()->collectionModel(), collection); idx.isValid()) {
+        if (const QModelIndex idx = Akonadi::EntityTreeModel::modelIndexForCollection(KMKernel::self()->collectionModel(), collection);
+            idx.isValid() && mMessagePane) {
             const QString text = idx.data().toString();
             const auto icon = idx.data(Qt::DecorationRole).value<QIcon>();
             mMessagePane->updateTabIconText(collection, text, icon);
