@@ -94,6 +94,13 @@ FilterTabBar::FilterTabBar(StatusFilterActions *filters, QWidget *parent)
     setTabs(defaultTabs());
     setPlacement(mPlacement);
     connect(this, &QTabBar::currentChanged, this, &FilterTabBar::applyTab);
+    // A click on the tab already chosen changes no current tab, so currentChanged() does not apply it; it is still the
+    // user's choice, as when All is clicked to clear the filters. A click on another tab is applied by currentChanged().
+    connect(this, &QTabBar::tabBarClicked, this, [this](int index) {
+        if (index >= 0 && index == currentIndex()) {
+            applyTab(index);
+        }
+    });
     connect(this, &QTabBar::tabMoved, this, [this](int from, int to) {
         if (mBusy) {
             return;
