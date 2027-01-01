@@ -548,6 +548,14 @@ bool OpusMessageList::selectItems(const QList<Akonadi::Item::Id> &ids, Akonadi::
     selection->setCurrentIndex(currentRow, QItemSelectionModel::NoUpdate);
     selection->select(rows, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
     mTree->scrollTo(currentRow, QAbstractItemView::PositionAtCenter);
+    // Selecting announces a selected current message; an unselected one is announced too, so the preview, such as
+    // one recreated with the list, shows it without it joining the selection.
+    if (!selection->isSelected(currentRow)) {
+        if (const Akonadi::Item shown = mModel->shownItem(currentRow); shown.isValid() && shown.id() != mAnnouncedItem) {
+            mAnnouncedItem = shown.id();
+            Q_EMIT messageSelected(shown);
+        }
+    }
     return true;
 }
 

@@ -162,7 +162,8 @@ public:
     /**
      * Selects exactly the messages @p ids the list shows, as the user would,
      * and makes @p current the current one, selected only if it is among
-     * @p ids; closed threads open where a requested message is not the one
+     * @p ids and announced with messageSelected() either way, so the preview
+     * shows it; closed threads open where a requested message is not the one
      * their row shows. Without @p current (-1), the first one found is
      * current. With @p requireAll it changes nothing and returns false while
      * any of them is not in the list yet, as while a folder loads; without,

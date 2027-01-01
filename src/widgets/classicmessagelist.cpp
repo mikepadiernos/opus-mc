@@ -8,6 +8,7 @@
 #include "messagelistselection.h"
 #include "searchfieldaction.h"
 
+#include <Akonadi/EntityTreeModel>
 #include <Akonadi/MessageStatus>
 #include <KMime/Message>
 #include <MessageList/Pane>
@@ -271,6 +272,13 @@ bool ClassicMessageList::selectItems(const QList<Akonadi::Item::Id> &ids, Akonad
     selection->setCurrentIndex(currentRow, QItemSelectionModel::NoUpdate);
     selection->select(rows, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
     view->scrollTo(currentRow, QAbstractItemView::PositionAtCenter);
+    // messagelib announces a selected current message; an unselected one is announced here, so the preview shows it
+    // without it joining the selection.
+    if (!selection->isSelected(currentRow)) {
+        if (const auto item = currentRow.data(Akonadi::EntityTreeModel::ItemRole).value<Akonadi::Item>(); item.isValid()) {
+            Q_EMIT messageSelected(item);
+        }
+    }
     return true;
 }
 
