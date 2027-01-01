@@ -12,8 +12,13 @@ namespace KMail
 MessageListView *createMessageList(MessageListKind kind, const MessageListParts &parts, QObject *parent)
 {
     switch (kind) {
-    case MessageListKind::OpusMC:
-        return new OpusMessageList(parts.entityTreeModel, parts.config, parts.parentWidget, parent);
+    case MessageListKind::OpusMC: {
+        auto list = new OpusMessageList(parts.entityTreeModel, parts.config, parts.parentWidget, parent);
+        if (parts.itemFilter) {
+            list->setItemFilter(parts.itemFilter, parts.itemFilterForFolder);
+        }
+        return list;
+    }
     case MessageListKind::Classic:
         return new ClassicMessageList(parts.pane, parent);
     }

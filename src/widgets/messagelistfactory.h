@@ -7,9 +7,17 @@
 
 #include <KSharedConfig>
 
+#include <functional>
+
 class QAbstractItemModel;
+class QAbstractProxyModel;
 class QObject;
 class QWidget;
+
+namespace Akonadi
+{
+class Collection;
+}
 
 namespace MessageList
 {
@@ -38,6 +46,14 @@ struct MessageListParts {
     KSharedConfig::Ptr config;
     /** Opus MC: the parent of the list's widget. */
     QWidget *parentWidget = nullptr;
+    /**
+     * Opus MC: a proxy to put over the entity tree model, leaving out messages
+     * before they are threaded, as the Classic list's storage filters them
+     * (the main window's snooze filter), and what prepares it for each folder.
+     * The list takes the filter.
+     */
+    QAbstractProxyModel *itemFilter = nullptr;
+    std::function<void(QAbstractProxyModel *filter, const Akonadi::Collection &folder)> itemFilterForFolder;
 };
 
 /**

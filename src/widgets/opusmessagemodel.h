@@ -35,8 +35,9 @@ namespace KMail
  *
  * A search filter (setSearchFilter()) hides the messages it does not match;
  * a thread keeps the messages above a match, so it stays a thread. The
- * message setKeptVisible() names stays, so a message read under the Unread
- * filter does not vanish while it is shown.
+ * message setKeptVisible() names stays whatever the filter, as the current
+ * message does while filtered, so a message read under the Unread filter does
+ * not vanish while it is shown; it goes once another message is kept.
  */
 class OpusMessageModel : public QSortFilterProxyModel
 {
@@ -121,10 +122,10 @@ public:
     /** Shows the messages @p ids as about to be removed, or no longer. */
     void setAboutToBeRemoved(const QList<Akonadi::Item::Id> &ids, bool removed);
 
-    /** Shows only the messages @p filter matches, with the messages above them in their threads. A new filter forgets setKeptVisible(). */
+    /** Shows only the messages @p filter matches, with the messages above them in their threads, and the kept one. */
     void setSearchFilter(const MessageSearchFilter &filter);
     [[nodiscard]] MessageSearchFilter searchFilter() const;
-    /** Keeps the message @p id shown whatever the filter, from the next time its row is filtered; -1 for none. */
+    /** Keeps the message @p id shown whatever the filter, -1 for none; the one kept before goes if the filter hides it. */
     void setKeptVisible(Akonadi::Item::Id id);
 
     [[nodiscard]] Akonadi::Item ownItem(const QModelIndex &index) const;
@@ -177,6 +178,7 @@ private:
     QSet<Akonadi::Item::Id> mAboutToBeRemoved;
     MessageSearchFilter mSearchFilter;
     Akonadi::Item::Id mKeptVisible = -1;
+    QTimer mRefilterTimer;
     QTimer mResortTimer;
     QDate mToday;
     bool mDateGroups = true;

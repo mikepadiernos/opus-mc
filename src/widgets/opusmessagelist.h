@@ -15,7 +15,10 @@
 #include <QPointer>
 #include <QTimer>
 
+#include <functional>
+
 class QAbstractItemModel;
+class QAbstractProxyModel;
 class QLineEdit;
 
 namespace MessageList
@@ -80,6 +83,18 @@ public:
 
     [[nodiscard]] OpusMessageModel *model() const;
     [[nodiscard]] OpusMessageTree *tree() const;
+
+    /** Prepares an item filter (setItemFilter()) for the folder about to be shown. */
+    using ItemFilterForFolder = std::function<void(QAbstractProxyModel *filter, const Akonadi::Collection &folder)>;
+    /**
+     * Leaves out the messages @p filter, a proxy the list puts over its entity
+     * tree model, does not accept, before messagelib threads them, as the
+     * Classic list's storage does with the main window's snooze filter.
+     * @p forFolder prepares it for each folder shown, such as to show snoozed
+     * messages in the Snoozed folder. The list takes @p filter. Call before
+     * showing a folder.
+     */
+    void setItemFilter(QAbstractProxyModel *filter, ItemFilterForFolder forFolder);
     /** The search field of the list's search row. */
     [[nodiscard]] QLineEdit *searchField() const;
     /** Filters the rows by the search row now, rather than once typing pauses. */
@@ -108,7 +123,7 @@ public:
     void selectAll() override;
     void invertSelection() override;
     void selectSimilar() override;
-    bool selectItems(const QList<Akonadi::Item::Id> &ids, Akonadi::Item::Id current) override;
+    bool selectItems(const QList<Akonadi::Item::Id> &ids, Akonadi::Item::Id current, bool requireAll) override;
     [[nodiscard]] bool isThreaded() const override;
 
     [[nodiscard]] MessageSet selectionAsMessageSet(bool includeCollapsedChildren = true) const override;
@@ -163,6 +178,8 @@ private:
     [[nodiscard]] MessageSet keep(const Akonadi::Item::List &items) const;
 
     QPointer<QAbstractItemModel> mEntityTreeModel;
+    QPointer<QAbstractProxyModel> mItemFilter;
+    ItemFilterForFolder mItemFilterForFolder;
     KSharedConfig::Ptr mConfig;
     QItemSelectionModel *mFolderSelection = nullptr;
     MessageList::MessageModel *mMessages = nullptr;

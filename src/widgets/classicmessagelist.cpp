@@ -215,7 +215,7 @@ void ClassicMessageList::selectSimilar()
     }
 }
 
-bool ClassicMessageList::selectItems(const QList<Akonadi::Item::Id> &ids, Akonadi::Item::Id current)
+bool ClassicMessageList::selectItems(const QList<Akonadi::Item::Id> &ids, Akonadi::Item::Id current, bool requireAll)
 {
     QTreeView *view = messageListView(mPane);
     QItemSelectionModel *selection = view ? view->selectionModel() : nullptr;
@@ -224,7 +224,9 @@ bool ClassicMessageList::selectItems(const QList<Akonadi::Item::Id> &ids, Akonad
     }
     // Every message has a row of its own, also inside a closed thread; group headers answer no id.
     const QSet<Akonadi::Item::Id> wanted(ids.cbegin(), ids.cend());
-    QModelIndexList rows;
+    QSet<Akonadi::Item::Id> foundIds;
+    QItemSelection rows;
+    QModelIndex firstRow;
     QModelIndex currentRow;
     const QAbstractItemModel *model = view->model();
     QModelIndexList pending{QModelIndex()};
@@ -237,7 +239,11 @@ bool ClassicMessageList::selectItems(const QList<Akonadi::Item::Id> &ids, Akonad
                     currentRow = index;
                 }
                 if (wanted.contains(id.toLongLong())) {
-                    rows.append(index);
+                    foundIds.insert(id.toLongLong());
+                    rows.select(index, index);
+                    if (!firstRow.isValid()) {
+                        firstRow = index;
+                    }
                 }
             }
             if (model->hasChildren(index)) {
@@ -245,22 +251,19 @@ bool ClassicMessageList::selectItems(const QList<Akonadi::Item::Id> &ids, Akonad
             }
         }
     }
-    if (current >= 0 && !currentRow.isValid()) {
+    if (requireAll && (foundIds.size() != wanted.size() || (current >= 0 && !currentRow.isValid()))) {
         return false;
     }
     if (!currentRow.isValid()) {
-        if (rows.isEmpty()) {
+        if (!firstRow.isValid()) {
             return false;
         }
-        currentRow = rows.constFirst();
+        currentRow = firstRow;
     }
-    // The current row first, as a click makes it, so the preview follows; scrolling opens its thread.
-    selection->setCurrentIndex(currentRow, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
-    for (const QModelIndex &row : std::as_const(rows)) {
-        if (row != currentRow) {
-            selection->select(row, QItemSelectionModel::Select | QItemSelectionModel::Rows);
-        }
-    }
+    // Exactly the requested messages, with the current row selected only if it was: an unselected current message
+    // must not join a later Delete or Move. Scrolling opens the current row's thread.
+    selection->setCurrentIndex(currentRow, QItemSelectionModel::NoUpdate);
+    selection->select(rows, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
     view->scrollTo(currentRow, QAbstractItemView::PositionAtCenter);
     return true;
 }

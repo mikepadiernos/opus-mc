@@ -21,8 +21,9 @@ namespace KMail
 /**
  * What switching between the Opus MC and Classic message lists carries over
  * (#401): the folder, the selected messages and the current one, the search
- * and status filters, and whether the list or its search field had the focus.
- * Unsaved edits are in composer windows, which a switch does not touch.
+ * with its "Search in" choice and status filters, and whether the list or its
+ * search field had the focus. Unsaved edits are in composer windows, which a
+ * switch does not touch.
  */
 struct MessageListState {
     enum class Focus {
@@ -34,8 +35,11 @@ struct MessageListState {
     Akonadi::Collection folder;
     /** The selected messages, as the rows show them: a closed thread by the message its row shows. */
     QList<Akonadi::Item::Id> selected;
+    /** The current message, which need not be selected. */
     Akonadi::Item::Id current = -1;
     QString search;
+    /** Where a lone search word is looked for: messagelib's SearchMessageByButtons::SearchOptions, as an int. */
+    int searchOptions = 0;
     /** The checked status filters, by their actions' names; the main window fills them in from its actions. */
     QStringList statusFilters;
     bool searchLocked = false;
@@ -44,7 +48,7 @@ struct MessageListState {
     /** Reads @p list's state; @p focusWidget is the widget with the keyboard focus, if any. */
     [[nodiscard]] static MessageListState capture(const MessageListView &list, const QWidget *focusWidget);
 
-    /** Puts the search text into @p list's search field, which filters the list as typing does. */
+    /** Puts the "Search in" choice, then the search text, into @p list's search row, which filters the list as typing does. */
     void restoreSearch(const MessageListView &list) const;
     /** Gives the focus back to @p list or its search field, if either had it. */
     void restoreFocus(MessageListView &list) const;
@@ -57,10 +61,13 @@ struct MessageListState {
 
 /**
  * Selects messages in a message list once it shows them (#401), as after a
- * switch, while the new list still loads the folder. It tries whenever rows
- * arrive and stops when the messages are selected, when anything else
- * selects first (the user, or a command), when the list shows another
- * folder, or after the timeout. It deletes itself when done.
+ * switch, while the new list still loads the folder it shows now.
+ *
+ * It tries whenever rows arrive and stops once every requested message is
+ * selected. When rows stop arriving for settleTime() and some are there, or
+ * at the timeout, it selects those it finds. It gives up when anything else
+ * selects first (the user, or a command), or when the list shows another
+ * folder. It deletes itself when done.
  */
 class MessageListSelectionRestorer : public QObject
 {
@@ -73,18 +80,31 @@ public:
                                  QObject *parent = nullptr);
     ~MessageListSelectionRestorer() override;
 
+    /** How long rows must stop arriving before the messages found so far are selected. */
+    static constexpr std::chrono::milliseconds settleTime{1500};
+
 Q_SIGNALS:
-    /** The wait is over; @p restored says whether the messages were selected. */
+    /** The wait is over; @p restored says whether any of the messages were selected. */
     void finished(bool restored);
 
 private:
-    void attempt();
+    enum class Attempt {
+        /** While rows arrive: every message, or none. */
+        AllOrNothing,
+        /** Rows stopped arriving: those there, if any. */
+        WhatIsThere,
+        /** The time is up: those there, and done. */
+        Last,
+    };
+    void attempt(Attempt kind);
     void finish(bool restored);
 
     QPointer<MessageListView> mList;
+    Akonadi::Collection mFolder;
     QList<Akonadi::Item::Id> mIds;
     Akonadi::Item::Id mCurrent = -1;
     QTimer mRetry;
+    QTimer mSettle;
     QTimer mTimeout;
     QList<QMetaObject::Connection> mConnections;
     bool mSelecting = false;

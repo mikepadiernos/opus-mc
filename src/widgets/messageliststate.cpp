@@ -5,10 +5,14 @@
 
 #include "messageliststate.h"
 
+#include <MessageList/QuickSearchLine>
+
 #include <QAbstractItemModel>
 #include <QItemSelectionModel>
 #include <QLineEdit>
 #include <QWidget>
+
+#include <utility>
 
 using namespace KMail;
 using namespace Qt::Literals::StringLiterals;
@@ -35,9 +39,12 @@ MessageListState MessageListState::capture(const MessageListView &list, const QW
     state.folder = list.currentFolder();
     state.selected = list.selectedItemIds(false);
     state.current = list.currentItem().id();
-    const QWidget *row = list.searchRow();
+    QWidget *row = list.searchRow();
     if (const QLineEdit *field = searchFieldOf(row)) {
         state.search = field->text();
+    }
+    if (const auto quickSearch = qobject_cast<const MessageList::Core::QuickSearchLine *>(row)) {
+        state.searchOptions = static_cast<int>(quickSearch->searchOptions().toInt());
     }
     // The row first: the Classic list's rows are inside its widget, and either list's row may sit in a toolbar.
     if (holds(row, focusWidget)) {
@@ -50,7 +57,12 @@ MessageListState MessageListState::capture(const MessageListView &list, const QW
 
 void MessageListState::restoreSearch(const MessageListView &list) const
 {
-    if (QLineEdit *field = searchFieldOf(list.searchRow()); field && field->text() != search) {
+    QWidget *row = list.searchRow();
+    // The choice first, so the text is read with it; it only matters, and messagelib only shows it, with a search.
+    if (const auto quickSearch = qobject_cast<MessageList::Core::QuickSearchLine *>(row); quickSearch && !search.isEmpty() && searchOptions != 0) {
+        quickSearch->setSearchOptions(MessageList::Core::SearchMessageByButtons::SearchOptions::fromInt(searchOptions));
+    }
+    if (QLineEdit *field = searchFieldOf(row); field && field->text() != search) {
         field->setText(search);
     }
 }
@@ -76,16 +88,25 @@ MessageListSelectionRestorer::MessageListSelectionRestorer(MessageListView *list
                                                            QObject *parent)
     : QObject(parent)
     , mList(list)
+    , mFolder(list ? list->currentFolder() : Akonadi::Collection())
     , mIds(ids)
     , mCurrent(current)
 {
     // Rows arrive in steps while a folder loads; try once they pause.
     mRetry.setSingleShot(true);
     mRetry.setInterval(50ms);
-    connect(&mRetry, &QTimer::timeout, this, &MessageListSelectionRestorer::attempt);
+    connect(&mRetry, &QTimer::timeout, this, [this]() {
+        attempt(Attempt::AllOrNothing);
+    });
+    // Once they stop, some requested messages may never come, such as one deleted meanwhile.
+    mSettle.setSingleShot(true);
+    mSettle.setInterval(settleTime);
+    connect(&mSettle, &QTimer::timeout, this, [this]() {
+        attempt(Attempt::WhatIsThere);
+    });
     mTimeout.setSingleShot(true);
     connect(&mTimeout, &QTimer::timeout, this, [this]() {
-        finish(false);
+        attempt(Attempt::Last);
     });
     mTimeout.start(timeout);
 
@@ -98,13 +119,14 @@ MessageListSelectionRestorer::MessageListSelectionRestorer(MessageListView *list
         return;
     }
     const QAbstractItemModel *model = selection->model();
-    const auto retry = [this]() {
+    const auto rowsArrived = [this]() {
         mRetry.start();
+        mSettle.start();
     };
     mConnections = {
-        connect(model, &QAbstractItemModel::rowsInserted, this, retry),
-        connect(model, &QAbstractItemModel::layoutChanged, this, retry),
-        connect(model, &QAbstractItemModel::modelReset, this, retry),
+        connect(model, &QAbstractItemModel::rowsInserted, this, rowsArrived),
+        connect(model, &QAbstractItemModel::layoutChanged, this, rowsArrived),
+        connect(model, &QAbstractItemModel::modelReset, this, rowsArrived),
         // Another choice wins: a selection made by the user or a command. Focus alone, which makes a row current
         // without selecting it, does not count.
         connect(selection,
@@ -128,25 +150,30 @@ MessageListSelectionRestorer::MessageListSelectionRestorer(MessageListView *list
                     finish(false);
                 }),
     };
-    mRetry.start();
+    rowsArrived();
 }
 
 MessageListSelectionRestorer::~MessageListSelectionRestorer() = default;
 
-void MessageListSelectionRestorer::attempt()
+void MessageListSelectionRestorer::attempt(Attempt kind)
 {
     if (mFinished) {
         return;
     }
-    if (!mList) {
+    // The messages belong to the folder shown when it started; not every list says when it shows another.
+    if (!mList || mList->currentFolder() != mFolder) {
         finish(false);
         return;
     }
     mSelecting = true;
-    const bool selected = mList->selectItems(mIds, mCurrent);
+    bool selected = mList->selectItems(mIds, mCurrent, true);
+    if (!selected && kind != Attempt::AllOrNothing) {
+        selected = mList->selectItems(mIds, mCurrent, false);
+    }
     mSelecting = false;
-    if (selected) {
-        finish(true);
+    // With nothing there yet, as while a slow folder has not started loading, it waits on until the time is up.
+    if (selected || kind == Attempt::Last) {
+        finish(selected);
     }
 }
 
@@ -157,6 +184,7 @@ void MessageListSelectionRestorer::finish(bool restored)
     }
     mFinished = true;
     mRetry.stop();
+    mSettle.stop();
     mTimeout.stop();
     for (const QMetaObject::Connection &connection : std::as_const(mConnections)) {
         disconnect(connection);

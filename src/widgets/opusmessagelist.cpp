@@ -18,6 +18,7 @@
 #include <MessageList/QuickSearchLine>
 
 #include <QAbstractButton>
+#include <QAbstractProxyModel>
 #include <QButtonGroup>
 #include <QHash>
 #include <QItemSelectionModel>
@@ -173,6 +174,23 @@ OpusMessageTree *OpusMessageList::tree() const
     return mTree;
 }
 
+void OpusMessageList::setItemFilter(QAbstractProxyModel *filter, ItemFilterForFolder forFolder)
+{
+    if (!filter || !mEntityTreeModel) {
+        return;
+    }
+    filter->setParent(this);
+    filter->setSourceModel(mEntityTreeModel.data());
+    mItemFilter = filter;
+    mItemFilterForFolder = std::move(forFolder);
+    // messagelib reads the folder's messages through the filter; its folder selection is on the filter too.
+    mMessages->setCollectionSelectionModel(nullptr);
+    mMessages->setEntityTreeModel(filter);
+    auto selection = new QItemSelectionModel(filter, this);
+    mMessages->setCollectionSelectionModel(selection);
+    delete std::exchange(mFolderSelection, selection);
+}
+
 QLineEdit *OpusMessageList::searchField() const
 {
     return mSearchRow ? mSearchRow->findChild<QLineEdit *>(searchFieldName) : nullptr;
@@ -195,7 +213,7 @@ void OpusMessageList::applySearch()
         }
     }
     mModel->setSearchFilter(MessageSearchFilter(searchTerms(), statuses));
-    // A new filter may hide the current message; once shown, it stays while it is current.
+    // The current message stays while it is current, matching or not, as the roadmap's filters keep it.
     mModel->setKeptVisible(currentItem().id());
 }
 
@@ -280,9 +298,18 @@ void OpusMessageList::showFolder(const QModelIndex &entityIndex)
 {
     // A new folder selection, and so a new messagelib storage, as the Classic list makes for each folder: messagelib
     // loads the folder afresh, with its own threading cache.
-    auto selection = new QItemSelectionModel(mEntityTreeModel.data(), this);
-    if (entityIndex.isValid()) {
-        selection->select(entityIndex, QItemSelectionModel::Select);
+    QAbstractItemModel *folders = mEntityTreeModel.data();
+    QModelIndex index = entityIndex;
+    if (mItemFilter) {
+        if (mItemFilterForFolder) {
+            mItemFilterForFolder(mItemFilter, mFolder);
+        }
+        folders = mItemFilter;
+        index = entityIndex.isValid() ? mItemFilter->mapFromSource(entityIndex) : QModelIndex();
+    }
+    auto selection = new QItemSelectionModel(folders, this);
+    if (index.isValid()) {
+        selection->select(index, QItemSelectionModel::Select);
     }
     mFolderIndex = entityIndex;
     // Without a folder, changing the threading does not load anything.
@@ -459,44 +486,59 @@ void OpusMessageList::selectSimilar()
     MessageListSelection::select(mTree, MessageListSelection::similarMessages(current, subjectOf), current);
 }
 
-bool OpusMessageList::selectItems(const QList<Akonadi::Item::Id> &ids, Akonadi::Item::Id current)
+bool OpusMessageList::selectItems(const QList<Akonadi::Item::Id> &ids, Akonadi::Item::Id current, bool requireAll)
 {
     QItemSelectionModel *selection = itemSelectionModel();
     if (!selection || !mTree) {
         return false;
     }
     // Each message's own row: a closed thread's row stands for its latest message, which has a row of its own too.
-    QHash<Akonadi::Item::Id, QModelIndex> rowsById;
+    QHash<Akonadi::Item::Id, QPersistentModelIndex> rowsById;
     const QModelIndexList all = mModel->rowsInOrder();
     for (const QModelIndex &row : all) {
         rowsById.insert(mModel->ownItem(row).id(), row);
     }
-    QModelIndex currentRow = current >= 0 ? rowsById.value(current) : QModelIndex();
-    if (current >= 0 && !currentRow.isValid()) {
-        return false;
-    }
-    QModelIndexList rows;
+    QList<Akonadi::Item::Id> found;
     for (const Akonadi::Item::Id id : ids) {
-        if (const QModelIndex row = rowsById.value(id); row.isValid()) {
-            rows.append(row);
-        }
-    }
-    if (!currentRow.isValid()) {
-        if (rows.isEmpty()) {
+        if (rowsById.contains(id)) {
+            found.append(id);
+        } else if (requireAll) {
             return false;
         }
-        currentRow = rows.constFirst();
     }
-    mPendingPreSelection.reset();
-    currentRow = reveal(currentRow);
-    // The current row first, as a click makes it, so the preview follows.
-    selection->setCurrentIndex(currentRow, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
-    for (const QModelIndex &row : std::as_const(rows)) {
-        const QModelIndex shown = reveal(row);
-        if (shown != currentRow) {
-            selection->select(shown, QItemSelectionModel::Select | QItemSelectionModel::Rows);
+    const bool currentFound = current >= 0 && rowsById.contains(current);
+    if ((current >= 0 && !currentFound && requireAll) || (found.isEmpty() && !currentFound)) {
+        return false;
+    }
+    // Open every thread whose closed row shows another message than a requested one first: opening a thread moves
+    // the tree's current row, and changes which message its row stands for.
+    QList<Akonadi::Item::Id> shown = found;
+    if (currentFound) {
+        shown.append(current);
+    }
+    for (const Akonadi::Item::Id id : std::as_const(shown)) {
+        const QModelIndex top = OpusMessageModel::topOf(rowsById.value(id));
+        if (mModel->shownItem(top).id() != id) {
+            mTree->setThreadOpen(top, true);
         }
     }
+    // Now each message has a row standing for it: its closed thread's, or its own.
+    const auto rowFor = [this, &rowsById](Akonadi::Item::Id id) -> QModelIndex {
+        const QModelIndex row = rowsById.value(id);
+        const QModelIndex top = OpusMessageModel::topOf(row);
+        return mModel->shownItem(top).id() == id ? top : row.siblingAtColumn(0);
+    };
+    QItemSelection rows;
+    for (const Akonadi::Item::Id id : std::as_const(found)) {
+        const QModelIndex row = rowFor(id);
+        rows.select(row, row);
+    }
+    const QModelIndex currentRow = rowFor(currentFound ? current : found.constFirst());
+    mPendingPreSelection.reset();
+    // Exactly the requested messages, with the current row selected only if it was: an unselected current message
+    // must not join a later Delete or Move.
+    selection->setCurrentIndex(currentRow, QItemSelectionModel::NoUpdate);
+    selection->select(rows, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
     mTree->scrollTo(currentRow, QAbstractItemView::PositionAtCenter);
     return true;
 }
@@ -891,6 +933,7 @@ void OpusMessageList::announceCurrent()
     QItemSelectionModel *selection = itemSelectionModel();
     const QModelIndex current = selection ? selection->currentIndex() : QModelIndex();
     if (!current.isValid()) {
+        mModel->setKeptVisible(-1);
         if (mAnnouncedItem >= 0) {
             mAnnouncedItem = -1;
             Q_EMIT messageSelected(Akonadi::Item());
