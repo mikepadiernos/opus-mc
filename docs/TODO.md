@@ -275,8 +275,14 @@ authoritative for fork issue status.
   the old list's folder, selection, search text, focus
   (`KMail::MessageListState`), status filters, and Lock Search, rebinds the
   toolbars, filter tabs, and Akonadi's actions to the new list, shows the same
-  folder without pre-selection, puts the search and filters back, and selects
-  the same messages once they load (`KMail::MessageListSelectionRestorer`).
+  folder without pre-selection, selects the same messages once they all load
+  (`KMail::MessageListSelectionRestorer`, or those there once rows stop
+  arriving), then puts the search, its "Search in" choice, and the filters
+  back, so a current message read under Unread is still there. Pending moves
+  and deletes release their message sets in the list that made them. The same
+  carry-over applies when Settings changes the list and the layout together.
+  The Opus MC list hides snoozed messages before threading, as the Classic
+  list does.
   View > Message List stays one menu whichever list is shown; with Classic it
   also lists the pane's tab commands. `opusmessagelisttest` covers capturing
   and restoring the state between two lists and the restorer giving way to

@@ -353,8 +353,13 @@ longer matches, the list filtering by typing, `from:`, and its status
 buttons, and clearing the search for another folder. For the switch (slice
 4), it checks `selectItems()`, including a closed thread's first message,
 capturing a list's folder, selection, search, and focus and putting them into
-another list once it loads, the restorer giving way to another selection and
-to its time limit, and giving the focus back to the list or its search field
+another list once it loads, with the "Search in" choice, the restorer waiting
+for every message and then selecting those there, giving way to another
+selection, another folder, and its time limit, selecting exactly the requested
+messages without an unselected current one, both messages of a closed thread,
+messages left out before threading by an item filter (as the snooze filter),
+a flag change filtering a message again, the kept message going once another
+is kept, and giving the focus back to the list or its search field
 (skipped where the window cannot be made active). The switch inside the main
 window, with its toolbars and menus, is compiled only. Painting is
 exercised offscreen with Fusion only; a Plasma session, large folders, and a

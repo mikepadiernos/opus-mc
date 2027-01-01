@@ -761,9 +761,11 @@ Switching to Classic opens its tabs again, with only the current one showing a
 folder. The Opus MC list has the same search field, Search and Status Filters
 toolbars, filter tabs, and **Classic Search Row**. It filters by the subject,
 sender, and recipients it already has and by status, and clears the search
-for another folder unless **Lock Search** is on. It cannot search message
-bodies, filter by tag, or use **Saved Filters** yet; the status bar says so
-when you try a saved filter. **Row spacing**, **Selected rows**, **Striped
+for another folder unless **Lock Search** is on. The current message stays
+shown while it is current, also when the search or filters change, and snoozed
+messages stay hidden until they wake, as in the Classic list. It cannot search
+message bodies, filter by tag, or use **Saved Filters** yet; the status bar
+says so when you try a saved filter. **Row spacing**, **Selected rows**, **Striped
 rows**, and sender pictures apply to the Classic list; the Opus MC list draws
 its own rows. Opus MC becomes the default only once it matches the Classic
 list's commands, speed in large folders, and accessibility. See the
