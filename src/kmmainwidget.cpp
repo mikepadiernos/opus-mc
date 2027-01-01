@@ -1453,6 +1453,14 @@ void KMMainWidget::restoreMessageListState(const KMail::MessageListState &state)
             changes->lock = true;
         });
     }
+    // Choosing a tab sets both the search and the filters, even when they stay as they are, as All does with an
+    // empty search and no filters; following the filters and a folder's remembered tab are not the user's choice.
+    if (mFilterTabs) {
+        connect(mFilterTabs, &KMail::FilterTabBar::tabApplied, restorer, [changes]() {
+            changes->search = true;
+            changes->statusFilters = true;
+        });
+    }
     // Until it is back, a switch or a new layout carries this state over rather than the list's, still loading.
     mCarriedListState = state;
     mCarriedListState->folder = shown;
