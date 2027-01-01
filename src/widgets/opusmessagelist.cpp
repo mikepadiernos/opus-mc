@@ -212,9 +212,10 @@ void OpusMessageList::applySearch()
             }
         }
     }
-    mModel->setSearchFilter(MessageSearchFilter(searchTerms(), statuses));
-    // The current message stays while it is current, matching or not, as the roadmap's filters keep it.
+    // The current message stays while it is current, matching or not, as the roadmap's filters keep it; kept before
+    // filtering, also when it is not selected.
     mModel->setKeptVisible(currentItem().id());
+    mModel->setSearchFilter(MessageSearchFilter(searchTerms(), statuses));
 }
 
 void OpusMessageList::resetSearchForFolder()

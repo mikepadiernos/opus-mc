@@ -261,7 +261,13 @@ bool ClassicMessageList::selectItems(const QList<Akonadi::Item::Id> &ids, Akonad
         currentRow = firstRow;
     }
     // Exactly the requested messages, with the current row selected only if it was: an unselected current message
-    // must not join a later Delete or Move. Scrolling opens the current row's thread.
+    // must not join a later Delete or Move. Every requested message's thread opens, so none is selected out of sight.
+    const QModelIndexList selectedRows = rows.indexes();
+    for (const QModelIndex &row : selectedRows) {
+        for (QModelIndex parent = row.parent(); parent.isValid(); parent = parent.parent()) {
+            view->expand(parent);
+        }
+    }
     selection->setCurrentIndex(currentRow, QItemSelectionModel::NoUpdate);
     selection->select(rows, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
     view->scrollTo(currentRow, QAbstractItemView::PositionAtCenter);
