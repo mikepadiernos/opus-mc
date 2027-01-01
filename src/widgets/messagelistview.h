@@ -159,6 +159,16 @@ public:
     virtual void invertSelection() = 0;
     /** Selects every message with the current message's subject, ignoring reply and forward prefixes. */
     virtual void selectSimilar() = 0;
+    /**
+     * Selects exactly the messages @p ids the list shows, as the user would,
+     * and makes @p current the current one, selected only if it is among
+     * @p ids; closed threads open where a requested message is not the one
+     * their row shows. Without @p current (-1), the first one found is
+     * current. With @p requireAll it changes nothing and returns false while
+     * any of them is not in the list yet, as while a folder loads; without,
+     * it selects those it finds and returns false only if it finds none.
+     */
+    virtual bool selectItems(const QList<Akonadi::Item::Id> &ids, Akonadi::Item::Id current, bool requireAll) = 0;
     [[nodiscard]] virtual bool isThreaded() const = 0;
 
     // Message sets

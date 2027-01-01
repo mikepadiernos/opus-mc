@@ -191,6 +191,11 @@ void SearchFieldActions::setInlineButtonsVisible(QWidget *searchRow, bool visibl
         field->removeAction(saved);
     }
 }
+
+bool SearchFieldActions::isSearchLocked(QWidget *searchRow)
+{
+    return isLocked(fieldButton(searchField(searchRow), lockProperty));
+}
 } // namespace KMail
 
 #include "moc_searchfieldactions.cpp"

@@ -326,7 +326,9 @@ selection, selected ids, or message sets, navigation finds nothing, and
 commands with nothing to act on, including the thread and selection commands,
 do nothing. An empty list has no search terms, its current search row is among
 its rows, and setting the placeholder and reloading the filters and tags does
-nothing harmful. It also checks that the Classic list passes on every signal of
+nothing harmful; `selectItems()` finds nothing to select. Each list's search
+row is messagelib's, with the field and status buttons the toolbars find by
+name. It also checks that the Classic list passes on every signal of
 the inherited list, tab changes included as `searchRowChanged()`, that its
 search row is the shown tab's and stays it while the search field shows it in a
 toolbar, that it keeps working after that list is destroyed, and that
@@ -343,7 +345,23 @@ messagelib's model, it checks threading by `In-Reply-To`, the rows and
 groups, loading progress, drag actions per folder rights, Up, Down, Home,
 End, Space, and Enter, every navigation and selection method, opening and
 closing threads, per-folder settings kept and read again, each pre-selection,
-message sets, and working on after the widget is destroyed. Painting is
+message sets, and working on after the widget is destroyed. For search
+(slice 3), it checks how the search line becomes terms, including the "Search
+in" buttons, which messages each term and status filter matches, that a
+thread stays for a matching reply and the shown message stays once it no
+longer matches, the list filtering by typing, `from:`, and its status
+buttons, and clearing the search for another folder. For the switch (slice
+4), it checks `selectItems()`, including a closed thread's first message,
+capturing a list's folder, selection, search, and focus and putting them into
+another list once it loads, with the "Search in" choice, the restorer waiting
+for every message and then selecting those there, giving way to another
+selection, another folder, and its time limit, selecting exactly the requested
+messages without an unselected current one, both messages of a closed thread,
+messages left out before threading by an item filter (as the snooze filter),
+a flag change filtering a message again, the kept message going once another
+is kept, and giving the focus back to the list or its search field
+(skipped where the window cannot be made active). The switch inside the main
+window, with its toolbars and menus, is compiled only. Painting is
 exercised offscreen with Fusion only; a Plasma session, large folders, and a
 screen reader remain unverified.
 

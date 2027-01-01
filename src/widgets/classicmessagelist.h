@@ -53,6 +53,7 @@ public:
     void selectAll() override;
     void invertSelection() override;
     void selectSimilar() override;
+    bool selectItems(const QList<Akonadi::Item::Id> &ids, Akonadi::Item::Id current, bool requireAll) override;
     [[nodiscard]] bool isThreaded() const override;
 
     [[nodiscard]] MessageSet selectionAsMessageSet(bool includeCollapsedChildren = true) const override;

@@ -49,6 +49,9 @@ public:
     /** Shows or hides the lock and saved-filters buttons inside @p searchRow's search field. */
     static void setInlineButtonsVisible(QWidget *searchRow, bool visible);
 
+    /** Whether the search field inside @p searchRow is locked, so it is kept when another folder is shown. */
+    [[nodiscard]] static bool isSearchLocked(QWidget *searchRow);
+
 private:
     void updateFromField();
     void fillSavedFilters();
