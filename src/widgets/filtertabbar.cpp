@@ -25,6 +25,7 @@
 #include <QSet>
 #include <QStyle>
 #include <QStyleHints>
+#include <QTimer>
 #if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
 #include <QAccessibilityHints>
 #endif
@@ -94,10 +95,25 @@ FilterTabBar::FilterTabBar(StatusFilterActions *filters, QWidget *parent)
     setMovable(true);
     setTabs(defaultTabs());
     setPlacement(mPlacement);
-    connect(this, &QTabBar::currentChanged, this, &FilterTabBar::applyTab);
+    connect(this, &QTabBar::currentChanged, this, [this](int index) {
+        // Moving tabs, as when the chosen one is dragged, emits currentChanged() for its new place right after
+        // tabMoved(): the same tab, in another place, which changes no filter.
+        if (mMoving) {
+            Q_EMIT activeTabChanged(index);
+            return;
+        }
+        applyTab(index);
+    });
     connect(this, &QTabBar::tabMoved, this, [this](int from, int to) {
         // A press that became a drag moving the tab is not a click on it.
         mPressedChosenTab = -1;
+        // The currentChanged() that follows a move, in the same call, is no choice; cleared once the move is done.
+        if (!mMoving) {
+            mMoving = true;
+            QTimer::singleShot(0, this, [this]() {
+                mMoving = false;
+            });
+        }
         if (mBusy) {
             return;
         }

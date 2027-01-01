@@ -183,5 +183,7 @@ private:
     bool mRestoring = false;
     /** The chosen tab a left button press is on, applied again if the click completes on it; -1 otherwise. */
     int mPressedChosenTab = -1;
+    /** While tabs move, so the current index that follows a tab is not taken as a choice. */
+    bool mMoving = false;
 };
 } // namespace KMail
