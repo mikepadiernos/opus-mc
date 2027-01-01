@@ -287,6 +287,8 @@ void OpusMessageList::setCurrentFolder(const Akonadi::Collection &folder, const 
         }
     }
     resetSearchForFolder();
+    // The previous folder's current message is no exception to the new folder's filter.
+    mModel->setKeptVisible(-1);
     if (mTree) {
         // As the Classic list: messages of a folder that cannot lose them are copied, not moved.
         mTree->setDragActions(folder.rights().testFlag(Akonadi::Collection::CanDeleteItem) ? Qt::DropActions(Qt::CopyAction | Qt::MoveAction)
@@ -961,6 +963,8 @@ void OpusMessageList::announceCurrent()
 
 void OpusMessageList::modelWasReset()
 {
+    // The rows are new, with nothing current yet.
+    mModel->setKeptVisible(-1);
     // The view's selection is cleared without a signal; tell the main window, as messagelib's list does.
     if (mAnnouncedItem >= 0) {
         mAnnouncedItem = -1;

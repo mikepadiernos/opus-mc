@@ -272,6 +272,11 @@ void OpusMessageModel::setKeptVisible(Akonadi::Item::Id id)
     }
 }
 
+Akonadi::Item::Id OpusMessageModel::keptVisible() const
+{
+    return mKeptVisible;
+}
+
 bool OpusMessageModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const
 {
     if (mSearchFilter.isEmpty()) {

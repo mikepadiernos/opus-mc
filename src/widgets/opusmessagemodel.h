@@ -127,6 +127,7 @@ public:
     [[nodiscard]] MessageSearchFilter searchFilter() const;
     /** Keeps the message @p id shown whatever the filter, -1 for none; the one kept before goes if the filter hides it. */
     void setKeptVisible(Akonadi::Item::Id id);
+    [[nodiscard]] Akonadi::Item::Id keptVisible() const;
 
     [[nodiscard]] Akonadi::Item ownItem(const QModelIndex &index) const;
     [[nodiscard]] Akonadi::Item shownItem(const QModelIndex &index) const;
