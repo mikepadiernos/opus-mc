@@ -979,6 +979,28 @@ private Q_SLOTS:
         QCOMPARE(sorted(list.selectedItemIds(false)), (Ids{1, 2}));
     }
 
+    void keepsTheCurrentMessageWhenFiltering()
+    {
+        Mailbox mailbox;
+        QWidget window;
+        KMail::OpusMessageList list(&mailbox.entities, mailbox.config, &window);
+        mailbox.show(list, mailbox.inbox);
+        QTRY_COMPARE(list.model()->rowCount(), 3);
+
+        // A read current message that is not selected, as after a switch: Unread keeps it, still unselected.
+        QVERIFY(list.selectItems({3}, 4, true));
+        QAbstractButton *unread = statusButton(list, Akonadi::MessageStatus::statusUnread());
+        QVERIFY(unread);
+        unread->click();
+        QCOMPARE(shownIds(list.model()), (Ids{3, 2, 4}));
+        QCOMPARE(list.currentItem().id(), 4);
+        QCOMPARE(list.selectedItemIds(false), Ids{3});
+
+        // Once another message is current, it goes.
+        QVERIFY(list.selectFirst(Messages::Any, false));
+        QTRY_COMPARE(shownIds(list.model()), (Ids{3, 2}));
+    }
+
     void leavesOutMessagesBeforeThreading()
     {
         Mailbox mailbox;
